@@ -75,6 +75,13 @@ MIN_ESTACIONES = 4              # por debajo de 4 el ajuste no dice nada
 # difieren mide la variabilidad que la altitud NO explica.
 BANDA_ALTA = ("Z1", "VS", "Z6")          # 2.262, 2.245, 2.226 m
 
+# La única estación de media montaña de la red, y lo que la hace decisiva:
+# sin ella el ajuste va de 1.029 m a 2.226 m sin un solo punto en medio, así
+# que una bolsa de aire frío de valle no se puede ni ver. Su serie de
+# temperatura empieza en julio de 2025 (ver `obs_xema.ESTACIONES`), de modo
+# que sólo la temporada 2025-26 en adelante permite esta comprobación.
+MEDIA_MONTANA = "YT"                     # Bonabé, 1.691 m
+
 
 def ventana(invierno: int) -> tuple[str, str]:
     """Temporada de esquí: 15 de noviembre a 15 de abril del año siguiente."""
@@ -236,6 +243,8 @@ def analiza(series: dict[str, dict[str, float]]) -> dict:
         instantes.append({
             "t": t, "mes": t[5:7], "hora": int(t[11:13]),
             "estaciones": len(alts),
+            "codigos": codigos,
+            "con_media_montana": MEDIA_MONTANA in codigos,
             "gradiente_c_km": round(grad, 2),
             "residuo_c": round(rms, 2),
             "banda_n": len(banda),
@@ -244,6 +253,77 @@ def analiza(series: dict[str, dict[str, float]]) -> dict:
             "t_min": round(min(temps), 1), "t_max": round(max(temps), 1),
         })
     return {"instantes": instantes}
+
+
+def prueba_media_montana(series: dict[str, dict[str, float]],
+                         instantes: list[dict]) -> dict:
+    """¿Cambia algo tener un punto a media montaña?
+
+    Es la comprobación del matiz que quedó pendiente: con estaciones sólo a
+    1.029 m y de 2.226 m para arriba, el ajuste lineal no tiene cómo ver una
+    bolsa de aire frío en el valle, y el residuo pequeño podría ser un
+    artefacto del muestreo y no una propiedad del perfil.
+
+    Se compara **sobre los mismos instantes**: el ajuste con Bonabé (1.691 m)
+    dentro y el mismo ajuste quitándola. Si al añadir el punto intermedio el
+    residuo sube, el perfil es menos recto de lo que decían las altas solas.
+    """
+    con = [i for i in instantes if i.get("con_media_montana")]
+    if len(con) < 50:
+        return {"instantes": len(con),
+                "nota": (f"sin muestra suficiente: {len(con)} instantes con "
+                         f"{MEDIA_MONTANA}. Su serie empieza en "
+                         f"{ESTACIONES[MEDIA_MONTANA]['desde']}.")}
+
+    pares = []
+    for i in con:
+        alts, temps = [], []
+        for c in i["codigos"]:
+            if c == MEDIA_MONTANA:
+                continue
+            alts.append(float(ESTACIONES[c]["alt"]))
+            temps.append(series[c][i["t"]])
+        if len(alts) < MIN_ESTACIONES:
+            continue
+        m_sin, _, rms_sin = recta(alts, temps)
+        # error del ajuste SIN el punto intermedio al predecir ese punto:
+        # es la pregunta práctica, porque es lo que hace el descenso.
+        _, b_sin, _ = recta(alts, temps)
+        predicho = m_sin * float(ESTACIONES[MEDIA_MONTANA]["alt"]) + b_sin
+        medido = series[MEDIA_MONTANA][i["t"]]
+        pares.append({
+            "t": i["t"], "mes": i["mes"],
+            "residuo_con_c": i["residuo_c"],
+            "residuo_sin_c": round(rms_sin, 2),
+            "error_al_predecirla_c": round(predicho - medido, 2),
+            "inversion": i["gradiente_c_km"] > 0,
+        })
+
+    if not pares:
+        return {"instantes": 0, "nota": "sin pares comparables"}
+
+    err = [p["error_al_predecirla_c"] for p in pares]
+    inv = [p for p in pares if p["inversion"]]
+    return {
+        "instantes": len(pares),
+        "residuo_medio_con_c": round(statistics.fmean(
+            p["residuo_con_c"] for p in pares), 2),
+        "residuo_medio_sin_c": round(statistics.fmean(
+            p["residuo_sin_c"] for p in pares), 2),
+        "al_predecir_1691m": {
+            "sesgo": round(statistics.fmean(err), 2),
+            "mae": round(statistics.fmean(abs(e) for e in err), 2),
+            "rmse": round(math.sqrt(sum(e * e for e in err) / len(err)), 2),
+            "p95_abs": _pcts([abs(e) for e in err])["p95"],
+        },
+        "al_predecir_1691m_en_inversion": {
+            "n": len(inv),
+            "sesgo": round(statistics.fmean(
+                p["error_al_predecirla_c"] for p in inv), 2) if inv else None,
+            "mae": round(statistics.fmean(
+                abs(p["error_al_predecirla_c"]) for p in inv), 2) if inv else None,
+        } if inv else None,
+    }
 
 
 def _pcts(v: list[float]) -> dict:
@@ -391,6 +471,23 @@ def informe(r: dict) -> str:
     p = r["persistencia"]
     L.append(f"\nPersistencia de la inversión: {p['rachas']} rachas, "
              f"mediana {p['mediana_h']} h, p95 {p['p95_h']} h, máxima {p['maxima_h']} h")
+
+    m = r.get("media_montana") or {}
+    L.append(f"\n¿CAMBIA ALGO EL PUNTO DE MEDIA MONTAÑA ({MEDIA_MONTANA}, "
+             f"{ESTACIONES[MEDIA_MONTANA]['alt']} m)?")
+    if m.get("nota"):
+        L.append(f"  {m['nota']}")
+    else:
+        L.append(f"  {m['instantes']} instantes comparables")
+        L.append(f"  residuo del ajuste CON ella {m['residuo_medio_con_c']} °C  ·  "
+                 f"SIN ella {m['residuo_medio_sin_c']} °C")
+        a = m["al_predecir_1691m"]
+        L.append(f"  error al PREDECIRLA desde las demás: sesgo {a['sesgo']:+.2f}, "
+                 f"MAE {a['mae']:.2f}, RMSE {a['rmse']:.2f}, p95 {a['p95_abs']:.2f} °C")
+        b = m.get("al_predecir_1691m_en_inversion")
+        if b:
+            L.append(f"  en inversión (n={b['n']}): sesgo {b['sesgo']:+.2f}, "
+                     f"MAE {b['mae']:.2f} °C")
     return "\n".join(L)
 
 
@@ -415,6 +512,7 @@ def main() -> None:
     print(f"\nAnalizando…\n")
     datos = analiza(dict(series))
     r = resumen(datos["instantes"])
+    r["media_montana"] = prueba_media_montana(dict(series), datos["instantes"])
     r["ventanas"] = [ventana(i) for i in args.inviernos]
     r["lecturas_por_estacion"] = {c: len(d) for c, d in series.items()}
     print(informe(r))

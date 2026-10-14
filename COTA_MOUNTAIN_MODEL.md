@@ -110,9 +110,9 @@ La API declara los dos términos por separado, no sólo el total, para que se
 pueda distinguir el error que trae el modelo del que añade COTA.
 
 **Por qué 2,0 y no los 1,6 que se midieron.** Los 1,6 salen de octubre, y
-COTA es un producto de invierno. Medidas cuatro temporadas completas (§5.2),
+COTA es un producto de invierno. Medidas cinco temporadas completas (§5.2),
 la dispersión del gradiente observado pasa de 2,45 °C/km en octubre a
-3,15 °C/km en invierno: factor 1,29. Aplicado al suelo, 1,59 × 1,29 ≈ 2,0.
+3,06 °C/km en invierno: factor 1,25. Aplicado al suelo, 1,59 × 1,25 ≈ 2,0.
 
 Es una **extrapolación**, y conviene decirlo: supone que el error de
 representatividad del perfil crece en proporción a la dispersión del
@@ -122,11 +122,19 @@ medición: en octubre la cobertura sube del 67,5 % al 69,7 %, que sigue siendo
 una desviación típica. Declarar de más es el lado seguro del error.
 
 **Cuánto de este error es irreducible.** De los ±1,8 °C del término del
-modelo, **0,98 °C son variabilidad espacial que ninguna corrección por cota
-puede explicar** (§5.2). Eso es el **59 %** del MAE de 1,66 °C que el
+modelo, **0,95 °C son variabilidad espacial que ninguna corrección por cota
+puede explicar** (§5.2). Eso es el **57 %** del MAE de 1,66 °C que el
 descenso ya consigue: más de la mitad del error que queda no se arregla
 afinando el gradiente. Quien quiera bajar de ahí necesita otra cosa —modelo de
 1,5 km, observación local, o las dos—, no un descenso mejor.
+
+**Y cuánto cuesta la hipótesis misma.** Medido sin modelo de por medio (§5.3):
+predecir la temperatura de un punto a 1.691 m desde las demás estaciones, por
+ajuste lineal en altitud, falla **1,26 °C de media**. Es lo que cuesta
+suponer «altitud y nada más» donde no hay termómetro, que es exactamente la
+situación del producto. El descenso mide 1,66 °C **con el error del modelo
+incluido**: está a 0,4 °C de lo que conseguiría un modelo perfecto con este
+mismo método.
 
 ## 5.1 Validación contra observación real
 
@@ -167,6 +175,10 @@ reparto: mejora en **las siete estaciones** y en **los tres horizontes**.
 La fila de Vielha es la que mejor explica para qué sirve esto: el modelo cree
 que ese punto está 715 m más alto de lo que está, y se equivoca 4,4 °C. Tras
 descender, 1,65 °C.
+
+Un aviso sobre esa tabla: todas las estaciones aportan ~100 casos **menos
+Bonabé, que aporta 39**, porque su serie tiene huecos (§5.3). Su fila es la
+peor sostenida de las siete.
 
 **La prueba más fuerte no está en el MAE.** Si se ajusta el error contra el
 desnivel corregido:
@@ -221,36 +233,39 @@ persistente es régimen de invierno y es donde un gradiente equivocado de signo
 manda la previsión al lado contrario.
 
 Esto no necesita modelo ni red del ECMWF. La XEMA publica desde 2009, así que
-se mide con el termómetro: `inversion_termica.py`, **cuatro temporadas
-completas** (nov–abr de 2021-22 a 2024-25), **29.183 instantes** con cuatro o
+se mide con el termómetro: `inversion_termica.py`, **cinco temporadas
+completas** (nov–abr de 2021-22 a 2025-26), **36.479 instantes** con cuatro o
 más estaciones entre 1.029 y 2.519 m.
 
 ### Cuánta inversión hay
 
-**9,4 % de los instantes**, pero el reparto es lo que importa:
+**8,0 % de los instantes**, pero el reparto es lo que importa:
 
 | mes | gradiente medio | desviación | inversión |
 |---|---|---|---|
-| noviembre | −3,80 °C/km | 2,62 | 9,6 % |
-| **diciembre** | −3,14 °C/km | 2,87 | **16,1 %** |
-| **enero** | −3,46 °C/km | 2,94 | **13,6 %** |
-| febrero | −4,23 °C/km | 3,12 | 10,5 % |
-| marzo | −6,53 °C/km | 2,50 | 1,5 % |
-| abril | −6,62 °C/km | 2,83 | 1,1 % |
+| noviembre | −3,99 °C/km | 2,65 | 8,6 % |
+| **diciembre** | −3,32 °C/km | 2,80 | **13,8 %** |
+| **enero** | −3,66 °C/km | 2,82 | **11,2 %** |
+| febrero | −4,43 °C/km | 3,03 | 8,8 % |
+| marzo | −6,49 °C/km | 2,52 | 1,4 % |
+| abril | −6,51 °C/km | 2,81 | 0,9 % |
 
-Y por hora del día: **15,4 % a las 03Z** y 15,0 % a las 06Z, frente al 2,1 %
+Y por hora del día: **13,1 % a las 03Z** y 12,8 % a las 06Z, frente al 1,7 %
 a las 12Z. Diciembre de madrugada es el caso que hay que resolver bien.
 
 Dos consecuencias prácticas:
 
 - **El gradiente estándar de −6,5 °C/km se equivoca de signo una madrugada de
-  diciembre de cada seis.** Por eso el descenso usa el perfil del modelo y no
+  diciembre de cada siete.** Por eso el descenso usa el perfil del modelo y no
   el estándar: el perfil tiene al menos la posibilidad de ver la inversión.
 - **Marzo y abril se parecen al estándar; diciembre y enero no.** El gradiente
-  medio de invierno no es −6,5 sino −3,1, menos de la mitad.
+  medio de invierno no es −6,5 sino −3,3, la mitad.
 
-Una temporada sola no habría bastado: 2024-25 dio un 6,1 % de inversión y las
-cuatro juntas un 9,4 %.
+Una temporada sola no habría bastado, y la diferencia entre inviernos es
+enorme: **2024-25 dio un 6,1 % de inversión y 2025-26 un 2,2 %**, frente al
+8,0 % de las cinco juntas. Diciembre de 2021-25 llegó al 16,1 % y el de
+2025-26 se quedó en 4,4 %. Cualquier cifra sacada de un solo invierno habría
+sido falsa por un factor de cuatro.
 
 ### ¿Vale una recta?
 
@@ -261,20 +276,15 @@ del ajuste sobre las estaciones lo cuantifica:
 | | residuo medio | p95 |
 |---|---|---|
 | sin inversión | 0,82 °C | 1,79 °C |
-| en inversión | 1,06 °C | 1,89 °C |
+| en inversión | 1,05 °C | 1,88 °C |
 
-Se degrada un 29 %, no se rompe. La recta aguanta mejor de lo esperado, y eso
-sostiene el método tal como está.
-
-Con un matiz que no se puede saltar: **la estación más baja con dato continuo
-es Vielha-Elipòrt a 1.029 m, y Bonabé (1.691 m) no publicó temperatura en
-varias temporadas**. Entre 1.029 y 2.226 m hay un hueco de muestreo, y una
-bolsa de aire frío por debajo de 1.400 m quedaría mal medida. El residuo es
-por tanto una cota INFERIOR de la no-linealidad real.
+Se degrada un 28 %, no se rompe. La recta aguanta mejor de lo esperado, y eso
+sostiene el método tal como está. Lo que el hueco de muestreo le añade está
+medido aparte, en §5.3.
 
 ### Persistencia
 
-329 episodios de inversión: mediana **1,5 h**, p95 **16 h**, máximo
+359 episodios de inversión: mediana **1,5 h**, p95 **16 h**, máximo
 **67,5 h** — casi tres días seguidos. No es un artefacto de madrugada que se
 disuelva con el sol; hay situaciones que duran todo un fin de semana de esquí.
 
@@ -286,18 +296,88 @@ la Val d'Aran. Lo que difieren entre ellas no lo explica la cota.
 
 | | mediana | p95 | media |
 |---|---|---|---|
-| desviación típica entre las tres | 0,80 °C | 2,45 °C | **0,98 °C** |
-| rango (máx − mín) | 1,5 °C | 4,6 °C | hasta 11,0 °C |
+| desviación típica entre las tres | 0,78 °C | 2,39 °C | **0,95 °C** |
+| rango (máx − mín) | 1,5 °C | 4,5 °C | hasta 11,0 °C |
 
-**0,98 °C es el suelo de precisión de cualquier modelo que sólo mire la
-altitud**, y es el 59 % del MAE de 1,66 °C que el descenso ya consigue.
+**0,95 °C es el suelo de precisión de cualquier modelo que sólo mire la
+altitud**, y es el 57 % del MAE de 1,66 °C que el descenso ya consigue.
 
 Matiz honesto: parte de esa diferencia es meteorología de verdad (orientación,
 viento, aire frío encharcado) y parte puede ser emplazamiento o instrumento.
-Con estos datos no se pueden separar, así que 0,98 °C es una **cota superior**
+Con estos datos no se pueden separar, así que 0,95 °C es una **cota superior**
 del error irreducible, no su valor exacto. Aun siendo cota superior, dice algo
 que decide prioridades: afinar más el gradiente da poco; lo que queda pide
 resolución o observación local.
+
+## 5.3 El techo del método, medido sin modelo
+
+§5.2 dejó un matiz: con estaciones a 1.029 m y de 2.226 m para arriba, el
+ajuste lineal no tiene **un solo punto en medio**, así que su residuo pequeño
+podría ser un artefacto del muestreo y no una propiedad del perfil.
+
+El hueco ya se puede tapar. En toda la red XEMA hay **una** estación de media
+montaña en el entorno —Bonabé, 1.691 m, «Pista de la Mina»— y publica
+temperatura desde **mediados de julio de 2025**. Hay que mirar la serie y no
+el catálogo: el catálogo da de alta la estación el 2024-09-19, pero no hay ni
+una lectura hasta julio de 2025, diez meses después. Por eso el análisis de
+las primeras cuatro temporadas no tenía ningún punto intermedio.
+
+Con la temporada 2025-26, **7.276 instantes** permiten la comprobación
+controlada: el mismo ajuste, sobre los mismos instantes, con Bonabé dentro y
+sin ella.
+
+### ¿Era el residuo un artefacto del muestreo?
+
+En parte sí:
+
+| | residuo del ajuste |
+|---|---|
+| sin el punto de 1.691 m | 0,75 °C |
+| **con** el punto de 1.691 m | **0,86 °C** |
+
+Añadir un punto en medio sube el residuo un **15 %**. El perfil es algo menos
+recto de lo que decían las estaciones altas solas. El matiz estaba justificado
+y ahora está acotado: es un 15 %, no un desmoronamiento.
+
+### Lo que de verdad importa: predecir donde no hay termómetro
+
+Ésta es la pregunta del producto, y se contesta **sin modelo ninguno**. Se
+quita Bonabé del ajuste, se predice su temperatura desde las demás por
+altitud, y se compara con lo que midió:
+
+| | |
+|---|---|
+| sesgo | **+0,27 °C** (la recta la deja demasiado templada) |
+| MAE | **1,26 °C** |
+| RMSE | 1,64 °C |
+| p95 del error absoluto | 3,38 °C |
+| en inversión (n=161) | sesgo **+0,78 °C**, MAE 1,03 °C |
+
+**1,26 °C es lo que cuesta la hipótesis «altitud y nada más»** en un punto sin
+observación, que es exactamente la situación de los doce puntos de Baqueira.
+No hay modelo en este número: es puro ajuste entre termómetros.
+
+Y pone el resultado de §5.1 en su sitio. El descenso mide **1,66 °C de MAE
+con el error del GFS incluido**, frente a **1,26 °C** que costaría el método
+con un modelo perfecto. La diferencia que el modelo aporta al error es de
+unos 0,4 °C. Es decir:
+
+- afinar el modelo (AROME a 1,5 km, corrección de sesgo) puede ganar ~0,4 °C;
+- **bajar de 1,26 °C exige abandonar «sólo altitud»**, no mejorar el modelo.
+
+El sesgo positivo lo confirma por el lado físico: la recta deja la media
+montaña demasiado templada, y el doble en inversión (+0,78 °C). Es la firma de
+una bolsa de aire frío que un único gradiente no puede representar.
+
+Dos advertencias sobre estos números:
+
+- **Una sola temporada**, y encima atípica: 2025-26 tuvo un 2,2 % de inversión
+  frente al 8,0 % de las cinco. Con un invierno normal de inversiones el
+  error al predecir la media montaña sería **peor**, no mejor, porque es justo
+  el régimen donde el sesgo se duplica.
+- Bonabé está en otro valle, así que su error incluye la variabilidad espacial
+  irreducible de §5.2. Los 1,26 °C son el coste total de predecir un punto
+  nuevo por altitud, no sólo el de la hipótesis lineal.
 
 ## 6. Lo que NO hace, deliberadamente
 
@@ -368,17 +448,27 @@ resolución o observación local.
   no se tocan.
 - **El descenso sigue sin validarse CONTRA EL MODELO en inversión.** Ya está
   medido cuánta inversión hay y qué le hace a la hipótesis lineal (§5.2:
-  9,4 % de los instantes, 16,1 % en diciembre, y la recta se degrada un 29 %
+  8,0 % de los instantes, 13,8 % en diciembre, y la recta se degrada un 28 %
   sin romperse). Lo que falta es comparar la previsión descendida contra la
   observación en esos instantes, y eso exige datos de modelo de invierno:
   NOMADS conserva nueve días, así que **no se puede hacer hasta diciembre**.
   Entonces hay que repetir `validacion_descenso.py` y comprobar si el suelo
   extrapolado de 2,0 °C/km se sostiene.
-- **Hueco de muestreo entre 1.029 y 2.226 m.** Bonabé (1.691 m) no publica
-  temperatura en varias temporadas, y sin ella no hay forma de medir bien una
-  bolsa de aire frío de valle. Conviene buscar otra estación a media montaña
-  (red del Conselh Generau d'Aran, o la propia estación) antes de afirmar algo
-  sobre el comportamiento del método a esas cotas.
+- **Una sola temporada con punto de media montaña.** §5.3 ya mide el techo del
+  método (1,26 °C), pero con los 7.276 instantes de 2025-26, que fue un
+  invierno de muy poca inversión (2,2 % frente al 8,0 % de las cinco). Hay que
+  repetirlo al cerrar 2026-27: el sesgo al predecir la media montaña se
+  duplica en inversión, así que un invierno normal daría peor, no mejor.
+- **Sigue sin haber NADA entre 1.029 y 1.691 m.** Comprobado en el catálogo
+  completo de la XEMA (245 estaciones): en el entorno de Baqueira no existe
+  ninguna estación entre esas dos cotas, ni entre 1.691 y 2.226 m. Para medir
+  una inversión de valle por debajo de 1.400 m habría que salir de la XEMA
+  (red del Conselh Generau d'Aran, o sensores de la propia estación), y
+  ninguna de las dos es fuente abierta hoy.
+- **Vielha (CU, 1.002 m) está DESMANTELADA** según el catálogo. Se mantiene
+  declarada en `obs_xema.ESTACIONES` con ese estado para que nadie la vuelva a
+  añadir dentro de un año y pierda un día averiguando por qué no devuelve
+  nada.
 - **Sesgo frío del GFS de −0,9 °C**, medido y documentado (§5.1), **no
   corregido**. Una calibración necesita una temporada de datos y verificación
   fuera de muestra, no nueve días.

@@ -885,45 +885,44 @@ reintentable y acaba lanzando; y la ingesta distingue tres desenlaces:
 `sin_ejecucion_publicada`, `proveedor_no_disponible` y `completa`. Comprobado
 contra el 429 de verdad.
 
-## Inversión térmica en Baqueira: cuatro temporadas medidas (2026-10-14)
+## Inversión térmica en Baqueira: cinco temporadas medidas (2026-10-14)
 
 `inversion_termica.py` responde con observación pura —sin modelo, sin ECMWF—
-al agujero que dejó la validación del descenso. Cuatro temporadas completas de
-la XEMA (nov-abr, 2021-22 a 2024-25), **29.183 instantes** con 4+ estaciones
+al agujero que dejó la validación del descenso. Cinco temporadas completas de
+la XEMA (nov-abr, 2021-22 a 2025-26), **36.479 instantes** con 4+ estaciones
 entre 1.029 y 2.519 m.
 
-**Hay inversión el 9,4 % del tiempo, y el reparto es lo que decide:**
+**Hay inversión el 8,0 % del tiempo, y el reparto es lo que decide:**
 
 | mes | gradiente medio | inversión |
 |---|---|---|
-| diciembre | −3,14 °C/km | **16,1 %** |
-| enero | −3,46 °C/km | **13,6 %** |
-| febrero | −4,23 °C/km | 10,5 % |
-| noviembre | −3,80 °C/km | 9,6 % |
-| marzo | −6,53 °C/km | 1,5 % |
-| abril | −6,62 °C/km | 1,1 % |
+| diciembre | −3,32 °C/km | **13,8 %** |
+| enero | −3,66 °C/km | **11,2 %** |
+| febrero | −4,43 °C/km | 8,8 % |
+| noviembre | −3,99 °C/km | 8,6 % |
+| marzo | −6,49 °C/km | 1,4 % |
+| abril | −6,51 °C/km | 0,9 % |
 
-Por hora: 15,4 % a las 03Z frente al 2,1 % a las 12Z. Y el gradiente medio de
-invierno es −3,1 °C/km, **menos de la mitad** del estándar de atmósfera tipo.
-Es decir: **el gradiente estándar de −6,5 se equivoca de signo una madrugada
-de diciembre de cada seis**, y por eso el descenso usa el perfil del modelo.
+Por hora: 13,1 % a las 03Z frente al 1,7 % a las 12Z. Y el gradiente medio de
+invierno es −3,3 °C/km, **la mitad** del estándar de atmósfera tipo. Es decir:
+**el gradiente estándar de −6,5 se equivoca de signo una madrugada de
+diciembre de cada siete**, y por eso el descenso usa el perfil del modelo.
 
-Una sola temporada no bastaba: 2024-25 dio 6,1 % y las cuatro juntas 9,4 %.
+Un solo invierno habría mentido por un factor de cuatro: 2024-25 dio 6,1 %,
+2025-26 un 2,2 %, y las cinco juntas 8,0 %. Diciembre de 2021-25 llegó al
+16,1 % y el de 2025-26 se quedó en 4,4 %.
 
-**La recta aguanta.** Residuo del ajuste 0,82 °C sin inversión y 1,06 °C con
-ella: se degrada un 29 %, no se rompe. Sostiene el método tal como está. Con
-un matiz: entre 1.029 y 2.226 m hay hueco de muestreo porque Bonabé (1.691 m)
-no publica temperatura en varias temporadas, así que una bolsa de aire frío
-por debajo de 1.400 m quedaría mal medida y el residuo es cota INFERIOR.
+**La recta aguanta.** Residuo del ajuste 0,82 °C sin inversión y 1,05 °C con
+ella: se degrada un 28 %, no se rompe. Sostiene el método tal como está.
 
-**Persistencia:** 329 episodios, mediana 1,5 h, p95 16 h, **máximo 67,5 h**.
+**Persistencia:** 359 episodios, mediana 1,5 h, p95 16 h, **máximo 67,5 h**.
 Hay inversiones que duran un fin de semana entero de esquí.
 
 **El hallazgo que cambia prioridades: el suelo irreducible.** Bonaigua
 (2.262 m), Lac Redon (2.245 m) y Sasseuva (2.226 m) están a 36 m de altitud
-unas de otras, en valles distintos. Difieren **0,98 °C** de desviación típica
-media (mediana 0,80, p95 2,45; el rango máx-mín llega a 11,0 °C). Ninguna
-corrección por cota puede explicar eso, y es el **59 % del MAE de 1,66 °C**
+unas de otras, en valles distintos. Difieren **0,95 °C** de desviación típica
+media (mediana 0,78, p95 2,39; el rango máx-mín llega a 11,0 °C). Ninguna
+corrección por cota puede explicar eso, y es el **57 % del MAE de 1,66 °C**
 que el descenso ya consigue. Más de la mitad del error que queda NO se arregla
 afinando el gradiente: pide resolución (AROME a 1,5 km) u observación local.
 Es cota superior, no valor exacto — parte puede ser emplazamiento o
@@ -932,7 +931,7 @@ instrumento y con estos datos no se separa.
 **Consecuencia en el código:** `INCERT_GRADIENTE_MIN` sube de 1,6 a
 2,0 °C/km y `descenso.VERSION` a 1.2. Los 1,6 son de octubre y COTA es un
 producto de invierno: la dispersión del gradiente observado pasa de
-2,45 °C/km en octubre a 3,15 en invierno (factor 1,29), y 1,59 × 1,29 ≈ 2,0.
+2,45 °C/km en octubre a 3,06 en invierno (factor 1,25), y 1,59 × 1,25 ≈ 2,0.
 Es una extrapolación declarada como tal —medirla en invierno exige datos de
 modelo de invierno y NOMADS guarda nueve días— y está comprobado que no infla
 la barra donde sí hay medición: la cobertura de octubre pasa del 67,5 % al
@@ -955,3 +954,51 @@ rango de fechas). Ordenar por `:id` —la clave primaria— permite al servidor 
 ordenar nada; por `data_lectura` sí tiene que ordenar, y además `$offset`
 sobre un orden no único puede repetir o perder filas.
 
+## El techo del descenso, medido sin modelo (2026-10-14)
+
+El hueco de muestreo entre 1.029 y 2.226 m ya se puede tapar, y lo que sale
+reordena las prioridades.
+
+**Hay UNA estación de media montaña en toda la XEMA del entorno**: Bonabé
+(YT), 1.691 m, «Pista de la Mina». Comprobado en el catálogo completo (245
+estaciones): no existe nada más entre 1.029 y 2.226 m, ni por encima hasta
+2.226. Y hay que mirar la SERIE, no el catálogo: el alta administrativa es del
+2024-09-19 pero no publica ni una lectura hasta **mediados de julio de 2025**,
+diez meses después. Eso explica por qué las primeras cuatro temporadas no
+tenían ningún punto intermedio. Ojo también: **Vielha (CU, 1.002 m) está
+DESMANTELADA**, de ahí sus cero lecturas. Las dos cosas quedan declaradas en
+`obs_xema.ESTACIONES` con `desde` y `estado`.
+
+Con la temporada 2025-26 hay **7.276 instantes** para la comprobación
+controlada: el mismo ajuste, los mismos instantes, con Bonabé y sin ella.
+
+**1. ¿Era el residuo pequeño un artefacto del muestreo?** En parte sí. El
+residuo del ajuste sube de **0,75 a 0,86 °C** al meter el punto intermedio:
+un 15 %. El matiz estaba justificado, y ahora está acotado.
+
+**2. Y el número que importa.** Se quita Bonabé del ajuste, se predice su
+temperatura desde las demás por altitud y se compara con lo que midió. **Sin
+modelo de por medio**: puro ajuste entre termómetros.
+
+| | |
+|---|---|
+| sesgo | **+0,27 °C** (la recta la deja demasiado templada) |
+| MAE | **1,26 °C** |
+| RMSE | 1,64 °C |
+| p95 | 3,38 °C |
+| en inversión (n=161) | sesgo **+0,78 °C** |
+
+**1,26 °C es lo que cuesta la hipótesis «altitud y nada más»** en un punto sin
+termómetro — la situación exacta de los doce puntos de Baqueira.
+
+Y pone el 1,66 °C de la validación en su sitio: el descenso está a **0,4 °C**
+de lo que lograría un modelo perfecto con este mismo método. Luego afinar el
+modelo (AROME, corrección de sesgo) puede ganar esos 0,4; **bajar de 1,26
+exige abandonar «sólo altitud»**. El sesgo positivo, que se duplica en
+inversión, es la firma física de la bolsa de aire frío que un único gradiente
+no puede representar.
+
+Dos advertencias: es **una sola temporada** y encima atípica (2,2 % de
+inversión frente al 8,0 % de las cinco), así que un invierno normal daría
+PEOR; y Bonabé está en otro valle, así que los 1,26 °C incluyen la
+variabilidad espacial irreducible, no sólo el coste de la hipótesis lineal.

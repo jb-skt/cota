@@ -1,123 +1,123 @@
 {
- "instantes": 29183,
+ "instantes": 36479,
  "gradiente": {
-  "p05": -9.57,
-  "p25": -6.63,
-  "mediana": -4.85,
-  "p75": -2.27,
-  "p95": 0.93,
+  "p05": -9.55,
+  "p25": -6.67,
+  "mediana": -4.93,
+  "p75": -2.49,
+  "p95": 0.71,
   "min": -13.25,
   "max": 10.78
  },
- "gradiente_medio": -4.51,
- "desviacion_c_km": 3.15,
+ "gradiente_medio": -4.63,
+ "desviacion_c_km": 3.06,
  "inversion": {
-  "casos": 2752,
-  "porcentaje": 9.4,
+  "casos": 2913,
+  "porcentaje": 8.0,
   "magnitud": {
-   "p05": 0.09,
-   "p25": 0.47,
-   "mediana": 1.02,
-   "p75": 1.9,
-   "p95": 3.25,
+   "p05": 0.08,
+   "p25": 0.44,
+   "mediana": 0.99,
+   "p75": 1.82,
+   "p95": 3.21,
    "min": 0.01,
    "max": 10.78
   }
  },
  "por_mes": {
   "01": {
-   "n": 5937,
-   "gradiente_medio": -3.46,
-   "desviacion_c_km": 2.94,
-   "inversion_pct": 13.6,
-   "residuo_medio_c": 0.93
+   "n": 7425,
+   "gradiente_medio": -3.66,
+   "desviacion_c_km": 2.82,
+   "inversion_pct": 11.2,
+   "residuo_medio_c": 0.91
   },
   "02": {
-   "n": 5406,
-   "gradiente_medio": -4.23,
-   "desviacion_c_km": 3.12,
-   "inversion_pct": 10.5,
-   "residuo_medio_c": 0.88
+   "n": 6750,
+   "gradiente_medio": -4.43,
+   "desviacion_c_km": 3.03,
+   "inversion_pct": 8.8,
+   "residuo_medio_c": 0.89
   },
   "03": {
-   "n": 5952,
-   "gradiente_medio": -6.53,
-   "desviacion_c_km": 2.5,
-   "inversion_pct": 1.5,
-   "residuo_medio_c": 0.72
+   "n": 7440,
+   "gradiente_medio": -6.49,
+   "desviacion_c_km": 2.52,
+   "inversion_pct": 1.4,
+   "residuo_medio_c": 0.75
   },
   "04": {
-   "n": 2880,
-   "gradiente_medio": -6.62,
-   "desviacion_c_km": 2.83,
-   "inversion_pct": 1.1,
-   "residuo_medio_c": 0.81
+   "n": 3600,
+   "gradiente_medio": -6.51,
+   "desviacion_c_km": 2.81,
+   "inversion_pct": 0.9,
+   "residuo_medio_c": 0.84
   },
   "11": {
-   "n": 3072,
-   "gradiente_medio": -3.8,
-   "desviacion_c_km": 2.62,
-   "inversion_pct": 9.6,
-   "residuo_medio_c": 0.81
+   "n": 3840,
+   "gradiente_medio": -3.99,
+   "desviacion_c_km": 2.65,
+   "inversion_pct": 8.6,
+   "residuo_medio_c": 0.82
   },
   "12": {
-   "n": 5936,
-   "gradiente_medio": -3.14,
-   "desviacion_c_km": 2.87,
-   "inversion_pct": 16.1,
+   "n": 7424,
+   "gradiente_medio": -3.32,
+   "desviacion_c_km": 2.8,
+   "inversion_pct": 13.8,
    "residuo_medio_c": 0.85
   }
  },
  "por_hora": {
   "00Z": {
-   "n": 1218,
-   "gradiente_medio": -3.53,
-   "inversion_pct": 12.5
+   "n": 1522,
+   "gradiente_medio": -3.63,
+   "inversion_pct": 10.5
   },
   "03Z": {
-   "n": 1218,
-   "gradiente_medio": -3.27,
-   "inversion_pct": 15.4
+   "n": 1522,
+   "gradiente_medio": -3.39,
+   "inversion_pct": 13.1
   },
   "06Z": {
-   "n": 1214,
-   "gradiente_medio": -3.17,
-   "inversion_pct": 15.0
+   "n": 1518,
+   "gradiente_medio": -3.32,
+   "inversion_pct": 12.8
   },
   "09Z": {
-   "n": 1218,
-   "gradiente_medio": -4.79,
-   "inversion_pct": 10.0
+   "n": 1522,
+   "gradiente_medio": -4.95,
+   "inversion_pct": 8.3
   },
   "12Z": {
-   "n": 1218,
-   "gradiente_medio": -6.78,
-   "inversion_pct": 2.1
+   "n": 1522,
+   "gradiente_medio": -6.89,
+   "inversion_pct": 1.7
   },
   "15Z": {
-   "n": 1218,
-   "gradiente_medio": -6.13,
-   "inversion_pct": 2.5
+   "n": 1522,
+   "gradiente_medio": -6.23,
+   "inversion_pct": 2.1
   },
   "18Z": {
-   "n": 1215,
-   "gradiente_medio": -4.55,
-   "inversion_pct": 6.8
+   "n": 1519,
+   "gradiente_medio": -4.63,
+   "inversion_pct": 5.7
   },
   "21Z": {
-   "n": 1216,
-   "gradiente_medio": -3.8,
-   "inversion_pct": 10.5
+   "n": 1520,
+   "gradiente_medio": -3.92,
+   "inversion_pct": 9.2
   }
  },
  "linealidad": {
   "residuo_sin_inversion_c": 0.82,
-  "residuo_en_inversion_c": 1.06,
+  "residuo_en_inversion_c": 1.05,
   "residuo_p95_sin_inversion_c": 1.79,
-  "residuo_p95_en_inversion_c": 1.89
+  "residuo_p95_en_inversion_c": 1.88
  },
  "error_irreducible": {
-  "n": 29183,
+  "n": 36479,
   "estaciones": [
    "Z1 Bonaigua 2262 m",
    "VS Lac Redon 2245 m",
@@ -127,28 +127,44 @@
    "p05": 0.2,
    "p25": 0.7,
    "mediana": 1.5,
-   "p75": 2.7,
-   "p95": 4.6,
+   "p75": 2.6,
+   "p95": 4.5,
    "min": 0.0,
    "max": 11.0
   },
   "desviacion_c": {
    "p05": 0.12,
    "p25": 0.36,
-   "mediana": 0.8,
-   "p75": 1.4,
-   "p95": 2.45,
+   "mediana": 0.78,
+   "p75": 1.36,
+   "p95": 2.39,
    "min": 0.0,
    "max": 5.53
   },
-  "desviacion_media_c": 0.98
+  "desviacion_media_c": 0.95
  },
  "persistencia": {
-  "rachas": 329,
+  "rachas": 359,
   "mediana_h": 1.5,
   "p95_h": 16.0,
   "maxima_h": 67.5,
   "nota": "ojo: las marcas son semihorarias pero con huecos, así que una racha larga puede incluir horas sin dato. Es cota superior, no duración exacta."
+ },
+ "media_montana": {
+  "instantes": 7276,
+  "residuo_medio_con_c": 0.86,
+  "residuo_medio_sin_c": 0.75,
+  "al_predecir_1691m": {
+   "sesgo": 0.27,
+   "mae": 1.26,
+   "rmse": 1.64,
+   "p95_abs": 3.38
+  },
+  "al_predecir_1691m_en_inversion": {
+   "n": 161,
+   "sesgo": 0.78,
+   "mae": 1.03
+  }
  },
  "ventanas": [
   [
@@ -166,16 +182,20 @@
   [
    "2024-11-15",
    "2025-04-16"
+  ],
+  [
+   "2025-11-15",
+   "2026-04-16"
   ]
  ],
  "lecturas_por_estacion": {
-  "Z7": 29167,
-  "Z5": 28667,
-  "Z1": 29124,
-  "VS": 28789,
-  "Z6": 29097,
-  "YT": 0,
-  "YN": 29169,
+  "Z7": 36463,
+  "Z5": 35963,
+  "Z1": 36420,
+  "VS": 36085,
+  "Z6": 36393,
+  "YT": 7276,
+  "YN": 36465,
   "CU": 0
  }
 }

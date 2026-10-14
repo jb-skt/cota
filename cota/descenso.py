@@ -65,10 +65,10 @@ NIVELES_PERFIL = ("925", "900", "850", "700")
 #   demasiado optimista: declaraba una precisión que no existe.
 #
 #   Vale 2,0 y no 1,6 por una razón medida: los 1,59 son de octubre, y COTA
-#   es un producto de invierno. `inversion_termica.py` midió CUATRO temporadas
-#   completas (29.183 instantes, nov-abr de 2021-22 a 2024-25) y la dispersión
-#   del gradiente observado pasa de 2,45 °C/km en octubre a 3,15 en invierno,
-#   un factor 1,29. Aplicado al suelo da 1,59 × 1,29 ≈ 2,0.
+#   es un producto de invierno. `inversion_termica.py` midió CINCO temporadas
+#   completas (36.479 instantes, nov-abr de 2021-22 a 2025-26) y la dispersión
+#   del gradiente observado pasa de 2,45 °C/km en octubre a 3,06 en invierno,
+#   un factor 1,25. Aplicado al suelo da 1,59 × 1,25 ≈ 2,0.
 #
 #   ESTO ES UNA EXTRAPOLACIÓN, y conviene que se sepa: supone que el error de
 #   representatividad del perfil crece en proporción a la dispersión del
@@ -83,22 +83,34 @@ NIVELES_PERFIL = ("925", "900", "850", "700")
 #   en 1,8 °C. No lo causa el descenso ni el descenso lo puede arreglar, pero
 #   forma parte de la incertidumbre del valor publicado y hay que declararlo.
 #
-#   De esos 1,8 °C, 0,98 son variabilidad espacial IRREDUCIBLE: es lo que
+#   De esos 1,8 °C, 0,95 son variabilidad espacial IRREDUCIBLE: es lo que
 #   difieren entre sí Bonaigua, Lac Redon y Sasseuva, que están a 36 m de
 #   altitud unas de otras pero en valles distintos. Ninguna corrección por
-#   cota puede explicar eso. Quedan ~1,51 °C de error del modelo propiamente
+#   cota puede explicar eso. Quedan ~1,53 °C de error del modelo propiamente
 #   dicho. Los dos números se midieron en temporadas distintas, así que la
 #   descomposición es orientativa.
 INCERT_GRADIENTE_MIN = 2.0        # °C/km
 INCERT_MODELO_2M = 1.8            # °C
 
 # Suelo de precisión de cualquier modelo que sólo mire la altitud, medido
-# sobre 29.183 instantes de cuatro temporadas: desviación típica media entre
+# sobre 36.479 instantes de cinco temporadas: desviación típica media entre
 # tres estaciones separadas 36 m en vertical y kilómetros en horizontal. Es el
-# 59 % del MAE que el descenso ya consigue (1,66 °C), así que más de la mitad
+# 57 % del MAE que el descenso ya consigue (1,66 °C), así que más de la mitad
 # del error que queda NO se arregla afinando el gradiente. No entra en el
 # cálculo: está aquí para que nadie prometa una precisión por debajo de esto.
-SUELO_IRREDUCIBLE_C = 0.98
+SUELO_IRREDUCIBLE_C = 0.95
+
+# Techo del método, y es el número más duro de todos. Con SÓLO observación y
+# sin modelo de por medio: predecir la temperatura de Bonabé (1.691 m) desde
+# las demás estaciones, por ajuste lineal en altitud, falla 1,26 °C de media
+# (RMSE 1,64; p95 3,38) sobre 7.276 instantes de la temporada 2025-26.
+#
+# Eso es lo que cuesta la hipótesis «altitud y nada más» en un punto donde no
+# hay termómetro, que es exactamente la situación del producto. El descenso
+# mide 1,66 °C de MAE CON el error del modelo incluido: está a 0,4 °C de lo
+# que conseguiría un modelo perfecto con este mismo método. Afinar el modelo
+# puede ganar esos 0,4; bajar de 1,26 pide otra cosa.
+TECHO_SOLO_ALTITUD_C = 1.26
 
 
 @dataclass(frozen=True)

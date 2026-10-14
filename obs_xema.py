@@ -34,15 +34,38 @@ CTX = ssl.create_default_context(cafile=certifi.where())
 
 # Estaciones del entorno, de más alta a más baja. La altitud importa: el
 # gradiente entre ellas es lo que permite bajar la previsión a cada cota.
+#
+# `desde` es cuándo empieza la SERIE PUBLICADA de temperatura, comprobada mes
+# a mes contra el portal, no la fecha de alta del catálogo: en Bonabé las dos
+# se llevan diez meses y pedir datos anteriores devuelve cero sin explicar por
+# qué. Es lo que hizo que el análisis de cuatro inviernos no tuviera ningún
+# punto entre 1.029 y 2.226 m.
 ESTACIONES = {
-    "Z7": {"nombre": "Espot", "lat": 42.5341, "lon": 1.0547, "alt": 2519},
-    "Z5": {"nombre": "Certascan", "lat": 42.7003, "lon": 1.2720, "alt": 2398},
-    "Z1": {"nombre": "Bonaigua", "lat": 42.6469, "lon": 0.9849, "alt": 2262},
-    "VS": {"nombre": "Lac Redon", "lat": 42.6384, "lon": 0.7789, "alt": 2245},
-    "Z6": {"nombre": "Sasseuva", "lat": 42.7701, "lon": 0.7320, "alt": 2226},
-    "YT": {"nombre": "Bonabé", "lat": 42.7509, "lon": 1.0753, "alt": 1691},
-    "YN": {"nombre": "Vielha - Elipòrt", "lat": 42.6974, "lon": 0.8020, "alt": 1029},
-    "CU": {"nombre": "Vielha", "lat": 42.6986, "lon": 0.7940, "alt": 1002},
+    "Z7": {"nombre": "Espot", "lat": 42.5341, "lon": 1.0547, "alt": 2519,
+           "desde": "2002-03", "estado": "operativa"},
+    "Z5": {"nombre": "Certascan", "lat": 42.7003, "lon": 1.2720, "alt": 2398,
+           "desde": "2000-11", "estado": "operativa"},
+    "Z1": {"nombre": "Bonaigua", "lat": 42.6469, "lon": 0.9849, "alt": 2262,
+           "desde": "1997-11", "estado": "operativa"},
+    "VS": {"nombre": "Lac Redon", "lat": 42.6384, "lon": 0.7789, "alt": 2245,
+           "desde": "1999-07", "estado": "operativa"},
+    "Z6": {"nombre": "Sasseuva", "lat": 42.7701, "lon": 0.7320, "alt": 2226,
+           "desde": "2001-09", "estado": "operativa"},
+    # La única de media montaña, y por eso importa: tapa el hueco entre
+    # 1.029 y 2.226 m. Alta en el catálogo el 2024-09-19, pero la serie de
+    # temperatura NO empieza hasta mediados de julio de 2025 (comprobado:
+    # cero lecturas de sep-2024 a jun-2025, 57 % en julio de 2025 y 100 %
+    # desde agosto). Sigue teniendo huecos: en octubre de 2026 publicó 8 de
+    # los 14 primeros días.
+    "YT": {"nombre": "Bonabé", "lat": 42.7509, "lon": 1.0753, "alt": 1691,
+           "desde": "2025-07", "estado": "operativa, con huecos"},
+    "YN": {"nombre": "Vielha - Elipòrt", "lat": 42.6974, "lon": 0.8020,
+           "alt": 1029, "desde": "2021-03", "estado": "operativa"},
+    # DESMANTELADA según el catálogo de la XEMA. Se deja declarada para que
+    # quede constancia de por qué no devuelve nada, en vez de borrarla y que
+    # alguien la vuelva a añadir dentro de un año.
+    "CU": {"nombre": "Vielha", "lat": 42.6986, "lon": 0.7940, "alt": 1002,
+           "desde": "1996-02", "estado": "desmantelada"},
 }
 
 # Variables que importan para decidir dónde esquiar
