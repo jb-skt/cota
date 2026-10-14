@@ -137,6 +137,18 @@ input, select, textarea { font-size: 16px; }
    bajo contraste; los colores de dificultad aparecen al activar la capa. */
 .pa-pistas { fill: none; stroke: var(--piedra); stroke-width: .9; opacity: .4; stroke-linecap: round; }
 .mu-escena[data-pistas="color"] .pa-pistas { opacity: .92; stroke-width: 1.5; }
+/* Filete blanco SÓLO con la capa de dificultad encendida.
+   El libro de marca pide gris de bajo contraste en el mini mundo, y ahí la
+   orla sobraría; pero en cuanto la pista se pinta de color sobre nieve, sin
+   filete deja de leerse. Se consigue con un doble trazo: el blanco va debajo
+   porque el grupo se dibuja dos veces. */
+.mu-escena[data-pistas="color"] .pa-pistas path {
+  paint-order: stroke;
+  stroke-linejoin: round;
+}
+.mu-escena[data-pistas="color"] .pa-pistas {
+  filter: drop-shadow(0 0 1.1px #fff) drop-shadow(0 0 1.1px #fff);
+}
 .mu-escena[data-pistas="color"] .pa-pistas [data-dif="novice"],
 .mu-escena[data-pistas="color"] .pa-pistas [data-dif="easy"] { stroke: var(--pista-verde); }
 .mu-escena[data-pistas="color"] .pa-pistas [data-dif="intermediate"] { stroke: var(--pista-azul); }

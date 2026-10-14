@@ -483,8 +483,16 @@ const MapaCOTAN = (() => {
  * que el mapa no se reconstruya y la interacción siga fluida.
  * ---------------------------------------------------------------------- */
 const MapaPantalla = (() => {
-  const fmtHora = (iso) =>
-    iso ? iso.slice(11, 16) : "--:--";
+  // Los datos se guardan en UTC; aquí se convierte a hora local de la estación.
+  // Cortar la cadena por posición mostraba el UTC como si fuera local.
+  const horaLocal = new Intl.DateTimeFormat("es-ES", {
+    hour: "2-digit", minute: "2-digit", timeZone: "Europe/Madrid",
+  });
+  const fmtHora = (iso) => {
+    if (!iso) return "--:--";
+    const t = new Date(iso.endsWith("Z") || iso.includes("+") ? iso : iso + "Z");
+    return Number.isNaN(t.getTime()) ? iso.slice(11, 16) : horaLocal.format(t);
+  };
 
   function etiquetaHora(i) {
     const horas = MapaCOTAN.horas();

@@ -45,7 +45,10 @@ def pide(variables, modelo):
         "longitude": ",".join(f"{lo}" for _, lo in puntos),
         "hourly": ",".join(variables),
         "forecast_hours": str(HORAS),
-        "timezone": "Europe/Madrid",
+        # UTC explícito. Antes se pedía Europe/Madrid y las horas salían
+        # locales SIN sufijo; nieve.py las etiquetaba como UTC y la posición
+        # del sol quedaba 1 h desplazada en invierno y 2 h en verano.
+        "timezone": "UTC",
         "wind_speed_unit": "kmh",
     }
     if modelo:
@@ -77,9 +80,17 @@ def main():
         puntos.append(punto)
 
     hay_visibilidad = any("visibility" in p["series"] for p in puntos)
+    # Open-Meteo devuelve las horas sin sufijo aunque se le pida UTC. Se marcan
+    # explícitamente: una hora sin zona es justo lo que provocó el desfase
+    # solar del modelo de nieve.
+    horas = [h if h.endswith("Z") else h + "Z"
+             for h in principal[0]["hourly"]["time"]]
+
     salida = {
         "generado_en": datetime.now(timezone.utc).astimezone().isoformat(timespec="seconds"),
-        "horas": principal[0]["hourly"]["time"],
+        "zona_horaria_datos": "UTC",
+        "zona_horaria_visualizacion": "Europe/Madrid",
+        "horas": horas,
         "modelo": "meteofrance_seamless (AROME HD + ARPEGE) via Open-Meteo",
         "modelo_visibilidad": "best_match via Open-Meteo" if hay_visibilidad else None,
         "atribucion": "Open-Meteo.com (CC BY 4.0) · Météo-France",

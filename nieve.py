@@ -324,7 +324,12 @@ def exportar():
     for z in solar["zonas"]:
         historial = []
         for h in range(min(24, len(horas_meteo))):
-            t = datetime.fromisoformat(horas_meteo[h]).replace(tzinfo=timezone.utc)
+            # Las horas vienen ya en UTC con sufijo. Si faltara, se rechaza:
+            # suponer la zona es justo lo que causó el desfase anterior.
+            t = datetime.fromisoformat(horas_meteo[h].replace("Z", "+00:00"))
+            if t.tzinfo is None:
+                raise ValueError(
+                    f"hora sin zona horaria en meteo_rejilla.json: {horas_meteo[h]}")
             temp = previsto(z["lat"], z["lon"], "temperature_2m", h)
             viento = previsto(z["lat"], z["lon"], "wind_speed_10m", h)
             nevada = previsto(z["lat"], z["lon"], "snowfall", h)
