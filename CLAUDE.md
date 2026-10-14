@@ -868,13 +868,24 @@ Tres trampas, las tres resueltas:
   puntos iguales dan una pendiente plausible y nadie se entera. Ahora cada
   rango del `.index` se decodifica por separado.
 
-**Bloqueo activo: `data.ecmwf.int` devuelve HTTP 429 sin `Retry-After`.**
-Apareció tras descargar ~20 MB y no cedió en 20 minutos. Su umbral no está
-documentado. Por eso el perfil del IFS está probado contra el índice auténtico
-(`tests/test_perfil_vertical.py`, fixtures versionados) pero **no contra una
-descarga**: hasta bajarlo no se puede afirmar que funcione con IFS, sólo que
-pide los campos correctos. Los dos comandos para comprobarlo y qué mirar están
-en COTA_MOUNTAIN_MODEL.md §8.
+**El 429 del ECMWF cedió, y el perfil del IFS queda VERIFICADO** (2026-10-14).
+Apareció tras descargar ~20 MB, sin `Retry-After`, y tardó unas horas en
+levantarse; su umbral no está documentado, así que conviene no encadenar
+descargas grandes. Comprobado con la pasada 06Z, paso 0:
+
+| | esperado | medido |
+|---|---|---|
+| `altitud_modelo_m` | 1.300–1.900 m, no 18.000 | **1.939 m** |
+| perfil 925/850/700 hPa | tres valores DISTINTOS | **16,82 / 12,13 / 5,50 °C** |
+| gradiente | rango físico | **−4,12 °C/km** |
+
+La conversión de geopotencial a metros leyendo las unidades del GRIB funciona,
+y la colisión de `shortName` que habría dado tres `t` iguales está resuelta.
+Coste: **7,54 MB el paso completo**. **Los tres modelos ya descienden.**
+
+Orografía de los tres en Baqueira, para comparar: GFS 1.865 m y IFS 1.939 m
+(uno y otro, un solo valor para los doce puntos); ICON-EU de 1.954 a 2.306 m
+en cinco celdas.
 
 El 429 destapó un fallo más grave y ya corregido: `Cliente.existe()` se tragaba
 cualquier excepción y devolvía `False`, y la ingesta informaba de «ninguna
