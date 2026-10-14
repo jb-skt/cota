@@ -176,8 +176,17 @@ class Manejador(BaseHTTPRequestHandler):
                           "Los valores son los que publica el modelo, sin "
                           "corrección de COTA salvo que `derivation_method` "
                           "indique lo contrario."),
-                "atribucion": [f.atribucion_requerida for f in FUENTES.values()
-                               if f.estado == "aprobada"],
+                # Se atribuye lo que de verdad ha contribuido a ESTA
+                # respuesta, no el catálogo entero. Citar una fuente que no
+                # ha aportado nada no incumple su licencia, pero desdibuja de
+                # dónde sale cada número, que es justo lo que la atribución
+                # existe para decir. Ejemplo real: Meteocat está aprobada y se
+                # usa para validar, no para prever; aparecía en respuestas que
+                # no contienen ni un dato suyo.
+                "atribucion": [
+                    f"{FUENTES[pid].nombre}: {FUENTES[pid].atribucion_requerida}"
+                    for pid in sorted({f["provider_id"] for f in filas})
+                    if pid in FUENTES],
             },
             "puntos": puntos_meta,
             "total": len(filas),

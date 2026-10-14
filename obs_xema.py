@@ -67,8 +67,15 @@ VARIABLES = {
 PAGINA = 15000  # paginas mas pequenas: con 50k el servidor agota el tiempo
 
 
-def descarga_estacion(codigo, desde, hasta):
-    """Todas las variables de una estación en la ventana, paginando."""
+def descarga_estacion(codigo, desde, hasta, variables=None):
+    """Las variables de una estación en la ventana, paginando.
+
+    `variables` limita la consulta a esos códigos. Pedir sólo lo que se va a
+    usar no es cosmética: para analizar varios inviernos de temperatura, traer
+    las trece variables multiplica por trece la descarga y el servidor agota
+    el tiempo de espera.
+    """
+    variables = variables or VARIABLES
     filas = []
     offset = 0
     while True:
@@ -78,7 +85,7 @@ def descarga_estacion(codigo, desde, hasta):
                        f"data_lectura >= '{desde}T00:00:00' AND "
                        f"data_lectura < '{hasta}T00:00:00' AND "
                        # codi_variable es columna de texto: hay que entrecomillar
-                       f"codi_variable in({','.join(repr(v) for v in VARIABLES)})"),
+                       f"codi_variable in({','.join(repr(v) for v in variables)})"),
             "$order": "data_lectura",
             "$limit": PAGINA,
             "$offset": offset,

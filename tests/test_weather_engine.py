@@ -556,6 +556,19 @@ class TestAPI(unittest.TestCase):
         self.assertIn("antiguedad_horas", r["metadatos"])
         self.assertIn("atribucion", r["metadatos"])
 
+    def test_solo_se_atribuye_lo_que_aporta_datos_a_la_respuesta(self):
+        """La atribución dice de dónde sale cada número. Si cita el catálogo
+        entero, deja de decirlo: Meteocat está aprobada y se usa para validar,
+        no para prever, y aparecía en respuestas sin un solo dato suyo."""
+        r = self.manejador._previsiones({"lat": "42.7", "lon": "0.96"})
+        proveedores = {p["provider_id"] for p in r["previsiones"]}
+        self.assertEqual(proveedores, {"noaa"})
+        atrib = " ".join(r["metadatos"]["atribucion"])
+        self.assertIn("NOAA", atrib)
+        self.assertNotIn("Meteocat", atrib)
+        self.assertNotIn("AEMET", atrib)
+        self.assertEqual(len(r["metadatos"]["atribucion"]), 1)
+
     def test_marca_caducado_cuando_el_dato_es_viejo(self):
         a = Almacen(self.bd)
         a.cx.execute("UPDATE previsiones SET ingested_at_utc='2020-01-01T00:00:00Z'")
