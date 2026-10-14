@@ -42,6 +42,20 @@ UNIDADES = {
     "nubosidad_alta": "percent",
     "presion_nivel_mar": "Pa",
     "altura_geopotencial": "m",
+    # Orografía del propio modelo: a qué altura cree el modelo que está el
+    # terreno en esa celda. Sin esto no se puede descender a la cota real.
+    "altitud_modelo_m": "m",
+    # Perfil vertical, para calcular el gradiente térmico real en vez de
+    # suponer uno estándar.
+    "temperatura_900hPa": "degC",
+    "temperatura_850hPa": "degC",
+    "temperatura_700hPa": "degC",
+    "altura_900hPa": "m",
+    "altura_850hPa": "m",
+    "altura_700hPa": "m",
+    # Derivadas por COTA
+    "temperatura_cota": "degC",
+    "gradiente_termico": "degC km-1",
 }
 
 # Límites físicos razonables. Un valor fuera de rango no se corrige en
@@ -62,6 +76,17 @@ LIMITES = {
     "nubosidad_alta": (0.0, 100.0),
     "presion_nivel_mar": (80000.0, 110000.0),
     "altura_geopotencial": (-500.0, 9000.0),
+    "altitud_modelo_m": (-500.0, 9000.0),
+    "temperatura_900hPa": (-60.0, 50.0),
+    "temperatura_850hPa": (-60.0, 45.0),
+    "temperatura_700hPa": (-70.0, 35.0),
+    "altura_900hPa": (0.0, 3000.0),
+    "altura_850hPa": (200.0, 4000.0),
+    "altura_700hPa": (1500.0, 6000.0),
+    "temperatura_cota": (-90.0, 60.0),
+    # Un gradiente positivo es inversión térmica: existe y es frecuente en
+    # valles pirenaicos, así que el rango lo admite.
+    "gradiente_termico": (-15.0, 10.0),
 }
 
 # Estados de calidad posibles. `sospechoso` NO se descarta: se guarda marcado,

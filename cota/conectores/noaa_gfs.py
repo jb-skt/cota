@@ -1,9 +1,18 @@
 """Conector NOAA GFS 0,25° vía el filtro GRIB2 de NOMADS.
 
 Por qué el filtro y no OPeNDAP: **NOAA retiró OPeNDAP** (Service Change Notice
-25-81), comprobado el 2026-10-14. El filtro, además, permite recortar por área
-antes de descargar, y eso lo hace extraordinariamente barato: el recorte del
-Pirineo para una variable y un paso ocupa ~255 bytes.
+25-81), comprobado el 2026-10-14. El filtro, además, recorta por área antes de
+servir, y eso lo hace extraordinariamente barato: el recorte del Pirineo con
+todas las variables y el perfil vertical ocupa ~1,5 KB por paso.
+
+Además de las variables de superficie trae dos cosas imprescindibles para el
+descenso por altitud:
+
+  · la ORIOGRAFÍA del modelo (a qué altura cree que está el terreno)
+  · el PERFIL VERTICAL en 900, 850 y 700 hPa
+
+Sin la primera no se sabe desde dónde se desciende; sin la segunda habría que
+suponer un gradiente térmico en vez de medirlo.
 
 Licencia: dominio público (obra del Gobierno de EE. UU.). Ver `registro.py`.
 """
@@ -20,20 +29,31 @@ import eccodes
 from ..contrato import (Ejecucion, Prevision, ahora_utc,
                         kelvin_a_celsius, fraccion_a_porcentaje,
                         componentes_a_viento)
-from .base import Conector, celda_mas_cercana, distancia_km
+from .base import Conector, celda_mas_cercana
 
 BASE = "https://nomads.ncep.noaa.gov/cgi-bin/filter_gfs_0p25.pl"
 
-# Qué pedir al filtro, y a qué variable del contrato corresponde.
-# (nivel, variable_grib) -> variable COTA
-CAMPOS = {
-    ("lev_2_m_above_ground", "TMP"): "temperatura_2m",
-    ("lev_2_m_above_ground", "DPT"): "punto_rocio_2m",
-    ("lev_2_m_above_ground", "RH"): "humedad_relativa_2m",
-    ("lev_10_m_above_ground", "UGRD"): None,    # se combinan en viento
-    ("lev_10_m_above_ground", "VGRD"): None,
-    ("lev_surface", "GUST"): "viento_racha_10m",
-    ("lev_entire_atmosphere", "TCDC"): "nubosidad_total",
+# Niveles y variables que se piden al filtro.
+NIVELES = ["lev_2_m_above_ground", "lev_10_m_above_ground", "lev_surface",
+           "lev_entire_atmosphere", "lev_900_mb", "lev_850_mb", "lev_700_mb"]
+VARIABLES = ["TMP", "DPT", "RH", "UGRD", "VGRD", "GUST", "TCDC", "HGT", "APCP"]
+
+# clave (shortName, typeOfLevel, level) -> variable del contrato
+SUPERFICIE = {
+    ("2t", "heightAboveGround", 2): ("temperatura_2m", kelvin_a_celsius),
+    ("2d", "heightAboveGround", 2): ("punto_rocio_2m", kelvin_a_celsius),
+    ("2r", "heightAboveGround", 2): ("humedad_relativa_2m", float),
+    ("gust", "surface", 0): ("viento_racha_10m", float),
+    ("tcc", "atmosphere", 0): ("nubosidad_total", fraccion_a_porcentaje),
+    ("orog", "surface", 0): ("altitud_modelo_m", float),
+}
+PERFIL = {
+    ("t", "isobaricInhPa", 900): ("temperatura_900hPa", kelvin_a_celsius),
+    ("t", "isobaricInhPa", 850): ("temperatura_850hPa", kelvin_a_celsius),
+    ("t", "isobaricInhPa", 700): ("temperatura_700hPa", kelvin_a_celsius),
+    ("gh", "isobaricInhPa", 900): ("altura_900hPa", float),
+    ("gh", "isobaricInhPa", 850): ("altura_850hPa", float),
+    ("gh", "isobaricInhPa", 700): ("altura_700hPa", float),
 }
 
 
@@ -48,7 +68,8 @@ class ConectorGFS(Conector):
     def _directorio(self, run_time: datetime) -> str:
         return f"/gfs.{run_time:%Y%m%d}/{run_time:%H}/atmos"
 
-    def _url(self, run_time: datetime, paso: int, bbox, campos) -> str:
+    def _url(self, run_time: datetime, paso: int, bbox,
+             niveles: Sequence[str], variables: Sequence[str]) -> str:
         sur, oeste, norte, este = bbox
         params = [
             ("file", f"gfs.t{run_time:%H}z.pgrb2.0p25.f{paso:03d}"),
@@ -57,16 +78,13 @@ class ConectorGFS(Conector):
             ("toplat", f"{norte:.2f}"), ("bottomlat", f"{sur:.2f}"),
             ("dir", self._directorio(run_time)),
         ]
-        for nivel, var in campos:
-            params.append((nivel, "on"))
-            params.append((f"var_{var}", "on"))
+        params += [(n, "on") for n in niveles]
+        params += [(f"var_{v}", "on") for v in variables]
         return BASE + "?" + urllib.parse.urlencode(params)
 
     def detecta_ejecucion(self, run_time: datetime) -> Ejecucion | None:
-        """Se comprueba pidiendo el paso 0 de una sola variable y un recorte
-        mínimo. Si responde, la pasada existe."""
         url = self._url(run_time, 0, (42.0, 0.0, 42.5, 0.5),
-                        [("lev_2_m_above_ground", "TMP")])
+                        ["lev_2_m_above_ground"], ["TMP"])
         try:
             datos = self.cliente.get(url, usar_cache=False)
         except Exception:
@@ -91,7 +109,7 @@ class ConectorGFS(Conector):
         salida: list[Prevision] = []
 
         for paso in pasos_h:
-            url = self._url(ejecucion.run_time_utc, paso, bbox, list(CAMPOS))
+            url = self._url(ejecucion.run_time_utc, paso, bbox, NIVELES, VARIABLES)
             try:
                 datos = self.cliente.get(url)
             except Exception:
@@ -105,15 +123,16 @@ class ConectorGFS(Conector):
 
     # --------------------------------------------------------- decodificado
     @staticmethod
-    def _decodifica(datos: bytes) -> dict[str, dict]:
-        """Lee todos los mensajes GRIB2 del buffer.
+    def _decodifica(datos: bytes) -> dict[tuple, dict]:
+        """Lee los mensajes GRIB2 indexando por (nombre, tipo de nivel, nivel).
+
+        Indexar sólo por nombre no vale desde que se piden niveles de presión:
+        habría tres mensajes `t` distintos y se pisarían entre sí.
 
         Se usa eccodes, la biblioteca oficial del ECMWF. No se escribe un
         parser GRIB a mano: es un formato con décadas de casos especiales.
         """
-        campos: dict[str, dict] = {}
-        # eccodes necesita un descriptor de fichero real: no acepta un buffer
-        # en memoria. Se vuelca a un temporal y se borra al salir.
+        campos: dict[tuple, dict] = {}
         fd, ruta = tempfile.mkstemp(suffix=".grib2")
         try:
             with os.fdopen(fd, "wb") as w:
@@ -124,8 +143,10 @@ class ConectorGFS(Conector):
                     if h is None:
                         break
                     try:
-                        corto = eccodes.codes_get(h, "shortName")
-                        campos[corto] = {
+                        clave = (eccodes.codes_get(h, "shortName"),
+                                 eccodes.codes_get(h, "typeOfLevel"),
+                                 eccodes.codes_get(h, "level"))
+                        campos[clave] = {
                             "valores": eccodes.codes_get_values(h),
                             "ni": eccodes.codes_get(h, "Ni"),
                             "nj": eccodes.codes_get(h, "Nj"),
@@ -140,7 +161,6 @@ class ConectorGFS(Conector):
                                 h, "latitudeOfFirstGridPointInDegrees") >
                                         eccodes.codes_get(
                                 h, "latitudeOfLastGridPointInDegrees"),
-                            "unidad": eccodes.codes_get(h, "units"),
                         }
                     finally:
                         eccodes.codes_release(h)
@@ -151,38 +171,29 @@ class ConectorGFS(Conector):
     def _a_previsiones(self, ejecucion, valid, campos, puntos, url) -> list[Prevision]:
         salida: list[Prevision] = []
 
-        def leer(nombre, lat, lon):
-            c = campos.get(nombre)
+        def leer(clave, lat, lon):
+            c = campos.get(clave)
             if not c:
                 return None, None
-            lat0, lon0 = c["lat0"], c["lon0"]
-            # El filtro de NOMADS recorta, y el recorte puede venir barrido de
-            # sur a norte. El sentido se lee del mensaje, no se supone.
             idx, clat, clon = celda_mas_cercana(
-                lat, lon % 360.0, lat0, lon0, c["dlat"], c["dlon"],
+                lat, lon % 360.0, c["lat0"], c["lon0"], c["dlat"], c["dlon"],
                 c["ni"], c["nj"], lat_descendente=c["lat_desc"])
             if idx >= len(c["valores"]):
                 return None, None
             return float(c["valores"][idx]), (clat, clon)
 
         for lat, lon in puntos:
-            # --- escalares directos
-            for corto, variable, conv in (
-                    ("2t", "temperatura_2m", kelvin_a_celsius),
-                    ("2d", "punto_rocio_2m", kelvin_a_celsius),
-                    ("2r", "humedad_relativa_2m", float),
-                    ("gust", "viento_racha_10m", float),
-                    ("tcc", "nubosidad_total", fraccion_a_porcentaje)):
-                v, celda = leer(corto, lat, lon)
+            for clave, (variable, conv) in {**SUPERFICIE, **PERFIL}.items():
+                v, celda = leer(clave, lat, lon)
                 if v is None:
                     continue
                 salida.append(self._prevision(
                     ejecucion, valid, lat, lon, variable, conv(v),
                     f"{url} [celda {celda[0]:.2f},{celda[1]:.2f}]"))
 
-            # --- viento, de componentes a velocidad y dirección
-            u, celda = leer("10u", lat, lon)
-            v_, _ = leer("10v", lat, lon)
+            # viento: de componentes U/V a velocidad y dirección meteorológica
+            u, celda = leer(("10u", "heightAboveGround", 10), lat, lon)
+            v_, _ = leer(("10v", "heightAboveGround", 10), lat, lon)
             if u is not None and v_ is not None:
                 vel, dirn = componentes_a_viento(u, v_)
                 ref = f"{url} [celda {celda[0]:.2f},{celda[1]:.2f}]"

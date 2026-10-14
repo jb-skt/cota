@@ -99,17 +99,23 @@ FUENTES: dict[str, Fuente] = {
         nombre="DWD Open Data (ICON-EU)",
         organismo="Deutscher Wetterdienst",
         url_base="https://opendata.dwd.de/weather/nwp",
-        licencia="Por verificar (DWD publica bajo GeoNutzV)",
+        licencia="Por verificar (el DWD remite a GeoNutzV)",
         estado=PENDIENTE,
-        atribucion_requerida="Por determinar",
+        atribucion_requerida="Por determinar (GeoNutzV exige cita de la fuente)",
         redistribucion="Por determinar",
-        autenticacion="Ninguna",
+        autenticacion="Ninguna: acceso sin registro, confirmado",
         formato="GRIB2 comprimido (bz2)",
         actualizacion="Por verificar",
-        verificado_en="—",
-        evidencia="Servidor alcanzable (HTTP 200 el 2026-10-14). "
-                  "Licencia NO leída todavía.",
-        notas="Candidato prioritario del paso 4. No conectar hasta verificar.",
+        verificado_en="2026-10-14 (parcial)",
+        evidencia=("README de opendata.dwd.de leído el 2026-10-14: «DWD offers "
+                   "weather and climate data free of charge on its Open Data "
+                   "server» y «Access is granted without registration». El "
+                   "texto completo de condiciones vive en una página con "
+                   "contenido generado por JavaScript que no he podido extraer "
+                   "automáticamente. Gratuidad y acceso libre: CONFIRMADOS. "
+                   "Condiciones de redistribución y atribución: SIN LEER."),
+        notas=("Falta leer la página de condiciones a mano antes de conectar. "
+               "No se ingiere hasta entonces."),
         modelos=("icon_eu",),
     ),
     "meteofrance": Fuente(
@@ -147,16 +153,21 @@ FUENTES: dict[str, Fuente] = {
         nombre="AEMET OpenData",
         organismo="Agencia Estatal de Meteorología",
         url_base="https://opendata.aemet.es/opendata",
-        licencia="Por verificar",
-        estado=PENDIENTE,
-        atribucion_requerida="Por determinar",
-        redistribucion="Por determinar",
-        autenticacion="Requiere clave de API",
+        licencia="Reutilización libre (Ley 37/2007, modificada por la 18/2015)",
+        estado=APROBADA,
+        atribucion_requerida=("Citar AEMET como fuente y la fecha de la última "
+                              "actualización. No desnaturalizar el dato ni "
+                              "sugerir que AEMET respalda el uso que se le da."),
+        redistribucion="Permitida, incluido uso comercial",
+        autenticacion="Requiere clave de API (gratuita)",
         formato="JSON (predicción elaborada), no GRIB de modelo",
-        actualizacion="Por verificar",
-        verificado_en="—",
-        evidencia="Servidor alcanzable (HTTP 200 el 2026-10-14). Licencia y "
-                  "condiciones NO leídas.",
+        actualizacion="Según producto",
+        verificado_en="2026-10-14",
+        evidencia=("Nota legal de AEMET leída el 2026-10-14: «Las condiciones "
+                   "generales recogidas en la presente nota legal permiten la "
+                   "reutilización de los documentos sometidos a ellas para "
+                   "fines comerciales y no comerciales» y «cesión gratuita y "
+                   "no exclusiva de los derechos de propiedad intelectual»."),
         notas="Útil para observación y predicción elaborada en España, no "
               "como modelo numérico comparable a IFS o GFS.",
     ),
