@@ -1144,3 +1144,49 @@ lugar de GFS** (D-12). Coste: 16 MB por paso, sin recorte posible, frente a
   (isocero), que hoy el producto **estima** con Espy y heurísticas. Hay algo
   que ganar ahí, aparte de la temperatura.
 
+## La cota de nieve: intento fallido, y la lección vale más (2026-10-14)
+
+De las tres variables que ICON-EU publica y el producto hoy ESTIMA —`vis`,
+`snowlmt` y `hzerocl`—, **ninguna se puede validar con la XEMA**. Comprobado
+en su catálogo completo: de 68 variables, no hay **ninguna** de visibilidad,
+nubosidad ni tipo de precipitación. Así que cambiar la heurística de Espy por
+el `vis` del modelo sería una mejora de procedencia, no de precisión
+demostrada, y conviene no venderla como lo segundo.
+
+Sí mide espesor de nieve, así que se intentó medir el `cotaNieve = isocero −
+200` de `meteo.js:82`, que decide nieve o lluvia en toda la pantalla.
+Temporada 2024-25, 523 eventos.
+
+**Resultado negativo: la XEMA no puede determinar la cota de nieve.** El
+detector por espesor pierde entre el 30 % y el 70 % de las nevadas reales, y
+está medido: **a −9 °C, donde todo tiene que ser nieve, la curva marca un
+40 %**; el máximo no pasa de 0,71 con ningún umbral. Causas instrumentales
+conocidas: los pluviómetros captan mal la nieve, el manto se compacta (en
+Bonaigua llega a 80 cm) y el viento barre las crestas.
+
+**Lo que sí queda medido**, y aguanta al variar los umbrales de agua (0,5-4
+mm) y espesor (1-4 cm):
+
+- con la estación a **+1,5 °C o más no se acumula nieve**: 0 de 10 eventos y
+  0,00 en todas las variantes;
+- **por debajo del isocero observado**, ~4 %: prácticamente nada.
+
+Luego el cambio de fase ocurre a unos **cientos** de metros del isocero, no a
+mil. Los −200 m no se confirman ni se desmienten, pero el orden de magnitud y
+el signo son correctos. **Se dejan como estaban**, con el motivo anotado en el
+propio `meteo.js`. Entra como D-13.
+
+### La lección de método
+
+La PRIMERA versión del script dio una respuesta confiada y falsa: el 50 % a
+**−1.650 m** del isocero. Usaba el máximo de cuatro lecturas con umbral de
+0,5 cm. Después se midió el ruido del sensor: **el 11,4 % de las lecturas
+consecutivas SIN precipitación ya salta ≥0,5 cm**. Era un detector de ruido
+con forma de medición, y la curva parecía razonable a primera vista.
+
+Lo que lo destapó fue mirar los extremos, y es la comprobación que hay que
+hacer siempre con una curva de este tipo: **tiene que llegar a 0 muy por
+debajo del isocero y a 1 muy por encima**. Aquélla no hacía ni lo uno (43 % a
+−1.800 m) ni lo otro. La buena llega a 0 abajo pero tampoco a 1 arriba, y por
+eso acota la constante sin poder fijarla.
+

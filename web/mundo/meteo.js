@@ -78,7 +78,21 @@ export function baseNube(tempC, rocioC, altitudM) {
 }
 
 /** Cota de nieve a partir del nivel de congelación. En el Pirineo la nieve
- *  llega unos 200 m por debajo del isocero. Estimación declarada. */
+ *  llega unos 200 m por debajo del isocero. Estimación declarada.
+ *
+ *  SE INTENTÓ MEDIR y no se pudo (validacion_cota_nieve.py, temporada
+ *  2024-25, 523 eventos de precipitación). La red XEMA no sirve para esto:
+ *  su detector de nevada por espesor pierde entre el 30 % y el 70 % de las
+ *  nevadas reales —a -9 °C, donde todo tiene que ser nieve, sólo marca un
+ *  40 %— porque los pluviómetros captan mal la nieve, el manto se compacta
+ *  y el viento barre las crestas. Haría falta un sensor de TIPO de
+ *  precipitación, y la XEMA no mide ninguno de sus 68 parámetros.
+ *
+ *  Lo que sí quedó medido y sostiene estos -200 m: no se acumula nieve con
+ *  la estación a +1,5 °C o más, ni por debajo del isocero observado. El
+ *  cambio de fase ocurre a unos cientos de metros del isocero, no a mil.
+ *  Así que la constante no está confirmada, pero tampoco desmentida, y su
+ *  orden de magnitud es el correcto. Ver COTA_MOUNTAIN_MODEL.md §5.6. */
 export function cotaNieve(nivelCongelacionM) {
   if (nivelCongelacionM == null) return null;
   return Math.round(nivelCongelacionM - 200);

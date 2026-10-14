@@ -570,6 +570,81 @@ Lo honesto hoy, y es lo que queda en el roadmap: **ICON-EU como modelo
 principal en lugar de GFS**, que es lo que la muestra sostiene, y acumular
 pasadas hasta poder ajustar pesos con fundamento.
 
+## 5.6 La cota de nieve: un intento que falla, y por qué importa que falle
+
+El frontend decide nieve o lluvia en cada punto con una constante:
+
+```js
+cotaNieve(nivelCongelacion) = nivelCongelacion - 200     // meteo.js:82
+```
+
+Está declarada como estimación, con justificación física razonable —el copo
+tarda un rato en fundirse al cruzar la isoterma de cero— y **nunca se había
+medido**. Decide el tipo de precipitación de toda la estación.
+
+### Qué se puede medir y qué no
+
+De las tres variables que ICON-EU publica y el producto hoy estima —`vis`
+(visibilidad), `snowlmt` (cota de nieve) y `hzerocl` (isocero)—, **ninguna se
+puede validar con la XEMA**, y conviene saberlo antes de cambiar nada: de sus
+68 variables, no hay **ninguna** de visibilidad, nubosidad ni tipo de
+precipitación. Comprobado en el catálogo completo.
+
+Sí mide **espesor de nieve en el suelo**, así que se intentó por ahí:
+precipitación medida + aumento del manto = nevada. Isocero observado del
+ajuste de temperatura frente a altitud entre las estaciones. Temporada
+2024-25, **523 eventos** de precipitación con isocero fiable.
+
+### El resultado es negativo, y el motivo está medido
+
+**La red XEMA no puede determinar la cota de nieve.** El detector de nevada
+por espesor pierde entre el **30 % y el 70 %** de las nevadas reales. Eso no
+es una sospecha: a **−9 °C** de temperatura del aire, donde toda la
+precipitación tiene que ser nieve, la curva marca un **40 %**. Y el máximo de
+la curva no pasa de 0,71 con ningún umbral probado.
+
+Las causas son instrumentales y conocidas:
+
+- los pluviómetros **captan mal la nieve**, así que el agua medida no alcanza
+  el umbral en nevadas que sí ocurrieron;
+- la nieve fresca **se compacta** sobre un manto que en Bonaigua llega a
+  80 cm, de modo que el espesor sube menos que lo nevado;
+- el **viento barre** las estaciones de cresta.
+
+### Lo que sí queda establecido
+
+Dos cosas, y aguantan al cambiar los umbrales de agua (0,5 a 4 mm) y de
+espesor (1 a 4 cm):
+
+| | |
+|---|---|
+| con la estación a **+1,5 °C o más** | **no se acumula nieve**: 0 de 10 eventos, y 0,00 en todas las variantes |
+| **por debajo del isocero observado** | ~4 % de los eventos, prácticamente nada |
+
+Luego el cambio de fase ocurre **cerca de la isoterma de cero**, a unos
+cientos de metros, no a mil. Los −200 m del producto **no se confirman ni se
+desmienten**, pero su orden de magnitud es el correcto y el signo también.
+Se dejan como estaban, con el motivo anotado en el propio código.
+
+### La lección de método, que vale más que el resultado
+
+La **primera versión** de este script dio una respuesta confiada y falsa: el
+50 % a **−1.650 m** del isocero. Usaba el máximo de cuatro lecturas con
+umbral de 0,5 cm. Luego se midió el ruido del sensor: **el 11,4 % de las
+lecturas consecutivas SIN precipitación ya salta ≥0,5 cm**. Era un detector
+de ruido con forma de medición, y la curva resultante parecía razonable a
+primera vista.
+
+Lo que la destapó fue mirar los extremos: una curva de cambio de fase tiene
+que llegar a 0 muy por debajo del isocero y a 1 muy por encima. Aquella no
+hacía ni lo uno (43 % a −1.800 m) ni lo otro. La buena llega a 0 abajo pero
+tampoco a 1 arriba, y por eso **no sirve para fijar la constante** aunque sí
+para acotarla.
+
+Para resolverlo de verdad hace falta un instrumento que mida el **tipo** de
+precipitación —disdrómetro o sensor de tiempo presente— o la observación de
+la propia estación. Entra en el roadmap como D-13.
+
 ## 6. Lo que NO hace, deliberadamente
 
 - **No descende precipitación ni nubosidad.** Un gradiente térmico está
@@ -607,6 +682,9 @@ pasadas hasta poder ajustar pesos con fundamento.
 # ingesta de ICON-EU y primera señal de la mezcla de modelos (§5.5)
 .venv/bin/python -m cota.ingesta --modelos icon_eu --pasos 0,3,6 --estaciones baqueira-beret
 .venv/bin/python mezcla_modelos.py
+
+# intento de medir la cota de nieve; resultado negativo y documentado (§5.6)
+.venv/bin/python validacion_cota_nieve.py --inviernos 2024
 
 # pruebas
 .venv/bin/python -m unittest discover -s tests

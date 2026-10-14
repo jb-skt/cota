@@ -1,0 +1,190 @@
+{
+ "isoceros": 5204,
+ "eventos": 523,
+ "nevadas": 147,
+ "curva": {
+  "tramos": [
+   {
+    "desde_m": -600,
+    "hasta_m": -500,
+    "n": 12,
+    "nevadas": 0,
+    "fraccion": 0.0
+   },
+   {
+    "desde_m": -300,
+    "hasta_m": -200,
+    "n": 12,
+    "nevadas": 0,
+    "fraccion": 0.0
+   },
+   {
+    "desde_m": -200,
+    "hasta_m": -100,
+    "n": 25,
+    "nevadas": 2,
+    "fraccion": 0.08
+   },
+   {
+    "desde_m": -100,
+    "hasta_m": 0,
+    "n": 27,
+    "nevadas": 2,
+    "fraccion": 0.074
+   },
+   {
+    "desde_m": 0,
+    "hasta_m": 100,
+    "n": 21,
+    "nevadas": 3,
+    "fraccion": 0.143
+   },
+   {
+    "desde_m": 100,
+    "hasta_m": 200,
+    "n": 23,
+    "nevadas": 7,
+    "fraccion": 0.304
+   },
+   {
+    "desde_m": 200,
+    "hasta_m": 300,
+    "n": 37,
+    "nevadas": 11,
+    "fraccion": 0.297
+   },
+   {
+    "desde_m": 300,
+    "hasta_m": 400,
+    "n": 26,
+    "nevadas": 8,
+    "fraccion": 0.308
+   },
+   {
+    "desde_m": 400,
+    "hasta_m": 500,
+    "n": 33,
+    "nevadas": 12,
+    "fraccion": 0.364
+   },
+   {
+    "desde_m": 500,
+    "hasta_m": 600,
+    "n": 26,
+    "nevadas": 10,
+    "fraccion": 0.385
+   },
+   {
+    "desde_m": 600,
+    "hasta_m": 700,
+    "n": 25,
+    "nevadas": 10,
+    "fraccion": 0.4
+   },
+   {
+    "desde_m": 700,
+    "hasta_m": 800,
+    "n": 20,
+    "nevadas": 3,
+    "fraccion": 0.15
+   },
+   {
+    "desde_m": 800,
+    "hasta_m": 900,
+    "n": 25,
+    "nevadas": 8,
+    "fraccion": 0.32
+   },
+   {
+    "desde_m": 900,
+    "hasta_m": 1000,
+    "n": 16,
+    "nevadas": 6,
+    "fraccion": 0.375
+   },
+   {
+    "desde_m": 1000,
+    "hasta_m": 1100,
+    "n": 17,
+    "nevadas": 9,
+    "fraccion": 0.529
+   },
+   {
+    "desde_m": 1100,
+    "hasta_m": 1200,
+    "n": 43,
+    "nevadas": 17,
+    "fraccion": 0.395
+   },
+   {
+    "desde_m": 1200,
+    "hasta_m": 1300,
+    "n": 36,
+    "nevadas": 17,
+    "fraccion": 0.472
+   },
+   {
+    "desde_m": 1300,
+    "hasta_m": 1400,
+    "n": 22,
+    "nevadas": 3,
+    "fraccion": 0.136
+   },
+   {
+    "desde_m": 1400,
+    "hasta_m": 1500,
+    "n": 21,
+    "nevadas": 11,
+    "fraccion": 0.524
+   }
+  ],
+  "cruce_50pct_m": 1031.0
+ },
+ "por_mes": {
+  "01": {
+   "eventos": 67,
+   "nevadas": 20,
+   "cruce_50pct_m": null
+  },
+  "02": {
+   "eventos": 32,
+   "nevadas": 17,
+   "cruce_50pct_m": null
+  },
+  "03": {
+   "eventos": 179,
+   "nevadas": 52,
+   "cruce_50pct_m": null
+  },
+  "04": {
+   "eventos": 50,
+   "nevadas": 21,
+   "cruce_50pct_m": null
+  },
+  "11": {
+   "eventos": 36,
+   "nevadas": 1,
+   "cruce_50pct_m": null
+  },
+  "12": {
+   "eventos": 159,
+   "nevadas": 36,
+   "cruce_50pct_m": null
+  }
+ },
+ "isocero_observado": {
+  "mediana_m": 1997.0,
+  "min_m": 702.0,
+  "max_m": 2899.0
+ },
+ "parametros": {
+  "precip_min_mm_en_ventana": 2.0,
+  "nieve_min_cm": 2.0,
+  "ventana_h": 2.0,
+  "min_estaciones": 4,
+  "isocero_rango_m": [
+   700.0,
+   2900.0
+  ]
+ }
+}

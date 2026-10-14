@@ -16,9 +16,24 @@ Se mide con observación y nada más:
    altitud sobre las estaciones de la XEMA y se busca la cota donde la recta
    cruza 0 °C. No es el isocero de un modelo: es dónde estaban los cero
    grados según los termómetros.
-2. **¿Nevó o llovió?** En cada estación con precipitación se mira si el
-   espesor de nieve en el suelo (variable 38, medida real) aumentó en las
-   horas siguientes.
+2. **¿Nevó o llovió?** Por ventanas de dos horas: se suma la precipitación
+   medida y se mira si el espesor de nieve en el suelo (variable 38, medida
+   real) subió de forma sostenida.
+
+   Los dos umbrales están fijados ANTES de ver el resultado, uno por física y
+   otro por medición:
+   · **2 mm de agua** en la ventana, porque pedir 2 cm de nieve con 0,2 mm de
+     agua sería incoherente: la nieve fresca ronda 10:1, así que 2 cm piden
+     unos 2 mm.
+   · **2 cm de espesor**, porque el sensor es ruidoso y está medido cuánto:
+     el 11,4 % de las lecturas consecutivas SIN precipitación ya salta
+     ≥0,5 cm, y sólo el 1,4 % salta ≥2 cm. Un umbral de 0,5 cm sobre el
+     máximo de la ventana no detecta nieve, detecta ruido — y eso es
+     exactamente lo que hizo la primera versión de este script: daba una
+     curva que no bajaba del 40 % ni a 1.800 m por debajo del isocero.
+   · Y se comparan MEDIANAS de la hora anterior y de la ventana, no valores
+     sueltos ni máximos: un máximo sobre cuatro lecturas dispara con
+     cualquier fluctuación.
 3. **La curva.** Se agrupan los casos por `altitud − isocero` y se calcula la
    fracción que acabó en nieve. La cota donde esa fracción cruza el 50 % es la
    constante que se está buscando.
@@ -34,10 +49,40 @@ Dos límites que conviene tener delante:
   medirse. Eso hace que la medición SUBESTIME la nevada, nunca lo contrario:
   el umbral medido es una cota superior.
 
-Y un aviso sobre cómo usar el resultado: esto mide la física respecto al
-isocero REAL. El producto parte del isocero de un MODELO, que tiene su propio
-sesgo. Aplicar esta constante al número del modelo exige medir antes ese
-sesgo; es el paso siguiente, no éste.
+RESULTADO, Y ES NEGATIVO. Conviene leerlo antes de usar este script: **la red
+XEMA no puede determinar la cota de nieve.** El detector de nevada basado en
+espesor pierde entre el 30 % y el 70 % de las nevadas reales, y está medido:
+a −9 °C de temperatura del aire, donde toda la precipitación TIENE que ser
+nieve, la curva sólo marca un 40 %. El máximo de la curva no pasa de 0,71 con
+ningún umbral. Las causas son instrumentales y conocidas: los pluviómetros
+captan mal la nieve (así que el agua medida no llega al umbral en nevadas que
+sí ocurrieron), la nieve fresca se compacta sobre un manto que en Bonaigua
+llega a 80 cm, y el viento barre las estaciones de cresta.
+
+Lo que SÍ queda medido, y aguanta al cambiar los umbrales:
+  · No se acumula nieve con la estación a **+1,5 °C o más**: 0 de 10 eventos,
+    y 0,00 en todas las variantes de umbral probadas.
+  · No se acumula nieve **por debajo del isocero observado**: ~4 % en los
+    cuatro tramos inferiores.
+
+Lo que NO se puede decidir: dónde está exactamente el 50 %, y por tanto si
+los −200 m del producto son correctos. No se confirman ni se desmienten. Lo
+único que se puede afirmar es que el cambio de fase ocurre CERCA de la
+isoterma de cero, a unos cientos de metros, no a mil.
+
+Para resolverlo haría falta un instrumento que mida el TIPO de precipitación
+—disdrómetro o sensor de tiempo presente— o la observación de la propia
+estación. En las 68 variables de la XEMA no hay ninguna de tipo de
+precipitación; tampoco de visibilidad ni de nubosidad, comprobado.
+
+AVISO DE MÉTODO, que es la lección más útil de todo esto: la PRIMERA versión
+de este script daba una respuesta confiada y falsa —el 50 % a −1.650 m del
+isocero— porque usaba el máximo de cuatro lecturas con umbral de 0,5 cm, y
+está medido que el 11,4 % de las lecturas consecutivas SIN precipitación ya
+salta ≥0,5 cm. Era un detector de ruido. La curva resultante parecía
+razonable a primera vista. Ninguna cifra de aquí vale sin mirar si la curva
+llega a 0 abajo y a 1 arriba; ésta llega a 0 pero no a 1, y por eso no sirve
+para fijar la constante.
 
 Uso:
   .venv/bin/python validacion_cota_nieve.py
@@ -66,13 +111,17 @@ MIN_ESTACIONES = 4
 # Margen fuera del rango de estaciones en el que el ajuste sigue siendo
 # creíble. Más allá, la recta extrapola y el isocero es inventado.
 ISOCERO_MIN, ISOCERO_MAX = 700.0, 2900.0
-# Precipitación mínima para considerar que hay evento. Por debajo es rocío,
-# escarcha o ruido del pluviómetro.
-PRECIP_MIN = 0.2          # mm en la media hora
-# Aumento de espesor que cuenta como nevada.
-NIEVE_MIN = 0.5           # cm
-# Ventana en la que se busca ese aumento tras la precipitación.
+# Ventana de evento. Dos horas: suficiente para que una nevada se note en el
+# espesor y corta para que el isocero no se haya movido mucho.
 VENTANA_H = 2.0
+# Agua mínima acumulada en la ventana. 2 mm es lo que hace falta para 2 cm de
+# nieve fresca (relación ~10:1), que es el umbral del sensor. Pedir menos
+# sería incoherente con lo que se exige al espesor.
+PRECIP_MIN = 2.0          # mm en la ventana
+# Aumento de espesor que cuenta como nevada. MEDIDO contra el ruido del propio
+# sensor: sin precipitación, el 11,4 % de las lecturas consecutivas salta
+# ≥0,5 cm y sólo el 1,4 % salta ≥2 cm.
+NIEVE_MIN = 2.0           # cm
 
 
 def descarga_temporada(desde: str, hasta: str) -> dict[str, dict[str, dict]]:
@@ -176,43 +225,62 @@ def isoceros(series: dict[str, dict[str, dict]]) -> dict[str, float]:
     return fuera
 
 
-def _marca_mas(t: str, horas: float) -> list[str]:
-    """Marcas semihorarias de la ventana posterior a `t`."""
-    base = datetime.fromisoformat(t)
-    n = int(horas * 2)
+def _marcas(desde: str, horas: float) -> list[str]:
+    """Marcas semihorarias de una ventana que empieza en `desde`."""
+    base = datetime.fromisoformat(desde)
     return [(base + timedelta(minutes=30 * k)).strftime("%Y-%m-%dT%H:%M")
-            for k in range(1, n + 1)]
+            for k in range(int(horas * 2))]
 
 
 def eventos(series: dict, iso: dict[str, float]) -> list[dict]:
-    """Un caso por estación × instante con precipitación e isocero fiable."""
+    """Un caso por estación × ventana de dos horas con lluvia o nieve de verdad.
+
+    Las ventanas NO se solapan: solaparlas contaría la misma nevada varias
+    veces y haría parecer la muestra mayor de lo que es.
+    """
     casos = []
     for codigo, d in series.items():
         alt = float(ESTACIONES[codigo]["alt"])
-        for t, reg in d.items():
-            p = reg.get("precip")
-            if p is None or p < PRECIP_MIN:
+        marcas = sorted(d)
+        if not marcas:
+            continue
+        paso = int(VENTANA_H * 2)
+        for k in range(paso, len(marcas) - paso, paso):
+            inicio = marcas[k]
+            ventana = [m for m in _marcas(inicio, VENTANA_H) if m in d]
+            previa = [m for m in _marcas(marcas[k - 2], 1.0) if m in d]
+            if len(ventana) < paso - 1 or len(previa) < 2:
                 continue
-            z = iso.get(t)
-            if z is None:
+
+            agua = sum(d[m].get("precip", 0.0) or 0.0 for m in ventana)
+            if agua < PRECIP_MIN:
                 continue
-            antes = reg.get("nieve")
-            if antes is None:
+            z = [iso[m] for m in ventana if m in iso]
+            if not z:
                 continue
-            despues = [d[m]["nieve"] for m in _marca_mas(t, VENTANA_H)
-                       if m in d and "nieve" in d[m]]
-            if not despues:
+
+            nieve_antes = [d[m]["nieve"] for m in previa if "nieve" in d[m]]
+            nieve_dentro = [d[m]["nieve"] for m in ventana if "nieve" in d[m]]
+            if len(nieve_antes) < 2 or len(nieve_dentro) < 2:
                 continue
-            subida = max(despues) - antes
+            # Medianas, no máximos: un máximo sobre cuatro lecturas dispara con
+            # cualquier fluctuación del sensor, y está medido que fluctúa.
+            antes = statistics.median(nieve_antes)
+            despues = statistics.median(nieve_dentro)
+            subida = despues - antes
+
+            isocero = statistics.fmean(z)
             casos.append({
-                "t": t, "mes": t[5:7], "estacion": codigo, "altitud_m": alt,
-                "isocero_m": z,
-                "sobre_isocero_m": round(alt - z, 1),
-                "precip_mm": p,
-                "nieve_antes_cm": antes,
+                "t": inicio, "mes": inicio[5:7], "estacion": codigo,
+                "altitud_m": alt,
+                "isocero_m": round(isocero, 1),
+                "sobre_isocero_m": round(alt - isocero, 1),
+                "agua_mm": round(agua, 1),
+                "nieve_antes_cm": round(antes, 1),
                 "subida_cm": round(subida, 1),
                 "nevo": subida >= NIEVE_MIN,
-                "temp_c": reg.get("temp"),
+                "temp_c": statistics.fmean(
+                    d[m]["temp"] for m in ventana if "temp" in d[m]),
             })
     return casos
 
@@ -310,7 +378,8 @@ def main() -> None:
         "min_m": round(min(iso.values()), 0) if iso else None,
         "max_m": round(max(iso.values()), 0) if iso else None,
     }
-    r["parametros"] = {"precip_min_mm": PRECIP_MIN, "nieve_min_cm": NIEVE_MIN,
+    r["parametros"] = {"precip_min_mm_en_ventana": PRECIP_MIN,
+                       "nieve_min_cm": NIEVE_MIN,
                        "ventana_h": VENTANA_H, "min_estaciones": MIN_ESTACIONES,
                        "isocero_rango_m": [ISOCERO_MIN, ISOCERO_MAX]}
     print(informe(r))

@@ -46,6 +46,10 @@ datos_cota/*.sqlite-shm
 # servidor del DWD, así que estos 28 casos NO se pueden volver a obtener.
 !datos_cota/mezcla_modelos.json
 
+# Y el intento fallido de medir la cota de nieve: es la evidencia de un
+# resultado NEGATIVO, que es justo el que se pierde si no se versiona.
+!datos_cota/validacion_cota_nieve.json
+
 # --- salidas de verificación -------------------------------------------------
 capturas/
 
