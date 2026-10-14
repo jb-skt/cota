@@ -10,9 +10,12 @@ pruebas unitarias, pero no comparado con un termómetro. Esto lo compara.
 
 Montaje
 -------
-Observación · red XEMA del Servei Meteorològic de Catalunya, ocho estaciones
-  alrededor de Baqueira entre 1.002 m (Vielha) y 2.519 m (Espot): 1.517 m de
-  desnivel, que es el rango exacto que el descenso tiene que resolver.
+Observación · red XEMA del Servei Meteorològic de Catalunya. Se consultan las
+  ocho estaciones del entorno de Baqueira; en la ventana de octubre de 2026
+  siete sirvieron temperatura, de Vielha-Elipòrt (1.029 m) a Espot (2.519 m):
+  1.490 m de desnivel, que es el rango que el descenso tiene que resolver.
+  Vielha (CU, 1.002 m) no publicó temperatura y queda fuera sola, sin
+  excluirla a mano.
   Resolución semihoraria. Marcas temporales en UTC (COMPROBADO: el máximo de
   irradiancia cae a las 11:30–12:00 de la marca, y el mediodía solar en
   Bonaigua es a las 11:56 UTC; en hora local caería a las 12:30–13:00).
