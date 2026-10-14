@@ -885,3 +885,73 @@ reintentable y acaba lanzando; y la ingesta distingue tres desenlaces:
 `sin_ejecucion_publicada`, `proveedor_no_disponible` y `completa`. Comprobado
 contra el 429 de verdad.
 
+## Inversión térmica en Baqueira: cuatro temporadas medidas (2026-10-14)
+
+`inversion_termica.py` responde con observación pura —sin modelo, sin ECMWF—
+al agujero que dejó la validación del descenso. Cuatro temporadas completas de
+la XEMA (nov-abr, 2021-22 a 2024-25), **29.183 instantes** con 4+ estaciones
+entre 1.029 y 2.519 m.
+
+**Hay inversión el 9,4 % del tiempo, y el reparto es lo que decide:**
+
+| mes | gradiente medio | inversión |
+|---|---|---|
+| diciembre | −3,14 °C/km | **16,1 %** |
+| enero | −3,46 °C/km | **13,6 %** |
+| febrero | −4,23 °C/km | 10,5 % |
+| noviembre | −3,80 °C/km | 9,6 % |
+| marzo | −6,53 °C/km | 1,5 % |
+| abril | −6,62 °C/km | 1,1 % |
+
+Por hora: 15,4 % a las 03Z frente al 2,1 % a las 12Z. Y el gradiente medio de
+invierno es −3,1 °C/km, **menos de la mitad** del estándar de atmósfera tipo.
+Es decir: **el gradiente estándar de −6,5 se equivoca de signo una madrugada
+de diciembre de cada seis**, y por eso el descenso usa el perfil del modelo.
+
+Una sola temporada no bastaba: 2024-25 dio 6,1 % y las cuatro juntas 9,4 %.
+
+**La recta aguanta.** Residuo del ajuste 0,82 °C sin inversión y 1,06 °C con
+ella: se degrada un 29 %, no se rompe. Sostiene el método tal como está. Con
+un matiz: entre 1.029 y 2.226 m hay hueco de muestreo porque Bonabé (1.691 m)
+no publica temperatura en varias temporadas, así que una bolsa de aire frío
+por debajo de 1.400 m quedaría mal medida y el residuo es cota INFERIOR.
+
+**Persistencia:** 329 episodios, mediana 1,5 h, p95 16 h, **máximo 67,5 h**.
+Hay inversiones que duran un fin de semana entero de esquí.
+
+**El hallazgo que cambia prioridades: el suelo irreducible.** Bonaigua
+(2.262 m), Lac Redon (2.245 m) y Sasseuva (2.226 m) están a 36 m de altitud
+unas de otras, en valles distintos. Difieren **0,98 °C** de desviación típica
+media (mediana 0,80, p95 2,45; el rango máx-mín llega a 11,0 °C). Ninguna
+corrección por cota puede explicar eso, y es el **59 % del MAE de 1,66 °C**
+que el descenso ya consigue. Más de la mitad del error que queda NO se arregla
+afinando el gradiente: pide resolución (AROME a 1,5 km) u observación local.
+Es cota superior, no valor exacto — parte puede ser emplazamiento o
+instrumento y con estos datos no se separa.
+
+**Consecuencia en el código:** `INCERT_GRADIENTE_MIN` sube de 1,6 a
+2,0 °C/km y `descenso.VERSION` a 1.2. Los 1,6 son de octubre y COTA es un
+producto de invierno: la dispersión del gradiente observado pasa de
+2,45 °C/km en octubre a 3,15 en invierno (factor 1,29), y 1,59 × 1,29 ≈ 2,0.
+Es una extrapolación declarada como tal —medirla en invierno exige datos de
+modelo de invierno y NOMADS guarda nueve días— y está comprobado que no infla
+la barra donde sí hay medición: la cobertura de octubre pasa del 67,5 % al
+69,7 %, que sigue siendo una desviación típica.
+
+### Cómo consultar el histórico de la XEMA sin que caduque la espera
+
+Medido, porque la diferencia es de horas a minutos:
+
+| consulta | resultado |
+|---|---|
+| 1 estación, 7 días, orden por `data_lectura` | **timeout a los 300 s** |
+| 1 estación, 7 días, sin orden | **timeout a los 300 s** |
+| **8 estaciones, 7 días, orden por `:id`** | **18,9 s** |
+| 8 estaciones, 152 días, orden por `:id` | no termina |
+
+Dos reglas: pedir **todas las estaciones en la misma consulta** (un recorrido
+en vez de ocho) y **trocear por ventanas de 7 días** (el coste lo manda el
+rango de fechas). Ordenar por `:id` —la clave primaria— permite al servidor no
+ordenar nada; por `data_lectura` sí tiene que ordenar, y además `$offset`
+sobre un orden no único puede repetir o perder filas.
+

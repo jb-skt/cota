@@ -165,6 +165,15 @@ class IncertidumbreMedida(unittest.TestCase):
     barra de error demasiado estrecha es una afirmación falsa, no un detalle.
     """
 
+    def test_el_suelo_nunca_promete_menos_error_que_el_irreducible(self):
+        """Tres estaciones a 36 m de altitud unas de otras, en valles
+        distintos, difieren 0,93 °C de desviación típica. Ninguna corrección
+        por cota puede explicar eso, así que la barra declarada no puede bajar
+        de ahí ni con desnivel cero: sería prometer lo imposible."""
+        g = Gradiente(-6.5, "x", ("850 hPa",), descenso.INCERT_GRADIENTE_MIN)
+        total, _, _ = incertidumbre_total(1500.0, 1500.0, g)
+        self.assertGreater(total, descenso.SUELO_IRREDUCIBLE_C)
+
     def test_el_suelo_del_gradiente_es_el_medido_contra_observacion(self):
         # Con tres niveles perfectamente alineados el residuo del ajuste es
         # cero, y antes eso declaraba ±0,4 °C/km. La realidad medida son

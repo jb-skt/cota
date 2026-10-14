@@ -31,6 +31,13 @@ datos_cota/*.sqlite-shm
 # registro de las 637 comparaciones.
 !datos_cota/validacion_descenso.json
 
+# El resumen de inversión térmica también, por un motivo distinto: SÍ es
+# reproducible (el archivo de la XEMA llega a 2009 y no rota), pero son 25
+# minutos de consultas y es la evidencia de las cifras que cita
+# COTA_MOUNTAIN_MODEL.md §5.2. Es un resumen, no el detalle instante a
+# instante, así que ocupa poco.
+!datos_cota/inversion_termica.json
+
 # --- salidas de verificación -------------------------------------------------
 capturas/
 

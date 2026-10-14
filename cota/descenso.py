@@ -32,8 +32,11 @@ from .contrato import (Prevision, ahora_utc, evalua_calidad, UNIDADES)
 
 METODO = "descenso_altitud_perfil_vertical"
 # 1.1 · la incertidumbre declarada pasa a estar MEDIDA contra observación real
-# en vez de estimada. Ver `validacion_descenso.py` y COTA_MOUNTAIN_MODEL.md.
-VERSION = "1.1"
+#       en vez de estimada. Ver `validacion_descenso.py`.
+# 1.2 · el suelo del gradiente sube de 1,6 a 2,0 °C/km al medir cuatro
+#       temporadas de invierno, que es la estación del producto. Ver
+#       `inversion_termica.py` y COTA_MOUNTAIN_MODEL.md §5.
+VERSION = "1.2"
 
 # Gradiente de reserva cuando no hay perfil. Es el estándar de atmósfera
 # tipo. Se usa SÓLO si faltan los niveles de presión, y se declara.
@@ -61,12 +64,41 @@ NIVELES_PERFIL = ("925", "900", "850", "700")
 #   anterior, 0,4 °C/km, salía del residuo del ajuste de tres niveles y era
 #   demasiado optimista: declaraba una precisión que no existe.
 #
+#   Vale 2,0 y no 1,6 por una razón medida: los 1,59 son de octubre, y COTA
+#   es un producto de invierno. `inversion_termica.py` midió CUATRO temporadas
+#   completas (29.183 instantes, nov-abr de 2021-22 a 2024-25) y la dispersión
+#   del gradiente observado pasa de 2,45 °C/km en octubre a 3,15 en invierno,
+#   un factor 1,29. Aplicado al suelo da 1,59 × 1,29 ≈ 2,0.
+#
+#   ESTO ES UNA EXTRAPOLACIÓN, y conviene que se sepa: supone que el error de
+#   representatividad del perfil crece en proporción a la dispersión del
+#   gradiente real. No está medido en invierno, porque medirlo exige datos de
+#   modelo de invierno y NOMADS sólo conserva nueve días. Comprobado que no
+#   infla la barra donde sí hay medición: en octubre la cobertura pasa del
+#   67,5 % al 69,7 %, que sigue siendo una desviación típica. Declarar algo
+#   de más es el lado seguro del error; ya nos pasó al contrario.
+#
 # INCERT_MODELO_2M · con desnivel CERO el error no se anula. El GFS tiene su
 #   propio error de temperatura a 2 m en este terreno, y la validación lo mide
 #   en 1,8 °C. No lo causa el descenso ni el descenso lo puede arreglar, pero
 #   forma parte de la incertidumbre del valor publicado y hay que declararlo.
-INCERT_GRADIENTE_MIN = 1.6        # °C/km
+#
+#   De esos 1,8 °C, 0,98 son variabilidad espacial IRREDUCIBLE: es lo que
+#   difieren entre sí Bonaigua, Lac Redon y Sasseuva, que están a 36 m de
+#   altitud unas de otras pero en valles distintos. Ninguna corrección por
+#   cota puede explicar eso. Quedan ~1,51 °C de error del modelo propiamente
+#   dicho. Los dos números se midieron en temporadas distintas, así que la
+#   descomposición es orientativa.
+INCERT_GRADIENTE_MIN = 2.0        # °C/km
 INCERT_MODELO_2M = 1.8            # °C
+
+# Suelo de precisión de cualquier modelo que sólo mire la altitud, medido
+# sobre 29.183 instantes de cuatro temporadas: desviación típica media entre
+# tres estaciones separadas 36 m en vertical y kilómetros en horizontal. Es el
+# 59 % del MAE que el descenso ya consigue (1,66 °C), así que más de la mitad
+# del error que queda NO se arregla afinando el gradiente. No entra en el
+# cálculo: está aquí para que nadie prometa una precisión por debajo de esto.
+SUELO_IRREDUCIBLE_C = 0.98
 
 
 @dataclass(frozen=True)

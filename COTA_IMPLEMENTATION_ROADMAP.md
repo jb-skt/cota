@@ -239,6 +239,7 @@ Estimación muy gruesa: **15–25 días**.
 | **D-05** | ¿Se negocia el parte oficial de Baqueira? | Sin él, la fase 4 no existe | Negocio |
 | **D-06** | ¿Se acepta recalibrar el modelo de nieve? | Corregir D1 invalida la calibración actual | Producto |
 | **D-07** | ¿Se corrige el sesgo frío de −0,9 °C del GFS? | **Medido** contra la XEMA el 2026-10-14 (637 casos). Quitarlo bajaría el MAE de 1,66 a 1,51 °C, pero fijar la constante con nueve días de octubre sería ajustar al ruido: hace falta una temporada, mes a mes, y verificación fuera de muestra | Producto + técnico |
+| **D-08** | ¿Se persigue bajar del suelo irreducible de 0,98 °C? | **Medido** sobre 29.183 instantes de cuatro temporadas: tres estaciones a 36 m de altitud unas de otras difieren 0,98 °C, el 59 % del MAE actual. Afinar el gradiente no lo toca. Bajar de ahí exige modelo de 1,5 km (AROME, hoy bloqueado) u observación local, y las dos son decisiones de coste, no de código | Producto |
 
 ---
 

@@ -1,0 +1,181 @@
+{
+ "instantes": 29183,
+ "gradiente": {
+  "p05": -9.57,
+  "p25": -6.63,
+  "mediana": -4.85,
+  "p75": -2.27,
+  "p95": 0.93,
+  "min": -13.25,
+  "max": 10.78
+ },
+ "gradiente_medio": -4.51,
+ "desviacion_c_km": 3.15,
+ "inversion": {
+  "casos": 2752,
+  "porcentaje": 9.4,
+  "magnitud": {
+   "p05": 0.09,
+   "p25": 0.47,
+   "mediana": 1.02,
+   "p75": 1.9,
+   "p95": 3.25,
+   "min": 0.01,
+   "max": 10.78
+  }
+ },
+ "por_mes": {
+  "01": {
+   "n": 5937,
+   "gradiente_medio": -3.46,
+   "desviacion_c_km": 2.94,
+   "inversion_pct": 13.6,
+   "residuo_medio_c": 0.93
+  },
+  "02": {
+   "n": 5406,
+   "gradiente_medio": -4.23,
+   "desviacion_c_km": 3.12,
+   "inversion_pct": 10.5,
+   "residuo_medio_c": 0.88
+  },
+  "03": {
+   "n": 5952,
+   "gradiente_medio": -6.53,
+   "desviacion_c_km": 2.5,
+   "inversion_pct": 1.5,
+   "residuo_medio_c": 0.72
+  },
+  "04": {
+   "n": 2880,
+   "gradiente_medio": -6.62,
+   "desviacion_c_km": 2.83,
+   "inversion_pct": 1.1,
+   "residuo_medio_c": 0.81
+  },
+  "11": {
+   "n": 3072,
+   "gradiente_medio": -3.8,
+   "desviacion_c_km": 2.62,
+   "inversion_pct": 9.6,
+   "residuo_medio_c": 0.81
+  },
+  "12": {
+   "n": 5936,
+   "gradiente_medio": -3.14,
+   "desviacion_c_km": 2.87,
+   "inversion_pct": 16.1,
+   "residuo_medio_c": 0.85
+  }
+ },
+ "por_hora": {
+  "00Z": {
+   "n": 1218,
+   "gradiente_medio": -3.53,
+   "inversion_pct": 12.5
+  },
+  "03Z": {
+   "n": 1218,
+   "gradiente_medio": -3.27,
+   "inversion_pct": 15.4
+  },
+  "06Z": {
+   "n": 1214,
+   "gradiente_medio": -3.17,
+   "inversion_pct": 15.0
+  },
+  "09Z": {
+   "n": 1218,
+   "gradiente_medio": -4.79,
+   "inversion_pct": 10.0
+  },
+  "12Z": {
+   "n": 1218,
+   "gradiente_medio": -6.78,
+   "inversion_pct": 2.1
+  },
+  "15Z": {
+   "n": 1218,
+   "gradiente_medio": -6.13,
+   "inversion_pct": 2.5
+  },
+  "18Z": {
+   "n": 1215,
+   "gradiente_medio": -4.55,
+   "inversion_pct": 6.8
+  },
+  "21Z": {
+   "n": 1216,
+   "gradiente_medio": -3.8,
+   "inversion_pct": 10.5
+  }
+ },
+ "linealidad": {
+  "residuo_sin_inversion_c": 0.82,
+  "residuo_en_inversion_c": 1.06,
+  "residuo_p95_sin_inversion_c": 1.79,
+  "residuo_p95_en_inversion_c": 1.89
+ },
+ "error_irreducible": {
+  "n": 29183,
+  "estaciones": [
+   "Z1 Bonaigua 2262 m",
+   "VS Lac Redon 2245 m",
+   "Z6 Sasseuva 2226 m"
+  ],
+  "rango_entre_ellas_c": {
+   "p05": 0.2,
+   "p25": 0.7,
+   "mediana": 1.5,
+   "p75": 2.7,
+   "p95": 4.6,
+   "min": 0.0,
+   "max": 11.0
+  },
+  "desviacion_c": {
+   "p05": 0.12,
+   "p25": 0.36,
+   "mediana": 0.8,
+   "p75": 1.4,
+   "p95": 2.45,
+   "min": 0.0,
+   "max": 5.53
+  },
+  "desviacion_media_c": 0.98
+ },
+ "persistencia": {
+  "rachas": 329,
+  "mediana_h": 1.5,
+  "p95_h": 16.0,
+  "maxima_h": 67.5,
+  "nota": "ojo: las marcas son semihorarias pero con huecos, así que una racha larga puede incluir horas sin dato. Es cota superior, no duración exacta."
+ },
+ "ventanas": [
+  [
+   "2021-11-15",
+   "2022-04-16"
+  ],
+  [
+   "2022-11-15",
+   "2023-04-16"
+  ],
+  [
+   "2023-11-15",
+   "2024-04-16"
+  ],
+  [
+   "2024-11-15",
+   "2025-04-16"
+  ]
+ ],
+ "lecturas_por_estacion": {
+  "Z7": 29167,
+  "Z5": 28667,
+  "Z1": 29124,
+  "VS": 28789,
+  "Z6": 29097,
+  "YT": 0,
+  "YN": 29169,
+  "CU": 0
+ }
+}
