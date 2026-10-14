@@ -162,6 +162,60 @@ FUENTES: dict[str, Fuente] = {
                "bueno con metadatos."),
         modelos=("arome_0025", "arpege_01"),
     ),
+    "meteocat": Fuente(
+        provider_id="meteocat",
+        nombre="Meteocat XEMA (observación, red automática)",
+        organismo="Servei Meteorològic de Catalunya · Generalitat de Catalunya",
+        url_base="https://analisi.transparenciacatalunya.cat/resource/nzvn-apee.json",
+        licencia="Llicència oberta d'ús d'informació - Catalunya",
+        estado=APROBADA,
+        atribucion_requerida=(
+            "Obligatoria y con forma fijada por la licencia: «Generalitat de "
+            "Catalunya. Departament de Territori, Habitatge i Transició "
+            "Ecològica» (METEOCAT). Obligatorio además INFORMAR DE LA FECHA DE "
+            "ÚLTIMA ACTUALIZACIÓN del dato. Prohibido alterar el contenido o "
+            "desnaturalizar el sentido de la información."),
+        redistribucion=("Permitida, incluidas obras derivadas, para todo el "
+                        "mundo y sin límite temporal. La licencia no excluye "
+                        "el uso comercial, pero tampoco lo menciona de forma "
+                        "literal: ver nota."),
+        autenticacion="Ninguna: portal de datos abiertos (Socrata), sin clave",
+        formato="JSON",
+        actualizacion="Continua, resolución semihoraria",
+        verificado_en="2026-10-14",
+        evidencia=(
+            "Metadatos del conjunto nzvn-apee leídos el 2026-10-14: "
+            "attribution «Departament de Territori, Habitatge i Transició "
+            "Ecològica», licenseId SEE_TERMS_OF_USE, provenance «official», y "
+            "attributionLink a la página de licencias de la Generalitat. Texto "
+            "literal de esa página: «La Llicència oberta d\u2019ús "
+            "d\u2019informació - Catalunya és un acord de llicència que permet "
+            "els usuaris compartir, modificar i utilitzar lliurement aquesta "
+            "informació»; permite «La reutilització de la informació. La "
+            "distribució i la comunicació pública de la informació. La "
+            "transformació de la informació per fer-ne obres derivades, per a "
+            "tot el món i sense cap limitació temporal»; condiciones: «No es "
+            "pot alterar el contingut de la informació. No es pot "
+            "desnaturalitzar el sentit de la informació. Cal citar la font [...] "
+            "S\u2019ha d\u2019informar de la darrera data d\u2019actualització "
+            "de la informació»."),
+        notas=(
+            "OBSERVACIÓN, no modelo: es la red de estaciones automáticas, el "
+            "termómetro contra el que se valida la previsión. Ocho estaciones "
+            "alrededor de Baqueira de 1.002 a 2.519 m. Es la fuente de "
+            "`validacion_descenso.py`, que midió la mejora del descenso por "
+            "altitud (MAE 2,83 → 1,66 °C). Las marcas temporales son UTC, "
+            "COMPROBADO midiendo el máximo de irradiancia (11:30-12:00 de la "
+            "marca; el mediodía solar en Bonaigua es a las 11:56 UTC). "
+            "MATIZ DE LICENCIA: el texto autoriza reutilización, "
+            "redistribución y obras derivadas sin limitación temporal y sin "
+            "excluir el uso comercial, pero no dice «comercial» de forma "
+            "literal en la concesión, a diferencia de ECMWF o AEMET. Para "
+            "validación interna está fuera de duda. Antes de REPUBLICAR la "
+            "observación en el producto hay que confirmarlo por escrito con "
+            "Meteocat."),
+        modelos=(),
+    ),
     "aemet": Fuente(
         provider_id="aemet",
         nombre="AEMET OpenData",

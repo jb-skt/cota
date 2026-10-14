@@ -98,9 +98,20 @@ ordenarse alrededor de esa pregunta, no alrededor de las variables sueltas.
 Datos de la estación: cota 1.500 m a 2.610 m (Cap de Baciver).
 
 ### Pendiente de comprobar
-- **Licencia de Meteocat para uso comercial**: la ficha en datos.gob.es dice propiedad
-  intelectual de Meteocat (remite a su aviso legal); otras webs dicen reutilización libre
-  con atribución. Confirmar con Meteocat si la app va a ser comercial.
+- **Licencia de Meteocat para uso comercial**: PARCIALMENTE RESUELTO el
+  2026-10-14. El conjunto de la XEMA en el portal de datos abiertos
+  (`nzvn-apee`) remite a la «Llicència oberta d'ús d'informació - Catalunya»,
+  cuyo texto literal autoriza reutilización, distribución, comunicación
+  pública y **obras derivadas**, «per a tot el món i sense cap limitació
+  temporal». Condiciones: citar «Generalitat de Catalunya. Departament de
+  Territori, Habitatge i Transició Ecològica», **informar de la fecha de
+  última actualización**, y no alterar ni desnaturalizar el contenido.
+  Registrado en `cota/registro.py` como `meteocat`, estado APROBADA, con el
+  texto literal como evidencia. **Lo que sigue pendiente**: la licencia no
+  excluye el uso comercial pero tampoco lo dice de forma literal, al revés
+  que ECMWF («commercially») o AEMET («fines comerciales»). Para validación
+  interna está fuera de duda; antes de **republicar** la observación en el
+  producto hay que confirmarlo por escrito con Meteocat.
 - Qué cotas, variables y formato publica Baqueira en su web (revisar a mano).
 - Afinar zonas con la geometría de las **pistas** (ver "Afinado de zonas" abajo; los
   remontes ya se usaron, las pistas quedaron pendientes por caída del servidor Overpass).
@@ -792,3 +803,43 @@ fallo de backend:
 - consulta: `?apikey=<urlencoded>` o `?tokenOauth2=<token>`
 
 Ojo: `?apikey=` SIN codificar devuelve 401. Hay que urlencodearlo.
+
+## Validación del descenso por altitud (2026-10-14)
+
+`validacion_descenso.py` compara la previsión del GFS contra el termómetro
+real de siete estaciones de la XEMA entre 1.029 y 2.519 m: 637 casos de las
+pasadas del 5 al 14 de octubre, a +0 h, +3 h y +24 h.
+
+| | sesgo | MAE | RMSE |
+|---|---|---|---|
+| cruda | +0,71 °C | 2,83 °C | 3,46 °C |
+| descendida | −0,89 °C | **1,66 °C** | **2,09 °C** |
+
+El MAE baja un 41 %, y mejora en las siete estaciones y en los tres
+horizontes. La prueba más fuerte no es ésa, sino que la dependencia del error
+con la altitud desaparece: `error_crudo = +4,85·Δz[km]` frente a
+`error_descendido = −0,08·Δz[km]`.
+
+Tres cosas que la medición cambió:
+
+1. **La incertidumbre declarada era falsa.** Contenía el valor medido en el
+   21 % de los casos. Ahora tiene dos términos medidos —±1,8 °C propia del
+   modelo a 2 m y ±1,6 °C/km del traslado— y cubre el 67,5 %, que es lo que
+   corresponde a una desviación típica. `descenso.VERSION` pasa a 1.1.
+2. **El sesgo frío de −0,9 °C no es del descenso**: el corte de las dos
+   rectas es −0,84 y −0,87. Es el error propio del GFS a 2 m en este terreno.
+   Queda anotado, **no corregido**: una calibración necesita una temporada y
+   verificación fuera de muestra, no nueve días de octubre.
+3. **El perfil del modelo sirve de gradiente.** Exagera la inclinación en
+   0,9 °C/km (aire libre, no suelo) pero sigue el ritmo real, correlación
+   0,693, incluido el ciclo diurno (día −6,52 observado / −7,08 modelo;
+   noche −3,25 / −4,30).
+
+Lo que NO demuestra: nueve días de octubre, sólo 3 instantes de inversión
+térmica y ninguno visto por el modelo. Hay que repetirla en temporada antes
+de fiarse del descenso con inversión persistente, que es el régimen de
+invierno donde más importa.
+
+Las marcas temporales de la XEMA son **UTC**. Medido, no supuesto: el máximo
+de irradiancia cae a las 11:30–12:00 de la marca y el mediodía solar en
+Bonaigua es a las 11:56 UTC (en hora local caería a las 12:30–13:00).

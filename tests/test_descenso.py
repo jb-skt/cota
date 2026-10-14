@@ -9,9 +9,11 @@ from __future__ import annotations
 import unittest
 from datetime import datetime, timezone
 
+from cota import descenso
 from cota.contrato import Prevision, UNIDADES
 from cota.descenso import (GRADIENTE_RESERVA, Gradiente, desciende,
-                           gradiente_local, resumen, temperatura_en_cota)
+                           gradiente_local, incertidumbre_total, resumen,
+                           temperatura_en_cota)
 
 UTC = timezone.utc
 
@@ -152,3 +154,56 @@ class TestDesciende(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
+
+
+class IncertidumbreMedida(unittest.TestCase):
+    """La incertidumbre declarada tiene que ser la MEDIDA, no una estimación.
+
+    Estas pruebas fijan lo que la validación contra la XEMA dejó establecido
+    (`validacion_descenso.py`, 637 casos, 7 estaciones, 1.029–2.519 m). Si
+    alguien baja estos números sin volver a medir, la prueba lo frena: una
+    barra de error demasiado estrecha es una afirmación falsa, no un detalle.
+    """
+
+    def test_el_suelo_del_gradiente_es_el_medido_contra_observacion(self):
+        # Con tres niveles perfectamente alineados el residuo del ajuste es
+        # cero, y antes eso declaraba ±0,4 °C/km. La realidad medida son
+        # 1,6 °C/km: el perfil del modelo no es el gradiente del suelo.
+        g = gradiente_local({
+            "temperatura_900hPa": 10.0, "altura_900hPa": 1000.0,
+            "temperatura_850hPa": 5.0, "altura_850hPa": 1500.0,
+            "temperatura_700hPa": -5.0, "altura_700hPa": 2500.0})
+        self.assertAlmostEqual(g.valor_c_km, -10.0, places=2)
+        self.assertGreaterEqual(g.incertidumbre_c_km, descenso.INCERT_GRADIENTE_MIN)
+
+    def test_con_desnivel_cero_queda_el_error_propio_del_modelo(self):
+        # El traslado no añade nada, pero el valor NO es exacto: el modelo
+        # traía su propio error antes de que nadie lo trasladase.
+        g = Gradiente(-6.5, "x", ("850 hPa",), 1.6)
+        _, añade = temperatura_en_cota(10.0, 1500.0, 1500.0, g)
+        self.assertAlmostEqual(añade, 0.0, places=6)
+        total, del_modelo, del_traslado = incertidumbre_total(
+            1500.0, 1500.0, g)
+        self.assertAlmostEqual(del_traslado, 0.0, places=6)
+        self.assertAlmostEqual(total, descenso.INCERT_MODELO_2M, places=2)
+        self.assertEqual(del_modelo, descenso.INCERT_MODELO_2M)
+
+    def test_los_dos_errores_se_suman_en_cuadratura_no_linealmente(self):
+        # Son independientes: sumarlos linealmente exageraría la barra.
+        g = Gradiente(-6.5, "x", ("850 hPa",), 2.0)
+        total, modelo, traslado = incertidumbre_total(1500.0, 2500.0, g)
+        self.assertAlmostEqual(traslado, 2.0, places=2)
+        self.assertAlmostEqual(total, (modelo ** 2 + 2.0 ** 2) ** 0.5, places=2)
+        self.assertLess(total, modelo + traslado)
+        self.assertGreater(total, max(modelo, traslado))
+
+    def test_la_nota_publicada_separa_las_dos_fuentes_de_error(self):
+        # Quien lea el dato tiene que poder distinguir el error que trae el
+        # modelo del que añade COTA. Mezclarlos oculta de quién es la culpa.
+        base = {"temperatura_2m": _prev("temperatura_2m", 16.85),
+                "altitud_modelo_m": _prev("altitud_modelo_m", 1865.0)}
+        salida = desciende(base, PERFIL_REAL, 2200.0, "test")
+        nota = next(p.source_reference for p in salida
+                    if p.variable == "temperatura_cota")
+        self.assertIn("propia del modelo", nota)
+        self.assertIn("del traslado de altitud", nota)

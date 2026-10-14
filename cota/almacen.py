@@ -181,6 +181,28 @@ class Almacen:
         return self.cx.execute("DELETE FROM previsiones WHERE run_id=?",
                                (run_id,)).rowcount
 
+    def borra_derivadas(self, metodo: str, run_id: str | None = None) -> int:
+        """Elimina SÓLO lo que calculó COTA con un método dado, dejando
+        intacto lo que publicó el modelo.
+
+        Hace falta cuando cambia el método o lo que declara: la clave de
+        identidad incluye `derivation_method` pero NO `derivation_version`, así
+        que una corrección de la versión 1.0 a la 1.1 tendría la misma clave y
+        `INSERT OR IGNORE` la descartaría en silencio. Ocurrió de verdad: la
+        validación contra la XEMA demostró que la incertidumbre declarada en
+        la 1.0 era demasiado estrecha, y las filas viejas seguían afirmándola.
+
+        Borrar la pasada entera con `borra_run` no sirve aquí: se llevaría por
+        delante la descarga del modelo, que no tiene nada que ver y volver a
+        traerla cuesta red.
+        """
+        sql = "DELETE FROM previsiones WHERE derivation_method=?"
+        args: list = [metodo]
+        if run_id:
+            sql += " AND run_id=?"
+            args.append(run_id)
+        return self.cx.execute(sql, args).rowcount
+
     def consulta(self, *, model_id: str | None = None, variable: str | None = None,
                  lat: float | None = None, lon: float | None = None,
                  desde: datetime | None = None, hasta: datetime | None = None,

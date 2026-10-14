@@ -31,7 +31,9 @@ from dataclasses import dataclass
 from .contrato import (Prevision, ahora_utc, evalua_calidad, UNIDADES)
 
 METODO = "descenso_altitud_perfil_vertical"
-VERSION = "1.0"
+# 1.1 · la incertidumbre declarada pasa a estar MEDIDA contra observación real
+# en vez de estimada. Ver `validacion_descenso.py` y COTA_MOUNTAIN_MODEL.md.
+VERSION = "1.1"
 
 # Gradiente de reserva cuando no hay perfil. Es el estándar de atmósfera
 # tipo. Se usa SÓLO si faltan los niveles de presión, y se declara.
@@ -41,6 +43,26 @@ GRADIENTE_RESERVA_INCERT = 2.5    # °C/km: en montaña la dispersión real es a
 # Límites físicos del gradiente admisible. Fuera de esto, el perfil no es
 # creíble (suele indicar niveles bajo tierra) y se cae al de reserva.
 GRADIENTE_MIN, GRADIENTE_MAX = -12.0, 4.0
+
+# ---------------------------------------------------- incertidumbre MEDIDA
+#
+# Estos dos números no son estimaciones: salen de comparar 637 previsiones
+# del GFS contra las observaciones de siete estaciones de la XEMA entre
+# 1.029 y 2.519 m, del 5 al 14 de octubre de 2026 (`validacion_descenso.py`).
+#
+# INCERT_GRADIENTE_MIN · el perfil vertical del modelo reproduce bien el
+#   ritmo del gradiente real (correlación 0,69; capta el ciclo diurno), pero
+#   con una diferencia típica de 1,59 °C/km frente al gradiente observado
+#   entre estaciones (percentil 68 de |modelo − observado|). El suelo
+#   anterior, 0,4 °C/km, salía del residuo del ajuste de tres niveles y era
+#   demasiado optimista: declaraba una precisión que no existe.
+#
+# INCERT_MODELO_2M · con desnivel CERO el error no se anula. El GFS tiene su
+#   propio error de temperatura a 2 m en este terreno, y la validación lo mide
+#   en 1,8 °C. No lo causa el descenso ni el descenso lo puede arreglar, pero
+#   forma parte de la incertidumbre del valor publicado y hay que declararlo.
+INCERT_GRADIENTE_MIN = 1.6        # °C/km
+INCERT_MODELO_2M = 1.8            # °C
 
 
 @dataclass(frozen=True)
@@ -99,9 +121,9 @@ def gradiente_local(perfil: dict[str, float]) -> Gradiente:
     resid = [t - (pendiente * z + corte) for z, t in puntos]
     if n > 2:
         rms = (sum(r * r for r in resid) / (n - 2)) ** 0.5
-        incert = max(0.4, rms * 2.0)
+        incert = max(INCERT_GRADIENTE_MIN, rms * 2.0)
     else:
-        incert = 1.2
+        incert = INCERT_GRADIENTE_MIN
 
     if not (GRADIENTE_MIN <= grad <= GRADIENTE_MAX):
         return Gradiente(GRADIENTE_RESERVA, "estandar_atmosfera_tipo", tuple(usados),
@@ -116,15 +138,40 @@ def gradiente_local(perfil: dict[str, float]) -> Gradiente:
 
 def temperatura_en_cota(t_modelo_c: float, altitud_modelo_m: float,
                         altitud_real_m: float, grad: Gradiente) -> tuple[float, float]:
-    """Temperatura trasladada a la cota real, y su incertidumbre.
+    """Temperatura trasladada a la cota real, y la incertidumbre QUE AÑADE
+    el traslado.
 
-    La incertidumbre crece con el desnivel corregido: trasladar 50 m es casi
-    gratis; trasladar 1.200 m acumula error de verdad, y hay que decirlo.
+    Crece con el desnivel corregido: trasladar 50 m es casi gratis; trasladar
+    1.200 m acumula error de verdad, y hay que decirlo. Con desnivel cero no
+    añade nada, porque no se ha trasladado nada.
+
+    Ojo: esto NO es la incertidumbre del valor publicado. El modelo ya traía
+    la suya antes de que nadie lo trasladase. Para la cifra completa, que es
+    la que debe llegar al usuario, está `incertidumbre_total`.
     """
     dz_km = (altitud_real_m - altitud_modelo_m) / 1000.0
     t = t_modelo_c + grad.valor_c_km * dz_km
     incert = abs(dz_km) * grad.incertidumbre_c_km
     return round(t, 2), round(incert, 2)
+
+
+def incertidumbre_total(altitud_modelo_m: float, altitud_real_m: float,
+                        grad: Gradiente) -> tuple[float, float, float]:
+    """Incertidumbre del valor publicado: (total, parte del modelo, parte del
+    traslado).
+
+    Se suman en cuadratura porque son errores independientes: que el GFS se
+    equivoque medio grado en su celda no tiene nada que ver con que el
+    gradiente del perfil no sea el del suelo.
+
+    Validado: con estos dos términos, la observación real cae dentro de la
+    barra en el 66 % de los 637 casos medidos, que es lo que corresponde a una
+    desviación típica. Con el suelo anterior caía en el 21 %.
+    """
+    dz_km = (altitud_real_m - altitud_modelo_m) / 1000.0
+    traslado = abs(dz_km) * grad.incertidumbre_c_km
+    total = (INCERT_MODELO_2M ** 2 + traslado ** 2) ** 0.5
+    return round(total, 2), INCERT_MODELO_2M, round(traslado, 2)
 
 
 def desciende(base: dict[str, Prevision], perfil: dict[str, float],
@@ -161,19 +208,24 @@ def desciende(base: dict[str, Prevision], perfil: dict[str, float],
                            f"incertidumbre ±{grad.incertidumbre_c_km} °C/km"))
 
     if orog is not None and orog.value is not None:
-        t, incert = temperatura_en_cota(t2m.value, orog.value, altitud_real_m, grad)
+        t, _ = temperatura_en_cota(t2m.value, orog.value, altitud_real_m, grad)
+        total, del_modelo, del_traslado = incertidumbre_total(
+            orog.value, altitud_real_m, grad)
         salida.append(derivada(
             "temperatura_cota", t,
             f"de {t2m.value:.2f} °C en la orografía del modelo ({orog.value:.0f} m) "
             f"a {altitud_real_m:.0f} m con {grad.valor_c_km:.2f} °C/km; "
-            f"incertidumbre ±{incert:.2f} °C"))
+            f"incertidumbre ±{total:.2f} °C "
+            f"(±{del_modelo:.1f} propia del modelo a 2 m, "
+            f"±{del_traslado:.2f} del traslado de altitud)"))
     return salida
 
 
 def resumen(grad: Gradiente, t_modelo: float, z_modelo: float,
             z_real: float) -> str:
     """Explicación en una frase de cómo se obtuvo el valor, para la API."""
-    t, incert = temperatura_en_cota(t_modelo, z_modelo, z_real, grad)
+    t, _ = temperatura_en_cota(t_modelo, z_modelo, z_real, grad)
+    incert, _, _ = incertidumbre_total(z_modelo, z_real, grad)
     tipo = "inversión térmica" if grad.es_inversion else "gradiente normal"
     return (f"{t:.1f} °C a {z_real:.0f} m · partiendo de {t_modelo:.1f} °C en la "
             f"orografía del modelo ({z_modelo:.0f} m), {tipo} de "

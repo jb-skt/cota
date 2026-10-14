@@ -221,6 +221,55 @@ class TestAlmacen(unittest.TestCase):
         self.assertEqual(f["derivation_method"], "desacumulacion")
         self.assertEqual(json.loads(f["input_references"]), ["prueba://a", "prueba://b"])
 
+    def test_rehacer_derivadas_no_toca_lo_que_publico_el_modelo(self):
+        """Rehacer un cálculo de COTA no puede costar una descarga.
+
+        La clave de identidad incluye el método pero NO la versión, así que
+        corregir un método exige borrar antes. Borrar la pasada entera se
+        llevaría por delante lo que bajó del modelo, que no tiene culpa.
+        """
+        del_modelo = _prevision()
+        derivada = _prevision(variable="temperatura_cota", value=-9.5,
+                              derivation_method="descenso_altitud_perfil_vertical",
+                              derivation_version="1.0",
+                              input_references=("prueba://a",))
+        otra = _prevision(variable="precipitacion_intensidad", value=1.2,
+                          derivation_method="desacumulacion",
+                          derivation_version="1.0")
+        self.assertEqual(self.a.guarda([del_modelo, derivada, otra]), 3)
+
+        borradas = self.a.borra_derivadas("descenso_altitud_perfil_vertical")
+        self.assertEqual(borradas, 1)
+        quedan = {f["variable"] for f in self.a.consulta()}
+        self.assertIn("temperatura_2m", quedan)          # el modelo, intacto
+        self.assertIn("precipitacion_intensidad", quedan)  # otro método, intacto
+        self.assertNotIn("temperatura_cota", quedan)
+
+        # Y ahora la versión nueva SÍ entra, que es el punto de todo esto.
+        nueva = _prevision(variable="temperatura_cota", value=-9.5,
+                           derivation_method="descenso_altitud_perfil_vertical",
+                           derivation_version="1.1",
+                           input_references=("prueba://a",))
+        self.assertEqual(self.a.guarda([nueva]), 1)
+        f = self.a.consulta(variable="temperatura_cota")[0]
+        self.assertEqual(f["derivation_version"], "1.1")
+
+    def test_sin_borrar_antes_una_version_nueva_se_descarta_en_silencio(self):
+        """Esto es el fallo que `borra_derivadas` existe para evitar, y se deja
+        fijado en una prueba para que nadie lo redescubra a mano."""
+        v10 = _prevision(variable="temperatura_cota", value=-9.5,
+                         derivation_method="descenso_altitud_perfil_vertical",
+                         derivation_version="1.0")
+        v11 = _prevision(variable="temperatura_cota", value=-9.5,
+                         derivation_method="descenso_altitud_perfil_vertical",
+                         derivation_version="1.1")
+        self.assertEqual(v10.clave, v11.clave)      # misma identidad
+        self.assertEqual(self.a.guarda([v10]), 1)
+        self.assertEqual(self.a.guarda([v11]), 0)   # descartada en silencio
+        self.assertEqual(
+            self.a.consulta(variable="temperatura_cota")[0]["derivation_version"],
+            "1.0")
+
     def test_retencion_protege_la_ultima_ejecucion(self):
         vieja = Ejecucion(provider_id="noaa", model_id="gfs_0p25",
                           run_time_utc=datetime(2025, 1, 1, tzinfo=UTC),
@@ -355,6 +404,47 @@ class TestRegistroFuentes(unittest.TestCase):
         for f in registro.aprobadas():
             self.assertNotEqual(f.verificado_en, "—", f"{f.provider_id} sin fecha")
             self.assertGreater(len(f.evidencia), 40, f"{f.provider_id} sin evidencia")
+
+    def test_meteocat_es_observacion_y_no_modelo(self):
+        """La XEMA es el termómetro contra el que se valida, no un modelo.
+        Confundirlas haría que apareciese como previsión en la API."""
+        f = registro.FUENTES["meteocat"]
+        self.assertEqual(f.estado, registro.APROBADA)
+        self.assertEqual(f.modelos, ())
+        registro.exige_aprobada("meteocat")        # no debe lanzar
+
+    def test_la_atribucion_de_meteocat_exige_la_fecha_de_actualizacion(self):
+        """Es una condición LITERAL de la licencia de la Generalitat, y la más
+        fácil de olvidar: citar la fuente no basta, hay que decir de cuándo es
+        el dato. Si alguien recorta la atribución, esta prueba lo frena."""
+        a = registro.FUENTES["meteocat"].atribucion_requerida
+        self.assertIn("Generalitat de Catalunya", a)
+        self.assertIn("ÚLTIMA ACTUALIZACIÓN", a)
+        self.assertIn("desnaturalizar", a)
+
+    def test_ninguna_fuente_aprobada_promete_mas_de_lo_que_dice_su_evidencia(self):
+        """Si una fuente declara redistribución comercial, su evidencia tiene
+        que contener el texto que lo autoriza. El registro existe para no
+        tener que confiar en la memoria de nadie."""
+        # La evidencia está en el idioma del original: ECMWF dice
+        # «commercially», AEMET «fines comerciales».
+        respaldo = ("comercial", "commercial", "dominio público",
+                    "public domain")
+        for f in registro.aprobadas():
+            if "comercial" not in f.redistribucion.lower():
+                continue
+            if "no excluye el uso comercial" in f.redistribucion.lower():
+                # Declara el matiz en vez de afirmarlo: eso es lo correcto,
+                # pero entonces la nota tiene que explicar qué falta.
+                self.assertIn("MATIZ DE LICENCIA", f.notas,
+                              f"{f.provider_id} deja el uso comercial en el aire "
+                              f"sin explicar el matiz en las notas")
+                continue
+            texto = (f.evidencia + " " + f.licencia).lower()
+            self.assertTrue(
+                any(r in texto for r in respaldo),
+                f"{f.provider_id} afirma uso comercial sin texto que lo "
+                f"respalde en la evidencia ni en la licencia")
 
 
 # ------------------------------------------------------------------- API

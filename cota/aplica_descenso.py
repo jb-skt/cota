@@ -16,7 +16,7 @@ from pathlib import Path
 
 from .almacen import Almacen
 from .contrato import Prevision, a_iso
-from .descenso import desciende
+from .descenso import METODO, VERSION, desciende
 from .estaciones import catalogo
 
 RAIZ = Path(__file__).resolve().parent.parent
@@ -38,12 +38,22 @@ def _a_prevision(f) -> Prevision:
 
 
 def aplica(estacion_id: str, almacen: Almacen | None = None,
-           verbose: bool = True) -> dict:
+           verbose: bool = True, rehacer: bool = False) -> dict:
     propio = almacen is None
     almacen = almacen or Almacen(BD)
     est = catalogo()[estacion_id]
     informe = {"estacion": estacion_id, "puntos": 0, "sin_altitud": 0,
-               "derivadas": 0, "nuevas": 0}
+               "derivadas": 0, "nuevas": 0, "borradas": 0,
+               "version": VERSION}
+
+    if rehacer:
+        # Acción explícita, nunca por defecto: la clave de identidad no
+        # distingue versiones del método, así que sin borrar primero una
+        # corrección se descartaría en silencio.
+        informe["borradas"] = almacen.borra_derivadas(METODO)
+        if verbose:
+            print(f"  rehacer: {informe['borradas']} derivadas borradas "
+                  f"(sólo lo calculado por COTA; la descarga del modelo queda)")
 
     for punto in est.puntos:
         if punto.altitud_m is None:
@@ -70,7 +80,8 @@ def aplica(estacion_id: str, almacen: Almacen | None = None,
 
     if verbose:
         print(f"  {informe['puntos']} puntos con altitud · "
-              f"{informe['derivadas']} derivadas · {informe['nuevas']} nuevas · "
+              f"{informe['derivadas']} derivadas v{VERSION} · "
+              f"{informe['nuevas']} nuevas · "
               f"{informe['sin_altitud']} sin altitud")
     if propio:
         almacen.cerrar()
@@ -80,9 +91,13 @@ def aplica(estacion_id: str, almacen: Almacen | None = None,
 def main() -> None:
     ap = argparse.ArgumentParser(description="Descenso por altitud de COTA")
     ap.add_argument("--estacion", default="baqueira-beret")
+    ap.add_argument("--rehacer", action="store_true",
+                    help="borra las derivadas de este método y las recalcula. "
+                         "Necesario cuando cambia la versión del método: la "
+                         "clave de identidad no distingue versiones")
     args = ap.parse_args()
-    print(f"COTA · descenso por altitud · {args.estacion}")
-    aplica(args.estacion)
+    print(f"COTA · descenso por altitud v{VERSION} · {args.estacion}")
+    aplica(args.estacion, rehacer=args.rehacer)
 
 
 if __name__ == "__main__":

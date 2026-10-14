@@ -28,11 +28,13 @@ GFS publica, por 1,5 KB adicionales en el recorte del Pirineo:
   vertical real de esa pasada en ese sitio.
 
 Con tres niveles se ajusta una recta por mínimos cuadrados. La pendiente es el
-gradiente térmico, y la dispersión de los residuos da una incertidumbre que no
-es inventada.
+gradiente térmico. La dispersión de los residuos acota el ruido del ajuste,
+pero **no** es la incertidumbre del gradiente: el perfil mide el aire libre y
+lo que se quiere es el gradiente del suelo. La diferencia entre los dos está
+medida contra observación, y es lo que fija el suelo de ±1,6 °C/km (§5).
 
 ```
-gradiente REAL (2026-10-14 00Z +12h, Pirineo): −6,69 °C/km  ±0,8
+gradiente REAL (2026-10-14 00Z +12h, Pirineo): −6,69 °C/km  ±1,6
 método: perfil_vertical_del_modelo · niveles 900, 850 y 700 hPa
 ```
 
@@ -77,20 +79,120 @@ URL exactas de los productos que las alimentaron, y `source_reference` lleva la
 explicación en una frase:
 
 > «de 16.85 °C en la orografía del modelo (1865 m) a 2468 m con −6.69 °C/km;
-> incertidumbre ±0.80 °C»
+> incertidumbre ±2.04 °C (±1.8 propia del modelo a 2 m, ±0.96 del traslado de
+> altitud)»
 
 ## 5. Incertidumbre
 
-Crece con el desnivel corregido, porque así es como funciona:
+**Está medida, no estimada.** La primera versión declaraba ±0,04 °C para 50 m
+de desnivel y ±1,0 °C para 1.200 m. Al comparar contra observación real, esa
+barra sólo contenía el valor medido en el **21 %** de los casos: era una
+afirmación falsa. Ahora tiene dos términos, los dos medidos (§5.1):
 
-| Desnivel corregido | Incertidumbre |
+| | | |
+|---|---|---|
+| **propia del modelo** | ±1,8 °C | el error del GFS en su celda. Existe con desnivel cero y el descenso no lo puede arreglar. |
+| **del traslado** | ±1,6 °C/km de desnivel | el gradiente del perfil no es el del suelo. |
+
+Se suman en cuadratura, porque son independientes:
+
+| Desnivel corregido | Del traslado | Total declarado |
+|---|---|---|
+| 0 m | ±0,00 °C | ±1,80 °C |
+| 400 m | ±0,64 °C | ±1,91 °C |
+| 800 m | ±1,28 °C | ±2,21 °C |
+| 1.200 m | ±1,92 °C | ±2,63 °C |
+
+Con estos números la observación cae dentro de la barra en el **67,5 %** de
+los 637 casos medidos, que es lo que corresponde a una desviación típica.
+
+La API declara los dos términos por separado, no sólo el total, para que se
+pueda distinguir el error que trae el modelo del que añade COTA.
+
+## 5.1 Validación contra observación real
+
+Esto es lo que convierte el descenso de «razonable» en «verificado».
+
+**Montaje.** Siete estaciones de la red XEMA del Servei Meteorològic de
+Catalunya alrededor de Baqueira, de Vielha-Elipòrt (1.029 m) a Espot
+(2.519 m): 1.490 m de desnivel, que es el rango exacto que el descenso tiene
+que resolver. Contra ellas, 637 previsiones del GFS de las pasadas del 5 al 14
+de octubre de 2026, a +0 h, +3 h y +24 h. Se compara la temperatura **cruda**
+del modelo y la **descendida** contra el mismo termómetro.
+
+Las marcas temporales de la XEMA son UTC. No se supuso: se midió. El máximo de
+irradiancia cae a las 11:30–12:00 de la marca, y el mediodía solar en Bonaigua
+es a las 11:56 UTC; en hora local caería a las 12:30–13:00. El proyecto ya tuvo
+un fallo por dar una zona horaria por supuesta y no se repite.
+
+**Resultado.**
+
+| | sesgo | MAE | RMSE |
+|---|---|---|---|
+| cruda | +0,71 °C | 2,83 °C | 3,46 °C |
+| descendida | −0,89 °C | **1,66 °C** | **2,09 °C** |
+
+El error absoluto medio baja un **41 %**. Y no es un promedio que esconda
+reparto: mejora en **las siete estaciones** y en **los tres horizontes**.
+
+| est | nombre | real | modelo | Δz | MAE cruda | MAE descendida |
+|---|---|---|---|---|---|---|
+| Z7 | Espot | 2.519 m | 1.842 m | +676 m | 3,12 | **1,88** |
+| Z5 | Certascan | 2.398 m | 1.637 m | +761 m | 3,02 | **1,87** |
+| Z1 | Bonaigua | 2.262 m | 1.865 m | +397 m | 1,82 | **1,30** |
+| VS | Lac Redon | 2.245 m | 1.744 m | +501 m | 2,57 | **1,76** |
+| Z6 | Sasseuva | 2.226 m | 1.744 m | +482 m | 2,42 | **1,60** |
+| YT | Bonabé | 1.691 m | 1.865 m | −174 m | 1,83 | **1,30** |
+| YN | Vielha-Elipòrt | 1.029 m | 1.744 m | −715 m | 4,42 | **1,65** |
+
+La fila de Vielha es la que mejor explica para qué sirve esto: el modelo cree
+que ese punto está 715 m más alto de lo que está, y se equivoca 4,4 °C. Tras
+descender, 1,65 °C.
+
+**La prueba más fuerte no está en el MAE.** Si se ajusta el error contra el
+desnivel corregido:
+
+```
+error crudo       = +4,85 · Δz[km] − 0,84      (el error ES la altitud)
+error descendido  = −0,08 · Δz[km] − 0,87      (el error ya no depende de ella)
+```
+
+La dependencia del error con la altitud desaparece: pasa de 4,85 °C/km a
+0,08 °C/km, y la correlación entre error y desnivel cae a −0,02. El descenso
+no reparte el error de otra manera: **lo elimina como función de la cota**.
+
+**El sesgo frío residual no es del descenso.** Los −0,89 °C sobran en los dos
+casos: el corte de las dos rectas de arriba es −0,84 y −0,87, prácticamente el
+mismo. Es el error propio del GFS a 2 m en este terreno en estas fechas, y el
+descenso se limita a conservarlo. Corregirlo sería una calibración, no un
+descenso, y con nueve días de octubre no hay base para fijar una constante:
+haría falta una temporada, mes a mes, y verificarla fuera de la muestra con la
+que se ajustó. Queda anotado, no aplicado.
+
+**El gradiente del modelo, por separado.** Las siete estaciones permiten
+ajustar el gradiente térmico **observado** en cada instante y compararlo con
+el que el modelo deduce de sus niveles de presión, sin pasar por el traslado:
+
+| | |
 |---|---|
-| 50 m | ±0,04 °C |
-| 400 m | ±0,3 °C |
-| 1.200 m | ±1,0 °C |
+| observado entre estaciones | −4,61 °C/km |
+| del perfil del modelo | −5,51 °C/km |
+| sesgo / MAE / correlación | −0,89 / 1,47 °C/km / **0,693** |
 
-Trasladar la temperatura 50 m es casi gratis. Trasladarla 1.100 m hasta una
-cima acumula error de verdad, y la API lo dice.
+El modelo exagera la inclinación en ~0,9 °C/km —es gradiente de aire libre, no
+del suelo— pero **sigue el ritmo real**, incluido el ciclo diurno: de día el
+gradiente observado es −6,52 °C/km y el del modelo −7,08; de noche, −3,25
+frente a −4,30. Es la hipótesis central del método, y se sostiene.
+
+**Lo que esta validación NO demuestra.**
+
+- Las estaciones están *alrededor* de Baqueira, no dentro del dominio
+  esquiable. Son el mejor termómetro disponible a estas cotas, no el mismo
+  terreno.
+- Nueve días de octubre. No cubre inversión térmica persistente de invierno,
+  que es justo el régimen donde más importa: sólo 3 de 70 instantes
+  presentaron inversión, y el modelo no vio ninguna.
+- Sólo GFS. El IFS todavía no trae orografía ni perfil (§8).
 
 ## 6. Lo que NO hace, deliberadamente
 
@@ -112,6 +214,14 @@ cima acumula error de verdad, y la API lo dice.
 # descenso por altitud
 .venv/bin/python -m cota.aplica_descenso --estacion baqueira-beret
 
+# recalcular tras cambiar la versión del método: la clave de identidad no
+# distingue versiones, así que sin --rehacer la corrección se descarta en
+# silencio. Borra SÓLO lo derivado; la descarga del modelo queda intacta.
+.venv/bin/python -m cota.aplica_descenso --estacion baqueira-beret --rehacer
+
+# validación contra observación real de la XEMA (§5.1)
+.venv/bin/python validacion_descenso.py --dias 9 --pasos 0,3,24
+
 # pruebas
 .venv/bin/python -m unittest discover -s tests
 ```
@@ -124,9 +234,13 @@ cima acumula error de verdad, y la API lo dice.
   funciona hoy con un modelo de los dos.
 - **Viento, nubosidad y precipitación por cota.** Sin metodología respaldada,
   no se tocan.
-- **Validación contra observación.** El descenso es físicamente razonable,
-  pero **no está verificado contra la XEMA**. Hasta hacerlo, no se puede
-  afirmar que mejore la previsión, sólo que resuelve la degeneración de los
-  doce puntos iguales.
+- **Inversión térmica de invierno.** La validación (§5.1) cubre nueve días de
+  octubre y sólo encontró 3 instantes de inversión, ninguno de ellos visto por
+  el modelo. En Pirineo la inversión persistente es un régimen de invierno, y
+  es donde el descenso puede equivocarse más: hay que repetir la validación en
+  temporada antes de fiarse del método con inversión.
+- **Sesgo frío del GFS de −0,9 °C**, medido y documentado (§5.1), **no
+  corregido**. Una calibración necesita una temporada de datos y verificación
+  fuera de muestra, no nueve días.
 - **AROME a 1,5 km** haría innecesaria buena parte de este descenso, pero su
   descarga está bloqueada por un fallo del gateway de Météo-France.

@@ -24,6 +24,13 @@ datos_cota/*.sqlite
 datos_cota/*.sqlite-wal
 datos_cota/*.sqlite-shm
 
+# EXCEPCIÓN · la validación del descenso por altitud SÍ se versiona. No es
+# caché: es la evidencia de una afirmación que está en la documentación, y a
+# diferencia de la base de datos NO se puede regenerar, porque NOMADS sólo
+# conserva nueve días de pasadas. Pasado ese plazo, este fichero es el único
+# registro de las 637 comparaciones.
+!datos_cota/validacion_descenso.json
+
 # --- salidas de verificación -------------------------------------------------
 capturas/
 

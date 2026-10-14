@@ -238,6 +238,7 @@ Estimación muy gruesa: **15–25 días**.
 | **D-04** | **Contorno blanco de las pistas** | El encargo lo da por acordado; el libro de marca pide gris de bajo contraste en el mini mundo. **Contradicción real** | Diseño |
 | **D-05** | ¿Se negocia el parte oficial de Baqueira? | Sin él, la fase 4 no existe | Negocio |
 | **D-06** | ¿Se acepta recalibrar el modelo de nieve? | Corregir D1 invalida la calibración actual | Producto |
+| **D-07** | ¿Se corrige el sesgo frío de −0,9 °C del GFS? | **Medido** contra la XEMA el 2026-10-14 (637 casos). Quitarlo bajaría el MAE de 1,66 a 1,51 °C, pero fijar la constante con nueve días de octubre sería ajustar al ruido: hace falta una temporada, mes a mes, y verificación fuera de muestra | Producto + técnico |
 
 ---
 
