@@ -1,0 +1,292 @@
+/* COTA · interfaz.
+ *
+ * Sólo pinta. Todo lo que muestra viene ya derivado de meteo.js, de modo que
+ * una ficha nunca puede contradecir al mapa: leen el mismo objeto.
+ */
+
+import { CATEGORIAS } from './datos.js';
+
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c =>
+  ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+/* ---------------------------------------------------------------- iconos */
+
+const SOL = '<circle cx="12" cy="12" r="4.3" fill="#F2B01E"/><g stroke="#F2B01E" stroke-width="1.8" stroke-linecap="round"><path d="M12 2.6v2.3M12 19.1v2.3M2.6 12h2.3M19.1 12h2.3M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M18.7 5.3L17.1 6.9M6.9 17.1l-1.6 1.6"/></g>';
+const LUNA = '<path d="M16.6 14.8A6.7 6.7 0 0 1 9.3 5.2a7.1 7.1 0 1 0 8.5 9.8c-.4.1-.8.1-1.2-.2z" fill="#D7E6F2"/>';
+const NUBE = (c = '#9FB7CA', dx = 0, dy = 0, k = 1) =>
+  `<g transform="translate(${dx},${dy}) scale(${k})"><path d="M7.4 18.4h9.3a3.6 3.6 0 0 0 .5-7 5.1 5.1 0 0 0-9.8-1.3 3.65 3.65 0 0 0 0 8.3z" fill="${c}"/></g>`;
+
+const FORMAS = {
+  despejado: SOL,
+  noche: LUNA,
+  poco: `<g transform="translate(-3,-3) scale(.78)">${SOL}</g>${NUBE('#BBCDDC', 1, 2, .92)}`,
+  'noche-poco': `<g transform="translate(-2,-2) scale(.86)">${LUNA}</g>${NUBE('#BBCDDC', 1, 2, .92)}`,
+  intervalos: `<g transform="translate(-3,-3) scale(.72)">${SOL}</g>${NUBE('#A9BFD0', 1, 2, .95)}`,
+  nuboso: `${NUBE('#C2D3E0', -2, -3, .8)}${NUBE('#92ABC1', 1, 2, .95)}`,
+  cubierto: `${NUBE('#8AA3BA')}`,
+  niebla: `${NUBE('#B4C7D6', 0, -2, .92)}<g stroke="#8AA3BA" stroke-width="1.8" stroke-linecap="round"><path d="M4.5 19.8h15M7 22.4h10.5"/></g>`,
+  nieve: `${NUBE('#8FA8BD', 0, -2, .95)}<g fill="#2E6187"><circle cx="8.6" cy="20.4" r="1.15"/><circle cx="12.4" cy="22" r="1.15"/><circle cx="16.2" cy="20.2" r="1.15"/></g>`,
+  lluvia: `${NUBE('#8FA8BD', 0, -2, .95)}<g stroke="#2E6187" stroke-width="1.8" stroke-linecap="round"><path d="M8.6 19.8l-1 2.6M12.6 19.8l-1 2.6M16.6 19.8l-1 2.6"/></g>`,
+};
+
+export function icono(id, tam = 24) {
+  return `<svg width="${tam}" height="${tam}" viewBox="0 0 24 24" aria-hidden="true">${
+    FORMAS[id] || NUBE('#C6D5E0')}</svg>`;
+}
+
+/** Icono que corresponde a una cota: manda lo que tapa la vista. */
+export function iconoCota(c, esNoche) {
+  if (c.tipoPrecip === 'nieve') return 'nieve';
+  if (c.tipoPrecip === 'lluvia') return 'lluvia';
+  if (c.enNube) return 'niebla';
+  const id = c.cielo.id;
+  if (esNoche) return id === 'despejado' ? 'noche' : (id === 'poco' ? 'noche-poco' : id);
+  return id;
+}
+
+export function iconoSector(sector, esNoche) {
+  const { alta, media, baja } = sector.cotas;
+  if (alta.tipoPrecip === 'nieve' || media.tipoPrecip === 'nieve') return 'nieve';
+  if (baja.tipoPrecip === 'lluvia') return 'lluvia';
+  if (sector.niebla && alta.enNube) return 'niebla';
+  return iconoCota(alta, esNoche);
+}
+
+/* --------------------------------------------------------------- frases */
+
+/** El tiempo de una cota en tres o cuatro palabras, como lo diría alguien
+ *  que está mirando por la ventana. */
+export function fraseCota(c, esNoche) {
+  if (c.tipoPrecip === 'nieve') {
+    return c.intensidadPrecip > 0.5 ? 'nevando fuerte'
+         : c.intensidadPrecip > 0.2 ? 'nevando' : 'nieve débil';
+  }
+  if (c.tipoPrecip === 'lluvia') return c.intensidadPrecip > 0.4 ? 'lluvia' : 'llovizna';
+  if (c.enNube) {
+    return (c.visibilidad ?? 9999) < 400 ? 'niebla densa'
+         : (c.visibilidad ?? 9999) < 1200 ? 'niebla' : 'niebla parcial';
+  }
+  const v = c.visibilidadCat;
+  switch (c.cielo.id) {
+    case 'despejado':
+      if (esNoche) return 'despejado';
+      return v.nivel >= 4 ? 'sol y gran visibilidad' : 'sol, despejado';
+    case 'poco': return esNoche ? 'casi despejado' : 'sol, poca nube';
+    case 'intervalos': return 'intervalos nubosos';
+    case 'nuboso': return v.nivel <= 2 ? 'nuboso, visibilidad media' : 'nuboso';
+    case 'cubierto': return v.nivel <= 1 ? 'cubierto, mala visibilidad' : 'cubierto';
+    default: return 'sin dato';
+  }
+}
+
+export function sello(origen) {
+  const c = CATEGORIAS[origen] || CATEGORIAS.estimado;
+  return `<span style="color:${c.color};font-weight:800">${c.etiqueta}</span>`;
+}
+
+/* ---------------------------------------------- estado del dato (píldora) */
+
+export function pintaEstado(el, doc, cuando) {
+  const demo = doc.origen === 'demo';
+  el.className = 'mu-estado' + (demo ? ' mu-estado--demo' : '');
+  el.innerHTML = `<div class="mu-estado__t"><i></i>${
+    demo ? 'Escenario simulado' : 'Previsión de modelo'}</div>
+    <div class="mu-estado__s">${esc(cuando)}</div>`;
+}
+
+/* ------------------------------------------------- resúmenes sobre mapa */
+
+/** Los dominios se solapan de verdad en pantalla (Baciver cae sobre
+ *  Baqueira), así que las etiquetas hay que separarlas. */
+function coloca(sectores, pano, ancho) {
+  const minGap = Math.min(27, (230 / Math.max(360, ancho)) * 100);
+  const pos = sectores.map(s => ({ id: s.id, x: (s.cx / pano.ancho) * 100 }));
+  pos.sort((a, b) => a.x - b.x);
+  for (let k = 0; k < 4; k++) {
+    for (let i = 1; i < pos.length; i++) {
+      const falta = minGap - (pos[i].x - pos[i - 1].x);
+      if (falta > 0) { pos[i - 1].x -= falta / 2; pos[i].x += falta / 2; }
+    }
+    const m = minGap / 2 + 2;
+    for (const p of pos) p.x = Math.max(m, Math.min(100 - m, p.x));
+  }
+  return Object.fromEntries(pos.map(p => [p.id, p.x]));
+}
+
+export function pintaResumenes(cont, pano, estado, luz, sel) {
+  const xs = coloca(pano.sectores, pano, cont.clientWidth);
+  cont.innerHTML = pano.sectores.map(s => {
+    const sec = estado.sectores[s.id];
+    if (!sec) return '';
+    const fila = (nivel, etq) => {
+      const c = sec.cotas[nivel];
+      return `<dt>${etq}</dt><dd>${esc(fraseCota(c, luz.esNoche))}</dd>`;
+    };
+    return `<div class="mu-res" data-sector="${s.id}" data-sel="${sel === s.id ? 'si' : 'no'}"
+      style="left:${xs[s.id].toFixed(2)}%">
+      <span class="mu-res__icono">${icono(iconoSector(sec, luz.esNoche), 38)}</span>
+      <div>
+        <div class="mu-res__nom">${esc(s.nombre)}</div>
+        <dl>${fila('alta', 'Alta:')}${fila('media', 'Media:')}${fila('baja', 'Base:')}</dl>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+/* ---------------------------------------------------------------- fichas */
+
+const IC_REMONTE = '<svg width="17" height="17" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5l18 4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><path d="M9 7.4v3.2M16 9v3.2" stroke="currentColor" stroke-width="1.5"/><rect x="6.4" y="10.4" width="5.2" height="5" rx="1.2" fill="none" stroke="currentColor" stroke-width="1.6"/><rect x="13.4" y="12" width="5.2" height="5" rx="1.2" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>';
+const IC_PISTA = '<svg width="17" height="17" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l9-15M9 20l10-6" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><circle cx="17.5" cy="5.5" r="1.8" fill="currentColor"/></svg>';
+const IC_NIEVE = '<svg width="17" height="17" viewBox="0 0 24 24" aria-hidden="true"><g stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M12 3v18M4.2 7.5l15.6 9M19.8 7.5l-15.6 9"/></g></svg>';
+const IC_VIENTO = '<svg width="17" height="17" viewBox="0 0 24 24" aria-hidden="true"><g stroke="currentColor" stroke-width="1.7" stroke-linecap="round" fill="none"><path d="M3 9h11a2.6 2.6 0 1 0-2.6-2.6"/><path d="M3 14h7.5a2.4 2.4 0 1 1-2.4 2.4"/></g></svg>';
+
+// «Sin datos» no es cero ni es cerrado: es que no hay parte. El libro de
+// marca lo separa expresamente de abierto, cerrado y en espera.
+const par = (a, total) => a == null
+  ? `<span class="mu-sindato">—</span><small> / ${total}</small>`
+  : `${a}<small> / ${total}</small>`;
+
+export function pintaFichas(cont, pano, estado, operativa, luz, sel) {
+  cont.innerHTML = pano.sectores.map(s => {
+    const sec = estado.sectores[s.id];
+    if (!sec) return '';
+    const op = operativa[s.id] || {};
+    const cotita = (nivel, etq) => {
+      const c = sec.cotas[nivel];
+      return `<div class="mu-cotita">
+        <div class="mu-cotita__n">${etq}</div>
+        <div class="mu-cotita__m">${c.m.toLocaleString('es-ES')} m</div>
+        ${icono(iconoCota(c, luz.esNoche), 22)}
+        <div class="mu-cotita__t">${c.temperatura == null ? '—' : Math.round(c.temperatura) + '°C'}</div>
+        <div class="mu-cotita__v">${esc(c.visibilidadCat.texto)}</div>
+      </div>`;
+    };
+    return `<button class="mu-ficha" type="button" data-sector="${s.id}" data-sel="${sel === s.id ? 'si' : 'no'}">
+      <div class="mu-ficha__cab">
+        ${icono(iconoSector(sec, luz.esNoche), 30)}
+        <span class="mu-ficha__nom">${esc(s.nombre)}</span>
+        <span class="mu-ficha__tit">${esc(sec.titular)}</span>
+      </div>
+      <div class="mu-ficha__abre">
+        <div class="mu-abre">${IC_REMONTE}<div>
+          <div class="mu-dato__val">${par(op.remontesAbiertos, op.remontesTotal)}</div>
+          <div class="mu-dato__etq">Remontes abiertos</div></div></div>
+        <div class="mu-abre">${IC_PISTA}<div>
+          <div class="mu-dato__val">${par(op.pistasAbiertas, op.pistasTotal)}</div>
+          <div class="mu-dato__etq">Pistas abiertas</div></div></div>
+      </div>
+      <div class="mu-ficha__nieve">
+        <div class="mu-abre">${IC_NIEVE}<div>
+          <div class="mu-dato__etq" style="margin:0 0 2px">Nieve</div>
+          <div style="font-size:12.5px;font-weight:700">${
+            op.espesorCm != null ? op.espesorCm + ' cm' : '<span class="mu-sindato">Sin datos</span>'}</div>
+          <div style="font-size:11px;color:var(--pizarra)">${
+            op.estadoNieve ? esc(op.estadoNieve) : 'sin datos'}</div></div></div>
+        <div class="mu-abre">${IC_VIENTO}<div>
+          <div class="mu-dato__etq" style="margin:0 0 2px">Viento a cota media</div>
+          <div style="font-size:12.5px;font-weight:700">${esc(sec.cotas.media.viento_cat.texto)}</div>
+          <div style="font-size:11px;color:var(--pizarra)">${
+            Math.round(sec.cotas.media.viento ?? 0)} km/h · rachas ${
+            Math.round(sec.cotas.media.rachas ?? 0)}</div></div></div>
+      </div>
+      <div class="mu-ficha__cotas">
+        ${cotita('alta', 'Cota alta')}${cotita('media', 'Cota media')}${cotita('baja', 'Base')}
+      </div>
+    </button>`;
+  }).join('');
+}
+
+/* ----------------------------------------------------------------- panel */
+
+export function pintaPanel(panel, sec, pano, operativa, luz) {
+  const s = pano.sectores.find(x => x.id === sec.id);
+  const op = operativa[sec.id] || {};
+  const fila = (nivel, etq) => {
+    const c = sec.cotas[nivel];
+    const t = [fraseCota(c, luz.esNoche),
+               `visibilidad ${c.visibilidadCat.texto.toLowerCase()}`,
+               `${c.viento_cat.texto.toLowerCase()} · ${Math.round(c.viento ?? 0)} km/h (rachas ${Math.round(c.rachas ?? 0)})`];
+    return `<div class="mu-cota">
+      <div><div class="mu-cota__n">${etq}</div><div class="mu-cota__m">${c.m} m</div></div>
+      <div><div class="mu-cota__d">${esc(t.join(' · '))}</div>
+           <div class="mu-cota__ref">${esc(c.ref)}</div></div>
+      <div class="mu-cota__t">${c.temperatura == null ? '—' : Math.round(c.temperatura) + '°'}</div>
+    </div>`;
+  };
+  panel.innerHTML = `
+    <div class="mu-panel__cab">
+      <div>
+        <h2 id="panelTitulo">${esc(s.nombre)}</h2>
+        <div class="mu-cota__ref">${esc(sec.titular)} · ${op.remontesTotal} remontes y ${op.pistasTotal} pistas cartografiadas</div>
+      </div>
+      <span>${icono(iconoSector(sec, luz.esNoche), 32)}</span>
+      <button class="mu-cerrar" type="button" id="cerrarPanel" aria-label="Cerrar">×</button>
+    </div>
+    ${fila('alta', 'Alta')}${fila('media', 'Media')}${fila('baja', 'Baja')}
+    <div class="mu-cota" style="grid-template-columns:1fr">
+      <div class="mu-cota__d">
+        ${sec.inversion ? '<b>Inversión térmica:</b> hace más frío abajo que arriba. ' : ''}
+        ${sec.capaBaja ? `Capa de nube baja estimada entre <b>${sec.capaBaja.base} m</b> y <b>${sec.capaBaja.techo} m</b>. ` : 'Sin capa de nube baja. '}
+        ${sec.cotaNieve != null ? `Cota de nieve estimada en <b>${sec.cotaNieve} m</b> (isocero ${Math.round(sec.congelacion)} m).` : ''}
+      </div>
+    </div>`;
+  panel.hidden = false;
+}
+
+/* --------------------------------------------------------------- detalle */
+
+const DIF = { novice: 'Debutantes', easy: 'Fácil', intermediate: 'Media',
+              advanced: 'Difícil', expert: 'Muy difícil', freeride: 'Itinerario' };
+
+export function pintaDetalle(cont, pano, operativa, sel) {
+  const bloques = pano.sectores.map(s => {
+    const op = operativa[s.id] || {};
+    const rem = pano.remontes.filter(r => r.sector === s.id).sort((a, b) => b.cima[2] - a.cima[2]);
+    const vistas = new Set();
+    const pistas = pano.pistas.filter(p => p.sector === s.id && p.nombre)
+      .sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'))
+      .filter(p => (vistas.has(p.nombre) ? false : (vistas.add(p.nombre), true)));
+    // Libro de marca, cap. 9: el estado nunca se codifica sólo con color.
+    // Cada pastilla lleva su símbolo y su palabra.
+    const pastilla = op.origen === 'demo'
+      ? '<span class="mu-pastilla mu-pastilla--si"><i>●</i>Abierto</span>'
+      : '<span class="mu-pastilla mu-pastilla--sindatos"><i>—</i>Sin datos</span>';
+    return `<div class="mu-lista" data-sector="${s.id}"${sel === s.id ? ' style="border-color:var(--tecnico)"' : ''}>
+      <h3>${esc(s.nombre)}</h3>
+      <div class="mu-dato__etq">Remontes · ${rem.length} cartografiados</div>
+      <ul>${rem.map(r => `<li><span>${esc(r.nombre)}</span>
+        <span class="mu-cota__ref">${r.base[2]}→${r.cima[2]} m</span>${pastilla}</li>`).join('')}</ul>
+      <div class="mu-dato__etq" style="margin-top:12px">Pistas · ${pistas.length} con nombre</div>
+      <ul>${pistas.slice(0, 40).map(p => `<li><span>${esc(p.nombre)}</span>
+        <span class="mu-cota__ref">${esc(DIF[p.dificultad] || p.dificultad || '')}</span></li>`).join('')}</ul>
+    </div>`;
+  }).join('');
+  cont.innerHTML = `<h2 class="mu-h2">Pistas y remontes por sector</h2>
+    <p class="mu-credito" style="padding:0 0 10px">
+      Los trazados y los totales salen de OpenStreetMap y del MDT05. El estado de apertura
+      necesita el parte oficial de la estación, que todavía no está conectado.</p>
+    <div class="mu-listas">${bloques}</div>`;
+}
+
+/* --------------------------------------------------------------- horaria */
+
+export function pintaHoraria(cont, doc, sectorId, nombreSector, desde, normaliza) {
+  if (!doc) { cont.innerHTML = ''; return; }
+  const n = Math.min(24, doc.horas.length - desde);
+  const celdas = [];
+  for (let k = 0; k < n; k++) {
+    const sec = normaliza(doc, desde + k).sectores[sectorId];
+    if (!sec) continue;
+    const c = sec.cotas.media;
+    const h = new Date(doc.horas[desde + k]);
+    const noche = h.getHours() < 8 || h.getHours() > 19;
+    celdas.push(`<div class="mu-hora">
+      <div class="mu-hora__h">${String(h.getHours()).padStart(2, '0')}h</div>
+      ${icono(iconoCota(c, noche), 22)}
+      <div class="mu-hora__t">${c.temperatura == null ? '—' : Math.round(c.temperatura) + '°'}</div>
+      <div class="mu-hora__v">${Math.round(c.viento ?? 0)} km/h</div>
+    </div>`);
+  }
+  cont.innerHTML = `<h2 class="mu-h2">Próximas horas · ${esc(nombreSector)} a cota media</h2>
+    <div class="mu-horas">${celdas.join('')}</div>`;
+}

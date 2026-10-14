@@ -1,0 +1,29 @@
+{
+  "fuente": "Instituto Geografico Nacional de Espana (IGN/CNIG) - MDT05",
+  "servicio": "WCS INSPIRE https://servicios.idee.es/wcs-inspire/mdt",
+  "cobertura": "Elevacion4258_5",
+  "resolucion_m": 5,
+  "crs_origen": "EPSG:4258 (ETRS89 geografico)",
+  "atribucion": "© Instituto Geográfico Nacional de España",
+  "area": {
+    "lat_min": 42.62,
+    "lat_max": 42.78,
+    "lon_min": 0.9,
+    "lon_max": 1.06
+  },
+  "elevacion_min_m": 1225.6666259765625,
+  "elevacion_max_m": 2826.0,
+  "teselas": {
+    "formato": "Terrain-RGB (mapbox)",
+    "tam": 256,
+    "zoom_min": 10,
+    "zoom_max": 14,
+    "n": 144
+  },
+  "curvas": {
+    "equidistancia_m": 20,
+    "maestra_m": 100,
+    "n_lineas": 937,
+    "origen": "calculadas sobre este mismo MDT05"
+  }
+}

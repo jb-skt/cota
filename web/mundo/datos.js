@@ -1,0 +1,347 @@
+/* COTA · adquisición de datos.
+ *
+ * Todo lo que entra en la aplicación pasa por aquí y sale con la MISMA forma,
+ * venga de la previsión real o de un escenario de demostración. El motor
+ * visual es uno solo; lo que cambia es la fuente.
+ *
+ * Categorías de dato, nunca mezcladas (§7.2 del encargo):
+ *   observado  · medido por una estación
+ *   prevision  · salida de un modelo meteorológico
+ *   estimado   · derivado por un algoritmo propio
+ *   demo       · inventado para probar el producto
+ */
+
+// Las cuatro categorías del libro de marca, con sus colores de marca.
+export const CATEGORIAS = {
+  observado: { etiqueta: 'Observado', color: '#22C55E' },
+  prevision: { etiqueta: 'Previsión', color: '#1B6EF3' },
+  estimado: { etiqueta: 'Estimado', color: '#587083' },
+  demo: { etiqueta: 'Demo', color: '#F59E0B' },
+};
+
+const base = p => new URL(p, import.meta.url).href;
+
+async function json(ruta) {
+  const r = await fetch(base(ruta), { cache: 'no-cache' });
+  if (!r.ok) throw new Error(`${ruta}: ${r.status}`);
+  return r.json();
+}
+
+/** Carga el paquete completo: geometría, previsión, nieve modelada y
+ *  operativa. Si falla la meteorología se conserva el relieve y se dice que
+ *  no hay datos, nunca se sustituye en silencio por demo. */
+export async function cargar() {
+  const panorama = await json('../datos/panorama.json');
+  const resultado = { panorama, cotas: null, nieve: null, laminas: null, errorMeteo: null };
+  try {
+    resultado.cotas = await json('../datos/cotas.json');
+  } catch (e) {
+    resultado.errorMeteo = e.message;
+  }
+  try {
+    resultado.nieve = await json('../datos/nieve_zonas.json');
+  } catch { /* opcional */ }
+  // Láminas de relieve: una misma montaña con N estados de luz.
+  resultado.laminas = await json('../datos/relieve/laminas.json');
+  return resultado;
+}
+
+/** Índice de la hora más próxima a `fecha` dentro del documento. */
+export function indiceDeHora(doc, fecha) {
+  if (!doc?.horas?.length) return 0;
+  const objetivo = fecha.getTime();
+  let mejor = 0, dmin = Infinity;
+  for (let i = 0; i < doc.horas.length; i++) {
+    const d = Math.abs(new Date(doc.horas[i]).getTime() - objetivo);
+    if (d < dmin) { dmin = d; mejor = i; }
+  }
+  return mejor;
+}
+
+/* ------------------------------------------------------------- operativa */
+
+/** Estado de remontes y pistas.
+ *
+ * Los TOTALES son reales: salen de la geometría de OpenStreetMap proyectada
+ * en panorama.py. Lo ABIERTO no: Baqueira no publica una API abierta y no se
+ * hace scraping de su web sin permiso. Así que el adaptador declara que no
+ * hay dato en vez de inventarlo, y queda listo para enchufar la fuente
+ * oficial el día que exista.
+ */
+export function operativaReal(panorama, nieve) {
+  const salida = {};
+  for (const s of panorama.sectores) {
+    salida[s.id] = {
+      remontesAbiertos: null, remontesTotal: s.remontes,
+      pistasAbiertas: null, pistasTotal: s.pistas,
+      espesorCm: null, estadoNieve: null,
+      origen: 'no_disponible',
+      nota: 'Totales de OpenStreetMap. Apertura: sin fuente oficial conectada.',
+    };
+  }
+  // El estado de nieve sí lo estimamos con modelo propio (nieve.py), y se
+  // etiqueta como estimación, no como parte oficial.
+  if (nieve?.zonas) {
+    const porSector = {};
+    for (const lugar of panorama.lugares) porSector[lugar.nombre] = lugar.sector;
+    for (const z of nieve.zonas) {
+      const sec = porSector[z.nombre];
+      if (sec && salida[sec] && !salida[sec].estadoNieve) {
+        salida[sec].estadoNieve = z.estado;
+        salida[sec].estadoNieveOrigen = 'estimado';
+        salida[sec].estadoNieveNota = nieve.modelo;
+      }
+    }
+  }
+  return salida;
+}
+
+/* --------------------------------------------------- escenarios de prueba */
+
+const LAPSO = 0.0062;        // °C por metro, gradiente de montaña
+
+/** Una cota con sus series de una sola hora, en el mismo formato exacto que
+ *  cotas.json. Así el escenario pasa por el mismo motor que la previsión. */
+function cota(m, o) {
+  const rocio = o.rocio != null ? o.rocio : o.t - (o.spread ?? 4);
+  return {
+    temperature_2m: [o.t], dew_point_2m: [Math.round(rocio * 10) / 10],
+    relative_humidity_2m: [Math.max(12, Math.min(100, Math.round(100 - 5 * (o.t - rocio))))],
+    wind_speed_10m: [o.viento ?? 12],
+    wind_gusts_10m: [o.racha ?? Math.round((o.viento ?? 12) * 1.8)],
+    wind_direction_10m: [o.dir ?? 310],
+    precipitation: [o.precip ?? 0], snowfall: [o.nieve ?? 0],
+    cloud_cover: [o.nub ?? 0], cloud_cover_low: [o.nubBaja ?? 0],
+    cloud_cover_mid: [o.nubMedia ?? 0], cloud_cover_high: [o.nubAlta ?? 0],
+    visibility: [o.vis ?? 40000],
+    freezing_level_height: [o.congelacion ?? 2100],
+    shortwave_radiation: [Math.round(o.radiacion ?? 0)],
+  };
+}
+
+/* Vocabulario del cielo: de una palabra a reparto de nubosidad por niveles. */
+const CIELOS = {
+  despejado:  { nub: 4,  baja: 0,  media: 0,  alta: 4 },
+  poco:       { nub: 24, baja: 8,  media: 6,  alta: 18 },
+  intervalos: { nub: 52, baja: 22, media: 34, alta: 26 },
+  nuboso:     { nub: 82, baja: 46, media: 62, alta: 30 },
+  cubierto:   { nub: 99, baja: 86, media: 88, alta: 40 },
+};
+
+/** Condiciones por defecto de un sector. El editor de escenarios mueve estas
+ *  mismas perillas: no hay un camino distinto para los presets y para lo que
+ *  el usuario combina a mano. */
+export const PERILLAS_DEFECTO = {
+  cielo: 'despejado',
+  niebla: 0,            // 0..1  cuánta niebla hay en la base
+  baseNube: 2400,       // m     altura a la que empieza la nube baja
+  precip: 0,            // 0..1  intensidad
+  tipo: 'auto',         // auto | nieve | lluvia
+  viento: 12,           // km/h a cota media
+  tBase: -2,            // °C en la cota baja
+  congelacion: 2100,    // m     nivel de congelación
+  visibilidad: null,    // m     null = se deriva
+};
+
+/** Construye las tres cotas de un sector a partir de las perillas.
+ *
+ *  Nada de esto es un dato: son valores inventados, pero COHERENTES entre sí,
+ *  que es lo que hace falta para probar el motor. La temperatura cae con la
+ *  altura, la niebla vive abajo, la precipitación es nieve por encima de la
+ *  cota de nieve y lluvia por debajo. */
+function seriesDeSector(refs, perillas) {
+  const o = { ...PERILLAS_DEFECTO, ...perillas };
+  const c = CIELOS[o.cielo] || CIELOS.despejado;
+  const cotaNieve = o.congelacion - 200;
+  const mBase = refs.baja[0];
+
+  return ['alta', 'media', 'baja'].map((nivel, k) => {
+    const m = refs[nivel][0];
+    const t = o.tBase - (m - mBase) * LAPSO;
+    // La niebla es un fenómeno de la base: se desvanece con la altura y
+    // desaparece por encima del techo de la capa.
+    const techoNiebla = o.baseNube + 180 + o.niebla * 320;
+    const dentro = o.niebla > 0.05 && m <= techoNiebla && m >= o.baseNube - 420;
+    const fuerza = dentro ? o.niebla * (1 - Math.max(0, (m - o.baseNube) / 700)) : 0;
+
+    const spread = dentro ? Math.max(0.15, 2.2 * (1 - fuerza)) : 3.5 + k * 1.8;
+    let nub = c.nub;
+    let baja = c.baja;
+    if (fuerza > 0.1) { nub = Math.max(nub, 70 + fuerza * 29); baja = Math.max(baja, 55 + fuerza * 44); }
+    if (o.precip > 0.05) { nub = Math.max(nub, 78 + o.precip * 21); baja = Math.max(baja, 60); }
+
+    let vis = o.visibilidad;
+    if (vis == null) {
+      vis = 45000 * (1 - c.nub / 160);
+      if (fuerza > 0.05) vis = Math.min(vis, 1400 * (1 - fuerza) + 90);
+      if (o.precip > 0.05) vis = Math.min(vis, 9000 * (1 - o.precip) + 250);
+    }
+
+    const esNieve = o.tipo === 'nieve' ? true
+                  : o.tipo === 'lluvia' ? false
+                  : m >= cotaNieve;
+    const mm = o.precip * 2.6;
+
+    return cota(m, {
+      t: Math.round(t * 10) / 10, spread,
+      nub: Math.round(nub), nubBaja: Math.round(baja),
+      nubMedia: Math.round(c.media), nubAlta: Math.round(c.alta),
+      vis: Math.round(vis),
+      precip: Math.round(mm * 100) / 100,
+      nieve: esNieve ? Math.round(mm * 1.1 * 100) / 100 : 0,
+      viento: Math.round(o.viento * (0.8 + k * 0.2)),
+      racha: Math.round(o.viento * (0.8 + k * 0.2) * 1.6),
+      congelacion: o.congelacion,
+      radiacion: Math.max(0, 480 * (1 - c.nub / 110)),
+    });
+  });
+}
+
+/* ---- los diez escenarios del encargo, más combinaciones libres --------- */
+
+const TODOS = p => ({ beret: p, baciver: p, baqueira: p, bonaigua: p });
+
+export const PRESETS = [
+  { id: 'despejado', titulo: 'Despejado', hora: 11,
+    descripcion: 'Cielo abierto, sol directo y visibilidad alta.',
+    sectores: TODOS({ cielo: 'despejado', tBase: -3, viento: 10 }) },
+
+  { id: 'intervalos', titulo: 'Intervalos', hora: 12,
+    descripcion: 'Nubes dispersas: unas zonas al sol y otras a la sombra.',
+    sectores: { beret: { cielo: 'poco', tBase: -2 }, baciver: { cielo: 'intervalos', tBase: -3 },
+                baqueira: { cielo: 'poco', tBase: -2 }, bonaigua: { cielo: 'intervalos', tBase: -3 } } },
+
+  { id: 'cubierto', titulo: 'Cubierto', hora: 13,
+    descripcion: 'Luz difusa, sin sombras solares definidas.',
+    sectores: TODOS({ cielo: 'cubierto', tBase: -1, viento: 20, baseNube: 2600 }) },
+
+  { id: 'nieblaBaja', titulo: 'Niebla baja', hora: 9,
+    descripcion: 'Nubes acumuladas en los valles con las cimas visibles por encima.',
+    sectores: { beret: { cielo: 'poco', tBase: -6, niebla: 0.25, baseNube: 1900 },
+                baciver: { cielo: 'poco', tBase: -5, niebla: 0.7, baseNube: 1900 },
+                baqueira: { cielo: 'despejado', tBase: -7, niebla: 0.9, baseNube: 1600 },
+                bonaigua: { cielo: 'intervalos', tBase: -6, niebla: 0.8, baseNube: 1950 } } },
+
+  { id: 'nieblaDensa', titulo: 'Niebla densa', hora: 8,
+    descripcion: 'Visibilidad reducida en casi toda la estación; el relieve se adivina.',
+    sectores: TODOS({ cielo: 'cubierto', tBase: -4, niebla: 1, baseNube: 1600, viento: 8 }) },
+
+  { id: 'lluvia', titulo: 'Lluvia', hora: 14,
+    descripcion: 'Precipitación líquida con la cota de nieve por encima de la estación.',
+    sectores: TODOS({ cielo: 'cubierto', tBase: 5, precip: 0.55, congelacion: 3000,
+                      tipo: 'lluvia', viento: 26, niebla: 0.3, baseNube: 1800 }) },
+
+  { id: 'nevada', titulo: 'Nevada', hora: 11,
+    descripcion: 'Nieva en Baciver mientras Beret aguanta despejado. Comprueba que la precipitación no se derrama sobre toda la estación.',
+    sectores: { beret: { cielo: 'despejado', tBase: -5 },
+                baciver: { cielo: 'cubierto', tBase: -7, precip: 0.8, tipo: 'nieve', viento: 28, baseNube: 1900 },
+                baqueira: { cielo: 'intervalos', tBase: -4 },
+                bonaigua: { cielo: 'nuboso', tBase: -5, viento: 24 } } },
+
+  { id: 'temporal', titulo: 'Temporal', hora: 15,
+    descripcion: 'Nieve y viento fuerte en los cuatro sectores. Visibilidad mínima.',
+    sectores: TODOS({ cielo: 'cubierto', tBase: -8, precip: 1, tipo: 'nieve',
+                      viento: 62, niebla: 0.85, baseNube: 1600, congelacion: 1500 }) },
+
+  { id: 'atardecer', titulo: 'Atardecer', hora: 18,
+    descripcion: 'Sol bajo, luz cálida en las laderas iluminadas y sombras largas.',
+    sectores: { beret: { cielo: 'poco', tBase: -4 }, baciver: { cielo: 'poco', tBase: -5 },
+                baqueira: { cielo: 'despejado', tBase: -4 },
+                bonaigua: { cielo: 'intervalos', tBase: -5, niebla: 0.3, baseNube: 2000 } } },
+
+  { id: 'noche', titulo: 'Noche despejada', hora: 22,
+    descripcion: 'Cielo nocturno. La luna sale sólo si de verdad está sobre el horizonte a esa hora.',
+    sectores: TODOS({ cielo: 'despejado', tBase: -9, viento: 8 }) },
+
+  { id: 'nocheNubosa', titulo: 'Noche nubosa', hora: 23,
+    descripcion: 'Nubosidad cerrada de noche: la luna no se ve y el relieve se lee por luz ambiental.',
+    sectores: TODOS({ cielo: 'cubierto', tBase: -6, viento: 22, baseNube: 2400 }) },
+
+  { id: 'nocheNieve', titulo: 'Noche con nieve', hora: 23,
+    descripcion: 'Nieve de noche, sin ninguna luz diurna.',
+    sectores: TODOS({ cielo: 'cubierto', tBase: -9, precip: 0.6, tipo: 'nieve',
+                      viento: 30, congelacion: 1500 }) },
+
+  { id: 'lluviaNieve', titulo: 'Lluvia abajo / nieve arriba', hora: 12,
+    descripcion: 'La cota de nieve parte la estación: llueve en la base y nieva en las cotas altas.',
+    sectores: TODOS({ cielo: 'cubierto', tBase: 2, precip: 0.6, tipo: 'auto',
+                      congelacion: 2200, viento: 30, niebla: 0.35, baseNube: 1700 }) },
+
+  { id: 'solNiebla', titulo: 'Sol en cima / niebla abajo', hora: 10,
+    descripcion: 'El caso que más confunde al esquiador: desde el pueblo no se ve nada y arriba hace sol.',
+    sectores: TODOS({ cielo: 'despejado', tBase: -7, niebla: 1, baseNube: 1550 }) },
+];
+
+/** Devuelve las referencias reales (altitud y punto) de cada sector. */
+function referencias(panorama) {
+  const refs = {};
+  for (const s of panorama.sectores) {
+    refs[s.id] = Object.fromEntries(['alta', 'media', 'baja'].map(n => {
+      const c = s.cotas[n];
+      return [n, [c.m, c.ref, c.ll[1], c.ll[0]]];
+    }));
+  }
+  return refs;
+}
+
+/** Documento de demostración a partir de perillas arbitrarias por sector.
+ *  Es el MISMO formato que la previsión real, así que pasa por el mismo
+ *  motor: no hay dos visualizadores. */
+export function documentoDemo(panorama, hora, porSector, meta = {}) {
+  const refs = referencias(panorama);
+  const d = new Date();
+  const pad = n => String(n).padStart(2, '0');
+  // Hora LOCAL, sin pasar por UTC: con toISOString el escenario de las 9:00
+  // acababa siendo las 7:00, antes del amanecer, y salía de noche.
+  const marca = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(hora)}:00`;
+  const sectores = {};
+  for (const s of panorama.sectores) {
+    const series = seriesDeSector(refs[s.id], porSector[s.id] || {});
+    sectores[s.id] = {
+      nombre: s.nombre,
+      cotas: Object.fromEntries(['alta', 'media', 'baja'].map((n, k) => {
+        const r = refs[s.id][n];
+        return [n, { m: r[0], ref: r[1], lat: r[2], lon: r[3], series: series[k] }];
+      })),
+    };
+  }
+  return {
+    generado_en: new Date().toISOString(),
+    origen: 'demo',
+    horas: [marca],
+    atribucion: 'Escenario de demostración · valores inventados',
+    metodo: 'Datos SIMULADOS para probar el motor visual. La geografía y las cotas sí son reales.',
+    sectores,
+    ...meta,
+  };
+}
+
+/** Los presets, ya construidos. Usan las cotas REALES de la estación; lo
+ *  simulado son los valores del tiempo. */
+export function escenarios(panorama) {
+  return PRESETS.map(p => documentoDemo(panorama, p.hora, p.sectores,
+    { id: p.id, titulo: p.titulo, descripcion: p.descripcion, perillas: p.sectores, hora: p.hora }));
+}
+
+/** Operativa simulada, sólo para los escenarios. Nunca se mezcla con la real. */
+export function operativaDemo(panorama, semilla = 1) {
+  const salida = {};
+  let s = semilla * 9301;
+  const r = () => ((s = (s * 9301 + 49297) % 233280) / 233280);
+  const estados = ['polvo', 'dura', 'primavera', 'polvo / dura'];
+  for (const sec of panorama.sectores) {
+    const ra = 0.55 + r() * 0.45;
+    const rp = 0.5 + r() * 0.5;
+    salida[sec.id] = {
+      remontesAbiertos: Math.round(sec.remontes * ra),
+      remontesTotal: sec.remontes,
+      pistasAbiertas: Math.round(sec.pistas * rp),
+      pistasTotal: sec.pistas,
+      espesorCm: Math.round(55 + r() * 70),
+      estadoNieve: estados[Math.floor(r() * estados.length)],
+      origen: 'demo',
+      nota: 'Apertura y espesor SIMULADOS.',
+    };
+  }
+  return salida;
+}

@@ -1,0 +1,203 @@
+"""Contrato común de datos de COTA.
+
+Todo lo que entra al sistema, venga del modelo que venga, sale de aquí con la
+misma forma. Es lo que permite añadir un modelo nuevo sin reescribir nada.
+
+Dos tipos de registro, deliberadamente separados:
+
+  Prevision  · valor que PUBLICA un modelo. Se guarda tal cual lo dio, en su
+               unidad normalizada, sin tocarlo.
+  Derivada   · valor que CALCULA COTA. Lleva siempre el método, su versión y
+               las referencias de entrada, para poder rehacer el cálculo o
+               desautorizarlo si el método resulta estar mal.
+
+Nunca se mezclan. Si alguien consulta la API y ve un valor, puede saber si lo
+dijo el ECMWF o lo dedujimos nosotros.
+"""
+from __future__ import annotations
+
+import hashlib
+from dataclasses import dataclass, field, asdict
+from datetime import datetime, timezone
+from typing import Any
+
+# --------------------------------------------------------------- unidades
+#
+# Unidad canónica por variable. La conversión ocurre UNA vez, en el conector,
+# y a partir de ahí nadie vuelve a preguntarse en qué unidad está un número.
+
+UNIDADES = {
+    "temperatura_2m": "degC",
+    "punto_rocio_2m": "degC",
+    "humedad_relativa_2m": "percent",
+    "viento_velocidad_10m": "m s-1",
+    "viento_direccion_10m": "degrees_true",
+    "viento_racha_10m": "m s-1",
+    "precipitacion_acumulada": "mm",
+    "precipitacion_intensidad": "mm h-1",
+    "nieve_acumulada": "mm",          # equivalente en agua
+    "nubosidad_total": "percent",
+    "nubosidad_baja": "percent",
+    "nubosidad_media": "percent",
+    "nubosidad_alta": "percent",
+    "presion_nivel_mar": "Pa",
+    "altura_geopotencial": "m",
+}
+
+# Límites físicos razonables. Un valor fuera de rango no se corrige en
+# silencio: se marca como sospechoso y se registra por qué.
+LIMITES = {
+    "temperatura_2m": (-90.0, 60.0),
+    "punto_rocio_2m": (-95.0, 45.0),
+    "humedad_relativa_2m": (0.0, 100.0),
+    "viento_velocidad_10m": (0.0, 120.0),
+    "viento_direccion_10m": (0.0, 360.0),
+    "viento_racha_10m": (0.0, 150.0),
+    "precipitacion_acumulada": (0.0, 2000.0),
+    "precipitacion_intensidad": (0.0, 400.0),
+    "nieve_acumulada": (0.0, 2000.0),
+    "nubosidad_total": (0.0, 100.0),
+    "nubosidad_baja": (0.0, 100.0),
+    "nubosidad_media": (0.0, 100.0),
+    "nubosidad_alta": (0.0, 100.0),
+    "presion_nivel_mar": (80000.0, 110000.0),
+    "altura_geopotencial": (-500.0, 9000.0),
+}
+
+# Estados de calidad posibles. `sospechoso` NO se descarta: se guarda marcado,
+# porque un valor raro puede ser un error nuestro o un temporal de verdad.
+CALIDAD_OK = "ok"
+CALIDAD_SOSPECHOSO = "sospechoso"
+CALIDAD_FUERA_RANGO = "fuera_rango"
+CALIDAD_AUSENTE = "ausente"
+
+
+def ahora_utc() -> datetime:
+    return datetime.now(timezone.utc)
+
+
+def a_iso(d: datetime) -> str:
+    """Siempre UTC y siempre con sufijo. El proyecto ya tuvo un fallo por
+    guardar horas locales sin marcar; no se repite."""
+    if d.tzinfo is None:
+        raise ValueError("fecha sin zona horaria: el contrato exige UTC explícito")
+    return d.astimezone(timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z")
+
+
+@dataclass(frozen=True)
+class Ejecucion:
+    """Una pasada de un modelo. Lo que en inglés se llama *run*."""
+    provider_id: str          # "ecmwf", "noaa"
+    model_id: str             # "ifs_oper_0p25", "gfs_0p25"
+    run_time_utc: datetime    # instante de la pasada (00Z, 06Z…)
+    descubierta_en_utc: datetime
+    resolucion_grados: float
+    estado: str = "detectada"   # detectada | descargando | completa | fallida
+    pasos_disponibles: tuple[int, ...] = ()
+    nota: str = ""
+
+    @property
+    def run_id(self) -> str:
+        """Identificador estable y reproducible de la ejecución."""
+        return f"{self.provider_id}:{self.model_id}:{a_iso(self.run_time_utc)}"
+
+
+@dataclass(frozen=True)
+class Prevision:
+    """Un valor previsto por un modelo en un punto y un instante."""
+    provider_id: str
+    model_id: str
+    run_id: str
+    run_time_utc: datetime
+    valid_time_utc: datetime
+    ingested_at_utc: datetime
+    latitude: float
+    longitude: float
+    elevation_m: float | None
+    variable: str
+    value: float | None
+    unit: str
+    quality_status: str
+    source_reference: str          # URL o ruta exacta del producto de origen
+    # Sólo para variables derivadas por COTA:
+    derivation_method: str | None = None
+    derivation_version: str | None = None
+    input_references: tuple[str, ...] = ()
+
+    @property
+    def es_derivada(self) -> bool:
+        return self.derivation_method is not None
+
+    @property
+    def horizonte_h(self) -> float:
+        return (self.valid_time_utc - self.run_time_utc).total_seconds() / 3600.0
+
+    @property
+    def clave(self) -> str:
+        """Clave de identidad. Dos filas con la misma clave son el mismo dato:
+        es lo que hace la ingesta idempotente."""
+        crudo = (f"{self.run_id}|{a_iso(self.valid_time_utc)}|{self.variable}|"
+                 f"{self.latitude:.5f}|{self.longitude:.5f}|"
+                 f"{self.derivation_method or ''}")
+        return hashlib.sha1(crudo.encode()).hexdigest()
+
+    def a_dict(self) -> dict[str, Any]:
+        d = asdict(self)
+        for k in ("run_time_utc", "valid_time_utc", "ingested_at_utc"):
+            d[k] = a_iso(d[k]) if isinstance(d[k], datetime) else d[k]
+        d["input_references"] = list(self.input_references)
+        return d
+
+
+def evalua_calidad(variable: str, valor: float | None) -> tuple[float | None, str]:
+    """Control de rango físico.
+
+    No corrige: clasifica. Un −200 °C se guarda como fuera de rango y se
+    excluye de los cálculos, pero queda registrado. Inventar un valor
+    plausible en su lugar sería peor que no tener dato.
+    """
+    if valor is None:
+        return None, CALIDAD_AUSENTE
+    try:
+        v = float(valor)
+    except (TypeError, ValueError):
+        return None, CALIDAD_AUSENTE
+    if v != v:                                   # NaN
+        return None, CALIDAD_AUSENTE
+    lim = LIMITES.get(variable)
+    if lim is None:
+        return v, CALIDAD_OK
+    bajo, alto = lim
+    if v < bajo or v > alto:
+        return v, CALIDAD_FUERA_RANGO
+    # margen de aviso: cerca del límite, pero no imposible
+    rango = alto - bajo
+    if v < bajo + rango * 0.001 or v > alto - rango * 0.001:
+        return v, CALIDAD_SOSPECHOSO
+    return v, CALIDAD_OK
+
+
+# ------------------------------------------------------- conversiones base
+
+def kelvin_a_celsius(k: float) -> float:
+    return k - 273.15
+
+
+def pa_a_pa(p: float) -> float:
+    return p
+
+
+def fraccion_a_porcentaje(f: float) -> float:
+    """Algunos modelos publican nubosidad en 0–1 y otros en 0–100.
+    Se normaliza mirando el valor, no suponiendo."""
+    return f * 100.0 if 0.0 <= f <= 1.0 else f
+
+
+def componentes_a_viento(u: float, v: float) -> tuple[float, float]:
+    """De componentes U/V a velocidad y dirección METEOROLÓGICA
+    (de dónde viene el viento, no hacia dónde va). Confundirlas es un
+    clásico: 180° de error."""
+    import math
+    velocidad = math.hypot(u, v)
+    direccion = (math.degrees(math.atan2(-u, -v)) + 360.0) % 360.0
+    return velocidad, direccion

@@ -1,0 +1,211 @@
+"""Registro de fuentes de COTA.
+
+Esto es el entregable que faltaba del paso 1 y del que depende todo lo demás:
+**qué fuentes podemos usar y bajo qué condiciones**.
+
+Una fuente no se conecta hasta que su licencia está verificada. El campo
+`verificado_en` dice cuándo se comprobó y `evidencia` de dónde salió el texto.
+Si una fuente no está aprobada, el orquestador se niega a ingerirla.
+"""
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+
+
+APROBADA = "aprobada"
+PENDIENTE = "pendiente_de_verificar"
+RECHAZADA = "rechazada"
+SOLO_DESARROLLO = "solo_desarrollo"
+
+
+@dataclass(frozen=True)
+class Fuente:
+    provider_id: str
+    nombre: str
+    organismo: str
+    url_base: str
+    licencia: str
+    estado: str
+    atribucion_requerida: str
+    redistribucion: str
+    autenticacion: str
+    formato: str
+    actualizacion: str
+    verificado_en: str
+    evidencia: str
+    notas: str = ""
+    modelos: tuple[str, ...] = ()
+
+
+FUENTES: dict[str, Fuente] = {
+    # ------------------------------------------------------------ APROBADAS
+    "ecmwf": Fuente(
+        provider_id="ecmwf",
+        nombre="ECMWF Open Data (IFS)",
+        organismo="European Centre for Medium-Range Weather Forecasts",
+        url_base="https://data.ecmwf.int/forecasts",
+        licencia="CC-BY-4.0 + ECMWF Terms of Use",
+        estado=APROBADA,
+        atribucion_requerida=(
+            "Generated using Copernicus/ECMWF data. "
+            "Citar ECMWF como origen y enlazar a la licencia CC-BY-4.0."),
+        redistribucion="Permitida, incluido uso comercial, con atribución",
+        autenticacion="Ninguna",
+        formato="GRIB2, con fichero .index para descarga por rangos de bytes",
+        actualizacion="4 pasadas diarias (00/06/12/18 UTC)",
+        verificado_en="2026-10-14",
+        evidencia=("https://www.ecmwf.int/en/forecasts/datasets/open-data — "
+                   "texto comprobado: «Their use is governed by the Creative "
+                   "Commons CC-BY-4.0 licence and the ECMWF Terms of Use. This "
+                   "means that the data may be redistributed and used "
+                   "commercially, subject to appropriate attribution»"),
+        notas=("El .index permite pedir sólo los campos necesarios por rango "
+               "de bytes. Aun así cada campo es global: ~650 KB por variable "
+               "y paso. Es el coste de descarga dominante del sistema."),
+        modelos=("ifs_oper_0p25",),
+    ),
+    "noaa": Fuente(
+        provider_id="noaa",
+        nombre="NOAA NCEP GFS (NOMADS)",
+        organismo="National Oceanic and Atmospheric Administration, EE. UU.",
+        url_base="https://nomads.ncep.noaa.gov",
+        licencia="Dominio público (obra del Gobierno de EE. UU.)",
+        estado=APROBADA,
+        atribucion_requerida=(
+            "No obligatoria por licencia, pero se cita NOAA/NCEP por "
+            "transparencia. Prohibido presentarlo como obra propia o sugerir "
+            "respaldo oficial de NOAA."),
+        redistribucion="Libre",
+        autenticacion="Ninguna",
+        formato="GRIB2 mediante el filtro de NOMADS (subconjunto geográfico)",
+        actualizacion="4 pasadas diarias (00/06/12/18 UTC)",
+        verificado_en="2026-10-14",
+        evidencia=("https://www.weather.gov/disclaimer — texto comprobado: "
+                   "«The information on National Weather Service (NWS) Web "
+                   "pages are in the public domain, unless specifically noted "
+                   "otherwise, and may be used without charge for any lawful "
+                   "purpose so long as you do not: 1) claim it is your own»"),
+        notas=("ATENCIÓN: NOAA retiró el servicio OPeNDAP de NOMADS "
+               "(Service Change Notice 25-81), comprobado el 2026-10-14. El "
+               "acceso sin GRIB ya no existe; se usa el filtro GRIB2, que "
+               "además permite recortar por área y sale muy barato: ~255 "
+               "bytes por variable y paso para el recorte del Pirineo."),
+        modelos=("gfs_0p25",),
+    ),
+
+    # ----------------------------------------------------- NO VERIFICADAS
+    "dwd": Fuente(
+        provider_id="dwd",
+        nombre="DWD Open Data (ICON-EU)",
+        organismo="Deutscher Wetterdienst",
+        url_base="https://opendata.dwd.de/weather/nwp",
+        licencia="Por verificar (DWD publica bajo GeoNutzV)",
+        estado=PENDIENTE,
+        atribucion_requerida="Por determinar",
+        redistribucion="Por determinar",
+        autenticacion="Ninguna",
+        formato="GRIB2 comprimido (bz2)",
+        actualizacion="Por verificar",
+        verificado_en="—",
+        evidencia="Servidor alcanzable (HTTP 200 el 2026-10-14). "
+                  "Licencia NO leída todavía.",
+        notas="Candidato prioritario del paso 4. No conectar hasta verificar.",
+        modelos=("icon_eu",),
+    ),
+    "meteofrance": Fuente(
+        provider_id="meteofrance",
+        nombre="Météo-France AROME / ARPEGE",
+        organismo="Météo-France",
+        url_base="https://public-api.meteofrance.fr",
+        licencia="Por verificar",
+        estado=PENDIENTE,
+        atribucion_requerida="Por determinar",
+        redistribucion="Por determinar",
+        autenticacion="Requiere clave de API (alta en el portal)",
+        formato="GRIB2",
+        actualizacion="Por verificar",
+        verificado_en="—",
+        evidencia="La ruta probada devolvió HTTP 404 el 2026-10-14; hace falta "
+                  "localizar el endpoint correcto y darse de alta.",
+        notas="Es el modelo de mayor resolución sobre el Pirineo. Alta "
+              "prioridad, pero BLOQUEADO por alta y licencia.",
+        modelos=("arome_0025", "arpege_01"),
+    ),
+    "aemet": Fuente(
+        provider_id="aemet",
+        nombre="AEMET OpenData",
+        organismo="Agencia Estatal de Meteorología",
+        url_base="https://opendata.aemet.es/opendata",
+        licencia="Por verificar",
+        estado=PENDIENTE,
+        atribucion_requerida="Por determinar",
+        redistribucion="Por determinar",
+        autenticacion="Requiere clave de API",
+        formato="JSON (predicción elaborada), no GRIB de modelo",
+        actualizacion="Por verificar",
+        verificado_en="—",
+        evidencia="Servidor alcanzable (HTTP 200 el 2026-10-14). Licencia y "
+                  "condiciones NO leídas.",
+        notas="Útil para observación y predicción elaborada en España, no "
+              "como modelo numérico comparable a IFS o GFS.",
+    ),
+
+    # ------------------------------------------------- USO RESTRINGIDO
+    "open_meteo": Fuente(
+        provider_id="open_meteo",
+        nombre="Open-Meteo",
+        organismo="Open-Meteo (reempaquetador)",
+        url_base="https://api.open-meteo.com",
+        licencia="CC-BY-4.0 para uso no comercial; comercial requiere plan",
+        estado=SOLO_DESARROLLO,
+        atribucion_requerida="Open-Meteo.com y los modelos de origen",
+        redistribucion="Restringida",
+        autenticacion="Ninguna en el nivel gratuito",
+        formato="JSON",
+        actualizacion="Continua",
+        verificado_en="2026-10-14",
+        evidencia="Decisión de producto: no convertirlo en dependencia de "
+                  "producción. Se mantiene sólo como contraste de desarrollo.",
+        notas=("El prototipo anterior lo usa en `meteo_cotas.py` y "
+               "`meteo_rejilla.py`. Esos scripts siguen existiendo y NO se "
+               "han tocado, pero no forman parte del Weather Engine nuevo."),
+    ),
+    "snowsure": Fuente(
+        provider_id="snowsure",
+        nombre="SnowSure.ai",
+        organismo="SnowSure",
+        url_base="—",
+        licencia="—",
+        estado=RECHAZADA,
+        atribucion_requerida="—",
+        redistribucion="—",
+        autenticacion="—",
+        formato="—",
+        actualizacion="—",
+        verificado_en="2026-10-14",
+        evidencia="Decisión de producto explícita: referencia conceptual, "
+                  "nunca dependencia.",
+        notas="El entorno de desarrollo expone un servidor MCP de SnowSure. "
+              "NO se utiliza, ni directa ni indirectamente.",
+    ),
+}
+
+
+def aprobadas() -> list[Fuente]:
+    return [f for f in FUENTES.values() if f.estado == APROBADA]
+
+
+def exige_aprobada(provider_id: str) -> Fuente:
+    """Puerta de entrada: nada se ingiere de una fuente sin aprobar."""
+    f = FUENTES.get(provider_id)
+    if f is None:
+        raise KeyError(f"proveedor desconocido: {provider_id}")
+    if f.estado != APROBADA:
+        raise PermissionError(
+            f"la fuente '{provider_id}' está en estado '{f.estado}'. "
+            f"No se ingiere hasta verificar su licencia. Evidencia actual: {f.evidencia}")
+    return f
+
+
+def atribuciones() -> list[str]:
+    return [f"{f.nombre}: {f.atribucion_requerida}" for f in aprobadas()]

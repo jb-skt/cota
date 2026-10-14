@@ -1,0 +1,515 @@
+/* MeteoSki — v1: identidad de marca (paleta de Javier), sin modo oscuro todavía
+   (app local, no artifact). Los 5 tonos de la paleta son --ink/--navy/--teal/
+   --teal-light/--taupe; el resto son tintes/mezclas derivados de esos mismos
+   cinco para fondos, bordes y estados, no colores nuevos sueltos. */
+
+:root {
+  --ink: #260d33;         /* paleta: texto principal, máximo contraste */
+  --navy: #003f69;        /* paleta: acento fuerte (activos, subrayados) */
+  --teal: #106b87;        /* paleta: acento primario (iconos, frío, enlaces) */
+  --teal-light: #157a8c;  /* paleta: hover / acento secundario */
+  --taupe: #b3aca4;       /* paleta: fondo de página */
+
+  --snow: var(--taupe);
+  --snow-deep: #98928b;      /* taupe oscurecido, para la cordillera decorativa */
+  --ink-soft: #5e4d60;       /* ink mezclado con taupe, texto secundario */
+  --ink-faint: #897c82;      /* ink mezclado con más taupe, texto terciario */
+  --cold: var(--teal);
+  --cold-soft: #d7e6e8;      /* tinte muy claro de teal */
+  --cold-line: #a9c7cb;      /* tinte medio de teal, líneas decorativas */
+  --warm: #8f7e68;           /* taupe oscurecido hacia tierra: único "cálido" de la paleta */
+  --warm-soft: #ece6da;      /* tinte claro de --warm */
+  --card-bg: #fffdfb;        /* casi blanco, para que la tarjeta flote sobre el fondo taupe */
+  --card-line: #d1cdc8;      /* mezcla taupe + blanco */
+  --shadow: rgba(38, 13, 51, 0.16);
+  --shadow-soft: rgba(38, 13, 51, 0.08);
+  --future: #897c82;
+  --future-bg: #e8e5e1;
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  background: var(--snow);
+  color: var(--ink);
+  font-family: "Public Sans", -apple-system, sans-serif;
+  min-height: 100%;
+}
+
+body {
+  position: relative;
+  overflow-x: hidden;
+  padding-bottom: 2rem;
+}
+
+/* Cordillera decorativa fija en la parte superior: silueta de picos, muy sutil */
+.horizon {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 220px;
+  z-index: 0;
+  background:
+    linear-gradient(to bottom, var(--snow-deep) 0%, transparent 100%);
+  clip-path: polygon(
+    0% 70%, 6% 48%, 13% 62%, 20% 30%, 27% 55%, 35% 20%, 44% 50%,
+    52% 12%, 60% 46%, 68% 24%, 76% 52%, 84% 34%, 92% 58%, 100% 40%,
+    100% 100%, 0% 100%
+  );
+  opacity: 0.55;
+}
+
+.site-head, .sector-nav, .cards, .disclaimer, .site-foot {
+  position: relative;
+  z-index: 1;
+}
+
+.site-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  max-width: 980px;
+  margin: 0 auto;
+  padding: 2.75rem 1.5rem 1.25rem;
+}
+
+.wordmark {
+  font-family: "Fraunces", serif;
+  font-weight: 600;
+  font-size: 2.1rem;
+  letter-spacing: -0.01em;
+  color: var(--ink);
+}
+.wordmark .accent {
+  font-style: italic;
+  font-weight: 500;
+  color: var(--cold);
+}
+
+.head-meta {
+  text-align: right;
+}
+.head-meta__estacion {
+  font-family: "Fraunces", serif;
+  font-size: 1.05rem;
+  color: var(--ink-soft);
+}
+.head-meta__actualizado {
+  font-size: 0.78rem;
+  color: var(--ink-faint);
+  margin-top: 0.15rem;
+  letter-spacing: 0.01em;
+}
+
+.sector-nav {
+  max-width: 980px;
+  margin: 0 auto;
+  padding: 0 1.5rem;
+  display: flex;
+  gap: 0.5rem;
+  border-bottom: 1px solid var(--card-line);
+  padding-bottom: 0.1rem;
+}
+
+.sector-btn {
+  font-family: "Fraunces", serif;
+  font-size: 1.05rem;
+  background: none;
+  border: none;
+  color: var(--ink-faint);
+  padding: 0.5rem 0.9rem 0.75rem;
+  cursor: pointer;
+  position: relative;
+  transition: color 0.2s ease;
+}
+.sector-btn:hover { color: var(--ink-soft); }
+.sector-btn.activo { color: var(--ink); }
+.sector-btn.activo::after {
+  content: "";
+  position: absolute;
+  left: 0.9rem;
+  right: 0.9rem;
+  bottom: 0;
+  height: 2px;
+  background: var(--navy);
+  border-radius: 2px;
+}
+
+.cards {
+  max-width: 980px;
+  margin: 0 auto;
+  padding: 1.75rem 1.5rem 0.5rem;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 1.1rem;
+}
+@media (max-width: 760px) {
+  .cards { grid-template-columns: 1fr; }
+}
+
+.card {
+  background: var(--card-bg);
+  border: 1px solid var(--card-line);
+  border-radius: 14px;
+  box-shadow: 0 10px 24px -14px var(--shadow);
+  padding: 0;
+  overflow: hidden;
+  opacity: 0;
+  transform: translateY(6px);
+  animation: subir 0.45s ease forwards;
+}
+.card:nth-child(1) { animation-delay: 0.02s; }
+.card:nth-child(2) { animation-delay: 0.1s; }
+.card:nth-child(3) { animation-delay: 0.18s; }
+@keyframes subir { to { opacity: 1; transform: none; } }
+
+.card__peak {
+  height: 22px;
+  width: 100%;
+  display: block;
+}
+
+.card__body {
+  padding: 1.1rem 1.25rem 1.3rem;
+}
+
+.card__cota {
+  font-size: 0.74rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-faint);
+  font-weight: 600;
+}
+
+.card__temp {
+  font-family: "Fraunces", serif;
+  font-size: 2.9rem;
+  line-height: 1;
+  margin: 0.2rem 0 0.1rem;
+  font-weight: 600;
+}
+
+.card__cielo {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  color: var(--ink-soft);
+  font-size: 0.92rem;
+  margin-bottom: 0.85rem;
+}
+.card__cielo svg { width: 18px; height: 18px; flex: none; }
+
+.card__fila {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: 0.85rem;
+  color: var(--ink-soft);
+  padding: 0.3rem 0;
+  border-top: 1px solid var(--card-line);
+}
+.card__fila:first-of-type { border-top: 1px solid var(--card-line); margin-top: 0.1rem; }
+.card__fila svg { width: 15px; height: 15px; flex: none; color: var(--cold); }
+.card__fila .muted { color: var(--ink-faint); }
+
+.card__nieve { color: var(--cold); font-weight: 600; }
+
+.card__footer {
+  margin-top: 0.9rem;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.card__origen {
+  font-size: 0.68rem;
+  color: var(--ink-faint);
+  line-height: 1.3;
+}
+
+.future-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  font-size: 0.68rem;
+  color: var(--future);
+  background: var(--future-bg);
+  border: 1px dashed var(--ink-faint);
+  border-radius: 999px;
+  padding: 0.25rem 0.55rem;
+  cursor: not-allowed;
+  user-select: none;
+  white-space: nowrap;
+}
+.future-chip svg { width: 12px; height: 12px; }
+
+.card__future-row {
+  display: flex;
+  gap: 0.4rem;
+  margin-top: 0.7rem;
+  flex-wrap: wrap;
+}
+
+.disclaimer {
+  max-width: 980px;
+  margin: 0.75rem auto 0;
+  padding: 0 1.5rem;
+  font-size: 0.78rem;
+  color: var(--ink-faint);
+}
+
+/* Selector de vista (Tarjetas / Mapa) */
+.vista-toggle {
+  max-width: 980px;
+  margin: 0 auto;
+  padding: 0 1.5rem;
+  display: flex;
+  gap: 0.4rem;
+}
+.vista-btn {
+  font-family: "Public Sans", sans-serif;
+  font-size: 0.82rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  background: var(--card-bg);
+  border: 1px solid var(--card-line);
+  color: var(--ink-faint);
+  padding: 0.4rem 0.95rem;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: color 0.15s ease, border-color 0.15s ease, background 0.15s ease;
+}
+.vista-btn:hover { color: var(--ink-soft); }
+.vista-btn.activo {
+  color: var(--ink);
+  border-color: var(--cold);
+  background: var(--cold-soft);
+}
+
+#vista-tarjetas, #vista-mapa { margin-top: 0.5rem; }
+
+/* Mapa interactivo */
+.mapa-viewport {
+  position: relative;
+  max-width: 980px;
+  margin: 0 auto;
+  height: min(72vh, 680px);
+  overflow: hidden;
+  border: 1px solid var(--card-line);
+  border-radius: 14px;
+  background: var(--snow-deep);
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  perspective: 1600px;
+}
+.mapa-viewport.arrastrando { cursor: grabbing; }
+
+/* Escenario 3D: todo lo demas (mundo, lineas, pines) vive dentro, asi el
+   pan/zoom (en mapa-world) sigue siendo matematica 2D normal y el tilt 3D es
+   una capa aparte por fuera, sin mezclar las dos cosas. */
+.mapa-stage {
+  position: absolute;
+  inset: 0;
+  transform-style: preserve-3d;
+  transform-origin: 50% 78%;
+  transform: rotateX(0deg);
+  transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.mapa-stage.modo-3d {
+  transform: rotateX(50deg);
+}
+
+.mapa-world {
+  position: absolute;
+  top: 0;
+  left: 0;
+  transform-origin: 0 0;
+  transform-style: preserve-3d;
+  will-change: transform;
+}
+
+.mapa-relieve {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: fill;
+  image-rendering: auto;
+  pointer-events: none;
+  filter: saturate(1.05);
+}
+
+.mapa-svg {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: block;
+  overflow: visible;
+}
+.mapa-svg .linea-pista {
+  fill: none;
+  stroke-width: 10;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  opacity: 0.85;
+  filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.22));
+}
+.mapa-svg .linea-remonte {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  opacity: 0.75;
+  stroke-dasharray: 2 13;
+  filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.25));
+}
+.mapa-svg .estacion-remonte {
+  fill: var(--card-bg);
+  stroke: var(--ink);
+  stroke-width: 4;
+  opacity: 0.9;
+}
+
+.mapa-leyenda {
+  position: absolute;
+  left: 0.9rem;
+  top: 0.9rem;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  background: rgba(255, 253, 251, 0.9);
+  border: 1px solid var(--card-line);
+  border-radius: 10px;
+  padding: 0.5rem 0.7rem;
+  font-size: 0.68rem;
+  color: var(--ink-soft);
+  pointer-events: none;
+}
+.mapa-leyenda__item { display: flex; align-items: center; gap: 0.4rem; }
+.mapa-leyenda__item i {
+  width: 14px;
+  height: 4px;
+  border-radius: 2px;
+  display: inline-block;
+}
+
+.mapa-pin {
+  position: absolute;
+  top: 0;
+  left: 0;
+  transform-origin: 50% 100%;
+  width: 190px;
+  pointer-events: auto;
+}
+.mapa-pin__card {
+  background: var(--card-bg);
+  border: 1px solid var(--card-line);
+  border-radius: 12px;
+  box-shadow: 0 10px 22px -10px var(--shadow);
+  padding: 0.65rem 0.8rem 0.7rem;
+  transform: translate(-50%, calc(-100% - 14px));
+}
+.mapa-pin__tip {
+  position: absolute;
+  left: -5px;
+  top: -14px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--warm);
+  border: 2px solid var(--card-bg);
+  box-shadow: 0 1px 4px var(--shadow);
+}
+.mapa-pin__sector {
+  font-size: 0.62rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-faint);
+  font-weight: 600;
+}
+.mapa-pin__temp {
+  font-family: "Fraunces", serif;
+  font-weight: 600;
+  font-size: 1.7rem;
+  line-height: 1.1;
+  margin: 0.05rem 0 0.1rem;
+}
+.mapa-pin__cielo {
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+  font-size: 0.76rem;
+  color: var(--ink-soft);
+}
+.mapa-pin__cielo svg { width: 13px; height: 13px; flex: none; }
+.mapa-pin__viento {
+  font-size: 0.72rem;
+  color: var(--ink-faint);
+  margin-top: 0.25rem;
+}
+
+.mapa-controles {
+  position: absolute;
+  right: 0.9rem;
+  bottom: 0.9rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  z-index: 2;
+}
+.mapa-controles button {
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
+  border: 1px solid var(--card-line);
+  background: var(--card-bg);
+  color: var(--ink-soft);
+  font-size: 1.1rem;
+  line-height: 1;
+  cursor: pointer;
+  box-shadow: 0 4px 10px -4px var(--shadow);
+}
+.mapa-controles button:hover { color: var(--ink); border-color: var(--cold); }
+.mapa-controles__3d {
+  font-size: 0.72rem !important;
+  font-weight: 700;
+  margin-bottom: 0.2rem;
+}
+.mapa-controles__3d.activo {
+  background: var(--navy);
+  border-color: var(--navy);
+  color: #fff;
+}
+
+.mapa-ayuda {
+  position: absolute;
+  left: 0.9rem;
+  bottom: 0.9rem;
+  margin: 0;
+  font-size: 0.68rem;
+  color: var(--ink-faint);
+  background: rgba(255, 253, 251, 0.88);
+  padding: 0.25rem 0.55rem;
+  border-radius: 999px;
+  z-index: 2;
+  pointer-events: none;
+}
+
+.site-foot {
+  max-width: 980px;
+  margin: 2.5rem auto 0;
+  padding: 1.1rem 1.5rem 0;
+  border-top: 1px solid var(--card-line);
+  font-size: 0.78rem;
+  color: var(--ink-faint);
+  line-height: 1.5;
+}

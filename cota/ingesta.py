@@ -1,0 +1,164 @@
+"""Orquestador de ingesta de COTA.
+
+Un trabajo de ingesta = un modelo × una pasada × los puntos de las estaciones.
+Es idempotente: repetirlo no duplica filas ni vuelve a descargar lo cacheado.
+
+Qué hace cuando algo va mal, que es lo que de verdad importa:
+
+- **Pasada no publicada todavía:** no es un error. Se registra y se espera a la
+  siguiente comprobación programada. No bloquea nada.
+- **Proveedor caído:** se agotan los reintentos con espera exponencial y se
+  marca el trabajo como fallido. La última previsión válida sigue en la base y
+  la API la sirve declarando su antigüedad.
+- **Fichero incompleto:** el cliente HTTP lo detecta por longitud y lo trata
+  como fallo de descarga, no como dato.
+- **Variable ausente:** se omite esa variable. Las demás se guardan.
+- **Valor fuera de rango físico:** se guarda marcado y se excluye de las
+  consultas por defecto.
+- **Proceso reiniciado a media ingesta:** las filas ya escritas están
+  confirmadas y la clave determinista evita duplicarlas al reintentar.
+
+Uso:
+    .venv/bin/python -m cota.ingesta --modelos gfs_0p25 --pasos 0,3,6
+"""
+from __future__ import annotations
+
+import argparse
+import time
+from datetime import datetime, timezone
+from pathlib import Path
+
+from .almacen import Almacen
+from .conectores import DISPONIBLES
+from .contrato import a_iso, ahora_utc
+from .estaciones import catalogo
+from .http import Cliente
+from .registro import FUENTES, exige_aprobada
+
+RAIZ = Path(__file__).resolve().parent.parent
+BD = RAIZ / "datos_cota" / "cota.sqlite"
+CACHE = RAIZ / "datos_cota" / "cache_http"
+
+
+def puntos_objetivo(estaciones: list[str] | None = None) -> list[tuple[float, float]]:
+    """Coordenadas únicas de todos los puntos de las estaciones pedidas."""
+    cat = catalogo()
+    ids = estaciones or list(cat)
+    vistos: dict[tuple[float, float], None] = {}
+    for eid in ids:
+        for p in cat[eid].puntos:
+            vistos[(round(p.lat, 5), round(p.lon, 5))] = None
+    return list(vistos)
+
+
+def ingiere(model_id: str, pasos_h: list[int], estaciones: list[str] | None = None,
+            almacen: Almacen | None = None, cliente: Cliente | None = None,
+            verbose: bool = True, rehacer: bool = False) -> dict:
+    """Ingiere la última pasada disponible de un modelo."""
+    propio = almacen is None
+    almacen = almacen or Almacen(BD)
+    cliente = cliente or Cliente(cache_dir=CACHE)
+    clase = DISPONIBLES.get(model_id)
+    if clase is None:
+        raise KeyError(f"modelo desconocido: {model_id}. Disponibles: {list(DISPONIBLES)}")
+
+    informe = {"model_id": model_id, "estado": "", "run_id": None,
+               "filas_nuevas": 0, "segundos": 0.0, "red": {}}
+    t0 = time.time()
+    try:
+        conector = clase(cliente)              # exige licencia aprobada
+    except PermissionError as e:
+        informe["estado"] = "bloqueado_por_licencia"
+        informe["error"] = str(e)
+        if propio:
+            almacen.cerrar()
+        return informe
+
+    ejecucion = conector.ultima_disponible()
+    if ejecucion is None:
+        informe["estado"] = "sin_ejecucion_publicada"
+        informe["segundos"] = round(time.time() - t0, 2)
+        if verbose:
+            print(f"  {model_id}: ninguna pasada publicada todavía. "
+                  f"Se esperará a la siguiente comprobación.")
+        if propio:
+            almacen.cerrar()
+        return informe
+
+    run_id = almacen.registra_ejecucion(ejecucion)
+    informe["run_id"] = run_id
+    trabajo = almacen.abre_trabajo(run_id)
+    if verbose:
+        print(f"  {model_id}: pasada {a_iso(ejecucion.run_time_utc)}  pasos {pasos_h}")
+
+    try:
+        almacen.marca_estado(run_id, "descargando")
+        if rehacer:
+            borradas = almacen.borra_run(run_id)
+            informe["reprocesado"] = borradas
+            if verbose and borradas:
+                print(f"  {model_id}: reproceso, {borradas} filas anteriores retiradas")
+        previsiones = conector.descarga_y_normaliza(
+            ejecucion, puntos_objetivo(estaciones), pasos_h)
+        nuevas = almacen.guarda(previsiones)
+        almacen.marca_estado(run_id, "completa",
+                             f"{len(previsiones)} previsiones normalizadas")
+        informe.update(estado="completa", filas_nuevas=nuevas,
+                       filas_totales=len(previsiones))
+        almacen.cierra_trabajo(trabajo, "completa", nuevas,
+                               cliente.metricas.bytes, time.time() - t0)
+    except Exception as e:
+        almacen.marca_estado(run_id, "fallida", str(e)[:400])
+        almacen.cierra_trabajo(trabajo, "fallida", 0, cliente.metricas.bytes,
+                               time.time() - t0, str(e)[:400])
+        informe.update(estado="fallida", error=str(e))
+        if verbose:
+            print(f"  {model_id}: FALLO — {e}")
+
+    informe["segundos"] = round(time.time() - t0, 2)
+    informe["red"] = cliente.metricas.resumen()
+    if propio:
+        almacen.cerrar()
+    return informe
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser(description="Ingesta meteorológica de COTA")
+    ap.add_argument("--modelos", default=",".join(DISPONIBLES),
+                    help="lista separada por comas")
+    ap.add_argument("--pasos", default="0,3,6,9,12",
+                    help="horizontes en horas, separados por comas")
+    ap.add_argument("--estaciones", default="",
+                    help="ids de estación; vacío = todas")
+    ap.add_argument("--rehacer", action="store_true",
+                    help="reprocesa la pasada: borra sus filas antes de insertar")
+    ap.add_argument("--retencion", action="store_true",
+                    help="aplicar política de retención al terminar")
+    args = ap.parse_args()
+
+    pasos = [int(p) for p in args.pasos.split(",") if p.strip()]
+    estaciones = [e for e in args.estaciones.split(",") if e.strip()] or None
+    almacen = Almacen(BD)
+
+    print(f"COTA · ingesta {a_iso(ahora_utc())}")
+    print(f"Fuentes aprobadas: {[f.provider_id for f in FUENTES.values() if f.estado=='aprobada']}")
+    informes = []
+    for model_id in [m.strip() for m in args.modelos.split(",") if m.strip()]:
+        cliente = Cliente(cache_dir=CACHE)
+        informes.append(ingiere(model_id, pasos, estaciones, almacen, cliente,
+                                rehacer=args.rehacer))
+
+    print("\nResumen:")
+    for i in informes:
+        red = i.get("red", {})
+        print(f"  {i['model_id']:16s} {i['estado']:26s} "
+              f"nuevas={i['filas_nuevas']:5d} "
+              f"{red.get('mb', 0):.2f} MB  {i['segundos']:.1f} s")
+    if args.retencion:
+        print("\nRetención:", almacen.aplica_retencion())
+    print("\nAlmacén:", almacen.estadisticas())
+    almacen.cerrar()
+
+
+if __name__ == "__main__":
+    main()

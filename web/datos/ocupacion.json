@@ -1,0 +1,61 @@
+{
+ "generado_en": "2026-10-12T22:18:36+02:00",
+ "fuente": "Webcams públicas de Baqueira Beret",
+ "temporada": false,
+ "nieve_media_pct": 4.2,
+ "metodo": "Cobertura de nieve: píxeles brillantes y poco saturados (comprobable mirando la foto). Actividad: densidad de manchas oscuras sobre nieve; es un índice, no un recuento de personas.",
+ "aviso": "El índice de actividad está SIN CALIBRAR: en octubre no hay nieve ni esquiadores con los que contrastarlo. No presentarlo como ocupación real hasta validarlo contra conteos manuales con la estación abierta.",
+ "zonas": {
+  "Baqueira": {
+   "lecturas": [
+    {
+     "cota": 1500,
+     "nieve_pct": 0.4,
+     "densidad": null,
+     "captura": "Mon, 12 Oct 2026 16:00:10 GMT"
+    },
+    {
+     "cota": 2500,
+     "nieve_pct": 4.2,
+     "densidad": 0.031,
+     "captura": "Mon, 12 Oct 2026 16:00:10 GMT"
+    }
+   ],
+   "nieve_pct": 2.3,
+   "densidad": null,
+   "nivel": null
+  },
+  "Beret": {
+   "lecturas": [
+    {
+     "cota": 2245,
+     "nieve_pct": 2.5,
+     "densidad": 0.2826,
+     "captura": "Mon, 12 Oct 2026 16:00:10 GMT"
+    },
+    {
+     "cota": 1850,
+     "nieve_pct": 0.9,
+     "densidad": null,
+     "captura": "Mon, 12 Oct 2026 16:00:10 GMT"
+    }
+   ],
+   "nieve_pct": 1.7,
+   "densidad": null,
+   "nivel": null
+  },
+  "Bonaigua": {
+   "lecturas": [
+    {
+     "cota": 1900,
+     "nieve_pct": 13.1,
+     "densidad": 0.1168,
+     "captura": "Mon, 12 Oct 2026 16:00:10 GMT"
+    }
+   ],
+   "nieve_pct": 13.1,
+   "densidad": null,
+   "nivel": null
+  }
+ }
+}

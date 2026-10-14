@@ -1,0 +1,278 @@
+/* COTA · Pantalla "Mapas" con terreno 3D real.
+   Usa los tokens Alpine Technical del prototipo y añade los del encargo
+   para la cartografía. */
+:root {
+  --m3-noche: #0b1f33;
+  --m3-tecnico: #176ce9;
+  --m3-glaciar: #67c8eb;
+  --m3-hielo: #f4f8fb;
+  --m3-pizarra: #7893a8;
+  --m3-naranja: #ff6b2c;
+}
+
+.m3-estacion {
+  font-size: 11px;
+  font-weight: 850;
+  color: var(--m3-tecnico);
+}
+
+.m3-tabs button {
+  letter-spacing: 0.2px;
+}
+
+/* Marco del mapa: ~62% del alto útil del teléfono */
+.m3-marco {
+  position: relative;
+  height: 430px;
+  border-top: 1px solid #d7e2e9;
+  border-bottom: 1px solid #d7e2e9;
+  background: var(--m3-hielo);
+  overflow: hidden;
+}
+.m3-hueco,
+.mapa3d-lienzo {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+/* Controles sobre el mapa */
+.m3-botones {
+  position: absolute;
+  right: 9px;
+  bottom: 74px;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.m3-botones button {
+  width: 32px;
+  height: 32px;
+  border-radius: 7px;
+  border: 1px solid #c8d8e2;
+  background: #ffffffee;
+  color: var(--m3-noche);
+  font-size: 11px;
+  font-weight: 800;
+  line-height: 1;
+  box-shadow: 0 3px 10px #0b1f3322;
+}
+.m3-botones button.on {
+  background: var(--m3-tecnico);
+  border-color: var(--m3-tecnico);
+  color: #fff;
+}
+
+/* Leyenda de la capa meteorológica */
+.m3-leyenda {
+  position: absolute;
+  left: 9px;
+  bottom: 9px;
+  right: 9px;
+  z-index: 3;
+  background: #ffffffe8;
+  border: 1px solid #d3e0e9;
+  border-radius: 6px;
+  padding: 7px 9px 8px;
+  pointer-events: none;
+}
+.m3-leyenda-titulo {
+  font-size: 9.5px;
+  font-weight: 800;
+  color: var(--m3-noche);
+  letter-spacing: 0.3px;
+}
+.m3-barra {
+  height: 7px;
+  border-radius: 3px;
+  margin: 6px 0 3px;
+}
+.m3-leyenda-vals {
+  display: flex;
+  justify-content: space-between;
+  font-size: 8.5px;
+  color: #617787;
+}
+
+.m3-estado {
+  position: absolute;
+  left: 50%;
+  top: 14px;
+  transform: translateX(-50%);
+  z-index: 4;
+  background: var(--m3-noche);
+  color: #dff0fb;
+  font-size: 10px;
+  padding: 6px 11px;
+  border-radius: 20px;
+}
+
+/* Panel inferior */
+.m3-dato-label {
+  font-size: 9px;
+  letter-spacing: 1.1px;
+  text-transform: uppercase;
+  color: #5b7890;
+  font-weight: 700;
+}
+.m3-meta {
+  display: flex;
+  justify-content: space-between;
+  font-size: 9px;
+  color: #637685;
+}
+.m3-fuentes {
+  margin-top: 9px;
+  font-size: 8.5px;
+  line-height: 1.5;
+  color: #63737f;
+}
+.m3-panel-vacio {
+  font-size: 11px;
+  color: #607687;
+  line-height: 1.55;
+}
+
+/* Controles propios de MapLibre, en la línea visual del prototipo */
+.mapa3d-lienzo .maplibregl-ctrl-group {
+  border-radius: 7px;
+  box-shadow: 0 3px 10px #0b1f3322;
+  border: 1px solid #c8d8e2;
+}
+.mapa3d-lienzo .maplibregl-ctrl-scale {
+  border-color: #8aa2b4;
+  border-width: 0 1.5px 1.5px;
+  background: #ffffffcc;
+  color: #35536b;
+  font: 9px Consolas, monospace;
+  margin: 0 0 6px 9px;
+  padding: 1px 4px;
+}
+.mapa3d-lienzo .maplibregl-ctrl-attrib {
+  font-size: 8.5px;
+  background: #ffffffcc;
+}
+.mapa3d-lienzo .maplibregl-ctrl-bottom-right {
+  bottom: 56px;
+}
+
+/* Vista previa en la galería: el mapa real no se monta en miniatura */
+.m3-preview {
+  height: 430px;
+  display: grid;
+  place-items: center;
+  text-align: center;
+  padding: 0 26px;
+  background:
+    radial-gradient(circle at 30% 25%, #ffffff 0%, #dbe9f2 55%, #b9cfdf 100%);
+  border-top: 1px solid #d7e2e9;
+  border-bottom: 1px solid #d7e2e9;
+  color: #41607a;
+}
+.m3-preview strong {
+  display: block;
+  font-size: 13px;
+  margin-bottom: 5px;
+}
+.m3-preview span {
+  font-size: 10px;
+  line-height: 1.5;
+}
+
+/* Etiquetas de cimas y cotas sobre el terreno */
+.m3-chip {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  background: #0b1f33ee;
+  color: #eaf5fd;
+  border: 1px solid #ffffff2e;
+  border-radius: 5px;
+  padding: 4px 7px 4px 5px;
+  font-size: 9.5px;
+  line-height: 1.15;
+  white-space: nowrap;
+  cursor: pointer;
+  box-shadow: 0 3px 9px #0b1f3355;
+}
+.m3-chip-cima {
+  background: #ffffffee;
+  color: var(--m3-noche);
+  border-color: #c3d6e2;
+}
+.m3-chip-icono {
+  font-size: 7.5px;
+  opacity: 0.85;
+}
+.m3-chip b {
+  display: block;
+  font-weight: 800;
+  letter-spacing: 0.1px;
+}
+.m3-chip i {
+  display: block;
+  font-style: normal;
+  font-family: Consolas, monospace;
+  font-size: 8.5px;
+  opacity: 0.72;
+}
+
+/* Las cuatro capas, en una sola fila */
+.m3-tabs {
+  grid-template-columns: repeat(4, 1fr) !important;
+}
+.m3-tabs button {
+  font-size: 9px;
+  padding: 9px 2px;
+}
+
+/* La leyenda arriba a la izquierda: abajo chocaba con escala y atribución */
+.m3-leyenda {
+  top: 9px;
+  bottom: auto;
+  right: auto;
+  width: 196px;
+}
+
+/* Con poco zoom las etiquetas se amontonan: se dejan en punto, salvo cimas */
+.m3-etiquetas-min .m3-chip span:last-child { display: none; }
+.m3-etiquetas-min .m3-chip { padding: 4px; }
+.m3-etiquetas-min .m3-chip-icono { font-size: 9px; }
+
+/* En escritorio el mapa puede respirar */
+@media (min-width: 900px) {
+  .m3-marco {
+    height: min(64vh, 660px);
+    border-radius: 12px;
+    border: 1px solid #d7e2e9;
+  }
+  .m3-leyenda { width: 230px; }
+}
+
+/* Respuesta inmediata al pulsar los controles del mapa: en táctil, esperar al
+   click se lee como lentitud aunque no la haya. */
+.m3-botones button {
+  transition: transform 110ms ease-out, background 110ms ease-out;
+}
+.m3-botones button:active {
+  transform: scale(0.94);
+}
+@media (hover: hover) and (pointer: fine) {
+  .m3-botones button:hover { border-color: var(--m3-tecnico); }
+}
+
+/* El aviso de gestos cooperativos, con la tipografía de la app */
+.mapa3d-lienzo .maplibregl-cooperative-gesture-screen {
+  font: 600 12px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  background: #0b1f33bb;
+}
+
+/* En táctil los controles del mapa suben a 44px: 32 es cómodo con ratón y
+   una lotería con el dedo, sobre todo con guantes. */
+@media (pointer: coarse) {
+  .m3-botones button { width: 44px; height: 44px; font-size: 12px; }
+  .m3-botones { gap: 8px; bottom: 86px; }
+  .m3-tabs button { min-height: 44px; }
+}

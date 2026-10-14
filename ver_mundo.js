@@ -1,0 +1,346 @@
+/* Pruebas visuales y funcionales de la portada COTAN.
+ *
+ * No se da por buena la portada porque "compile". Esto la abre de verdad,
+ * recorre los cinco escenarios, comprueba invariantes que tienen que
+ * cumplirse sí o sí, mide el ritmo de la animación y deja capturas.
+ *
+ * Uso:  node ver_mundo.js            (con el servidor en :8420)
+ */
+const { chromium } = require('playwright');
+const fs = require('fs');
+const path = require('path');
+
+const URL = process.env.URL || 'http://localhost:8420/landing.html';
+const SALIDA = path.join(__dirname, 'capturas', 'mundo');
+// Las 14 atmósferas de referencia del libro de marca, más la previsión real.
+const ESCENARIOS = ['real', 'despejado', 'intervalos', 'cubierto', 'nieblaBaja',
+                    'nieblaDensa', 'lluvia', 'nevada', 'temporal', 'atardecer',
+                    'noche', 'nocheNubosa', 'nocheNieve', 'lluviaNieve', 'solNiebla'];
+
+const fallos = [];
+const avisos = [];
+const ok = m => console.log(`  ok   ${m}`);
+const mal = (m) => { fallos.push(m); console.log(`  FALLO ${m}`); };
+const aviso = (m) => { avisos.push(m); console.log(`  aviso ${m}`); };
+
+async function escenario(pagina, id) {
+  await pagina.evaluate(v => {
+    const b = document.querySelector(`#segEscenario button[data-v="${v}"]`);
+    if (b) b.click();
+  }, id);
+  await pagina.waitForTimeout(650);
+}
+
+/** Estado derivado tal y como lo ve la aplicación, para comprobar que el
+ *  dibujo y las fichas no se contradicen. */
+async function estado(pagina) {
+  return pagina.evaluate(async () => {
+    const meteo = await import('./mundo/meteo.js');
+    const datos = await import('./mundo/datos.js');
+    const pano = await fetch('datos/panorama.json').then(r => r.json());
+    const sel = document.querySelector('#segEscenario button[aria-pressed="true"]');
+    const id = sel ? sel.dataset.v : 'real';
+    let doc;
+    if (id === 'real') doc = await fetch('datos/cotas.json').then(r => r.json());
+    else doc = datos.escenarios(pano).find(e => e.id === id);
+    const i = id === 'real' ? datos.indiceDeHora(doc, new Date()) : 0;
+    const est = meteo.normaliza(doc, i);
+    const luz = meteo.luzDe(est, new Date(doc.horas[i]));
+    return {
+      origen: est.origen, hora: doc.horas[i],
+      esNoche: luz.esNoche, directa: +luz.directa.toFixed(3),
+      solAlt: +luz.sol.altitud.toFixed(1), solAz: +luz.sol.azimut.toFixed(1),
+      sectores: Object.fromEntries(Object.entries(est.sectores).map(([k, s]) => [k, {
+        titular: s.titular,
+        capaBaja: s.capaBaja,
+        niebla: s.niebla,
+        cotaNieve: s.cotaNieve,
+        cotas: Object.fromEntries(['alta', 'media', 'baja'].map(n => [n, {
+          m: s.cotas[n].m, t: s.cotas[n].temperatura,
+          enNube: s.cotas[n].enNube, precip: s.cotas[n].tipoPrecip,
+          vis: s.cotas[n].visibilidad,
+        }])),
+      }])),
+    };
+  });
+}
+
+(async () => {
+  fs.mkdirSync(SALIDA, { recursive: true });
+  const navegador = await chromium.launch({
+    args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'],
+  });
+  const contexto = await navegador.newContext({ viewport: { width: 1440, height: 900 } });
+  const pagina = await contexto.newPage();
+  const errores = [];
+  pagina.on('console', m => { if (m.type() === 'error') errores.push(m.text()); });
+  pagina.on('pageerror', e => errores.push(String(e)));
+
+  const t0 = Date.now();
+  await pagina.goto(URL, { waitUntil: 'networkidle' });
+  await pagina.waitForFunction(
+    () => [...document.querySelectorAll('.mu-lamina')].some(i => i.complete && i.naturalWidth > 600),
+    null, { timeout: 25000 });
+  console.log(`\nCarga hasta relieve dibujado: ${Date.now() - t0} ms`);
+
+  console.log('\n1. Geometría');
+  const geo = await pagina.evaluate(async () => {
+    const p = await fetch('datos/panorama.json').then(r => r.json());
+    return {
+      ancho: p.ancho, alto: p.alto,
+      sectores: p.sectores.map(s => ({ id: s.id, cx: s.cx })),
+      remontes: p.remontes.length, pistas: p.pistas.length,
+      cimas: p.lugares.filter(l => l.tipo === 'cima').map(l => [l.nombre, l.ele]),
+      proy: p.proyeccion.tipo,
+    };
+  });
+  const orden = geo.sectores.sort((a, b) => a.cx - b.cx).map(s => s.id);
+  if (orden[0] === 'beret') ok('Beret es el sector más a la izquierda');
+  else mal(`el primer sector por la izquierda es ${orden[0]}, no Beret`);
+  if (orden[orden.length - 1] === 'bonaigua') ok('Bonaigua es el más a la derecha');
+  else mal(`el último sector es ${orden[orden.length - 1]}, no Bonaigua`);
+  console.log(`       orden en pantalla: ${orden.join(' · ')}`);
+  if (/paralela/.test(geo.proy)) ok('proyección oblicua paralela, sin perspectiva');
+  console.log(`       ${geo.remontes} remontes y ${geo.pistas} pistas proyectados`);
+  for (const [n, e] of geo.cimas) console.log(`       ${n}: ${e} m`);
+
+  console.log('\n2. Relieve dibujado');
+  // Se mide con luz de día: de noche el contraste es legítimamente menor y
+  // medirlo ahí no dice nada sobre si el sombreado funciona.
+  await escenario(pagina, 'nevada');
+  const cob = await pagina.evaluate(() => {
+    const img = [...document.querySelectorAll('.mu-lamina')]
+      .find(i => i.style.opacity === '1' && i.complete);
+    const c = document.createElement('canvas');
+    c.width = img.naturalWidth; c.height = img.naturalHeight;
+    const g = c.getContext('2d', { willReadFrequently: true });
+    g.drawImage(img, 0, 0);
+    // Sólo la franja central: arriba y en los bordes la lámina es cielo de
+    // fondo liso, y meterlo en el histograma aplana la medida.
+    const y0 = Math.round(c.height * 0.38), y1 = Math.round(c.height * 0.88);
+    const d = g.getImageData(0, y0, c.width, y1 - y0).data;
+    const v = [];
+    for (let i = 0; i < d.length; i += 4) v.push(d[i] * .3 + d[i + 1] * .59 + d[i + 2] * .11);
+    v.sort((a, b) => a - b);
+    return { pct: 100, lamina: img.src.split('/').pop(),
+             p10: v[(v.length * .1) | 0], p90: v[(v.length * .9) | 0],
+             w: c.width, h: c.height };
+  });
+  console.log(`       lámina ${cob.lamina} · ${cob.w}×${cob.h}`);
+  if (cob.lamina) ok('la lámina de relieve está cargada'); else mal('no hay lámina visible');
+  const rango = cob.p90 - cob.p10;
+  if (rango > 55) ok(`contraste del relieve: ${rango.toFixed(0)} niveles entre p10 y p90`);
+  else mal(`relieve plano: sólo ${rango.toFixed(0)} niveles de contraste`);
+
+  console.log('\n3. Escenarios meteorológicos');
+  const resumen = {};
+  for (const id of ESCENARIOS) {
+    await escenario(pagina, id);
+    const e = await estado(pagina);
+    resumen[id] = e;
+    const titulares = Object.values(e.sectores).map(s => s.titular);
+    console.log(`\n   · ${id} (${e.hora}) sol ${e.solAlt}° az ${e.solAz}° ` +
+                `${e.esNoche ? 'NOCHE' : `directa ${e.directa}`}`);
+    console.log(`     ${titulares.join(' | ')}`);
+
+    // INVARIANTE 1: la capa de nube no puede tapar una cota que el dato da fuera de nube
+    for (const [k, s] of Object.entries(e.sectores)) {
+      if (!s.capaBaja) continue;
+      for (const n of ['alta', 'media', 'baja']) {
+        const c = s.cotas[n];
+        if (!c.enNube && c.m < s.capaBaja.techo && c.m > s.capaBaja.base) {
+          mal(`${id}/${k}: la capa (${s.capaBaja.base}-${s.capaBaja.techo} m) tapa la cota ${n} (${c.m} m) que el dato da despejada`);
+        }
+      }
+    }
+    // INVARIANTE 2: si hay nieve en una cota, esa cota no puede estar sobre la cota de nieve a la inversa
+    for (const [k, s] of Object.entries(e.sectores)) {
+      for (const n of ['alta', 'media', 'baja']) {
+        const c = s.cotas[n];
+        if (c.precip === 'lluvia' && s.cotaNieve != null && c.m > s.cotaNieve + 100) {
+          mal(`${id}/${k}: lluvia a ${c.m} m con cota de nieve en ${s.cotaNieve} m`);
+        }
+      }
+    }
+    // INVARIANTE 3: de noche no puede haber sol
+    if (e.esNoche && e.directa > 0) mal(`${id}: es de noche y la luz directa vale ${e.directa}`);
+
+    // INVARIANTE 4: el titular de la ficha tiene que coincidir con lo que se dibuja
+    const texto = await pagina.evaluate(() =>
+      [...document.querySelectorAll('.mu-ficha')].map(f => ({
+        sector: f.dataset.sector,
+        titular: f.querySelector('.mu-ficha__tit').textContent.trim(),
+      })));
+    for (const t of texto) {
+      if (t.titular !== e.sectores[t.sector].titular) {
+        mal(`${id}/${t.sector}: la ficha dice "${t.titular}" y el modelo "${e.sectores[t.sector].titular}"`);
+      }
+    }
+    await pagina.screenshot({ path: path.join(SALIDA, `${id}.png`) });
+  }
+
+  // comprobaciones específicas del encargo
+  console.log('\n4. Comprobaciones del encargo');
+  const inv = resumen.solNiebla;
+  const conSolArriba = Object.values(inv.sectores).filter(
+    s => !s.cotas.alta.enNube && s.cotas.baja.enNube);
+  if (conSolArriba.length) ok(`inversión: ${conSolArriba.length} sectores con la base en niebla y la cota alta despejada`);
+  else mal('inversión: ningún sector reproduce "sol arriba, niebla abajo"');
+
+  const ln = resumen.lluviaNieve;
+  const parte = Object.values(ln.sectores).some(s =>
+    s.cotas.alta.precip === 'nieve' && s.cotas.baja.precip === 'lluvia');
+  if (parte) ok('lluvia abajo y nieve arriba en el mismo sector');
+  else mal('la cota de nieve no parte la precipitación');
+
+  const nev = resumen.nevada;
+  const nevando = Object.entries(nev.sectores).filter(([, s]) =>
+    ['alta', 'media', 'baja'].some(n => s.cotas[n].precip === 'nieve'));
+  const despejados = Object.entries(nev.sectores).filter(([, s]) =>
+    s.titular === 'Despejado' || s.titular === 'Poco nuboso');
+  if (nevando.length && despejados.length) {
+    ok(`nevada localizada: nieva en ${nevando.map(x => x[0]).join(', ')} y aguanta despejado ${despejados.map(x => x[0]).join(', ')}`);
+  } else mal('nevada localizada: la precipitación no está localizada');
+
+  if (resumen.noche.esNoche && resumen.noche.directa === 0) ok('noche: sin iluminación solar');
+  else mal('noche: hay luz solar de noche');
+  if (resumen.nocheNieve.esNoche &&
+      Object.values(resumen.nocheNieve.sectores).some(s =>
+        ['alta', 'media', 'baja'].some(n => s.cotas[n].precip === 'nieve'))) {
+    ok('noche con nevada: combinación fuera de preset, sin luz diurna');
+  } else mal('noche con nevada: no nieva o no es de noche');
+  const cub = resumen.cubierto;
+  if (cub.directa < 0.25) ok(`cubierto: la radiación directa cae a ${cub.directa}`);
+  else mal(`cubierto: la luz directa sigue en ${cub.directa}`);
+
+  // El sol y la luna tienen que estar EN el lienzo cuando toca verlos.
+  console.log('\n4b. Sol y luna en pantalla');
+  for (const [esc, quien] of [['despejado', 'sol'], ['noche', 'luna']]) {
+    await escenario(pagina, esc);
+    const a = await pagina.evaluate(() => window.__mundo.astroPantalla);
+    if (a && a.x >= 0 && a.x <= 1 && a.y >= 0 && a.y <= 1) {
+      ok(`${esc}: ${quien} dibujado en x=${a.x.toFixed(2)} y=${a.y.toFixed(2)}`);
+    } else if (esc === 'noche') {
+      aviso('noche: la luna no está sobre el horizonte a esa hora, así que no se dibuja');
+    } else {
+      mal(`${esc}: el ${quien} cae fuera del lienzo (${JSON.stringify(a)})`);
+    }
+  }
+
+  console.log('\n5. Rendimiento de la animación');
+  // Dos medidas distintas, y conviene no confundirlas:
+  //   coste de dibujo · lo que cuesta MI código en cada fotograma
+  //   ritmo de rAF    · a qué velocidad entrega fotogramas el navegador
+  // Aquí el navegador renderiza por software, sin GPU, así que el ritmo
+  // depende de la carga de la máquina y no dice gran cosa. El coste de
+  // dibujo sí es atribuible al código.
+  await escenario(pagina, 'temporal');          // el estado más cargado
+  const perf = await pagina.evaluate(() => new Promise(res => {
+    const m = window.__mundo;
+    let nC = 0, tC = 0, nA = 0, tA = 0;
+    const oC = m._pintaCielo.bind(m), oA = m._pintaAtmosfera.bind(m);
+    m._pintaCielo = ts => { const t = performance.now(); oC(ts); tC += performance.now() - t; nC++; };
+    m._pintaAtmosfera = ts => { const t = performance.now(); oA(ts); tA += performance.now() - t; nA++; };
+    let n = 0; const t0 = performance.now();
+    const paso = () => {
+      n++;
+      if (performance.now() - t0 < 2500) requestAnimationFrame(paso);
+      else {
+        m._pintaCielo = oC; m._pintaAtmosfera = oA;
+        res({ fps: n / ((performance.now() - t0) / 1000),
+              dibujoMs: (tC + tA) / Math.max(1, nC),
+              particulas: m.particulas.length,
+              lienzo: `${m.cielo.width}x${m.cielo.height}` });
+      }
+    };
+    requestAnimationFrame(paso);
+  }));
+  console.log(`       lienzos animados ${perf.lienzo}, ${perf.particulas} partículas`);
+  console.log(`       coste de dibujo: ${perf.dibujoMs.toFixed(2)} ms por fotograma`);
+  console.log(`       ritmo: ${perf.fps.toFixed(1)} fps (navegador de pruebas, sin GPU)`);
+  if (perf.dibujoMs < 4) ok('el dibujo cabe de sobra en un fotograma de 33 ms');
+  else mal(`el dibujo cuesta ${perf.dibujoMs.toFixed(1)} ms por fotograma`);
+  aviso('el ritmo real sólo vale medido en una máquina con GPU');
+
+  console.log('\n6. Panel de sector y teclado');
+  await escenario(pagina, 'solNiebla');
+  await pagina.click('.mu-ficha[data-sector="baqueira"]');
+  await pagina.waitForTimeout(350);
+  const panel = await pagina.evaluate(() => {
+    const p = document.getElementById('panelSector');
+    return { visible: !p.hidden, texto: p.textContent.replace(/\s+/g, ' ').slice(0, 160) };
+  });
+  if (panel.visible) ok('el panel de sector se abre sin cambiar de página');
+  else mal('el panel de sector no se abre');
+  console.log(`       ${panel.texto}`);
+  await pagina.screenshot({ path: path.join(SALIDA, 'panel-sector.png') });
+  await pagina.keyboard.press('Escape');
+  await pagina.waitForTimeout(250);
+  if (await pagina.evaluate(() => document.getElementById('panelSector').hidden)) ok('Escape cierra el panel');
+  else mal('Escape no cierra el panel');
+
+  console.log('\n7. Transición a lo largo del día');
+  // El encargo pide un vídeo de las transiciones. Aquí se deja la secuencia
+  // de fotogramas: misma geografía, misma meteorología, sólo cambia la hora.
+  // Sirve además para comprobar que la silueta NO se mueve.
+  await pagina.evaluate(() => {
+    document.querySelector('#segEscenario button[data-v="intervalos"]').click();
+  });
+  await pagina.waitForTimeout(500);
+  await pagina.evaluate(() => document.getElementById('btnEditor').click());
+  await pagina.waitForTimeout(400);
+  const dirSec = path.join(SALIDA, 'transicion');
+  fs.mkdirSync(dirSec, { recursive: true });
+  const siluetas = [];
+  for (const h of [6, 8, 10, 12, 14, 16, 18, 20, 22]) {
+    await pagina.evaluate(hora => {
+      const e = document.getElementById('edHora');
+      e.value = String(hora);
+      e.dispatchEvent(new Event('input'));
+    }, h);
+    await pagina.waitForTimeout(950);
+    await pagina.locator('#escena').screenshot(
+      { path: path.join(dirSec, `h${String(h).padStart(2, '0')}.png`) });
+    siluetas.push(await pagina.evaluate(() => {
+      const p = document.querySelector('.pa-cresta path');
+      return p ? p.getAttribute('d').length : 0;
+    }));
+  }
+  if (new Set(siluetas).size === 1 && siluetas[0] > 100) {
+    ok(`la silueta de la montaña no cambia en las ${siluetas.length} horas`);
+  } else mal('la geometría de la montaña cambia entre horas');
+  console.log(`       ${siluetas.length} fotogramas en ${dirSec}`);
+  await pagina.evaluate(() => document.getElementById('edReset').click());
+  await pagina.waitForTimeout(400);
+
+  console.log('\n8. Móvil');
+  const movil = await contexto.newPage();
+  await movil.setViewportSize({ width: 390, height: 844 });
+  await movil.goto(URL, { waitUntil: 'networkidle' });
+  await movil.waitForTimeout(2500);
+  const m = await movil.evaluate(() => ({
+    modo: document.getElementById('escenaWrap').dataset.modo,
+    desborda: document.documentElement.scrollWidth > window.innerWidth + 1,
+    anchoDoc: document.documentElement.scrollWidth, ventana: window.innerWidth,
+    fichas: document.querySelectorAll('.mu-ficha').length,
+  }));
+  if (m.modo === 'recorrer') ok('en móvil el panorama se recorre en horizontal');
+  else mal(`modo en móvil: ${m.modo}`);
+  if (!m.desborda) ok('sin desbordamiento horizontal de la página');
+  else mal(`la página desborda: ${m.anchoDoc} px en una ventana de ${m.ventana}`);
+  if (m.fichas === 4) ok('las cuatro fichas de sector están en móvil');
+  else mal(`${m.fichas} fichas en móvil`);
+  await movil.screenshot({ path: path.join(SALIDA, 'movil.png'), fullPage: false });
+
+  console.log('\n9. Errores de consola');
+  if (errores.length === 0) ok('ninguno');
+  else for (const e of errores) mal(`consola: ${e}`);
+
+  await navegador.close();
+  console.log(`\n${'='.repeat(62)}`);
+  console.log(`Fallos: ${fallos.length}   Avisos: ${avisos.length}`);
+  for (const f of fallos) console.log(`  ✗ ${f}`);
+  for (const a of avisos) console.log(`  ! ${a}`);
+  console.log(`Capturas en ${SALIDA}`);
+  process.exit(fallos.length ? 1 : 0);
+})();

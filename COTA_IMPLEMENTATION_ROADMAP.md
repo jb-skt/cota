@@ -1,0 +1,285 @@
+# COTA · Hoja de ruta de implementación
+
+**Fecha:** 14 de octubre de 2026
+**Estado:** propuesta, no ejecutada.
+**Estimaciones:** en días-persona, de un perfil que ya conozca este repositorio.
+Son **estimaciones**, no compromisos.
+
+Prioridades:
+
+| | Significado |
+|---|---|
+| **P0** | Sin esto la plataforma no es publicable. Datos erróneos o caducados |
+| **P1** | Necesario para el producto que se describe |
+| **P2** | Valioso, pero puede esperar |
+
+---
+
+## Fase 0 · Diagnóstico ✅ COMPLETADA
+
+Esta auditoría. Entregables: `COTA_AUDIT.md`, `COTA_EXISTING_FEATURES.md`,
+`COTA_ARCHITECTURE.md`, este documento.
+
+---
+
+## Fase 1b · Registro de fuentes ✅ COMPLETADA (2026-10-14)
+
+Faltaba y la fase 2 dependía de ella. Entregable: `cota/registro.py` con la
+licencia de cada fuente, su estado y la **cita literal** del texto verificado.
+ECMWF (CC-BY-4.0) y NOAA (dominio público) **aprobadas**; DWD, Météo-France y
+AEMET **pendientes**; Open-Meteo degradado a sólo desarrollo; SnowSure
+rechazada. El orquestador se niega a ingerir de una fuente no aprobada.
+
+---
+
+## Fase 2 · COTA Weather Engine ✅ PRIMERA VERSIÓN (2026-10-14)
+
+Ver `COTA_WEATHER_ENGINE.md`. Conectores ECMWF IFS y NOAA GFS sobre GRIB2 real,
+normalización al contrato común, persistencia idempotente en SQLite, API HTTP y
+44 pruebas. Datos reales ingeridos para las tres estaciones piloto.
+
+**Pendiente dentro de esta fase:** planificación automática (tarea 2.2) y
+migrar el pipeline anterior, que sigue en Open-Meteo.
+
+---
+
+## Fase 1 · Verdad de los datos (P0)
+
+**Objetivo:** que nada de lo que se muestre sea falso, caduco o esté mal
+fechado. Antes de añadir funcionalidad.
+
+| # | Tarea | Prio | Dep. | Esf. |
+|---|---|---|---|---|
+| 1.1 | **Corregir la zona horaria del pipeline (D1).** Todo UTC internamente; conversión sólo al presentar | P0 | — | 1 d |
+| 1.2 | **Recalibrar el modelo de nieve** tras 1.1 | P0 | 1.1 | 2 d |
+| 1.3 | **Marcar las horas con sufijo de zona** en `cotas.json` y arreglar el parseo del navegador (D2) | P0 | 1.1 | 0,5 d |
+| 1.4 | **`generado_en` en todos los artefactos** (D7) | P0 | — | 0,5 d |
+| 1.5 | **Escritura atómica** en los 12 scripts sin `try` (D4) | P0 | — | 1,5 d |
+| 1.6 | **Reintentos con espera** en todos los clientes HTTP (D4) | P0 | — | 1 d |
+| 1.7 | **Conectar `npm test`** y arreglar o retirar los 3 scripts de prueba antiguos (D11) | P0 | — | 0,5 d |
+| 1.8 | **`requirements.txt`** con versiones fijadas (D12) | P0 | — | 0,25 d |
+| 1.9 | **Sacar de `web/datos/` lo que sólo es entrada de build** (D8) | P1 | — | 0,25 d |
+
+**Criterios de aceptación**
+
+- Ningún fichero de `web/datos/` sin `generado_en` con sufijo UTC.
+- Un fallo de red a mitad de `panorama.py` **no deja un JSON truncado**.
+- `npm test` ejecuta `ver_mundo.js` y devuelve código distinto de 0 si falla.
+- La posición solar del modelo de nieve coincide con `solar.py` dentro de 0,1°.
+- La calibración recalculada se documenta con su nuevo r, **sin reutilizar la
+  cifra anterior**.
+
+**Riesgos**
+
+- *R-1.2:* recalibrar puede **empeorar** el r aparente, porque el ajuste actual
+  absorbía el sesgo horario. Si pasa, hay que decirlo, no esconderlo.
+
+**Esfuerzo: ~7,5 días**
+
+---
+
+## Fase 2 · Datos frescos (P0)
+
+**Objetivo:** que la previsión se actualice sola. Hoy tiene 24–48 h.
+
+| # | Tarea | Prio | Dep. | Esf. |
+|---|---|---|---|---|
+| 2.1 | **Orquestador del pipeline:** un comando que ejecute las etapas en orden y falle en bloque | P0 | 1.5 | 2 d |
+| 2.2 | **Programación en GitHub Actions**: meteorología cada hora, nieve cada 6 h | P0 | 2.1 | 1 d |
+| 2.3 | **Artefactos versionados + `indice.json`** (§3.1 de arquitectura) | P0 | 2.1 | 1,5 d |
+| 2.4 | **Publicación automática a Vercel** tras una regeneración correcta | P0 | 2.3 | 0,5 d |
+| 2.5 | **Caché con TTL** por origen (D5) | P1 | 2.1 | 1 d |
+| 2.6 | **Aviso de dato caduco en la interfaz** si `generado_en` supera un umbral | P0 | 1.4 | 0,5 d |
+
+**Criterios de aceptación**
+
+- Una previsión de más de 3 h **se regenera sola**.
+- Un fallo de origen deja la versión anterior publicada, **nunca un hueco**.
+- La portada avisa cuando el dato pasa de 3 h.
+- Verificable: parar el origen a propósito y comprobar que no se rompe.
+
+**Riesgos**
+
+- *R-2.1:* el pipeline completo (DEM + 31 láminas) **no cabe en una ejecución
+  horaria**. Hay que separar lo que cambia por hora (meteorología) de lo que
+  cambia por temporada (relieve). **Sin medir todavía cuánto tarda cada etapa.**
+- *R-2.2:* cuota de Open-Meteo con ejecución horaria. **Sin verificar sus
+  límites para uso automatizado.**
+
+**Esfuerzo: ~6,5 días**
+
+---
+
+## Fase 3 · Una estación de verdad, entera (P1)
+
+**Objetivo:** que las siete pantallas de Baqueira muestren datos reales. Hoy
+seis de siete son sintéticas.
+
+| # | Tarea | Prio | Dep. | Esf. |
+|---|---|---|---|---|
+| 3.1 | **Llevar las derivaciones de `meteo.js` al pipeline** y publicar el estado ya derivado | P1 | 1.1 | 2 d |
+| 3.2 | **Conectar la pantalla 01 (Estación)** a `cotas.json` | P1 | 3.1 | 1,5 d |
+| 3.3 | **Conectar la pantalla 02 (Por cotas)** a los 12 puntos reales | P1 | 3.1 | 1,5 d |
+| 3.4 | **Conectar la pantalla 03 (Meteograma)** a las series reales | P1 | 3.1 | 2 d |
+| 3.5 | **Retirar `weather()`** cuando ninguna pantalla dependa de ella | P1 | 3.2–3.4 | 0,5 d |
+| 3.6 | **Exponer la fiabilidad entre modelos** como señal de confianza | P1 | 3.1 | 2 d |
+| 3.7 | **Pruebas de las pantallas reconectadas**, al estilo de `ver_mundo.js` | P1 | 3.2–3.4 | 2 d |
+
+**Criterios de aceptación**
+
+- Buscar `Math.random`, `seed` o `baseSnow` en `web/` **no devuelve nada** fuera
+  de los escenarios demo declarados.
+- Cada cifra de las pantallas 01–03 es trazable a `cotas.json` y a su fuente.
+- Las pruebas comprueban que **ficha y mapa dicen lo mismo**, como ya hace la
+  portada.
+
+**Riesgos**
+
+- *R-3.4:* el meteograma asume 8 franjas de 2 h; `cotas.json` es horario.
+  Rediseño de la serie, **no un simple cambio de origen**.
+- *R-3.5:* la regla «no eliminar código» obliga a **archivar** `weather()`, no a
+  borrarla.
+
+**Esfuerzo: ~11,5 días**
+
+---
+
+## Fase 4 · Apertura de pistas y remontes (P1, bloqueada)
+
+**Objetivo:** mostrar qué está abierto. Hoy no existe.
+
+| # | Tarea | Prio | Dep. | Esf. |
+|---|---|---|---|---|
+| 4.1 | **Verificar condiciones de uso** del parte oficial de Baqueira | P1 | — | 0,5 d |
+| 4.2 | **Contactar con la estación** para acceso autorizado | P1 | 4.1 | — |
+| 4.3 | Adaptador de parte oficial, sustituible | P1 | 4.2 | 2 d |
+| 4.4 | Estados abierto/cerrado/espera/sin datos en mapa y fichas | P1 | 4.3 | 1,5 d |
+
+> **BLOQUEO B-01.** Sin autorización no hay funcionalidad. El adaptador ya está
+> diseñado y declara `no_disponible`; **eso es lo correcto hasta que haya
+> fuente**. No se debe rellenar con simulación.
+
+**Criterios de aceptación**
+
+- El estado procede de una fuente **nombrada y fechada**.
+- «Sin datos» nunca se presenta como «cerrado».
+- Una pista roja cerrada **sigue siendo roja** (libro de marca, cap. 10).
+
+**Esfuerzo: ~4 días + tiempo de terceros**
+
+---
+
+## Fase 5 · Segunda estación (P1)
+
+**Objetivo:** demostrar que la plataforma escala. Es lo que convierte el
+comparador en algo real.
+
+| # | Tarea | Prio | Dep. | Esf. |
+|---|---|---|---|---|
+| 5.1 | **Descriptor de estación** y parametrización del pipeline | P1 | 2.1 | 3 d |
+| 5.2 | **Elegir la segunda estación** y verificar cobertura de MDT | P1 | 5.1 | 1 d |
+| 5.3 | **Ajuste cartográfico** de la proyección | P1 | 5.2 | 2–4 d |
+| 5.4 | **Generar sus artefactos** | P1 | 5.3 | 1 d |
+| 5.5 | **Selector de estación** en el frontend | P1 | 5.4 | 2 d |
+| 5.6 | **Comparador sobre datos reales** | P1 | 5.5 | 3 d |
+
+**Criterios de aceptación**
+
+- Añadir una estación es **un descriptor + una ejecución**, sin tocar código.
+- El comparador compara a igual cota y franja horaria, con unidades iguales.
+- Nunca se mezcla base de una estación con cima de otra.
+
+**Riesgos**
+
+- *R-5.3:* el ángulo de proyección se eligió a mano para Baqueira. **No sé si es
+  automatizable**; de ahí el rango 2–4 d.
+- *R-5.4:* **+14 MB de estáticos por estación.** A partir de ~5 estaciones hay
+  que replantear el almacenamiento.
+
+**Esfuerzo: ~12–14 días**
+
+---
+
+## Fase 6 · Datos de origen (P2)
+
+**Objetivo:** depender de los organismos que producen los modelos, no de
+reempaquetadores.
+
+| # | Tarea | Prio | Dep. | Esf. |
+|---|---|---|---|---|
+| 6.1 | **Verificar licencias y cuotas** de AEMET OpenData y Météo-France | P2 | — | 1 d |
+| 6.2 | Cliente AEMET OpenData | P2 | 6.1 | 3 d |
+| 6.3 | Cliente AROME directo | P2 | 6.1 | 4 d |
+| 6.4 | **Recalcular pesos** incluyendo las fuentes nuevas | P2 | 6.2, 6.3 | 2 d |
+| 6.5 | Gestión de claves y `.env.example` | P2 | 6.2 | 0,5 d |
+
+> **BLOQUEO B-02.** No he verificado los términos de AEMET ni de Météo-France.
+> Hasta hacerlo, **no se puede estimar ni prometer** esta fase.
+
+**Esfuerzo: ~10,5 días, sujeto a B-02**
+
+---
+
+## Fase 7 · Itinerarios (P2)
+
+No se detalla: depende de las fases 3 a 5 y de datos de apertura (fase 4). Exige
+un grafo de pistas y remontes con tiempos de subida, que **no existe hoy**.
+Estimación muy gruesa: **15–25 días**.
+
+---
+
+## Decisiones pendientes de validación
+
+| # | Decisión | Por qué importa | Quién decide |
+|---|---|---|---|
+| **D-01** | ¿Fuentes de origen o seguir con Open-Meteo? | Condiciona la fase 6 entera | Producto + legal |
+| **D-02** | ¿Dónde corre el pipeline? | GitHub Actions, Vercel Cron o máquina propia | Técnico |
+| **D-03** | ¿Cuántas estaciones y en qué plazo? | Decide si se parametriza antes o después | Producto |
+| **D-04** | **Contorno blanco de las pistas** | El encargo lo da por acordado; el libro de marca pide gris de bajo contraste en el mini mundo. **Contradicción real** | Diseño |
+| **D-05** | ¿Se negocia el parte oficial de Baqueira? | Sin él, la fase 4 no existe | Negocio |
+| **D-06** | ¿Se acepta recalibrar el modelo de nieve? | Corregir D1 invalida la calibración actual | Producto |
+
+---
+
+## Riesgos transversales
+
+| # | Riesgo | Prob. | Impacto | Mitigación |
+|---|---|---|---|---|
+| **R-01** | Overpass caído (**ya ocurrió: 504 en los tres espejos**) | Alta | Medio | Caché agresiva, troceo por bbox, volcado propio |
+| **R-02** | Licencias de origen incompatibles | Media | Alto | Verificar en 6.1 antes de desarrollar |
+| **R-03** | Cuota de Open-Meteo con pipeline horario | Media | Alto | Medir consumo real en fase 2 |
+| **R-04** | El peso por estación no escala | Alta | Medio | Revisar a partir de la tercera estación |
+| **R-05** | Recalibrar empeora el r aparente | Media | Bajo | Publicarlo igualmente |
+| **R-06** | La calidad visual oculta que los datos no están | **Alta** | **Alto** | Etiquetado estricto; fase 3 como prioridad |
+| **R-07** | El libro de marca vive fuera del repositorio | Alta | Medio | Copiarlo a `docs/brand/` y versionarlo |
+
+---
+
+## Resumen de esfuerzo
+
+| Fase | Prioridad | Esfuerzo | Bloqueos |
+|---|---|---|---|
+| 1 · Verdad de los datos | P0 | 7,5 d | — |
+| 2 · Datos frescos | P0 | 6,5 d | — |
+| 3 · Una estación entera | P1 | 11,5 d | — |
+| 4 · Apertura | P1 | 4 d | **B-01** |
+| 5 · Segunda estación | P1 | 12–14 d | — |
+| 6 · Datos de origen | P2 | 10,5 d | **B-02** |
+| 7 · Itinerarios | P2 | 15–25 d | Fases 3–5 |
+
+**Hasta plataforma publicable con una estación real (fases 1–3): ~25,5 días.**
+
+---
+
+## Qué desarrollaría primero, y por qué
+
+**Fase 1, sin dudarlo.** No porque sea lo más vistoso, sino porque **hoy el
+sistema puede mostrar una hora solar equivocada y una previsión de hace dos
+días**. Añadir estaciones o pantallas encima de eso multiplica el error.
+
+El orden 1 → 2 → 3 responde a una idea sencilla: primero que lo que se muestra
+sea **cierto**, luego que esté **fresco**, y sólo entonces que haya **más**.
+
+La fase 4 va aparte porque **no depende de nosotros**: conviene lanzar el
+contacto con Baqueira al principio, para que el tiempo de respuesta corra en
+paralelo.

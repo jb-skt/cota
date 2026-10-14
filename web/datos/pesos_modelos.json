@@ -1,0 +1,550 @@
+{
+ "periodo": [
+  "2026-01-01",
+  "2026-03-31"
+ ],
+ "modelos": [
+  "meteofrance_seamless",
+  "icon_seamless",
+  "gfs_seamless",
+  "ecmwf_ifs025",
+  "ukmo_seamless",
+  "gem_seamless",
+  "jma_seamless",
+  "knmi_seamless",
+  "metno_seamless"
+ ],
+ "fuente_obs": "Meteocat XEMA (datos abiertos)",
+ "fuente_modelos": "Open-Meteo Historical Forecast API",
+ "nota_viento": "observación normalizada a 10 m con perfil logarítmico, z0=0.03 m",
+ "variables": {
+  "temperature_2m": {
+   "unidad": "°C",
+   "ranking": [
+    "icon_seamless",
+    "knmi_seamless",
+    "meteofrance_seamless",
+    "gem_seamless",
+    "metno_seamless",
+    "ecmwf_ifs025",
+    "jma_seamless",
+    "gfs_seamless",
+    "ukmo_seamless"
+   ],
+   "metricas": {
+    "meteofrance_seamless": {
+     "rmse": 2.343099195389186,
+     "sesgo": -0.9322059699516844,
+     "r": 0.8830189749757907,
+     "n": 15109,
+     "rmse_sin_sesgo": 1.8862843052465412
+    },
+    "icon_seamless": {
+     "rmse": 1.8568833437242833,
+     "sesgo": 0.3810775034747501,
+     "r": 0.9099177997010185,
+     "n": 15109,
+     "rmse_sin_sesgo": 1.7220622239016947
+    },
+    "gfs_seamless": {
+     "rmse": 3.554205126561096,
+     "sesgo": -2.0286187040836587,
+     "r": 0.7508383505887991,
+     "n": 15109,
+     "rmse_sin_sesgo": 2.825061675413853
+    },
+    "ecmwf_ifs025": {
+     "rmse": 3.2929018702128894,
+     "sesgo": -1.9912436296247271,
+     "r": 0.8019797972992119,
+     "n": 15109,
+     "rmse_sin_sesgo": 2.5587936508328415
+    },
+    "ukmo_seamless": {
+     "rmse": 5.349807052784115,
+     "sesgo": -2.9585015553643523,
+     "r": 0.6238144909395035,
+     "n": 15109,
+     "rmse_sin_sesgo": 4.214021378625758
+    },
+    "gem_seamless": {
+     "rmse": 2.546294248906054,
+     "sesgo": -0.24268316897213577,
+     "r": 0.8260305821570287,
+     "n": 15109,
+     "rmse_sin_sesgo": 2.3941534792617305
+    },
+    "jma_seamless": {
+     "rmse": 3.4990806541978103,
+     "sesgo": -1.9804288834469521,
+     "r": 0.764017458124688,
+     "n": 15109,
+     "rmse_sin_sesgo": 2.800673271741509
+    },
+    "knmi_seamless": {
+     "rmse": 2.272095456675726,
+     "sesgo": -0.8825269706797273,
+     "r": 0.8930655052714619,
+     "n": 15109,
+     "rmse_sin_sesgo": 1.8298661790376896
+    },
+    "metno_seamless": {
+     "rmse": 3.0108345620569685,
+     "sesgo": -1.6808590906082466,
+     "r": 0.822792101419875,
+     "n": 15109,
+     "rmse_sin_sesgo": 2.408836430826812
+    }
+   },
+   "pesos": {
+    "ecmwf_ifs025": 0.0,
+    "gem_seamless": 0.0,
+    "gfs_seamless": 0.0,
+    "icon_seamless": 0.49965405733467855,
+    "jma_seamless": 0.0,
+    "knmi_seamless": 0.21904203434649777,
+    "meteofrance_seamless": 0.2813039083188236,
+    "metno_seamless": 0.0,
+    "ukmo_seamless": 0.0
+   },
+   "rmse_mezcla": 1.5426597370579656
+  },
+  "relative_humidity_2m": {
+   "unidad": "%",
+   "ranking": [
+    "meteofrance_seamless",
+    "icon_seamless",
+    "knmi_seamless",
+    "metno_seamless",
+    "ecmwf_ifs025",
+    "gem_seamless",
+    "jma_seamless",
+    "gfs_seamless",
+    "ukmo_seamless"
+   ],
+   "metricas": {
+    "meteofrance_seamless": {
+     "rmse": 15.53983478100229,
+     "sesgo": 3.677212257594811,
+     "r": 0.8344398172317594,
+     "n": 15109,
+     "rmse_sin_sesgo": 13.0790176860876
+    },
+    "icon_seamless": {
+     "rmse": 15.378579093987511,
+     "sesgo": -1.6298232841352835,
+     "r": 0.7952611813163708,
+     "n": 15109,
+     "rmse_sin_sesgo": 14.577258836245822
+    },
+    "gfs_seamless": {
+     "rmse": 25.431426018741988,
+     "sesgo": 16.229532066979946,
+     "r": 0.5856346526059544,
+     "n": 15109,
+     "rmse_sin_sesgo": 19.15766138064459
+    },
+    "ecmwf_ifs025": {
+     "rmse": 18.465025801255244,
+     "sesgo": 5.888146138063406,
+     "r": 0.6995067069971399,
+     "n": 15109,
+     "rmse_sin_sesgo": 16.98633339857144
+    },
+    "ukmo_seamless": {
+     "rmse": 22.41129623547611,
+     "sesgo": 8.289099212389965,
+     "r": 0.5842932088513549,
+     "n": 15109,
+     "rmse_sin_sesgo": 19.991750602786052
+    },
+    "gem_seamless": {
+     "rmse": 18.678007374833673,
+     "sesgo": 0.3645509299093256,
+     "r": 0.6794107386144952,
+     "n": 15109,
+     "rmse_sin_sesgo": 17.804224860044428
+    },
+    "jma_seamless": {
+     "rmse": 20.239050555391145,
+     "sesgo": 4.748957574955325,
+     "r": 0.5990656888947639,
+     "n": 15109,
+     "rmse_sin_sesgo": 19.136837631958482
+    },
+    "knmi_seamless": {
+     "rmse": 17.491574893917022,
+     "sesgo": 6.20047653716328,
+     "r": 0.7760835572276394,
+     "n": 15109,
+     "rmse_sin_sesgo": 14.942458397662692
+    },
+    "metno_seamless": {
+     "rmse": 17.76988128600351,
+     "sesgo": 6.444437090475875,
+     "r": 0.7323579270050433,
+     "n": 15109,
+     "rmse_sin_sesgo": 16.18083498766357
+    }
+   },
+   "pesos": {
+    "ecmwf_ifs025": 0.0,
+    "gem_seamless": 0.03832144176564816,
+    "gfs_seamless": 0.0,
+    "icon_seamless": 0.29385915931033146,
+    "jma_seamless": 0.0,
+    "knmi_seamless": 0.20923323776938524,
+    "meteofrance_seamless": 0.458586161154635,
+    "metno_seamless": 0.0,
+    "ukmo_seamless": 0.0
+   },
+   "rmse_mezcla": 12.238594299708042
+  },
+  "wind_speed_10m": {
+   "unidad": "m/s",
+   "ranking": [
+    "icon_seamless",
+    "metno_seamless",
+    "gem_seamless",
+    "ecmwf_ifs025",
+    "gfs_seamless",
+    "ukmo_seamless",
+    "meteofrance_seamless",
+    "jma_seamless",
+    "knmi_seamless"
+   ],
+   "metricas": {
+    "meteofrance_seamless": {
+     "rmse": 2.5375137475049847,
+     "sesgo": 0.3361389324701366,
+     "r": 0.5584556993950267,
+     "n": 12923,
+     "rmse_sin_sesgo": 2.297630781501232
+    },
+    "icon_seamless": {
+     "rmse": 2.0421073741991926,
+     "sesgo": -0.10518196824951062,
+     "r": 0.5985360707915157,
+     "n": 12923,
+     "rmse_sin_sesgo": 1.9471787472002813
+    },
+    "gfs_seamless": {
+     "rmse": 2.3486063706019293,
+     "sesgo": -0.10360803030940385,
+     "r": 0.46489790540683773,
+     "n": 12923,
+     "rmse_sin_sesgo": 2.183116907747265
+    },
+    "ecmwf_ifs025": {
+     "rmse": 2.6857236963350375,
+     "sesgo": -1.331058312751561,
+     "r": 0.4531755322537405,
+     "n": 12923,
+     "rmse_sin_sesgo": 2.1440113493902833
+    },
+    "ukmo_seamless": {
+     "rmse": 2.6696569290474415,
+     "sesgo": -1.0827096321046525,
+     "r": 0.38822505593378875,
+     "n": 12923,
+     "rmse_sin_sesgo": 2.2450150498406325
+    },
+    "gem_seamless": {
+     "rmse": 2.880123289854463,
+     "sesgo": -1.784326903636031,
+     "r": 0.4935756010075604,
+     "n": 12923,
+     "rmse_sin_sesgo": 2.085969774061083
+    },
+    "jma_seamless": {
+     "rmse": 2.651268340875675,
+     "sesgo": -0.4386030005175599,
+     "r": 0.32965203233484414,
+     "n": 12923,
+     "rmse_sin_sesgo": 2.429961950262568
+    },
+    "knmi_seamless": {
+     "rmse": 3.8165704396393183,
+     "sesgo": 2.2317684302647662,
+     "r": 0.6099825435615702,
+     "n": 12923,
+     "rmse_sin_sesgo": 2.8340450917080813
+    },
+    "metno_seamless": {
+     "rmse": 2.3399347302035873,
+     "sesgo": -0.9769687050753251,
+     "r": 0.5416852279496333,
+     "n": 12923,
+     "rmse_sin_sesgo": 2.0013096952967824
+    }
+   },
+   "pesos": {
+    "ecmwf_ifs025": 0.0,
+    "gem_seamless": 0.44274317062374063,
+    "gfs_seamless": 0.0,
+    "icon_seamless": 0.24698350945835057,
+    "jma_seamless": 0.0,
+    "knmi_seamless": 0.2169808299685298,
+    "meteofrance_seamless": 0.09329248994937897,
+    "metno_seamless": 0.0,
+    "ukmo_seamless": 0.0
+   },
+   "rmse_mezcla": 1.7903446037698003
+  },
+  "wind_gusts_10m": {
+   "unidad": "m/s",
+   "ranking": [
+    "meteofrance_seamless",
+    "gem_seamless",
+    "metno_seamless",
+    "gfs_seamless",
+    "knmi_seamless",
+    "ecmwf_ifs025",
+    "ukmo_seamless",
+    "icon_seamless"
+   ],
+   "metricas": {
+    "meteofrance_seamless": {
+     "rmse": 3.929104008620052,
+     "sesgo": 0.2683129496141488,
+     "r": 0.6712555813990124,
+     "n": 12923,
+     "rmse_sin_sesgo": 3.8183101169465727
+    },
+    "icon_seamless": {
+     "rmse": 6.578866081676529,
+     "sesgo": 4.22679782154791,
+     "r": 0.6858692989592965,
+     "n": 12923,
+     "rmse_sin_sesgo": 4.632256329184842
+    },
+    "gfs_seamless": {
+     "rmse": 5.659343289815566,
+     "sesgo": -3.194528495870646,
+     "r": 0.5729694443663048,
+     "n": 12923,
+     "rmse_sin_sesgo": 4.322810727551999
+    },
+    "ecmwf_ifs025": {
+     "rmse": 5.260783579863238,
+     "sesgo": 2.266935560463023,
+     "r": 0.6578124361618509,
+     "n": 12923,
+     "rmse_sin_sesgo": 4.38226803231933
+    },
+    "ukmo_seamless": {
+     "rmse": 4.823342030472966,
+     "sesgo": -1.166230113142177,
+     "r": 0.5931377750166522,
+     "n": 12923,
+     "rmse_sin_sesgo": 4.3961267940907724
+    },
+    "gem_seamless": {
+     "rmse": 5.3697349212472245,
+     "sesgo": -3.3056172523513387,
+     "r": 0.6487581657327274,
+     "n": 12923,
+     "rmse_sin_sesgo": 3.9963751381682777
+    },
+    "knmi_seamless": {
+     "rmse": 4.830201372606998,
+     "sesgo": 1.959955757011812,
+     "r": 0.6907819023540365,
+     "n": 12923,
+     "rmse_sin_sesgo": 4.37785237932524
+    },
+    "metno_seamless": {
+     "rmse": 5.100116916647498,
+     "sesgo": 2.2333752416516015,
+     "r": 0.6889482786163535,
+     "n": 12923,
+     "rmse_sin_sesgo": 4.216697402575361
+    }
+   },
+   "pesos": {
+    "ecmwf_ifs025": 0.0,
+    "gem_seamless": 0.16078760528172545,
+    "gfs_seamless": 0.1725437071098091,
+    "icon_seamless": 0.11495778465243184,
+    "knmi_seamless": 0.20058789156587561,
+    "meteofrance_seamless": 0.32244263263834916,
+    "metno_seamless": 0.0,
+    "ukmo_seamless": 0.02868037875180871
+   },
+   "rmse_mezcla": 3.35593263493149
+  },
+  "precipitation": {
+   "unidad": "mm/h",
+   "ranking": [
+    "meteofrance_seamless",
+    "icon_seamless",
+    "ecmwf_ifs025",
+    "ukmo_seamless",
+    "gem_seamless",
+    "metno_seamless",
+    "jma_seamless",
+    "gfs_seamless",
+    "knmi_seamless"
+   ],
+   "metricas": {
+    "meteofrance_seamless": {
+     "rmse": 0.4692390861894843,
+     "sesgo": -0.0504599907339996,
+     "r": 0.6886440308461598,
+     "n": 15109,
+     "rmse_sin_sesgo": 0.46526637906246854
+    },
+    "icon_seamless": {
+     "rmse": 0.5096169588051729,
+     "sesgo": 0.0053147130849162715,
+     "r": 0.6311506095735273,
+     "n": 15109,
+     "rmse_sin_sesgo": 0.506387123430631
+    },
+    "gfs_seamless": {
+     "rmse": 0.6524319757317063,
+     "sesgo": 0.09275928254682639,
+     "r": 0.569234142442386,
+     "n": 15109,
+     "rmse_sin_sesgo": 0.6425977244489086
+    },
+    "ecmwf_ifs025": {
+     "rmse": 0.5145381298414067,
+     "sesgo": 0.026659606856840296,
+     "r": 0.6233535207435216,
+     "n": 15109,
+     "rmse_sin_sesgo": 0.5097071088641816
+    },
+    "ukmo_seamless": {
+     "rmse": 0.5190245258196156,
+     "sesgo": -0.0009133628962869849,
+     "r": 0.6372378666300422,
+     "n": 15109,
+     "rmse_sin_sesgo": 0.5134633869896311
+    },
+    "gem_seamless": {
+     "rmse": 0.5267300726766131,
+     "sesgo": -0.019835859421536827,
+     "r": 0.5821269234959826,
+     "n": 15109,
+     "rmse_sin_sesgo": 0.5201992967442933
+    },
+    "jma_seamless": {
+     "rmse": 0.5537488289560439,
+     "sesgo": -0.08647163942021312,
+     "r": 0.4683553035428285,
+     "n": 15109,
+     "rmse_sin_sesgo": 0.5429590131579012
+    },
+    "knmi_seamless": {
+     "rmse": 0.6960479571270141,
+     "sesgo": 0.13137202991594416,
+     "r": 0.6160464461166931,
+     "n": 15109,
+     "rmse_sin_sesgo": 0.6772215610329884
+    },
+    "metno_seamless": {
+     "rmse": 0.5344861319465946,
+     "sesgo": 0.019147527963465485,
+     "r": 0.6131722409510033,
+     "n": 15109,
+     "rmse_sin_sesgo": 0.5304796838277352
+    }
+   },
+   "pesos": {
+    "ecmwf_ifs025": 0.03830380361865678,
+    "gem_seamless": 0.11802125768815949,
+    "gfs_seamless": 0.01939320687318006,
+    "icon_seamless": 0.06674939815000089,
+    "jma_seamless": 0.10538646696172027,
+    "knmi_seamless": 0.08384574830880692,
+    "meteofrance_seamless": 0.42109959371519495,
+    "metno_seamless": 0.020283434680730808,
+    "ukmo_seamless": 0.12691709000354975
+   },
+   "rmse_mezcla": 0.40229717299913514
+  },
+  "shortwave_radiation": {
+   "unidad": "W/m²",
+   "ranking": [
+    "icon_seamless",
+    "gem_seamless",
+    "ukmo_seamless",
+    "ecmwf_ifs025",
+    "gfs_seamless",
+    "metno_seamless",
+    "knmi_seamless",
+    "meteofrance_seamless"
+   ],
+   "metricas": {
+    "meteofrance_seamless": {
+     "rmse": 114.48437685705139,
+     "sesgo": 34.9886947312682,
+     "r": 0.8716673316722316,
+     "n": 15108,
+     "rmse_sin_sesgo": 108.56606787123533
+    },
+    "icon_seamless": {
+     "rmse": 88.01849630815346,
+     "sesgo": 17.342004236166268,
+     "r": 0.9150490522253178,
+     "n": 15108,
+     "rmse_sin_sesgo": 85.74104583640046
+    },
+    "gfs_seamless": {
+     "rmse": 90.49315436847287,
+     "sesgo": 1.5653958167858089,
+     "r": 0.9022260510119244,
+     "n": 15108,
+     "rmse_sin_sesgo": 89.78513154888006
+    },
+    "ecmwf_ifs025": {
+     "rmse": 90.69735931964205,
+     "sesgo": 8.231003441885093,
+     "r": 0.9038345116195655,
+     "n": 15108,
+     "rmse_sin_sesgo": 89.50814057082056
+    },
+    "ukmo_seamless": {
+     "rmse": 88.9625820858674,
+     "sesgo": 4.431956579295737,
+     "r": 0.9032400865949833,
+     "n": 15108,
+     "rmse_sin_sesgo": 88.70538866318908
+    },
+    "gem_seamless": {
+     "rmse": 88.8784637645946,
+     "sesgo": 11.917196187450358,
+     "r": 0.9075716470375402,
+     "n": 15108,
+     "rmse_sin_sesgo": 87.50800239640131
+    },
+    "knmi_seamless": {
+     "rmse": 98.38536798110447,
+     "sesgo": 14.057651575324332,
+     "r": 0.8986338667607077,
+     "n": 15108,
+     "rmse_sin_sesgo": 96.4258135080194
+    },
+    "metno_seamless": {
+     "rmse": 93.36401496530743,
+     "sesgo": 8.933677521842732,
+     "r": 0.8986200331572103,
+     "n": 15108,
+     "rmse_sin_sesgo": 92.4055121692004
+    }
+   },
+   "pesos": {
+    "ecmwf_ifs025": 0.008076504992709614,
+    "gem_seamless": 0.19115770436910873,
+    "gfs_seamless": 0.27140894604160265,
+    "icon_seamless": 0.10048954868278173,
+    "knmi_seamless": 0.12918634430484902,
+    "meteofrance_seamless": 0.0,
+    "metno_seamless": 0.0,
+    "ukmo_seamless": 0.2996809516089483
+   },
+   "rmse_mezcla": 79.72489970821748
+  }
+ }
+}

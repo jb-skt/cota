@@ -1,0 +1,227 @@
+/* COTAN · portada. El mapa manda: todo lo demás se aparta para que se lea
+   la montaña de una pasada. */
+:root {
+  --noche: #0b1f33;
+  --tecnico: #176ce9;
+  --glaciar: #67c8eb;
+  --hielo: #f4f8fb;
+  --pizarra: #5e7586;
+  --naranja: #ff6b2c;
+  --papel: #eef3f7;
+}
+
+* { box-sizing: border-box; }
+html { -webkit-tap-highlight-color: transparent; -webkit-text-size-adjust: 100%; }
+html, body { height: 100%; margin: 0; }
+body {
+  background: var(--papel);
+  color: var(--noche);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Arial, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+button { font: inherit; cursor: pointer; touch-action: manipulation; user-select: none; }
+
+.lp {
+  min-height: 100dvh;
+  display: grid;
+  grid-template-rows: auto auto;
+}
+
+/* ---------------------------------------------------------------- mapa */
+.lp-mapa {
+  position: relative;
+  background: linear-gradient(180deg, #dce7ef, #c9d8e4);
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  padding: 10px;
+}
+.lp-escena {
+  position: relative;
+  aspect-ratio: 1800 / 2710;
+  max-height: 100%;
+  max-width: 100%;
+  height: 62vh;
+  border-radius: 14px;
+  overflow: hidden;
+  box-shadow: 0 24px 60px -24px #0b1f3366, 0 0 0 1px #ffffff55 inset;
+}
+.lp-relieve,
+.lp-svg,
+.lp-anim {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+.lp-relieve { object-fit: fill; }
+.lp-anim { pointer-events: none; }
+
+/* El relieve y el SVG no cambian nunca; el lienzo sí, 60 veces por segundo.
+   Sin esto el navegador vuelve a rasterizar las ~600 formas del SVG en cada
+   fotograma porque algo encima de ellas ha cambiado: medido, pasa de 60 fps
+   a 8. Separándolos en capas propias, el SVG se rasteriza una vez. */
+.lp-relieve,
+.lp-svg {
+  transform: translateZ(0);
+  will-change: transform;
+  contain: paint;
+}
+.lp-anim { transform: translateZ(0); }
+
+/* Trazado de pistas: filete blanco debajo y color encima, como en los mapas
+   de estación — es lo que las hace legibles sobre nieve. */
+.lp-svg .casing { fill: none; stroke: #ffffff; stroke-opacity: .85; stroke-linecap: round; stroke-linejoin: round; }
+.lp-svg .pista { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.lp-svg .remonte { fill: none; stroke: #16293b; stroke-opacity: 1; stroke-linecap: round; }
+.lp-svg .pilona { stroke: #16293b; stroke-opacity: .55; }
+.lp-svg .estacion { fill: #fff; stroke: #16293b; stroke-width: 2.4; }
+.lp-svg .cima { fill: #16293b; }
+/* Ojo: el SVG se escala al contenedor, asi que estos tamanos estan en
+   unidades del viewBox (mapa de 1800 px de ancho), no en px de pantalla.
+   A 13 px se volvian ilegibles al reducir. */
+.lp-svg .etiqueta {
+  font: 800 30px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  fill: #16293b;
+  paint-order: stroke;
+  stroke: #ffffff;
+  stroke-width: 7;
+  stroke-linejoin: round;
+}
+.lp-svg .etiqueta--cota { font-size: 24px; font-weight: 700; fill: #46617a; }
+
+/* Tarjetas flotantes sobre el mapa */
+.lp-marca, .lp-estado, .lp-leyenda {
+  position: absolute;
+  background: #ffffffea;
+  border-radius: 11px;
+  box-shadow: 0 8px 24px -12px #0b1f3355;
+}
+.lp-marca {
+  top: 20px; left: 20px;
+  display: flex; align-items: center; gap: 10px;
+  padding: 9px 13px 9px 10px;
+}
+.lp-marca svg { width: 30px; height: 28px; display: block; }
+.lp-marca__nombre { font-weight: 900; letter-spacing: 2.2px; font-size: 14px; line-height: 1; }
+.lp-marca__sub { font-size: 10px; letter-spacing: 1.3px; color: var(--pizarra); margin-top: 3px; font-weight: 700; }
+
+.lp-estado {
+  top: 20px; right: 20px;
+  padding: 8px 12px;
+  font-size: 11px; font-weight: 800; letter-spacing: .4px;
+  display: flex; align-items: center; gap: 7px;
+}
+.lp-estado i { width: 8px; height: 8px; border-radius: 50%; background: var(--pizarra); }
+.lp-estado--abierta i { background: #1b937f; }
+
+.lp-leyenda {
+  left: 20px; bottom: 20px;
+  display: flex; flex-wrap: wrap; gap: 4px 12px;
+  padding: 9px 12px;
+  font-size: 10.5px; font-weight: 600; color: #3c5568;
+}
+.lp-leyenda span { display: flex; align-items: center; gap: 5px; }
+.lp-leyenda i { width: 14px; height: 3px; border-radius: 2px; }
+
+/* --------------------------------------------------------------- panel */
+.lp-panel {
+  padding: 26px 22px calc(30px + env(safe-area-inset-bottom, 0px));
+  max-width: 640px;
+  margin: 0 auto;
+  width: 100%;
+}
+.lp-titulo {
+  font-size: clamp(30px, 8vw, 42px);
+  line-height: 1.04;
+  letter-spacing: -1.4px;
+  margin: 0 0 12px;
+  font-weight: 860;
+}
+.lp-titulo em { font-style: normal; color: var(--tecnico); }
+.lp-entrada {
+  margin: 0 0 20px;
+  font-size: 14.5px;
+  line-height: 1.6;
+  color: #3c5568;
+  max-width: 54ch;
+}
+
+.lp-cifras {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(128px, 1fr));
+  gap: 9px;
+  margin-bottom: 18px;
+}
+.lp-cifra {
+  background: #fff;
+  border: 1px solid #dbe5ec;
+  border-radius: 11px;
+  padding: 13px 14px;
+}
+.lp-cifra__etq {
+  font-size: 9.5px; letter-spacing: 1.3px; text-transform: uppercase;
+  font-weight: 800; color: var(--pizarra);
+}
+.lp-cifra__val {
+  font-size: 27px; font-weight: 880; letter-spacing: -1px; margin-top: 7px;
+  font-variant-numeric: tabular-nums;
+}
+.lp-cifra__val small { font-size: 14px; font-weight: 700; }
+.lp-cifra__nota { font-size: 10.5px; color: var(--pizarra); margin-top: 3px; }
+
+.lp-zonas { display: flex; flex-direction: column; gap: 7px; margin-bottom: 20px; }
+.lp-zona {
+  display: flex; align-items: center; gap: 11px;
+  background: #fff; border: 1px solid #dbe5ec; border-radius: 10px;
+  padding: 10px 13px;
+}
+.lp-zona__nombre { font-weight: 800; font-size: 13px; width: 86px; flex: none; }
+.lp-zona__dato { font-size: 11.5px; color: #3c5568; flex: 1; }
+.lp-zona__barra { width: 62px; height: 5px; border-radius: 3px; background: #e3ebf1; overflow: hidden; flex: none; }
+.lp-zona__barra i { display: block; height: 100%; background: var(--tecnico); }
+
+.lp-boton {
+  width: 100%;
+  border: 0; border-radius: 10px;
+  background: var(--noche); color: #fff;
+  font-size: 13px; font-weight: 800;
+  padding: 14px;
+  transition: transform 110ms ease-out, background 110ms ease-out;
+}
+.lp-boton:active { transform: scale(.985); }
+.lp-boton[data-activo="si"] { background: var(--tecnico); }
+@media (hover: hover) and (pointer: fine) {
+  .lp-boton:hover { background: #16304a; }
+  .lp-boton[data-activo="si"]:hover { background: #1159c4; }
+}
+
+.lp-pie {
+  margin: 16px 0 0;
+  font-size: 10.5px;
+  line-height: 1.6;
+  color: var(--pizarra);
+}
+
+/* ---------------------------------------------------------- escritorio */
+@media (min-width: 900px) {
+  .lp {
+    grid-template-rows: none;
+    grid-template-columns: 1fr minmax(380px, 460px);
+    height: 100dvh;
+  }
+  .lp-mapa { padding: 22px; }
+  .lp-escena { height: calc(100dvh - 44px); }
+  .lp-panel {
+    align-self: center;
+    padding: 32px 40px;
+    max-width: none;
+    overflow-y: auto;
+    max-height: 100dvh;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lp-boton { transition: none; }
+}

@@ -1,0 +1,514 @@
+#!/usr/bin/env python3
+"""Cuece el relieve del panorama para una serie de posiciones del sol.
+
+Por qué: el terreno no cambia. Lo que cambia es la luz. Calcularlo en el
+navegador en cada repintado era caro y daba una imagen pobre; aquí se hace una
+vez, con todo el detalle que haga falta, y el frontend sólo elige la lámina que
+toca y le superpone niebla, nubes y precipitación.
+
+Genera:
+  web/datos/relieve/sol_HHMM.jpg   una por posición solar
+  web/datos/relieve/noche.jpg      iluminación nocturna
+  web/datos/relieve/laminas.json   azimut y altura solar de cada lámina
+
+Qué lleva cada lámina:
+  · sombreado por la posición REAL del sol a esa hora
+  · sombreado cartográfico de apoyo, para que el relieve se lea a contraluz
+  · perspectiva aérea por profundidad
+  · oclusión de valle
+  · bosque dibujado sobre los polígonos de OpenStreetMap
+  · núcleos y edificios de OpenStreetMap
+
+La fecha de referencia es de mitad de temporada: la trayectoria del sol cambia
+a lo largo del invierno, así que la altura solar de la lámina elegida puede
+diferir unos grados de la real. El azimut, que es lo que manda en qué ladera
+queda en sombra, se respeta por construcción. Queda documentado en el JSON.
+
+Uso: .venv/bin/python relieve_render.py
+"""
+import json
+import math
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+
+import numpy as np
+from PIL import Image, ImageDraw
+
+RAIZ = Path(__file__).parent
+DIR_DATOS = RAIZ / "web" / "datos"
+DIR_LAMINAS = DIR_DATOS / "relieve"
+CAMPOS = RAIZ / "dem_cache" / "panorama_campos.npz"
+
+LAT, LON = 42.70, 0.96
+FECHA_REF = datetime(2027, 2, 1)     # mitad de temporada
+PASO_MIN = 20                        # una lámina cada 20 min de sol
+COTA_NIEVE_BASE = 1500               # la lámina es la cara invernal
+CALIDAD = 82
+
+# Colores: ladera en sombra -> ladera al sol, para roca/bosque y para nieve
+ROCA_S = np.array([44, 58, 68]); ROCA_L = np.array([152, 160, 150])
+NIEVE_S = np.array([84, 119, 165]); NIEVE_L = np.array([253, 254, 255])
+BRUMA_DIA = np.array([178, 203, 223])
+BRUMA_NOCHE = np.array([30, 52, 80])
+
+
+# ------------------------------------------------------------------ el sol
+
+def posicion_solar(fecha, lat, lon):
+    """NOAA de baja precisión. Devuelve altura y azimut en grados."""
+    d = (fecha - datetime(2000, 1, 1, 12)).total_seconds() / 86400.0
+    g = math.radians(357.529 + 0.98560028 * d)
+    q = 280.459 + 0.98564736 * d
+    L = math.radians(q + 1.915 * math.sin(g) + 0.020 * math.sin(2 * g))
+    e = math.radians(23.439 - 0.00000036 * d)
+    ar = math.degrees(math.atan2(math.cos(e) * math.sin(L), math.cos(L)))
+    dec = math.asin(math.sin(e) * math.sin(L))
+    gmst = (18.697374558 + 24.06570982441908 * d) % 24
+    lst = (gmst + lon / 15) * 15
+    h = math.radians(lst - ar)
+    la = math.radians(lat)
+    alt = math.asin(math.sin(la) * math.sin(dec) +
+                    math.cos(la) * math.cos(dec) * math.cos(h))
+    az = math.atan2(-math.sin(h),
+                    math.tan(dec) * math.cos(la) - math.sin(la) * math.cos(h))
+    return math.degrees(alt), (math.degrees(az) + 360) % 360
+
+
+def sombreado(inclin, orient, alt_deg, az_deg):
+    """Coseno del ángulo de incidencia. `orient` es el azimut de ASCENSO, así
+    que la cara mira a orient+180: confundirlos invierte luces y sombras."""
+    sa = math.radians(max(0.0, alt_deg))
+    sz = math.radians(az_deg)
+    cara = np.radians((np.degrees(orient) + 180.0) % 360.0) if orient.max() < 7 \
+        else np.radians((orient + 180.0) % 360.0)
+    v = (np.cos(inclin) * math.sin(sa) +
+         np.sin(inclin) * math.cos(sa) * np.cos(sz - cara))
+    return np.clip(v, 0, 1)
+
+
+def suaviza_x(a, r=4):
+    """Mediana horizontal.
+
+    El primer plano salía a rayas verticales. No es ruido del relieve: el
+    barrido de ocultación pinta por columnas, y donde el MDT no cubre las
+    filas más cercanas, cada columna empieza a pintar a una profundidad
+    distinta. Eso cambia la bruma y el sombreado de columna a columna. La
+    mediana lo cose sin emborronar las aristas de las crestas, que sí son
+    reales."""
+    if r < 1:
+        return a
+    pila = np.stack([np.roll(a, k, axis=1) for k in range(-r, r + 1)])
+    # los bordes se dejan como están para no arrastrar el envolvente de roll
+    salida = np.median(pila, axis=0)
+    salida[:, :r] = a[:, :r]
+    salida[:, -r:] = a[:, -r:]
+    return salida
+
+
+def estirado(a, mascara):
+    """Lleva el sombreado a todo el rango útil. En una vista oblicua sólo se
+    ven las laderas que miran al observador, así que sin esto el histograma
+    se apelotona y el relieve sale plano."""
+    vivos = a[mascara]
+    if vivos.size < 10:
+        return a
+    lo, hi = np.percentile(vivos, 2), np.percentile(vivos, 98)
+    if hi - lo < 1e-4:
+        return a
+    return np.clip((a - lo) / (hi - lo), 0, 1)
+
+
+# -------------------------------------------------------------- geometría
+
+def velo_dominio(pano, cotas, proyecta, cerca=120, lejos=300):
+    """Alfa que desvanece el panorama lejos del dominio esquiable.
+
+    El relieve se extiende mucho más allá de las pistas, y esas zonas salían
+    como manchas planas sin detalle que afeaban el conjunto. El mapa oficial
+    hace lo mismo: se difumina en los bordes. `cerca` y `lejos` están en
+    píxeles de la imagen."""
+    alto, ancho = cotas.shape
+    rx = 4                                  # retícula reducida para dilatar
+    gw, gh = ancho // rx, alto // rx
+    semilla = np.zeros((gh, gw), dtype=bool)
+    for grupo in (pano["pistas"], pano["remontes"]):
+        for f in grupo:
+            for tramo in f["l"]:
+                for x, y in tramo:
+                    c, r = int(x) // rx, int(y) // rx
+                    if 0 <= r < gh and 0 <= c < gw:
+                        semilla[r, c] = True
+    pasos = int(math.ceil(lejos / rx))
+    dist = np.full((gh, gw), float(pasos), dtype=np.float32)
+    dist[semilla] = 0.0
+    frente = semilla.copy()
+    for k in range(1, pasos + 1):
+        crece = frente.copy()
+        crece[1:, :] |= frente[:-1, :]
+        crece[:-1, :] |= frente[1:, :]
+        crece[:, 1:] |= frente[:, :-1]
+        crece[:, :-1] |= frente[:, 1:]
+        nuevos = crece & ~frente
+        dist[nuevos] = k
+        frente = crece
+        if not nuevos.any():
+            break
+    dist *= rx
+    # a resolución completa y suavizado
+    fy = np.clip((np.arange(alto) * gh // alto), 0, gh - 1)
+    fx = np.clip((np.arange(ancho) * gw // ancho), 0, gw - 1)
+    d = dist[np.ix_(fy, fx)]
+    a = np.clip((lejos - d) / max(1.0, lejos - cerca), 0, 1)
+    a = suaviza_x(a, 10)
+    return a ** 1.3
+
+
+def velo_dominio(pano, cotas, cerca=230, lejos=470):
+    """Alfa que desvanece el panorama lejos del dominio esquiable.
+
+    El relieve se extiende mucho más allá de las pistas, y esas zonas salían
+    como manchas planas sin detalle que afeaban el conjunto. El mapa oficial
+    de la estación hace lo mismo: se difumina en los bordes. `cerca` y `lejos`
+    van en píxeles de la imagen."""
+    alto, ancho = cotas.shape
+    rx = 4                                   # retícula reducida para dilatar
+    gw, gh = ancho // rx, alto // rx
+    semilla = np.zeros((gh, gw), dtype=bool)
+    for grupo in (pano["pistas"], pano["remontes"]):
+        for f in grupo:
+            for tramo in f["l"]:
+                for x, y in tramo:
+                    c, r = int(x) // rx, int(y) // rx
+                    if 0 <= r < gh and 0 <= c < gw:
+                        semilla[r, c] = True
+    pasos = int(math.ceil(lejos / rx))
+    dist = np.full((gh, gw), float(pasos), dtype=np.float32)
+    dist[semilla] = 0.0
+    frente = semilla.copy()
+    for k in range(1, pasos + 1):
+        crece = frente.copy()
+        crece[1:, :] |= frente[:-1, :]
+        crece[:-1, :] |= frente[1:, :]
+        crece[:, 1:] |= frente[:, :-1]
+        crece[:, :-1] |= frente[:, 1:]
+        nuevos = crece & ~frente
+        dist[nuevos] = k
+        frente = crece
+        if not nuevos.any():
+            break
+    dist *= rx
+    fy = np.clip(np.arange(alto) * gh // alto, 0, gh - 1)
+    fx = np.clip(np.arange(ancho) * gw // ancho, 0, gw - 1)
+    d = dist[np.ix_(fy, fx)]
+    a = np.clip((lejos - d) / max(1.0, lejos - cerca), 0, 1)
+    return suaviza_x(a, 10) ** 1.3
+
+
+def proyector(pano):
+    pr = pano["proyeccion"]
+    ang = math.radians(pr["angulo_eje_horizontal"])
+    s, K = pr["px_por_metro"], pr["acortamiento_profundidad"]
+    E, margen = pr["exageracion_vertical"], pr["margen_cielo"]
+    v_min, v_max, z_max = pr["v_min"], pr["v_max"], pr["z_max"]
+    # u_min se recupera del ancho y la escala
+    cos_l = math.cos(math.radians(42.70))
+
+    def u_de(lon, lat):
+        este = (np.asarray(lon) - 0.96) * 111320.0 * cos_l
+        norte = (np.asarray(lat) - 42.70) * 111320.0
+        u = este * math.cos(ang) + norte * math.sin(ang)
+        v = -este * math.sin(ang) + norte * math.cos(ang)
+        return u, v
+
+    # el origen en x se calibra con un punto conocido del propio JSON
+    ref = pano["remontes"][0]
+    u_ref, _ = u_de(ref["base_ll"][0], ref["base_ll"][1])
+    u_min = u_ref - ref["base"][0] / s
+
+    def proyecta(lon, lat, z):
+        u, v = u_de(lon, lat)
+        x = (u - u_min) * s
+        y = ((v_max - v) * K + (z_max - np.asarray(z)) * E) * s + margen
+        return x, y, (v - v_min) / (v_max - v_min)
+
+    return proyecta
+
+
+def dentro(poligono, lon, lat):
+    """Punto en polígono por cruce de rayos."""
+    dentro_ = False
+    n = len(poligono)
+    j = n - 1
+    for i in range(n):
+        xi, yi = poligono[i]
+        xj, yj = poligono[j]
+        if (yi > lat) != (yj > lat):
+            if lon < (xj - xi) * (lat - yi) / (yj - yi + 1e-12) + xi:
+                dentro_ = not dentro_
+        j = i
+    return dentro_
+
+
+def puntos_de_bosque(pano, cotas, proyecta, paso_m=24):
+    """Siembra árboles dentro de los polígonos de bosque de OSM y se queda con
+    los que de verdad se ven (su altitud coincide con la pintada en ese
+    píxel)."""
+    ruta = DIR_DATOS / "bosque.json"
+    if not ruta.exists():
+        print("  sin bosque.json: no se dibuja arbolado")
+        return []
+    polis = json.loads(ruta.read_text())["poligonos"]
+    alto, ancho = cotas.shape
+    paso_lat = paso_m / 111320.0
+    paso_lon = paso_m / (111320.0 * math.cos(math.radians(42.70)))
+    arboles = []
+    for poli in polis:
+        lons = [p[0] for p in poli]; lats = [p[1] for p in poli]
+        lo0, lo1 = min(lons), max(lons)
+        la0, la1 = min(lats), max(lats)
+        la = la0
+        while la <= la1:
+            lo = lo0
+            while lo <= lo1:
+                if dentro(poli, lo, la):
+                    arboles.append((lo, la))
+                lo += paso_lon
+            la += paso_lat
+    if not arboles:
+        return []
+    lo = np.array([a[0] for a in arboles]); la = np.array([a[1] for a in arboles])
+    # altitud: la del terreno pintado en su propio píxel, iterando una vez
+    x0, y0, _ = proyecta(lo, la, np.full(lo.shape, 1800.0))
+    salida = []
+    for k in range(len(lo)):
+        # búsqueda de la fila cuyo terreno coincide con la proyección
+        c = int(round(x0[k]))
+        if c < 0 or c >= ancho:
+            continue
+        col = cotas[:, c]
+        filas = np.nonzero(col > 0)[0]
+        if filas.size == 0:
+            continue
+        # el árbol está donde el terreno visible de esa columna tiene su
+        # altitud; se busca el cruce más alto en pantalla
+        mejor, dmin = None, 1e9
+        for f in filas[::3]:
+            xx, yy, pp = proyecta(lo[k], la[k], col[f])
+            d = abs(yy - f)
+            if d < dmin:
+                dmin, mejor = d, (xx, yy, pp, col[f])
+        if mejor and dmin < 9 and mejor[3] > 0:
+            salida.append(mejor)
+    return salida
+
+
+def nucleos(pano, cotas, proyecta):
+    ruta = DIR_DATOS / "edificios.json"
+    if not ruta.exists():
+        print("  sin edificios.json: no se dibujan casas")
+        return []
+    pts = json.loads(ruta.read_text())["puntos"]
+    alto, ancho = cotas.shape
+    salida = []
+    for lo, la in pts:
+        x0, _, _ = proyecta(lo, la, 1800.0)
+        c = int(round(float(x0)))
+        if c < 0 or c >= ancho:
+            continue
+        col = cotas[:, c]
+        filas = np.nonzero(col > 0)[0]
+        if filas.size == 0:
+            continue
+        mejor, dmin = None, 1e9
+        for f in filas[::3]:
+            xx, yy, pp = proyecta(lo, la, col[f])
+            d = abs(yy - f)
+            if d < dmin:
+                dmin, mejor = d, (float(xx), float(yy), float(pp))
+        if mejor and dmin < 6:
+            salida.append(mejor)
+    return salida
+
+
+# ---------------------------------------------------------------- dibujo
+
+def dibuja_arboles(img, arboles, luz_dir, noche):
+    """Bosque, no árboles sueltos.
+
+    La primera versión dibujaba coníferas de 7 px que se leían una a una y
+    parecían pegatinas. En un mapa de estación el bosque es una MANCHA con
+    textura: muchas marcas pequeñas y apretadas. Así que aquí van pequeñas,
+    densas y con poco contraste entre ellas."""
+    d = ImageDraw.Draw(img, "RGBA")
+    for x, y, prof, _ in sorted(arboles, key=lambda a: -a[2]):
+        esc = 1.0 - 0.5 * prof
+        h = max(1.5, 4.2 * esc)
+        w = h * 0.46
+        if noche:
+            copa = (24, 40, 56)
+        else:
+            t = 0.4 + 0.6 * luz_dir
+            copa = (int(34 + 24 * t), int(58 + 40 * t), int(44 + 26 * t))
+        a = int(216 - 96 * prof)
+        d.polygon([(x, y - h), (x - w, y), (x + w, y)], fill=copa + (a,))
+
+
+def dibuja_casas(img, casas, noche):
+    d = ImageDraw.Draw(img, "RGBA")
+    for x, y, prof in sorted(casas, key=lambda c: -c[2]):
+        esc = 1.0 - 0.45 * prof
+        w = max(1.6, 3.6 * esc)
+        h = w * 0.66
+        a = int(226 - 96 * prof)
+        muro = (224, 219, 212) if not noche else (66, 78, 96)
+        tejado = (142, 122, 110) if not noche else (40, 50, 66)
+        d.rectangle([x - w / 2, y - h, x + w / 2, y], fill=muro + (a,))
+        d.polygon([(x - w * 0.6, y - h), (x + w * 0.6, y - h), (x, y - h * 1.6)],
+                  fill=tejado + (a,))
+        if noche and w > 2.6:
+            d.rectangle([x - w * 0.16, y - h * 0.7, x + w * 0.08, y - h * 0.3],
+                        fill=(255, 212, 132, 190))
+
+
+# ----------------------------------------------------------------- lámina
+
+def lamina(cotas, inclin, orient, prof, carto, hundido, mascara, velo,
+           alt_sol, az_sol, arboles, casas):
+    noche = alt_sol < -0.8
+    alto, ancho = cotas.shape
+    if noche:
+        sol = np.zeros_like(cotas)
+        directa = 0.0
+        base, k_carto, k_sol = 0.14, 0.84, 0.0
+        bruma = BRUMA_NOCHE
+    else:
+        sol = sombreado(inclin, orient, alt_sol, az_sol)
+        directa = min(1.0, max(0.0, math.sin(math.radians(max(0.0, alt_sol))) * 1.7))
+        base, k_carto, k_sol = 0.12, 0.70, 0.40
+        bruma = BRUMA_DIA
+
+    l = np.clip(base + k_carto * carto + k_sol * directa * sol - 0.30 * hundido, 0, 1)
+    l = suaviza_x(l, 4)
+    # Curva en S: el histograma del sombreado se apelotona en la zona clara
+    # porque casi toda la nieve visible está bien iluminada. Esto separa los
+    # tonos sin tocar los extremos. Medido: de 34 a ~70 niveles entre p10 y p90.
+    l = np.clip((l - 0.5) * 1.32 + 0.56, 0, 1)
+
+    nev = np.clip((cotas - COTA_NIEVE_BASE + 90) / 180.0, 0, 1)
+    t = np.clip((cotas - 1400) / 1250.0, 0, 1)[..., None]
+    roca_s = ROCA_S + np.array([24, 26, 34]) * t
+    roca_l = ROCA_L + np.array([18, 16, 24]) * t
+    nev3 = nev[..., None]
+    cs = roca_s + (NIEVE_S - roca_s) * nev3
+    cl = roca_l + (NIEVE_L - roca_l) * nev3
+    if noche:
+        cs = cs * 0.26 + np.array([16, 30, 58])
+        cl = cl * 0.34 + np.array([22, 40, 72])
+
+    rgb = cs + (cl - cs) * l[..., None]
+    # tinte cálido sólo donde pega el sol de verdad
+    calor = (directa * sol)[..., None] * np.array([24, 13, -11])
+    rgb = rgb + calor
+    # perspectiva aérea
+    f = np.clip(prof * 0.40, 0, 0.44)[..., None]
+    rgb = rgb + (bruma - rgb) * f
+    rgb = np.clip(rgb, 0, 255).astype(np.uint8)
+
+    alfa = (np.where(mascara, 1.0, 0.0) * velo)
+    rgba = np.dstack([rgb, np.clip(alfa * 255, 0, 255).astype(np.uint8)])
+    img = Image.fromarray(rgba, "RGBA")
+    dibuja_arboles(img, arboles, directa, noche)
+    dibuja_casas(img, casas, noche)
+    return img
+
+
+def main():
+    pano = json.loads((DIR_DATOS / "panorama.json").read_text())
+    d = np.load(CAMPOS)
+    cotas, orient, inclin, prof = d["cotas"], d["orient"], d["inclin"], d["prof"]
+    mascara = cotas > 0
+    print(f"Campos {cotas.shape[1]}x{cotas.shape[0]}, "
+          f"{mascara.mean()*100:.0f} % con terreno")
+
+    carto = estirado(sombreado(inclin, orient, 28, 325), mascara) * mascara
+    carto = suaviza_x(carto, 5) * mascara
+    prof = suaviza_x(prof, 6)
+    # oclusión de valle: lo hundido respecto a su entorno se oscurece
+    k = 23
+    pad = np.pad(np.where(mascara, cotas, np.nan), k // 2, mode="edge")
+    acum = np.zeros_like(cotas); cuenta = np.zeros_like(cotas)
+    for i in range(0, k, 4):
+        for j in range(0, k, 4):
+            trozo = pad[i:i + cotas.shape[0], j:j + cotas.shape[1]]
+            val = ~np.isnan(trozo)
+            acum += np.where(val, np.nan_to_num(trozo), 0)
+            cuenta += val
+    entorno = np.where(cuenta > 0, acum / np.maximum(cuenta, 1), cotas)
+    hundido = np.clip((entorno - cotas) / 90.0, 0, 1) * mascara
+
+    proyecta = proyector(pano)
+    print("Encuadrando sobre el dominio esquiable…")
+    velo = velo_dominio(pano, cotas)
+    print(f"  {velo[mascara].mean()*100:.0f} % de opacidad media sobre el terreno")
+    print("Sembrando bosque…")
+    arboles = puntos_de_bosque(pano, cotas, proyecta)
+    print(f"  {len(arboles)} árboles visibles")
+    print("Situando edificios…")
+    casas = nucleos(pano, cotas, proyecta)
+    print(f"  {len(casas)} edificios visibles")
+
+    DIR_LAMINAS.mkdir(parents=True, exist_ok=True)
+    for viejo in list(DIR_LAMINAS.glob("*.jpg")) + list(DIR_LAMINAS.glob("*.webp")):
+        viejo.unlink()
+
+    laminas = []
+    t = FECHA_REF.replace(hour=0, minute=0)
+    fin = FECHA_REF.replace(hour=23, minute=59)
+    while t <= fin:
+        alt, az = posicion_solar(t - timedelta(hours=1), LAT, LON)  # local -> UTC
+        if alt > 0.5:
+            nombre = f"sol_{t.hour:02d}{t.minute:02d}.webp"
+            img = lamina(cotas, inclin, orient, prof, carto, hundido, mascara,
+                         velo, alt, az, arboles, casas)
+            img.save(DIR_LAMINAS / nombre, "WEBP", quality=CALIDAD, method=4)
+            laminas.append({"fichero": nombre, "hora": t.strftime("%H:%M"),
+                            "alt": round(alt, 2), "az": round(az, 2), "noche": False})
+            print(f"  {nombre}  sol {alt:5.1f}° az {az:6.1f}°  "
+                  f"{(DIR_LAMINAS/nombre).stat().st_size/1024:.0f} KB")
+        t += timedelta(minutes=PASO_MIN)
+
+    img = lamina(cotas, inclin, orient, prof, carto, hundido, mascara, velo,
+                 -20, 0, arboles, casas)
+    img.save(DIR_LAMINAS / "noche.webp", "WEBP", quality=CALIDAD, method=4)
+    laminas.append({"fichero": "noche.webp", "hora": "noche",
+                    "alt": -20, "az": 0, "noche": True})
+
+    total = sum(f.stat().st_size for f in DIR_LAMINAS.glob("*.webp"))
+    manifiesto = {
+        "generado_en": datetime.now(timezone.utc).astimezone().isoformat(timespec="seconds"),
+        "ancho": int(d["ancho"]), "alto": int(d["alto"]),
+        "fecha_referencia": FECHA_REF.strftime("%Y-%m-%d"),
+        "paso_minutos": PASO_MIN,
+        "cota_nieve_lamina_m": COTA_NIEVE_BASE,
+        "formato": "WebP con alfa: el cielo, el sol y la luna se dibujan por detrás",
+        "formato": "WebP con alfa: el cielo, el sol y la luna se dibujan por detrás",
+        "nota": ("Cada lámina está calculada con la posición REAL del sol a esa "
+                 "hora para la fecha de referencia, que es de mitad de temporada. "
+                 "Se elige por azimut, que es lo que decide qué ladera queda en "
+                 "sombra; la altura solar puede diferir unos grados fuera de "
+                 "enero-febrero. La nieve de la lámina es la cara invernal de la "
+                 "estación, con cobertura por encima de "
+                 f"{COTA_NIEVE_BASE} m."),
+        "fuentes": {"relieve": "IGN MDT05 (5 m)",
+                    "bosque y edificios": "OpenStreetMap (ODbL)"},
+        "laminas": laminas,
+    }
+    (DIR_LAMINAS / "laminas.json").write_text(
+        json.dumps(manifiesto, ensure_ascii=False, separators=(",", ":")),
+        encoding="utf-8")
+    print(f"\n{len(laminas)} láminas, {total/1024/1024:.1f} MB en total "
+          f"(el navegador carga una)")
+
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,33 @@
+# --- entornos y dependencias (reproducibles) --------------------------------
+.venv/
+node_modules/
+__pycache__/
+*.pyc
+
+# --- secretos ----------------------------------------------------------------
+.env
+*.key
+
+# --- cachés de descarga (se regeneran solas) --------------------------------
+dem_cache/
+obs_cache/
+modelos_cache/
+osm_cache/
+webcam_cache/
+elev_cache.json
+datos_cota/cache_http/
+
+# --- base de datos del Weather Engine ---------------------------------------
+# Se reconstruye ejecutando la ingesta; versionarla sería versionar previsiones
+# caducas y hacer crecer el repositorio sin motivo.
+datos_cota/*.sqlite
+datos_cota/*.sqlite-wal
+datos_cota/*.sqlite-shm
+
+# --- salidas de verificación -------------------------------------------------
+capturas/
+
+# --- material intermedio de versiones anteriores ----------------------------
+crudo.json
+*.csv
+web/data.json

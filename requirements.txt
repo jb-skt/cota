@@ -1,0 +1,10 @@
+# COTA · dependencias de Python
+#
+# numpy, pillow y certifi los usa el pipeline de relieve y meteorología ya
+# existente. eccodes es la única incorporación de la fase 2, y está
+# justificada: es la biblioteca oficial del ECMWF para GRIB2, y desde que NOAA
+# retiró OPeNDAP de NOMADS (SCN 25-81) no hay vía sin GRIB para estos modelos.
+numpy>=2.0
+pillow>=10.0
+certifi>=2024.0
+eccodes>=2.48

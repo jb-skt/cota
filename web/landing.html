@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<meta name="theme-color" content="#10243A">
+<meta name="color-scheme" content="light">
+<title>COTA · Baqueira Beret ahora</title>
+<meta name="description" content="El tiempo de Baqueira Beret sobre la propia montaña: sol, nubes, niebla y nieve por sector y por cota, sobre el relieve real de la estación.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@300;400;600&family=Instrument+Sans:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="mundo/mundo.css">
+</head>
+<body>
+
+<header class="mu-cabecera">
+  <a class="mu-marca" href="#" aria-label="COTA, inicio">
+    <!-- Símbolo del libro de marca: cinco líneas que describen una montaña
+         y recuerdan curvas de nivel. Sin degradados ni sombras. -->
+    <svg viewBox="0 0 40 32" aria-hidden="true">
+      <g fill="none" stroke="currentColor" stroke-width="2.1"
+         stroke-linecap="round" stroke-linejoin="round">
+        <path d="M1.6 28.5 L13.5 6.5 L24.5 22.5 L30.5 13 L38.4 28.5"/>
+        <path d="M6.8 28.5 L13.5 13.6 L20.2 23.4"/>
+        <path d="M10.4 28.5 L13.5 20.2 L16.8 25.4"/>
+        <path d="M26.2 28.5 L30.5 20.6 L34.6 28.5"/>
+        <path d="M29 28.5 L30.5 25.4 L32.2 28.5"/>
+      </g>
+    </svg>
+    <span>COTA</span>
+    <small>La montaña, de un vistazo</small>
+  </a>
+
+  <nav class="mu-nav" aria-label="Secciones">
+    <a href="#hero">Estación</a>
+    <a href="#fichas">Sectores</a>
+    <a href="#detalle">Pistas y remontes</a>
+    <a href="#horaria">Previsión</a>
+  </nav>
+
+  <div class="mu-cabecera__dcha">
+    <form class="mu-buscador" role="search" id="buscador">
+      <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="4.6" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M10.4 10.4 L14 14" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+      <input id="campoBuscador" type="search" placeholder="Buscar estación…" aria-label="Buscar estación" autocomplete="off">
+    </form>
+    <div class="mu-reloj"><span id="reloj">--:--</span><small>Hora local</small></div>
+    <button class="mu-ajustes" id="btnAjustes" type="button" aria-expanded="false" aria-controls="panelAjustes">
+      <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="2.4" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M8 1v2M8 13v2M1 8h2M13 8h2M3.2 3.2l1.4 1.4M11.4 11.4l1.4 1.4M12.8 3.2l-1.4 1.4M4.6 11.4l-1.4 1.4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+      <span class="mu-oculto">Ajustes</span>
+    </button>
+  </div>
+</header>
+
+<div class="mu-ajustes-panel" id="panelAjustes" hidden>
+  <label><input type="checkbox" id="optAnim" checked> Animación atmosférica</label>
+  <label><input type="checkbox" id="optCurvas" checked> Curvas de nivel</label>
+  <label><input type="checkbox" id="optPistas"> Capa «Pistas»: color por dificultad</label>
+</div>
+
+<main>
+  <section class="mu-hero" id="hero">
+    <div class="mu-escena-wrap" id="escenaWrap" data-modo="ajustar">
+      <div class="mu-escena" id="escena">
+        <canvas id="muCielo" aria-hidden="true"></canvas>
+        <div class="mu-relieve" aria-hidden="true">
+          <img class="mu-lamina" alt="" decoding="async" fetchpriority="high">
+          <img class="mu-lamina" alt="" decoding="async">
+        </div>
+        <svg id="muSVG" aria-hidden="true"></svg>
+        <canvas id="muAtmos" aria-hidden="true"></canvas>
+        <div class="mu-zonas" id="zonas"></div>
+      </div>
+    </div>
+
+    <div class="mu-hero__capa">
+      <div class="mu-hero__txt">
+        <p class="mu-eyebrow">Meteorología y condiciones por sector</p>
+        <h1>Baqueira Beret <em>ahora</em></h1>
+        <p class="mu-hero__sub">La montaña, de un vistazo · el tiempo sobre el relieve real, por sector y por cota</p>
+      </div>
+      <div class="mu-estado" id="estadoDatos"></div>
+      <div class="mu-resumenes" id="resumenes"></div>
+      <p class="mu-escena__nota" id="notaEscena"></p>
+      <div class="mu-norte" aria-hidden="true">N<span>↑</span></div>
+    </div>
+  </section>
+
+  <div class="mu-barra">
+    <div class="mu-grupo">
+      <span class="mu-grupo__etq" id="etqTiempo">Momento</span>
+      <div class="mu-seg" role="group" aria-labelledby="etqTiempo" id="segTiempo"></div>
+    </div>
+    <div class="mu-grupo">
+      <span class="mu-grupo__etq" id="etqEsc">Escenario de prueba</span>
+      <div class="mu-seg mu-seg--demo" role="group" aria-labelledby="etqEsc" id="segEscenario"></div>
+    </div>
+    <div class="mu-grupo">
+      <span class="mu-grupo__etq">Editor</span>
+      <button class="mu-seg__solo" id="btnEditor" type="button" aria-expanded="false" aria-controls="editor">
+        Combinar condiciones
+      </button>
+    </div>
+    <p class="mu-barra__nota" id="subtitulo"></p>
+  </div>
+
+  <div class="mu-editor" id="editor" hidden>
+    <p class="mu-editor__aviso">
+      <b>Modo de demostración.</b> Todo lo que se ajuste aquí son valores inventados.
+      Pasan por el mismo motor que la previsión real, así que sirven para probar
+      combinaciones que hoy no da el modelo.
+    </p>
+    <div class="mu-editor__rej">
+      <label>Sector afectado
+        <select id="edSector"></select></label>
+      <label>Hora <output id="edHoraV"></output>
+        <input id="edHora" type="range" min="0" max="23" step="1"></label>
+      <label>Cielo
+        <select id="edCielo">
+          <option value="despejado">Despejado</option>
+          <option value="poco">Poco nuboso</option>
+          <option value="intervalos">Intervalos nubosos</option>
+          <option value="nuboso">Nuboso</option>
+          <option value="cubierto">Cubierto</option>
+        </select></label>
+      <label>Niebla <output id="edNieblaV"></output>
+        <input id="edNiebla" type="range" min="0" max="100" step="5"></label>
+      <label>Base de la nube <output id="edBaseV"></output>
+        <input id="edBase" type="range" min="1400" max="2800" step="50"></label>
+      <label>Precipitación <output id="edPrecipV"></output>
+        <input id="edPrecip" type="range" min="0" max="100" step="5"></label>
+      <label>Tipo
+        <select id="edTipo">
+          <option value="auto">Según la cota de nieve</option>
+          <option value="nieve">Nieve</option>
+          <option value="lluvia">Lluvia</option>
+        </select></label>
+      <label>Viento <output id="edVientoV"></output>
+        <input id="edViento" type="range" min="0" max="100" step="2"></label>
+      <label>Temperatura en la base <output id="edTempV"></output>
+        <input id="edTemp" type="range" min="-22" max="12" step="1"></label>
+      <label>Nivel de congelación <output id="edCongV"></output>
+        <input id="edCong" type="range" min="900" max="3400" step="50"></label>
+    </div>
+    <button class="mu-seg__solo" id="edReset" type="button">Volver al preset</button>
+  </div>
+
+  <section class="mu-fichas" id="fichas" aria-label="Estado por sector"></section>
+
+  <section class="mu-cta">
+    <div>
+      <h2>Detalle por pistas y remontes</h2>
+      <p>Consulta el estado de cada pista, los remontes, las cotas y el parte de nieve.</p>
+    </div>
+    <a class="mu-cta__boton" href="#detalle">Ver detalle de la estación →</a>
+  </section>
+
+  <section class="mu-detalle" id="detalle" aria-label="Detalle de la estación"></section>
+  <section class="mu-horaria" id="horaria" aria-label="Previsión horaria"></section>
+  <p class="mu-credito" id="credito"></p>
+</main>
+
+<footer class="mu-pie">
+  <p id="fuentes"></p>
+  <p class="mu-pie__legal">Prototipo. No sustituye al parte oficial de la estación ni a un boletín de aludes.</p>
+</footer>
+
+<div class="mu-panel" id="panelSector" hidden role="dialog" aria-modal="false" aria-labelledby="panelTitulo"></div>
+
+<script type="module" src="mundo/main.js"></script>
+</body>
+</html>

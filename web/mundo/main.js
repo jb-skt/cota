@@ -1,0 +1,363 @@
+/* COTA · arranque y estado de la aplicación.
+ *
+ * Un solo estado manda sobre todo: qué fuente (previsión real o escenario),
+ * qué hora y qué sector está seleccionado. Cada cambio recalcula el modelo y
+ * repinta mapa y fichas desde el mismo objeto.
+ */
+
+import { cargar, indiceDeHora, escenarios, operativaReal, operativaDemo,
+         documentoDemo, PRESETS, PERILLAS_DEFECTO } from './datos.js';
+import { normaliza, luzDe } from './meteo.js';
+import { construyeSVG, construyeZonas, Superficie } from './panorama.js';
+import { Mundo } from './cielo.js';
+import * as ui from './ui.js';
+
+const $ = id => document.getElementById(id);
+
+const app = {
+  pano: null, cotas: null, nieve: null, escenarios: [],
+  fuente: 'real', offset: 0, sector: null, mundo: null, sup: null,
+  // Editor de escenarios: perillas por sector y hora. Mientras esté activo,
+  // el documento se construye desde aquí en vez de leer un preset.
+  editor: false, horaDemo: 12, perillas: null, edSector: 'todos',
+};
+
+const SALTOS = [
+  { id: 0, etq: 'Ahora' }, { id: 1, etq: '+1 h' }, { id: 3, etq: '+3 h' },
+  { id: 6, etq: '+6 h' }, { id: 12, etq: '+12 h' }, { id: 24, etq: 'Mañana' },
+];
+
+/* ------------------------------------------------------------------ reloj */
+
+function reloj() {
+  const f = new Intl.DateTimeFormat('es-ES', {
+    hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Madrid',
+  });
+  const pinta = () => { $('reloj').textContent = f.format(new Date()); };
+  pinta();
+  setInterval(pinta, 20000);
+}
+
+function haceCuanto(iso) {
+  if (!iso) return '';
+  const min = Math.round((Date.now() - new Date(iso).getTime()) / 60000);
+  if (min < 2) return 'hace un momento';
+  if (min < 90) return `hace ${min} min`;
+  const h = Math.round(min / 60);
+  if (h < 36) return `hace ${h} h`;
+  return `hace ${Math.round(h / 24)} días`;
+}
+
+/* ---------------------------------------------------------------- estado */
+
+function documentoActivo() {
+  if (app.editor) {
+    return documentoDemo(app.pano, app.horaDemo, app.perillas, {
+      id: 'editor', titulo: 'Escenario a medida',
+      descripcion: 'Condiciones combinadas a mano en el editor.',
+    });
+  }
+  if (app.fuente === 'real') return app.cotas;
+  return app.escenarios.find(e => e.id === app.fuente) || null;
+}
+
+function indiceActivo(doc) {
+  if (!doc) return 0;
+  if (app.editor || app.fuente !== 'real') return 0;
+  const base = indiceDeHora(doc, new Date());
+  return Math.max(0, Math.min(doc.horas.length - 1, base + app.offset));
+}
+
+function fechaDe(doc, i) {
+  return doc ? new Date(doc.horas[i]) : new Date();
+}
+
+function repinta() {
+  const doc = documentoActivo();
+  if (!doc) return;
+  const i = indiceActivo(doc);
+  const estado = normaliza(doc, i);
+  const fecha = fechaDe(doc, i);
+  const luz = luzDe(estado, fecha);
+  const operativa = doc.origen === 'demo'
+    ? operativaDemo(app.pano)
+    : operativaReal(app.pano, app.nieve);
+
+  app.mundo.aplica(estado, luz);
+  ui.pintaResumenes($('resumenes'), app.pano, estado, luz, app.sector);
+  ui.pintaFichas($('fichas'), app.pano, estado, operativa, luz, app.sector);
+  ui.pintaDetalle($('detalle'), app.pano, operativa, app.sector);
+  const sel = app.sector || app.pano.sectores[0].id;
+  ui.pintaHoraria($('horaria'), app.fuente === 'real' ? app.cotas : null,
+                  sel, app.pano.sectores.find(s => s.id === sel).nombre,
+                  app.fuente === 'real' ? indiceActivo(app.cotas) : 0, normaliza);
+
+  // subtítulo: qué se está mirando y de dónde sale
+  const hora = new Intl.DateTimeFormat('es-ES', {
+    weekday: 'short', hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Madrid',
+  }).format(fecha);
+  const esc = app.editor ? { titulo: doc.titulo, descripcion: doc.descripcion }
+                         : app.escenarios.find(e => e.id === app.fuente);
+  ui.pintaEstado($('estadoDatos'), doc,
+    esc ? 'Datos del tiempo inventados' : `${hora} · modelo ${haceCuanto(doc.generado_en)}`);
+  $('subtitulo').innerHTML = esc
+    ? `${ui.sello('demo')} · <b>${esc.titulo}</b>. ${esc.descripcion}`
+    : `${ui.sello('prevision')} · Mezcla ponderada de 6 modelos en 12 puntos reales de la estación. No es observación.`;
+
+  $('notaEscena').textContent = esc
+    ? 'Escenario simulado sobre el relieve real. Los valores del tiempo son inventados.'
+    : 'Relieve real (IGN MDT05) · proyección oblicua paralela, altura exagerada ' +
+      `${app.pano.proyeccion.exageracion_vertical}×`;
+
+  $('credito').innerHTML =
+    `Relieve: <b>IGN · MDT05 (5 m)</b>. Pistas y remontes: <b>OpenStreetMap</b> (ODbL). ` +
+    `Meteorología: <b>${app.cotas ? 'Open-Meteo' : 'no disponible'}</b>. ` +
+    `Sol y luna calculados para 42,70° N 0,96° E. ` +
+    `La posición del astro sobre la panorámica es aproximada: en una proyección ` +
+    `paralela no existe una posición exacta en pantalla.`;
+
+  for (const z of $('zonas').children) z.dataset.sel = z.dataset.sector === app.sector ? 'si' : 'no';
+  if (app.sector) ui.pintaPanel($('panelSector'), estado.sectores[app.sector],
+                                app.pano, operativa, luz);
+  else $('panelSector').hidden = true;
+}
+
+/* -------------------------------------------------------------- controles */
+
+function segmentado(cont, opciones, activo, alPulsar) {
+  cont.innerHTML = opciones.map(o =>
+    `<button type="button" data-v="${o.id}" aria-pressed="${o.id === activo}">${o.etq}</button>`).join('');
+  cont.onclick = e => {
+    const b = e.target.closest('button');
+    if (b) alPulsar(b.dataset.v);
+  };
+}
+
+function controles() {
+  segmentado($('segTiempo'), SALTOS, app.offset, v => {
+    app.offset = Number(v);
+    app.editor = false; $('editor').hidden = true;
+    if (app.fuente !== 'real') app.fuente = 'real';
+    pintaControles();
+    repinta();
+  });
+  const ops = [{ id: 'real', etq: 'Datos reales' },
+               ...app.escenarios.map(e => ({ id: e.id, etq: e.titulo }))];
+  segmentado($('segEscenario'), ops, app.fuente, v => {
+    app.fuente = v;
+    app.editor = false; $('editor').hidden = true;
+    pintaControles();
+    repinta();
+  });
+}
+
+function pintaControles() {
+  const real = app.fuente === 'real' && !app.editor;
+  for (const b of $('segTiempo').children) {
+    b.setAttribute('aria-pressed', String(Number(b.dataset.v) === app.offset && real));
+    b.disabled = !real;
+  }
+  for (const b of $('segEscenario').children) {
+    b.setAttribute('aria-pressed', String(b.dataset.v === app.fuente && !app.editor));
+  }
+  $('btnEditor').setAttribute('aria-expanded', String(app.editor));
+}
+
+/* ------------------------------------------------ editor de escenarios */
+
+const CAMPOS_EDITOR = [
+  ['edCielo', 'cielo', v => v, v => v],
+  ['edNiebla', 'niebla', v => Number(v) / 100, v => Math.round(v * 100),
+   v => `${Math.round(v * 100)} %`],
+  ['edBase', 'baseNube', Number, v => v, v => `${v} m`],
+  ['edPrecip', 'precip', v => Number(v) / 100, v => Math.round(v * 100),
+   v => `${Math.round(v * 100)} %`],
+  ['edTipo', 'tipo', v => v, v => v],
+  ['edViento', 'viento', Number, v => v, v => `${v} km/h`],
+  ['edTemp', 'tBase', Number, v => v, v => `${v} °C`],
+  ['edCong', 'congelacion', Number, v => v, v => `${v} m`],
+];
+
+/** Perillas del sector que se está editando. "todos" lee las de Beret y
+ *  escribe en los cuatro: es lo que permite montar una nevada sólo en
+ *  Baciver o poner niebla sólo en la base de Baqueira. */
+function perillasVisibles() {
+  const id = app.edSector === 'todos' ? app.pano.sectores[0].id : app.edSector;
+  return app.perillas[id];
+}
+
+function vuelcaEditor() {
+  const p = perillasVisibles();
+  for (const [id, clave, , aControl, formato] of CAMPOS_EDITOR) {
+    const el = $(id);
+    el.value = aControl ? aControl(p[clave]) : p[clave];
+    const salida = $(id + 'V');
+    if (salida) salida.textContent = formato ? formato(p[clave]) : p[clave];
+  }
+  $('edHora').value = app.horaDemo;
+  $('edHoraV').textContent = `${String(app.horaDemo).padStart(2, '0')}:00`;
+}
+
+function leeEditor() {
+  const destinos = app.edSector === 'todos'
+    ? app.pano.sectores.map(s => s.id) : [app.edSector];
+  for (const [id, clave, deControl] of CAMPOS_EDITOR) {
+    const v = deControl($(id).value);
+    for (const d of destinos) app.perillas[d][clave] = v;
+  }
+  app.horaDemo = Number($('edHora').value);
+  vuelcaEditor();
+  repinta();
+}
+
+function iniciaEditor() {
+  $('edSector').innerHTML = '<option value="todos">Todos los sectores</option>' +
+    app.pano.sectores.map(s => `<option value="${s.id}">${s.nombre}</option>`).join('');
+  $('edSector').addEventListener('change', e => {
+    app.edSector = e.target.value;
+    vuelcaEditor();
+  });
+  for (const [id] of CAMPOS_EDITOR) {
+    $(id).addEventListener('input', leeEditor);
+  }
+  $('edHora').addEventListener('input', leeEditor);
+  $('edReset').addEventListener('click', () => {
+    app.editor = false;
+    $('editor').hidden = true;
+    pintaControles();
+    repinta();
+  });
+  $('btnEditor').addEventListener('click', () => {
+    app.editor = !app.editor;
+    $('editor').hidden = !app.editor;
+    if (app.editor) {
+      // arranca desde el preset que esté puesto, para no perder el contexto
+      const base = PRESETS.find(p => p.id === app.fuente);
+      app.perillas = Object.fromEntries(app.pano.sectores.map(s =>
+        [s.id, { ...PERILLAS_DEFECTO, ...(base?.sectores?.[s.id] || {}) }]));
+      app.horaDemo = base?.hora ?? 12;
+      vuelcaEditor();
+    }
+    pintaControles();
+    repinta();
+  });
+}
+
+function seleccion(id) {
+  app.sector = app.sector === id ? null : id;
+  repinta();
+}
+
+/* --------------------------------------------------------------- arranque */
+
+async function inicia() {
+  reloj();
+  let paquete;
+  try {
+    paquete = await cargar();
+  } catch (e) {
+    $('subtitulo').innerHTML = `<span class="mu-sindato">No se ha podido cargar el relieve: ${e.message}</span>`;
+    return;
+  }
+  app.pano = paquete.panorama;
+  app.cotas = paquete.cotas;
+  app.nieve = paquete.nieve;
+  app.escenarios = escenarios(app.pano);
+
+  construyeSVG(app.pano, $('muSVG'));
+  // La versión en la URL evita que el navegador sirva un ráster viejo de otro
+  // tamaño cuando se regenera el panorama.
+  const version = encodeURIComponent(app.pano.generado_en || '1');
+  app.sup = await new Superficie(app.pano)
+    .carga(new URL(`../datos/${app.pano.raster.fichero}?v=${version}`, import.meta.url).href);
+  app.mundo = new Mundo($('escena'), app.pano, app.sup, paquete.laminas);
+  window.__mundo = app.mundo;   // sonda para ver_mundo.js / perfilado
+
+  construyeZonas(app.pano, $('zonas'), seleccion, id => {
+    for (const z of $('zonas').children) {
+      if (z.dataset.sel !== 'si') z.dataset.activo = z.dataset.sector === id ? 'si' : 'no';
+    }
+    for (const c of $('resumenes').children) {
+      c.style.transform = c.dataset.sector === id
+        ? 'translateX(-50%) translateY(-3px)' : 'translateX(-50%)';
+    }
+  });
+
+  if (!app.cotas) {
+    // Se conserva el relieve y se dice que no hay meteorología. Nunca se
+    // sustituye en silencio por datos de demostración.
+    app.fuente = app.escenarios[0].id;
+    $('subtitulo').innerHTML =
+      `${ui.sello('demo')} Sin previsión disponible (${paquete.errorMeteo}). ` +
+      `Se muestra un escenario simulado.`;
+  }
+
+  app.perillas = Object.fromEntries(app.pano.sectores.map(s => [s.id, { ...PERILLAS_DEFECTO }]));
+  controles();
+  iniciaEditor();
+  pintaControles();
+  repinta();
+  app.mundo.arranca();
+
+  // Interacción de fichas y panel
+  $('fichas').addEventListener('click', e => {
+    const b = e.target.closest('.mu-ficha');
+    if (b) seleccion(b.dataset.sector);
+  });
+  $('panelSector').addEventListener('click', e => {
+    if (e.target.closest('#cerrarPanel')) { app.sector = null; repinta(); }
+  });
+  addEventListener('keydown', e => {
+    if (e.key === 'Escape' && app.sector) { app.sector = null; repinta(); }
+  });
+
+  // Ajustes
+  $('btnAjustes').addEventListener('click', () => {
+    const p = $('panelAjustes');
+    p.hidden = !p.hidden;
+    $('btnAjustes').setAttribute('aria-expanded', String(!p.hidden));
+  });
+  $('optAnim').addEventListener('change', e => {
+    if (e.target.checked) app.mundo.arranca(); else app.mundo.para();
+  });
+  $('optCurvas').addEventListener('change', e => {
+    $('escena').dataset.curvas = e.target.checked ? 'si' : 'no';
+  });
+  // La capa «Pistas» no enciende y apaga el trazado: cambia el gris de bajo
+  // contraste por el color de dificultad, como pide el libro de marca.
+  $('optPistas').addEventListener('change', e => {
+    $('escena').dataset.pistas = e.target.checked ? 'color' : 'gris';
+  });
+  $('buscador').addEventListener('submit', e => e.preventDefault());
+
+  // En pantalla estrecha la estación no cabe legible: se recorre en
+  // horizontal, que es mejor que encogerla hasta no leerse.
+  const ajustaModo = () => {
+    const estrecho = innerWidth < 1000;
+    $('escenaWrap').dataset.modo = estrecho ? 'recorrer' : 'ajustar';
+    if (estrecho) {
+      // arranca centrado en Baqueira, que es el corazón de la estación
+      const w = $('escenaWrap');
+      const bq = app.pano.sectores.find(s => s.id === 'baqueira');
+      if (bq) w.scrollLeft = (bq.cx / app.pano.ancho) * w.scrollWidth - w.clientWidth / 2;
+    }
+  };
+  ajustaModo();
+  addEventListener('resize', ajustaModo, { passive: true });
+
+  // No gastar batería pintando una pestaña que nadie ve.
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) app.mundo.para();
+    else if ($('optAnim').checked) app.mundo.arranca();
+  });
+
+  $('fuentes').innerHTML =
+    'Relieve: Instituto Geográfico Nacional, MDT05 (5 m), CC BY 4.0. · ' +
+    'Pistas y remontes: OpenStreetMap, ODbL. · ' +
+    (app.cotas ? `Meteorología: ${app.cotas.atribucion}. ${app.cotas.metodo}` : '');
+
+  // refresco de la hora real cada 10 min
+  setInterval(() => { if (app.fuente === 'real') repinta(); }, 600000);
+}
+
+inicia();
