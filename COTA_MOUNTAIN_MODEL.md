@@ -379,6 +379,89 @@ Dos advertencias sobre estos números:
   irreducible de §5.2. Los 1,26 °C son el coste total de predecir un punto
   nuevo por altitud, no sólo el de la hipótesis lineal.
 
+## 5.4 ¿Es mejor que lo que ya había? Open-Meteo contra COTA
+
+Un hallazgo previo, y no pequeño: **el frontend no se alimenta del Weather
+Engine**. El mini mundo lee `web/datos/cotas.json`, que genera
+`meteo_cotas.py` con Open-Meteo, y muestra la temperatura redondeada a un
+grado, sin barra de error. El Weather Engine vive en paralelo y nadie lo ha
+enchufado.
+
+Eso convierte «pongamos la banda de incertidumbre en pantalla» en una
+pregunta anterior: **cuál de los dos descensos es mejor**. Poner ±2,4 °C sobre
+un número de Open-Meteo sería declarar una incertidumbre medida para otro
+pipeline, que es inventarla.
+
+`comparativa_pipelines.py` compara cuatro predicciones contra el mismo
+termómetro, los mismos 637 instantes y los mismos siete puntos:
+
+| pipeline | sesgo | MAE | RMSE | sin su sesgo |
+|---|---|---|---|---|
+| GFS crudo | +0,71 | 2,83 | 3,46 | 2,74 |
+| **COTA** (GFS + perfil vertical) | −0,89 | **1,66** | 2,09 | 1,51 |
+| Open-Meteo con el **mismo GFS** | −1,12 | **2,19** | 2,82 | 2,07 |
+| Open-Meteo, **mezcla de 6 modelos** | −0,24 | **1,30** | 1,65 | 1,31 |
+
+### El descenso de COTA es mejor
+
+Con **el mismo modelo de partida**, que es la única comparación limpia:
+1,66 contra 2,19 °C de MAE. COTA gana en **421 casos y pierde en 188**.
+
+Y gana donde importa. Por estación:
+
+| est | altitud | COTA | Open-Meteo (GFS) | sesgo COTA | sesgo O-M |
+|---|---|---|---|---|---|
+| Espot | 2.519 m | **1,88** | 2,87 | −1,13 | **−2,08** |
+| Certascan | 2.398 m | **1,87** | 2,95 | −1,34 | **−2,47** |
+| Sasseuva | 2.226 m | **1,60** | 2,22 | −0,65 | −1,32 |
+| Bonabé | 1.691 m | 1,30 | **1,16** | −0,74 | −0,47 |
+| Vielha-Elipòrt | 1.029 m | 1,65 | **1,51** | −0,99 | **+0,54** |
+
+El patrón del sesgo delata el método ajeno: **−2,5 °C arriba y +0,5 °C
+abajo**. Es la firma de un gradiente fijo demasiado inclinado, que enfría de
+más al extrapolar hacia arriba y templa de más al bajar. El de COTA se queda
+entre −0,5 y −1,3 en todas las cotas, consistente con §5.1: su error no
+depende de la altitud.
+
+Traducido al producto: **COTA es claramente mejor subiendo a las cimas**
+—exactamente el caso de uso del esquí— y algo peor bajando al valle.
+
+### Pero la mezcla de seis modelos gana a COTA
+
+1,30 contra 1,66. Y la causa está aislada: **no es el descenso, es la
+mezcla**. Mezclar seis modelos lleva el mismo Open-Meteo de 2,19 a 1,30, una
+ganancia de **0,89 °C**, muy por encima de los 0,53 que aporta un descenso
+mejor. El conjunto vale más que el método.
+
+Eso ordena el trabajo sin lugar a dudas: **lo siguiente no es afinar el
+descenso, es mezclar modelos.** Es justo para lo que se diseñó el contrato de
+`cota/` —misma forma para todos los modelos, origen declarado por fila— y hoy
+sólo tiene GFS, porque el IFS está bloqueado por el 429 del ECMWF y AROME por
+el fallo de Météo-France.
+
+### El techo, y lo que implica para el producto
+
+§5.3 midió el techo del método: **1,26 °C** cuesta predecir un punto por
+altitud sin termómetro. La mezcla de seis modelos está en **1,30 °C**.
+
+Es decir: **la mezcla ha agotado prácticamente lo que se puede sacar de
+«altitud y nada más»**. Un Weather Engine perfecto, con todos los modelos y
+los pesos ajustados, aterrizaría en ese mismo 1,26–1,30. No hay un grado
+escondido esperando a quien programe mejor.
+
+Conclusión incómoda y útil: **la ventaja de COTA no puede ser la precisión de
+la temperatura.** Tiene que ser lo que Open-Meteo no da:
+
+- **licencia de producción**: Open-Meteo es CC-BY sólo para uso no comercial
+  y está registrado como `SOLO_DESARROLLO`; ECMWF, NOAA y AEMET son
+  redistribuibles con atribución (`cota/registro.py`);
+- **procedencia por dato**: cada fila declara modelo, pasada, método de
+  derivación y las URL de entrada;
+- **incertidumbre declarada y medida**, que es justamente lo que el frontend
+  no puede mostrar hoy;
+- y el resto del producto —nieve, visibilidad, ventanas— donde no hay un
+  Open-Meteo que lo resuelva.
+
 ## 6. Lo que NO hace, deliberadamente
 
 - **No descende precipitación ni nubosidad.** Un gradiente térmico está
@@ -408,7 +491,10 @@ Dos advertencias sobre estos números:
 .venv/bin/python validacion_descenso.py --dias 9 --pasos 0,3,24
 
 # climatología de inversión térmica, sólo observación (§5.2)
-.venv/bin/python inversion_termica.py --inviernos 2021 2022 2023 2024
+.venv/bin/python inversion_termica.py --inviernos 2021 2022 2023 2024 2025
+
+# COTA contra Open-Meteo, mismo termómetro y mismos instantes (§5.4)
+.venv/bin/python comparativa_pipelines.py
 
 # pruebas
 .venv/bin/python -m unittest discover -s tests
@@ -465,6 +551,11 @@ Dos advertencias sobre estos números:
   una inversión de valle por debajo de 1.400 m habría que salir de la XEMA
   (red del Conselh Generau d'Aran, o sensores de la propia estación), y
   ninguna de las dos es fuente abierta hoy.
+- **El frontend sigue sin enchufar al Weather Engine, y hoy es lo correcto.**
+  §5.4 mide que la mezcla de seis modelos de Open-Meteo (1,30 °C) bate a COTA
+  con un solo modelo (1,66 °C), así que sustituirla ahora empeoraría el
+  producto. Primero hay que mezclar modelos en el Engine; el descenso ya está
+  demostrado mejor (1,66 contra 2,19 con el mismo GFS).
 - **Vielha (CU, 1.002 m) está DESMANTELADA** según el catálogo. Se mantiene
   declarada en `obs_xema.ESTACIONES` con ese estado para que nadie la vuelva a
   añadir dentro de un año y pierda un día averiguando por qué no devuelve

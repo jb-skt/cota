@@ -38,6 +38,10 @@ datos_cota/*.sqlite-shm
 # instante, así que ocupa poco.
 !datos_cota/inversion_termica.json
 
+# Y la comparativa con Open-Meteo, por el mismo motivo que la validación: usa
+# las pasadas del GFS de los últimos nueve días, que NOMADS rota.
+!datos_cota/comparativa_pipelines.json
+
 # --- salidas de verificación -------------------------------------------------
 capturas/
 

@@ -1002,3 +1002,55 @@ Dos advertencias: es **una sola temporada** y encima atípica (2,2 % de
 inversión frente al 8,0 % de las cinco), así que un invierno normal daría
 PEOR; y Bonabé está en otro valle, así que los 1,26 °C incluyen la
 variabilidad espacial irreducible, no sólo el coste de la hipótesis lineal.
+
+## Open-Meteo contra COTA: la comparación que faltaba (2026-10-14)
+
+Iba a poner la banda de incertidumbre en pantalla y me encontré con que **el
+frontend no se alimenta del Weather Engine**. El mini mundo lee
+`web/datos/cotas.json` (lo genera `meteo_cotas.py` con Open-Meteo) y pinta
+`Math.round(temperatura) + '°'`, sin barra. El Engine vive en paralelo y nadie
+lo ha enchufado. Así que la banda no se puede poner sin contestar antes cuál
+de los dos descensos es mejor: declarar ±2,4 °C sobre un número de Open-Meteo
+sería atribuirle una incertidumbre medida para otro pipeline.
+
+`comparativa_pipelines.py`, 637 instantes, mismo termómetro, mismos puntos:
+
+| pipeline | sesgo | MAE | RMSE |
+|---|---|---|---|
+| GFS crudo | +0,71 | 2,83 | 3,46 |
+| **COTA** (GFS + perfil) | −0,89 | **1,66** | 2,09 |
+| Open-Meteo, **mismo GFS** | −1,12 | **2,19** | 2,82 |
+| Open-Meteo, **mezcla de 6** | −0,24 | **1,30** | 1,65 |
+
+**1. El descenso de COTA es mejor.** Con el mismo modelo de partida —la única
+comparación limpia— 1,66 contra 2,19, y gana en 421 casos de 637. Y gana
+donde importa: Espot (2.519 m) 1,88 contra 2,87; Certascan 1,87 contra 2,95.
+Pierde ligeramente bajando al valle.
+
+El patrón del sesgo delata el método ajeno: **−2,08 y −2,47 °C en las dos
+estaciones más altas, +0,54 en Vielha**. Firma de un gradiente fijo demasiado
+inclinado, que enfría de más al subir y templa de más al bajar. El de COTA se
+queda entre −0,5 y −1,3 en todas las cotas.
+
+**2. Pero la mezcla de seis gana a COTA, y no por el descenso.** Mezclar lleva
+el mismo Open-Meteo de 2,19 a 1,30: **0,89 °C de ganancia**, frente a los
+0,53 que aporta un descenso mejor. **El conjunto vale más que el método.**
+Luego lo siguiente no es afinar el descenso, es mezclar modelos — para lo que
+el contrato de `cota/` ya está diseñado y hoy sólo tiene GFS (IFS bloqueado
+por el 429 del ECMWF, AROME por el fallo de Météo-France). Es D-11.
+
+**3. Y el techo cambia la estrategia.** El techo del método «sólo altitud» son
+1,26 °C y la mezcla está en 1,30: **ya está agotado**. Un Weather Engine
+perfecto aterrizaría en ese mismo sitio. No hay un grado escondido esperando a
+quien programe mejor.
+
+Conclusión incómoda y útil (D-10): **la ventaja de COTA no puede ser la
+precisión de la temperatura.** Tiene que ser licencia de producción
+(Open-Meteo es CC-BY no comercial y está como SOLO_DESARROLLO; ECMWF, NOAA y
+AEMET son redistribuibles), procedencia por dato, incertidumbre declarada, y
+el resto del producto —nieve, visibilidad, ventanas— donde no hay un
+Open-Meteo que lo resuelva.
+
+**Decisión práctica: NO enchufar el frontend al Engine todavía.** Hacerlo hoy
+empeoraría el producto 0,36 °C. Primero la mezcla de modelos.
+
