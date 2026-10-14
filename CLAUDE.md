@@ -774,3 +774,21 @@ Sólo falta `METEOFRANCE_CLIENT_SECRET` en `.env`; el client_id es
 
 https://github.com/jb-skt/cota (privado). El push por HTTPS falla con
 HTTP 400 si no se sube `http.postBuffer`: ya está configurado en el clon local.
+
+### Renovación OAuth2 de Météo-France
+
+El portal da un curl de renovación al final de la página «Generate Token»:
+
+    curl -X POST https://portail-api.meteofrance.fr/token \
+         -d "grant_type=client_credentials" \
+         -H "Authorization: Basic APPLICATION_ID"
+
+Ese `APPLICATION_ID` es el base64 de `client_id:client_secret`. Va en `.env`
+como `METEOFRANCE_APPLICATION_ID` y `cota/oauth.py` se encarga del resto.
+
+Transportes admitidos por su API, los dos probados y los dos con el mismo
+fallo de backend:
+- cabecera: `apikey: <token>` o `Authorization: Bearer <token>`
+- consulta: `?apikey=<urlencoded>` o `?tokenOauth2=<token>`
+
+Ojo: `?apikey=` SIN codificar devuelve 401. Hay que urlencodearlo.

@@ -9,13 +9,21 @@ Pedirle al usuario que pegue un token cada hora no es una solución. Este módul
 lo obtiene solo mediante el flujo `client_credentials` y lo renueva antes de
 que caduque.
 
-Lo que hace falta en `.env`:
+Lo que hace falta en `.env`, cualquiera de las dos formas:
 
+    METEOFRANCE_APPLICATION_ID=...      # preferida: el valor que Météo-France
+                                        # pone tras «Authorization: Basic» en
+                                        # el curl de renovación del portal
+    # o bien, por separado:
     METEOFRANCE_CLIENT_ID=...
     METEOFRANCE_CLIENT_SECRET=...
 
-Ambos están en el portal, en Applications → DefaultApplication → Production
-Keys. Si no están, se cae a `METEOFRANCE_TOKEN` (la API Key) y se declara.
+La forma preferida es la que documenta Météo-France: en el portal, icono de
+usuario → My API → elegir una API → «Generate Token», y al final de la página
+está el curl con el valor ya codificado en base64. Es un único dato que pegar.
+
+Si no hay ninguna de las dos, se cae a `METEOFRANCE_TOKEN` (la API Key) y se
+declara el modo.
 """
 from __future__ import annotations
 
@@ -53,9 +61,13 @@ class _Cache:
 _cache = _Cache()
 
 
-def _pide_token(client_id: str, client_secret: str) -> tuple[str, float]:
-    """Flujo client_credentials. Devuelve (token, instante de caducidad)."""
-    credencial = base64.b64encode(f"{client_id}:{client_secret}".encode()).decode()
+def _pide_token(credencial: str) -> tuple[str, float]:
+    """Flujo client_credentials. `credencial` es el base64 de
+    `client_id:client_secret`, que es exactamente lo que Météo-France llama
+    APPLICATION_ID en su curl de renovación.
+
+    Devuelve (token, instante de caducidad).
+    """
     datos = urllib.parse.urlencode({"grant_type": "client_credentials"}).encode()
     pet = urllib.request.Request(
         TOKEN_URL, data=datos,
@@ -68,6 +80,18 @@ def _pide_token(client_id: str, client_secret: str) -> tuple[str, float]:
     return d["access_token"], time.time() + float(d.get("expires_in", 3600))
 
 
+def _credencial_basic() -> str | None:
+    """El valor que va tras «Basic», venga entero o en dos piezas."""
+    app = secreto("METEOFRANCE_APPLICATION_ID")
+    if app:
+        return app
+    cid = secreto("METEOFRANCE_CLIENT_ID")
+    cs = secreto("METEOFRANCE_CLIENT_SECRET")
+    if cid and cs:
+        return base64.b64encode(f"{cid}:{cs}".encode()).decode()
+    return None
+
+
 def token() -> tuple[str, str]:
     """Devuelve (token, modo). `modo` es 'oauth2' o 'apikey'.
 
@@ -77,10 +101,9 @@ def token() -> tuple[str, str]:
     if _cache.token and time.time() < _cache.expira_en - MARGEN_S:
         return _cache.token, _cache.modo
 
-    cid = secreto("METEOFRANCE_CLIENT_ID")
-    cs = secreto("METEOFRANCE_CLIENT_SECRET")
-    if cid and cs:
-        tok, expira = _pide_token(cid, cs)
+    credencial = _credencial_basic()
+    if credencial:
+        tok, expira = _pide_token(credencial)
         _cache.token, _cache.expira_en, _cache.modo = tok, expira, "oauth2"
         return tok, "oauth2"
 
@@ -91,8 +114,8 @@ def token() -> tuple[str, str]:
         return api, "apikey"
 
     raise SinCredenciales(
-        "faltan METEOFRANCE_CLIENT_ID y METEOFRANCE_CLIENT_SECRET en .env "
-        "(y tampoco hay METEOFRANCE_TOKEN)")
+        "falta METEOFRANCE_APPLICATION_ID en .env (o el par CLIENT_ID y "
+        "CLIENT_SECRET), y tampoco hay METEOFRANCE_TOKEN")
 
 
 def cabeceras() -> dict[str, str]:
@@ -103,11 +126,11 @@ def cabeceras() -> dict[str, str]:
 
 def estado() -> dict[str, str]:
     """Para el panel: qué modo se usaría, sin revelar el valor."""
-    cid = secreto("METEOFRANCE_CLIENT_ID")
-    cs = secreto("METEOFRANCE_CLIENT_SECRET")
+    credencial = _credencial_basic()
     api = secreto("METEOFRANCE_TOKEN")
-    if cid and cs:
-        return {"modo": "oauth2", "detalle": f"client_credentials, id {cid[:8]}…",
+    if credencial:
+        return {"modo": "oauth2",
+                "detalle": f"client_credentials ({len(credencial)} caracteres)",
                 "renovacion": "automática cada hora"}
     if api:
         return {"modo": "apikey", "detalle": f"API Key de {len(api)} caracteres",

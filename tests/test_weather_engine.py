@@ -498,15 +498,15 @@ class TestOAuthMeteoFrance(unittest.TestCase):
         self.oauth._cache.expira_en = _t.time() + 30
         pedidos = []
 
-        def falso(cid, cs):
-            pedidos.append((cid, cs))
+        def falso(credencial):
+            pedidos.append(credencial)
             return "nuevo", _t.time() + 3600
 
         original = self.oauth._pide_token
         sec_original = self.oauth.secreto
         self.oauth._pide_token = falso
-        self.oauth.secreto = lambda k: {"METEOFRANCE_CLIENT_ID": "id",
-                                        "METEOFRANCE_CLIENT_SECRET": "sec"}.get(k)
+        self.oauth.secreto = lambda k: (
+            "YmFzZTY0ZGVsYXBw" if k == "METEOFRANCE_APPLICATION_ID" else None)
         try:
             tok, modo = self.oauth.token()
         finally:
@@ -515,6 +515,26 @@ class TestOAuthMeteoFrance(unittest.TestCase):
         self.assertEqual(tok, "nuevo")
         self.assertEqual(modo, "oauth2")
         self.assertEqual(len(pedidos), 1)
+        self.assertEqual(pedidos[0], "YmFzZTY0ZGVsYXBw")
+
+    def test_acepta_las_dos_formas_de_credencial(self):
+        """Météo-France documenta un único APPLICATION_ID ya codificado, pero
+        el portal también muestra client_id y secret por separado. Se admiten
+        las dos y se produce el mismo valor Basic."""
+        import base64 as _b
+        sec_original = self.oauth.secreto
+        try:
+            self.oauth.secreto = lambda k: {"METEOFRANCE_CLIENT_ID": "id",
+                                            "METEOFRANCE_CLIENT_SECRET": "sec"}.get(k)
+            desde_partes = self.oauth._credencial_basic()
+            self.oauth.secreto = lambda k: (
+                _b.b64encode(b"id:sec").decode()
+                if k == "METEOFRANCE_APPLICATION_ID" else None)
+            entero = self.oauth._credencial_basic()
+        finally:
+            self.oauth.secreto = sec_original
+        self.assertEqual(desde_partes, entero)
+        self.assertEqual(_b.b64decode(entero).decode(), "id:sec")
 
     def test_sin_credenciales_falla_claro(self):
         original = self.oauth.secreto
