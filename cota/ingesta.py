@@ -7,6 +7,10 @@ Qué hace cuando algo va mal, que es lo que de verdad importa:
 
 - **Pasada no publicada todavía:** no es un error. Se registra y se espera a la
   siguiente comprobación programada. No bloquea nada.
+- **Proveedor que no contesta al comprobar si hay pasada:** NO se cuenta como
+  «todavía no publicada». Son cosas distintas y confundirlas deja la ingesta
+  esperando callada mientras el informe dice que todo va bien. Se informa como
+  `proveedor_no_disponible`. Pasó de verdad: data.ecmwf.int devolviendo 429.
 - **Proveedor caído:** se agotan los reintentos con espera exponencial y se
   marca el trabajo como fallido. La última previsión válida sigue en la base y
   la API la sirve declarando su antigüedad.
@@ -74,7 +78,23 @@ def ingiere(model_id: str, pasos_h: list[int], estaciones: list[str] | None = No
             almacen.cerrar()
         return informe
 
-    ejecucion = conector.ultima_disponible()
+    # Tres desenlaces distintos, y mezclarlos sería mentir en el informe:
+    # la pasada no está todavía (se espera), el proveedor no contesta (es un
+    # fallo y tiene que verse), o hay pasada y se descarga.
+    try:
+        ejecucion = conector.ultima_disponible()
+    except Exception as e:
+        informe["estado"] = "proveedor_no_disponible"
+        informe["error"] = str(e)
+        informe["segundos"] = round(time.time() - t0, 2)
+        informe["red"] = cliente.metricas.resumen()
+        if verbose:
+            print(f"  {model_id}: el proveedor no contesta, así que NO se sabe "
+                  f"si hay pasada publicada — {e}")
+        if propio:
+            almacen.cerrar()
+        return informe
+
     if ejecucion is None:
         informe["estado"] = "sin_ejecucion_publicada"
         informe["segundos"] = round(time.time() - t0, 2)

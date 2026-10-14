@@ -47,9 +47,17 @@ UNIDADES = {
     "altitud_modelo_m": "m",
     # Perfil vertical, para calcular el gradiente térmico real en vez de
     # suponer uno estándar.
+    #
+    # Hay 925 Y 900 porque los modelos no publican los mismos niveles: el GFS
+    # da 900 hPa y el IFS abierto no, sus niveles son 1000, 925, 850, 700…
+    # Inventar un 900 interpolado desde 925 sería fabricar un dato que el
+    # modelo no dijo. Cada uno declara el nivel que publica y el gradiente se
+    # ajusta sobre los que haya.
+    "temperatura_925hPa": "degC",
     "temperatura_900hPa": "degC",
     "temperatura_850hPa": "degC",
     "temperatura_700hPa": "degC",
+    "altura_925hPa": "m",
     "altura_900hPa": "m",
     "altura_850hPa": "m",
     "altura_700hPa": "m",
@@ -77,9 +85,11 @@ LIMITES = {
     "presion_nivel_mar": (80000.0, 110000.0),
     "altura_geopotencial": (-500.0, 9000.0),
     "altitud_modelo_m": (-500.0, 9000.0),
+    "temperatura_925hPa": (-60.0, 50.0),
     "temperatura_900hPa": (-60.0, 50.0),
     "temperatura_850hPa": (-60.0, 45.0),
     "temperatura_700hPa": (-70.0, 35.0),
+    "altura_925hPa": (0.0, 2500.0),
     "altura_900hPa": (0.0, 3000.0),
     "altura_850hPa": (200.0, 4000.0),
     "altura_700hPa": (1500.0, 6000.0),

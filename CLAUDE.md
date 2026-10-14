@@ -843,3 +843,45 @@ invierno donde más importa.
 Las marcas temporales de la XEMA son **UTC**. Medido, no supuesto: el máximo
 de irradiancia cae a las 11:30–12:00 de la marca y el mediodía solar en
 Bonaigua es a las 11:56 UTC (en hora local caería a las 12:30–13:00).
+
+## Perfil vertical del IFS y límite de ritmo del ECMWF (2026-10-14)
+
+El conector del IFS ya pide lo que hace falta para descender por altitud, con
+tres diferencias respecto al GFS que están **medidas en el `.index` real** de
+la pasada 2026-10-14 00Z, no supuestas:
+
+| | GFS | IFS |
+|---|---|---|
+| orografía | `orog`, en metros, en cada paso | `z`, en **m² s⁻²**, **sólo en el paso 0h** |
+| niveles de presión | 900 / 850 / 700 hPa | **925** / 850 / 700 hPa (no hay 900) |
+| coste del perfil | 0,02 MB por pasada (recorte de área) | ~3,2 MB **por paso** (campos globales) |
+
+Tres trampas, las tres resueltas:
+
+- `z` sin dividir por g sitúa el terreno a 18.000 m. La conversión se decide
+  **leyendo las unidades que declara el GRIB**, no el nombre del campo.
+- El contrato tiene ahora 925 **y** 900 hPa. Interpolar un 900 que el IFS no
+  publica sería inventar un dato; cada modelo declara el nivel que da y el
+  gradiente se ajusta sobre los que haya.
+- El decodificador del IFS indexaba por `shortName`, así que los tres campos
+  `t` se habrían pisado y el perfil habría salido de un valor repetido: tres
+  puntos iguales dan una pendiente plausible y nadie se entera. Ahora cada
+  rango del `.index` se decodifica por separado.
+
+**Bloqueo activo: `data.ecmwf.int` devuelve HTTP 429 sin `Retry-After`.**
+Apareció tras descargar ~20 MB y no cedió en 20 minutos. Su umbral no está
+documentado. Por eso el perfil del IFS está probado contra el índice auténtico
+(`tests/test_perfil_vertical.py`, fixtures versionados) pero **no contra una
+descarga**: hasta bajarlo no se puede afirmar que funcione con IFS, sólo que
+pide los campos correctos. Los dos comandos para comprobarlo y qué mirar están
+en COTA_MOUNTAIN_MODEL.md §8.
+
+El 429 destapó un fallo más grave y ya corregido: `Cliente.existe()` se tragaba
+cualquier excepción y devolvía `False`, y la ingesta informaba de «ninguna
+pasada publicada todavía». Es falso y manda a buscar donde no es: el sistema
+habría esperado callado indefinidamente mientras el informe decía que todo iba
+bien. Ahora `existe()` devuelve `False` **sólo** con 403/404/410, reintenta lo
+reintentable y acaba lanzando; y la ingesta distingue tres desenlaces:
+`sin_ejecucion_publicada`, `proveedor_no_disponible` y `completa`. Comprobado
+contra el 429 de verdad.
+

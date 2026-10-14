@@ -230,8 +230,32 @@ frente a −4,30. Es la hipótesis central del método, y se sostiene.
 
 - **Altitudes de Formigal y Grandvalira.** Hacen falta MDT para el Pirineo
   aragonés y para Andorra. El español lo cubre el IGN; Andorra no.
-- **ECMWF IFS todavía no trae orografía ni perfil.** Sólo GFS. El descenso
-  funciona hoy con un modelo de los dos.
+- **El perfil del IFS está implementado pero NO verificado con una descarga
+  real.** El conector ya pide orografía (`z` del paso 0h, convertida de
+  geopotencial a metros leyendo las unidades del GRIB) y perfil en 925/850/700
+  hPa, y eso está probado contra el `.index` auténtico de la pasada
+  2026-10-14 00Z (`tests/test_perfil_vertical.py`, fixtures versionados).
+  **Lo que falta es bajar los bytes**: `data.ecmwf.int` devuelve HTTP 429 sin
+  `Retry-After` desde que se consumió su cuota el 2026-10-14, y no cedió en 20
+  minutos. Hasta que se pueda descargar, no se puede afirmar que el descenso
+  funcione con IFS, sólo que el conector pide los campos correctos. Para
+  comprobarlo, en cuanto el 429 ceda:
+
+  ```bash
+  .venv/bin/python -m cota.ingesta --modelos ifs_oper_0p25 --pasos 0,6 --estaciones baqueira-beret
+  .venv/bin/python -m cota.aplica_descenso --estacion baqueira-beret
+  ```
+
+  Qué mirar: que `altitud_modelo_m` del IFS dé del orden de 1.300–1.900 m y no
+  18.000 (sería geopotencial sin convertir), que las tres temperaturas del
+  perfil sean DISTINTAS entre sí, y que el gradiente resultante caiga en el
+  rango físico. Coste medido de antemano: ~3,2 MB por paso para el perfil más
+  0,9 MB una vez para la orografía, además de los ~20 MB que ya costaba.
+
+- **El coste del IFS no baja.** Sus campos son globales y no hay recorte por
+  área, al revés que el filtro de NOMADS, donde el recorte del Pirineo con
+  todo el perfil cabe en 0,02 MB por pasada. Si el presupuesto de red
+  importa, el GFS sale 1.000 veces más barato para lo mismo.
 - **Viento, nubosidad y precipitación por cota.** Sin metodología respaldada,
   no se tocan.
 - **Inversión térmica de invierno.** La validación (§5.1) cubre nueve días de

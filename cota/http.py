@@ -22,6 +22,9 @@ CTX = ssl.create_default_context(cafile=certifi.where())
 AGENTE = "cota-weather-engine/0.1 (+contacto: jbononato@gmail.com)"
 
 REINTENTABLES = {408, 429, 500, 502, 503, 504}
+# Códigos en los que el servidor afirma que el recurso NO ESTÁ. Cualquier otro
+# fallo significa «no te lo puedo decir ahora», que no es lo mismo.
+NO_PUBLICADO = {403, 404, 410}
 
 
 class DescargaIncompleta(Exception):
@@ -137,16 +140,41 @@ class Cliente:
 
         Que no exista NO es un error: el modelo aún no la ha publicado y hay
         que esperar a la siguiente comprobación programada.
+
+        Pero devuelve False SÓLO cuando el servidor afirma que no está. Antes
+        se tragaba cualquier excepción, y eso confunde dos cosas distintas:
+        «todavía no hay pasada» con «no te lo puedo decir ahora». Un 429 o un
+        503 contados como «no hay pasada» hacen que el orquestador espere
+        callado para siempre, sin que nada aparezca como fallo.
+
+        No es hipotético: data.ecmwf.int empezó a devolver 429 sin
+        `Retry-After` el 2026-10-14 y la ingesta del IFS informaba de «ninguna
+        pasada publicada todavía», que es falso y manda a buscar en el sitio
+        equivocado.
         """
-        try:
-            pet = urllib.request.Request(url, method="HEAD",
-                                         headers={"User-Agent": AGENTE})
-            with urllib.request.urlopen(pet, timeout=30, context=CTX) as r:
-                return 200 <= r.status < 300
-        except urllib.error.HTTPError:
-            return False
-        except Exception:
-            return False
+        ultimo: Exception | None = None
+        for intento in range(self.intentos):
+            try:
+                pet = urllib.request.Request(url, method="HEAD",
+                                             headers={"User-Agent": AGENTE})
+                with urllib.request.urlopen(pet, timeout=30, context=CTX) as r:
+                    return 200 <= r.status < 300
+            except urllib.error.HTTPError as e:
+                if e.code in NO_PUBLICADO:
+                    return False
+                ultimo = e
+                if e.code not in REINTENTABLES:
+                    self.metricas.fallos += 1
+                    raise
+            except (urllib.error.URLError, TimeoutError, OSError) as e:
+                ultimo = e
+            if intento < self.intentos - 1:
+                self.metricas.reintentos += 1
+                time.sleep(self.espera_base * (2 ** intento))
+        self.metricas.fallos += 1
+        raise ProveedorNoDisponible(
+            f"{url}: no se puede saber si la pasada está publicada. "
+            f"Agotados {self.intentos} intentos. Último error: {ultimo}")
 
     def texto(self, url: str, usar_cache: bool = True) -> str:
         return self.get(url, usar_cache=usar_cache).decode("utf-8", errors="replace")

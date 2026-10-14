@@ -20,6 +20,7 @@ from __future__ import annotations
 
 import os
 import tempfile
+import urllib.error
 import urllib.parse
 from datetime import datetime, timedelta, timezone
 from typing import Sequence
@@ -29,6 +30,7 @@ import eccodes
 from ..contrato import (Ejecucion, Prevision, ahora_utc,
                         kelvin_a_celsius, fraccion_a_porcentaje,
                         componentes_a_viento)
+from ..http import NO_PUBLICADO
 from .base import Conector, celda_mas_cercana
 
 BASE = "https://nomads.ncep.noaa.gov/cgi-bin/filter_gfs_0p25.pl"
@@ -87,8 +89,10 @@ class ConectorGFS(Conector):
                         ["lev_2_m_above_ground"], ["TMP"])
         try:
             datos = self.cliente.get(url, usar_cache=False)
-        except Exception:
-            return None
+        except urllib.error.HTTPError as e:
+            if e.code in NO_PUBLICADO:
+                return None      # la pasada no está: se espera a la siguiente
+            raise                # 429, 5xx…: es un fallo y debe verse como tal
         if not datos.startswith(b"GRIB"):
             return None          # NOMADS devuelve HTML de error si no existe
         return Ejecucion(

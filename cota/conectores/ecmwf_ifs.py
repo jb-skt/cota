@@ -6,8 +6,22 @@ Eso permite pedir **sólo los campos necesarios** con peticiones de rango HTTP
 en vez de bajar el fichero entero, que es el requisito de «descargar
 únicamente los productos necesarios».
 
-Aun así, cada campo es global: ~650 KB por variable y paso. Es el coste de
-descarga dominante del sistema y está medido en el informe.
+Aun así, cada campo es global: ~650 KB por variable y paso. No hay recorte por
+área, a diferencia del filtro de NOMADS. Es el coste de descarga dominante del
+sistema y está medido en el informe.
+
+Trae también lo que hace falta para el descenso por altitud, con dos
+diferencias respecto al GFS que no se pueden suponer y están comprobadas en el
+.index de la pasada 2026-10-14 00Z:
+
+  · La orografía es `z` en `levtype sfc`, y **sólo existe en el paso 0h**: es
+    campo constante de la pasada. Hay que leerla de ahí y reutilizarla para
+    todos los pasos.
+  · `z` es GEOPOTENCIAL en m² s⁻², no altura en metros. Usarlo tal cual daría
+    un terreno a 18.000 m. Se divide por g.
+  · Los niveles de presión del IFS abierto son 1000, **925**, 850, 700, 600,
+    500… **No hay 900 hPa**, que es el que publica el GFS. Se usa 925 y se
+    declara como 925: interpolar un 900 inexistente sería inventar un dato.
 
 Licencia: CC-BY-4.0 + ECMWF Terms of Use. Atribución obligatoria.
 """
@@ -28,22 +42,81 @@ from .base import Conector, celda_mas_cercana, desacumula
 
 BASE = "https://data.ecmwf.int/forecasts"
 
-# param del índice ECMWF -> variable del contrato
-PARAMS = {
-    "2t": "temperatura_2m",
-    "2d": "punto_rocio_2m",
-    "10u": None,                 # se combinan
-    "10v": None,
-    "tcc": "nubosidad_total",
-    "tp": "precipitacion_acumulada",
+# Gravedad normal, la constante que usa el ECMWF para pasar de geopotencial a
+# altura geopotencial. Es la definición, no una aproximación.
+G = 9.80665
+
+# (param, levtype, levelist) del índice -> variable del contrato.
+# `None` = se necesita pero no se publica tal cual (las componentes del viento
+# se combinan en velocidad y dirección).
+SUPERFICIE = {
+    ("2t", "sfc", None): "temperatura_2m",
+    ("2d", "sfc", None): "punto_rocio_2m",
+    ("10u", "sfc", None): None,
+    ("10v", "sfc", None): None,
+    ("tcc", "sfc", None): "nubosidad_total",
+    ("tp", "sfc", None): "precipitacion_acumulada",
 }
+
+# Perfil vertical. 925 y no 900: es lo que publica el IFS (ver cabecera).
+PERFIL = {
+    ("t", "pl", "925"): "temperatura_925hPa",
+    ("t", "pl", "850"): "temperatura_850hPa",
+    ("t", "pl", "700"): "temperatura_700hPa",
+    ("gh", "pl", "925"): "altura_925hPa",
+    ("gh", "pl", "850"): "altura_850hPa",
+    ("gh", "pl", "700"): "altura_700hPa",
+}
+
+# Orografía: campo constante, sólo en el paso 0h de cada pasada.
+OROGRAFIA = ("z", "sfc", None)
+
+PARAMS = {**SUPERFICIE, **PERFIL}
+
 CONVERSION = {
     "temperatura_2m": kelvin_a_celsius,
     "punto_rocio_2m": kelvin_a_celsius,
     "nubosidad_total": fraccion_a_porcentaje,
     # tp viene en metros de agua equivalente: a milímetros
     "precipitacion_acumulada": lambda m: m * 1000.0,
+    "temperatura_925hPa": kelvin_a_celsius,
+    "temperatura_850hPa": kelvin_a_celsius,
+    "temperatura_700hPa": kelvin_a_celsius,
 }
+
+# Las alturas NO están en esta tabla a propósito: se convierten leyendo las
+# unidades que declara el propio GRIB (ver `_altura_en_metros`). `gh` suele
+# venir en metros geopotenciales y `z` en m² s⁻², pero eso es una costumbre,
+# no una garantía, y equivocarse da un terreno a 18.000 m.
+ALTURAS = {"altura_925hPa", "altura_850hPa", "altura_700hPa", "altitud_modelo_m"}
+
+
+def _unidades(h) -> str:
+    """Unidades declaradas por el mensaje GRIB, o cadena vacía.
+
+    No todas las claves existen en todos los mensajes, y eccodes lanza si se
+    pide una que no está. Faltar unidades no es motivo para tirar el campo.
+    """
+    for clave in ("units", "parameterUnits"):
+        try:
+            return str(eccodes.codes_get(h, clave))
+        except Exception:
+            continue
+    return ""
+
+
+def _altura_en_metros(valor: float, unidades: str | None) -> float:
+    """De lo que declare el GRIB a metros.
+
+    Se decide por las UNIDADES del mensaje, no por el nombre del campo. Es la
+    diferencia entre leer el dato y suponerlo: `z` en m² s⁻² interpretado como
+    metros sitúa el terreno de Baqueira a 18.000 m y el descenso devolvería
+    temperaturas de estratosfera sin que nada chillara.
+    """
+    u = (unidades or "").replace(" ", "").replace("*", "").lower()
+    if "m2s-2" in u or "m2/s2" in u or u == "m2s2":
+        return valor / G
+    return valor
 
 
 class ConectorIFS(Conector):
@@ -52,6 +125,11 @@ class ConectorIFS(Conector):
     resolucion_grados = 0.25
     pasadas_utc = (0, 6, 12, 18)
     retardo_publicacion_h = 7.5      # el IFS tarda más en publicarse que el GFS
+
+    def __init__(self, *args, **kw):
+        super().__init__(*args, **kw)
+        # orografía por pasada: campo constante, se pide una vez
+        self._orog: dict[datetime, dict | None] = {}
 
     # ---------------------------------------------------------------- rutas
     def _dir(self, run_time: datetime) -> str:
@@ -77,10 +155,18 @@ class ConectorIFS(Conector):
             nota="detectada por presencia del fichero .index del paso 0")
 
     # -------------------------------------------------------------- índice
-    def _lee_index(self, run_time: datetime, paso: int) -> dict[str, tuple[int, int]]:
-        """param -> (offset, length). Es lo que permite pedir rangos."""
+    def _lee_index(self, run_time: datetime, paso: int,
+                   claves) -> dict[tuple, tuple[int, int]]:
+        """(param, levtype, levelist) -> (offset, length).
+
+        La clave es la terna completa, no sólo el nombre: en cuanto se piden
+        niveles de presión hay tres campos `t` distintos y uno `t` de
+        superficie. Indexar por nombre los pisaría entre sí y el perfil
+        saldría con el mismo valor en los tres niveles, que es exactamente la
+        clase de fallo que no chilla.
+        """
         texto = self.cliente.texto(self.url_index(run_time, paso))
-        mapa: dict[str, tuple[int, int]] = {}
+        mapa: dict[tuple, tuple[int, int]] = {}
         for linea in texto.splitlines():
             linea = linea.strip()
             if not linea:
@@ -89,10 +175,45 @@ class ConectorIFS(Conector):
                 e = json.loads(linea)
             except json.JSONDecodeError:
                 continue
-            p = e.get("param")
-            if p in PARAMS and e.get("levtype") == "sfc" and p not in mapa:
-                mapa[p] = (int(e["_offset"]), int(e["_length"]))
+            clave = (e.get("param"), e.get("levtype"), e.get("levelist"))
+            if clave in claves and clave not in mapa:
+                mapa[clave] = (int(e["_offset"]), int(e["_length"]))
         return mapa
+
+    def _campo(self, run_time: datetime, paso: int,
+               offset: int, length: int) -> dict | None:
+        """Un rango del GRIB = un campo. Si trae otra cosa, no se usa."""
+        try:
+            bruto = self.cliente.get(self.url_grib(run_time, paso),
+                                     rango=(offset, offset + length - 1))
+        except Exception:
+            return None
+        mensajes = self._decodifica(bruto)
+        if len(mensajes) != 1:
+            # El índice dice que ahí hay un campo. Si no lo hay, el índice y
+            # el GRIB no concuerdan y no se adivina cuál de los dos manda.
+            return None
+        return mensajes[0]
+
+    def _orografia(self, run_time: datetime) -> dict | None:
+        """Orografía de la pasada. Vive SÓLO en el paso 0h: es campo
+        constante, no se repite en los demás pasos (comprobado en el .index).
+
+        Se memoriza por pasada: pedirla en cada paso serían 0,9 MB de más por
+        paso para un campo que no cambia.
+        """
+        if run_time in self._orog:
+            return self._orog[run_time]
+        campo = None
+        try:
+            indice = self._lee_index(run_time, 0, {OROGRAFIA})
+            if OROGRAFIA in indice:
+                off, length = indice[OROGRAFIA]
+                campo = self._campo(run_time, 0, off, length)
+        except Exception:
+            campo = None
+        self._orog[run_time] = campo
+        return campo
 
     # ------------------------------------------------------------ descarga
     def descarga_y_normaliza(self, ejecucion: Ejecucion,
@@ -106,39 +227,67 @@ class ConectorIFS(Conector):
         acumulados: dict[tuple[float, float], list[tuple[int, float | None]]] = {
             p: [] for p in puntos}
 
+        # La orografía es constante de la pasada y vive en el paso 0h. Si no
+        # está, se sigue adelante sin ella: el resto de variables son válidas
+        # y lo único que no se podrá hacer es el descenso por altitud.
+        orografia = self._orografia(run)
+
         for paso in pasos_h:
             try:
-                indice = self._lee_index(run, paso)
+                indice = self._lee_index(run, paso, set(PARAMS))
             except Exception:
                 continue                       # paso no publicado: se omite
             if not indice:
                 continue
             url = self.url_grib(run, paso)
             valid = run + timedelta(hours=paso)
-            campos: dict[str, dict] = {}
-            for param, (off, length) in indice.items():
-                try:
-                    bruto = self.cliente.get(url, rango=(off, off + length - 1))
-                except Exception:
-                    continue
-                campos.update(self._decodifica(bruto))
+            campos: dict[tuple, dict] = {}
+            for clave, (off, length) in indice.items():
+                campo = self._campo(run, paso, off, length)
+                if campo is not None:
+                    campos[clave] = campo
+            if orografia is not None:
+                campos[OROGRAFIA] = orografia
 
             for lat, lon in puntos:
                 datos = self._en_punto(campos, lat, lon)
                 ref = f"{url} [rango por .index]"
-                for corto, variable in PARAMS.items():
-                    if variable is None or corto not in datos:
+
+                def emite(variable: str, clave: tuple, valor: float,
+                          nota: str = "") -> None:
+                    celda = datos[clave][1]
+                    salida.append(self._prevision(
+                        ejecucion, valid, lat, lon, variable, valor,
+                        f"{ref}{nota} celda {celda[0]:.2f},{celda[1]:.2f}"))
+
+                for clave, variable in PARAMS.items():
+                    if variable is None or clave not in datos:
                         continue
-                    v = datos[corto][0]
+                    v, _, unidades = datos[clave]
+                    if variable in ALTURAS:
+                        emite(variable, clave, _altura_en_metros(v, unidades))
+                        continue
                     conv = CONVERSION.get(variable, float)
                     if variable == "precipitacion_acumulada":
                         acumulados[(lat, lon)].append((paso, conv(v)))
                         continue                     # se emite al desacumular
+                    emite(variable, clave, conv(v))
+
+                # Orografía: misma para todos los pasos, con la nota de que
+                # procede del paso 0 y no de este, para no dar a entender que
+                # se descargó otra vez.
+                if OROGRAFIA in datos:
+                    v, celda, unidades = datos[OROGRAFIA]
                     salida.append(self._prevision(
-                        ejecucion, valid, lat, lon, variable, conv(v),
-                        f"{ref} celda {datos[corto][1][0]:.2f},{datos[corto][1][1]:.2f}"))
-                if "10u" in datos and "10v" in datos:
-                    vel, dirn = componentes_a_viento(datos["10u"][0], datos["10v"][0])
+                        ejecucion, valid, lat, lon, "altitud_modelo_m",
+                        _altura_en_metros(v, unidades),
+                        f"{self.url_grib(run, 0)} [z del paso 0h, campo "
+                        f"constante de la pasada; {unidades or 'sin unidades'}] "
+                        f"celda {celda[0]:.2f},{celda[1]:.2f}"))
+
+                cu, cv = ("10u", "sfc", None), ("10v", "sfc", None)
+                if cu in datos and cv in datos:
+                    vel, dirn = componentes_a_viento(datos[cu][0], datos[cv][0])
                     salida.append(self._prevision(ejecucion, valid, lat, lon,
                                                   "viento_velocidad_10m", vel, ref))
                     salida.append(self._prevision(ejecucion, valid, lat, lon,
@@ -166,8 +315,14 @@ class ConectorIFS(Conector):
 
     # --------------------------------------------------------- decodificado
     @staticmethod
-    def _decodifica(datos: bytes) -> dict[str, dict]:
-        campos: dict[str, dict] = {}
+    def _decodifica(datos: bytes) -> list[dict]:
+        """Mensajes GRIB del buffer, en orden y SIN indexar por nombre.
+
+        Antes devolvía un diccionario por `shortName`, y con niveles de presión
+        eso perdía campos en silencio. Ahora decide el llamante, que sabe por
+        el .index qué pidió en cada rango.
+        """
+        campos: list[dict] = []
         # eccodes necesita un descriptor de fichero real: no acepta un buffer
         # en memoria. Se vuelca a un temporal y se borra al salir.
         fd, ruta = tempfile.mkstemp(suffix=".grib2")
@@ -180,7 +335,11 @@ class ConectorIFS(Conector):
                     if h is None:
                         break
                     try:
-                        campos[eccodes.codes_get(h, "shortName")] = {
+                        campos.append({
+                            "nombre": eccodes.codes_get(h, "shortName"),
+                            # Las unidades se LEEN: son lo que decide si una
+                            # altura hay que dividir por g o no.
+                            "unidades": _unidades(h),
                             "valores": eccodes.codes_get_values(h),
                             "ni": eccodes.codes_get(h, "Ni"),
                             "nj": eccodes.codes_get(h, "Nj"),
@@ -195,7 +354,7 @@ class ConectorIFS(Conector):
                                 h, "latitudeOfFirstGridPointInDegrees") >
                                         eccodes.codes_get(
                                 h, "latitudeOfLastGridPointInDegrees"),
-                        }
+                        })
                     finally:
                         eccodes.codes_release(h)
         finally:
@@ -203,19 +362,20 @@ class ConectorIFS(Conector):
         return campos
 
     @staticmethod
-    def _en_punto(campos: dict[str, dict], lat: float,
-                  lon: float) -> dict[str, tuple[float, tuple[float, float]]]:
-        """Valor de cada campo en la celda más próxima, con la celda incluida.
+    def _en_punto(campos: dict[tuple, dict], lat: float,
+                  lon: float) -> dict[tuple, tuple[float, tuple[float, float], str]]:
+        """Valor de cada campo en la celda más próxima: (valor, celda, unidades).
 
         El IFS abierto publica la rejilla global empezando en 90 N y 0 E, así
         que la longitud se pasa a 0–360 antes de indexar.
         """
-        salida: dict[str, tuple[float, tuple[float, float]]] = {}
+        salida: dict[tuple, tuple[float, tuple[float, float], str]] = {}
         lon360 = lon % 360.0
-        for nombre, c in campos.items():
+        for clave, c in campos.items():
             idx, clat, clon = celda_mas_cercana(
                 lat, lon360, c["lat0"], c["lon0"], c["dlat"], c["dlon"],
                 c["ni"], c["nj"], lat_descendente=c.get("lat_desc", True))
             if idx < len(c["valores"]):
-                salida[nombre] = (float(c["valores"][idx]), (clat, clon))
+                salida[clave] = (float(c["valores"][idx]), (clat, clon),
+                                 c.get("unidades", ""))
         return salida

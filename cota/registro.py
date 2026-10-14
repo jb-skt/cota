@@ -61,7 +61,18 @@ FUENTES: dict[str, Fuente] = {
                    "commercially, subject to appropriate attribution»"),
         notas=("El .index permite pedir sólo los campos necesarios por rango "
                "de bytes. Aun así cada campo es global: ~650 KB por variable "
-               "y paso. Es el coste de descarga dominante del sistema."),
+               "y paso, sin recorte por área. Es el coste de descarga "
+               "dominante del sistema. El perfil vertical añade 6 campos "
+               "(t y gh en 925/850/700 hPa) = ~3,2 MB por paso, y la "
+               "orografía 0,9 MB una vez por pasada. Medido en el .index de "
+               "la pasada 2026-10-14 00Z. "
+               "LÍMITE DE RITMO: data.ecmwf.int devuelve HTTP 429 «Too Many "
+               "Requests» SIN cabecera `Retry-After` cuando se supera su "
+               "cuota, y no cedió en 20 minutos tras descargar ~20 MB el "
+               "2026-10-14. No está documentado cuál es el umbral. La caché "
+               "en disco del cliente HTTP es la única mitigación. "
+               "NIVELES: el IFS abierto publica 1000, 925, 850, 700, 600, "
+               "500… NO publica 900 hPa, que es el que da el GFS."),
         modelos=("ifs_oper_0p25",),
     ),
     "noaa": Fuente(

@@ -365,6 +365,63 @@ class TestCliente(unittest.TestCase):
             urllib.request.urlopen = original
         self.assertEqual(len(intentos), 1, "un 404 no se reintenta")
 
+    def test_un_404_al_comprobar_si_hay_pasada_significa_que_no_hay(self):
+        c = Cliente(cache_dir=None, intentos=4, espera_base=0.0)
+        intentos = []
+
+        def falsa(pet, timeout=None, context=None):
+            intentos.append(1)
+            raise urllib.error.HTTPError(pet.full_url, 404, "no existe", {}, None)
+
+        import urllib.request
+        original = urllib.request.urlopen
+        urllib.request.urlopen = falsa
+        try:
+            self.assertFalse(c.existe("http://x/aun-no"))
+        finally:
+            urllib.request.urlopen = original
+        self.assertEqual(len(intentos), 1, "un 404 no se reintenta")
+
+    def test_un_429_al_comprobar_NO_significa_que_no_haya_pasada(self):
+        """El fallo que esto vigila es de los que no se ven: tragarse un 429
+        como «todavía no publicada» deja la ingesta esperando callada mientras
+        el informe dice que todo va bien. Pasó con data.ecmwf.int el
+        2026-10-14, que devolvía 429 sin `Retry-After`."""
+        c = Cliente(cache_dir=None, intentos=3, espera_base=0.0)
+        intentos = []
+
+        def falsa(pet, timeout=None, context=None):
+            intentos.append(1)
+            raise urllib.error.HTTPError(pet.full_url, 429,
+                                         "Too Many Requests", {}, None)
+
+        import urllib.request
+        original = urllib.request.urlopen
+        urllib.request.urlopen = falsa
+        try:
+            with self.assertRaises(ProveedorNoDisponible):
+                c.existe("http://x/limitado")
+        finally:
+            urllib.request.urlopen = original
+        self.assertEqual(len(intentos), 3, "un 429 sí se reintenta")
+
+    def test_una_pasada_publicada_se_detecta_con_HEAD(self):
+        c = Cliente(cache_dir=None, intentos=1, espera_base=0.0)
+        metodos = []
+
+        def falsa(pet, timeout=None, context=None):
+            metodos.append(pet.get_method())
+            return _RespuestaFalsa(b"", status=200)
+
+        import urllib.request
+        original = urllib.request.urlopen
+        urllib.request.urlopen = falsa
+        try:
+            self.assertTrue(c.existe("http://x/publicada"))
+        finally:
+            urllib.request.urlopen = original
+        self.assertEqual(metodos, ["HEAD"], "no debe descargar el fichero")
+
     def test_detecta_fichero_incompleto(self):
         c = Cliente(cache_dir=None, intentos=1, espera_base=0.0)
 

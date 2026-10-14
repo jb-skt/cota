@@ -44,6 +44,10 @@ GRADIENTE_RESERVA_INCERT = 2.5    # °C/km: en montaña la dispersión real es a
 # creíble (suele indicar niveles bajo tierra) y se cae al de reserva.
 GRADIENTE_MIN, GRADIENTE_MAX = -12.0, 4.0
 
+# Niveles de presión que se buscan en el perfil, de abajo arriba. No todos los
+# modelos publican los mismos: el GFS da 900 hPa, el IFS abierto 925.
+NIVELES_PERFIL = ("925", "900", "850", "700")
+
 # ---------------------------------------------------- incertidumbre MEDIDA
 #
 # Estos dos números no son estimaciones: salen de comparar 637 previsiones
@@ -82,7 +86,9 @@ class Gradiente:
 def gradiente_local(perfil: dict[str, float]) -> Gradiente:
     """Gradiente a partir de los niveles de presión disponibles.
 
-    `perfil` admite temperatura_900hPa/850hPa/700hPa y altura_900hPa/…
+    `perfil` admite temperatura_925hPa/900hPa/850hPa/700hPa y altura_925hPa/…
+    Se usan los niveles que haya: el GFS publica 900 hPa y el IFS 925, y
+    ninguno de los dos se traduce al otro.
 
     Se ajusta una recta por mínimos cuadrados sobre los niveles que haya. Con
     dos niveles es una simple pendiente; con tres, el ajuste amortigua el
@@ -90,7 +96,7 @@ def gradiente_local(perfil: dict[str, float]) -> Gradiente:
     """
     puntos: list[tuple[float, float]] = []
     usados: list[str] = []
-    for nivel in ("900", "850", "700"):
+    for nivel in NIVELES_PERFIL:
         t = perfil.get(f"temperatura_{nivel}hPa")
         z = perfil.get(f"altura_{nivel}hPa")
         if t is not None and z is not None:
