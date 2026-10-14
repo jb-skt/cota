@@ -117,18 +117,29 @@ FUENTES: dict[str, Fuente] = {
         nombre="Météo-France AROME / ARPEGE",
         organismo="Météo-France",
         url_base="https://public-api.meteofrance.fr",
-        licencia="Por verificar",
+        licencia="Por verificar (el token es de tipo PRODUCTION)",
         estado=PENDIENTE,
         atribucion_requerida="Por determinar",
         redistribucion="Por determinar",
-        autenticacion="Requiere clave de API (alta en el portal)",
-        formato="GRIB2",
-        actualizacion="Por verificar",
-        verificado_en="—",
-        evidencia="La ruta probada devolvió HTTP 404 el 2026-10-14; hace falta "
-                  "localizar el endpoint correcto y darse de alta.",
-        notas="Es el modelo de mayor resolución sobre el Pirineo. Alta "
-              "prioridad, pero BLOQUEADO por alta y licencia.",
+        autenticacion="Token JWT en cabecera `apikey`. OBTENIDO el 2026-10-14, "
+                      "válido 3 años (caduca 2029-10-14), cuota 50 peticiones/min",
+        formato="GRIB2 vía WCS 2.0.1 / imágenes vía WMS 1.3.0",
+        actualizacion="Pasadas cada 3 h; 5.610 coberturas publicadas",
+        verificado_en="2026-10-14 (acceso parcial)",
+        evidencia=("Token válido y suscripción a AROME 1.0 confirmada. "
+                   "GetCapabilities y DescribeCoverage responden HTTP 200. "
+                   "Dominio 37,5–55,4 N / −12–16 E: Baqueira DENTRO. "
+                   "Paso de rejilla 0,01° (~1,1 km), 25 veces más fino que "
+                   "GFS/IFS a 0,25°."),
+        notas=("BLOQUEO ACTIVO: la descarga de datos falla. GetCoverage (WCS) "
+               "devuelve 404 «Synopsis backend error» (código 868404) y GetMap "
+               "(WMS) devuelve 404 «No matching resource found», probados el "
+               "2026-10-14 con 3 pasadas distintas y 5 combinaciones de "
+               "parámetros. Los metadatos SÍ se sirven. No se puede distinguir "
+               "desde fuera si es una incidencia del gateway de Météo-France o "
+               "si la descarga de datos requiere una activación aparte en el "
+               "portal. Sin resolverlo no se conecta: el conector no se da por "
+               "bueno con metadatos."),
         modelos=("arome_0025", "arpege_01"),
     ),
     "aemet": Fuente(
