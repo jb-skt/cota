@@ -33,6 +33,7 @@ import bz2
 import os
 import re
 import tempfile
+import urllib.error
 from datetime import datetime, timedelta
 from typing import Sequence
 
@@ -41,7 +42,8 @@ import eccodes
 from ..contrato import (Ejecucion, Prevision, ahora_utc,
                         kelvin_a_celsius, fraccion_a_porcentaje,
                         componentes_a_viento)
-from .base import Conector, celda_mas_cercana
+from ..http import NO_PUBLICADO
+from .base import Conector, celda_mas_cercana, intensidad_horaria
 
 BASE = "https://opendata.dwd.de/weather/nwp/icon-eu/grib"
 
@@ -72,6 +74,15 @@ SUPERFICIE = {
 }
 VIENTO = ("u_10m", "v_10m")
 OROGRAFIA = "hsurf"
+# Precipitación total acumulada DESDE EL INICIO de la pasada (kg m-2 = mm).
+# Se desacumula entre pasos con la regla dura de `desacumula`.
+PRECIPITACION = "tot_prec"
+
+# Subconjunto mínimo para la comparativa de modelos: lo que el usuario ve
+# (temperatura, precipitación, viento, nubosidad) y nada más. Cada campo es
+# europeo y pesa ~1 MB comprimido sin recorte posible, así que pedir las 18
+# variables completas cuesta 16 MB por paso y éstas, ~11.
+SUPERFICIE_MINIMA = ("t_2m", "clct", "vmax_10m")
 
 
 def _altura_en_metros(valor: float, unidades: str | None) -> float:
@@ -91,9 +102,14 @@ class ConectorICONEU(Conector):
     # hacia las 02:45 UTC. Se deja margen.
     retardo_publicacion_h = 3.5
 
-    def __init__(self, *args, **kw):
-        super().__init__(*args, **kw)
+    def __init__(self, cliente, superficie: tuple[str, ...] | None = None):
+        """`superficie` restringe las variables de un nivel a pedir. Por
+        defecto, todas. El perfil, el viento, la orografía y la precipitación
+        se piden siempre: sin ellos no hay descenso ni comparativa."""
+        super().__init__(cliente)
         self._orog: dict[datetime, dict | None] = {}
+        self._superficie = {k: v for k, v in SUPERFICIE.items()
+                            if superficie is None or k in superficie}
 
     # ---------------------------------------------------------------- rutas
     def _dir(self, run_time: datetime, variable: str) -> str:
@@ -139,8 +155,14 @@ class ConectorICONEU(Conector):
         """Un fichero del DWD = un campo. Se descomprime y se decodifica."""
         try:
             crudo = self.cliente.get(url)
-        except Exception:
-            return None
+        except urllib.error.HTTPError as e:
+            if e.code in NO_PUBLICADO:
+                return None          # el campo no existe: se omite y ya
+            raise
+        # ProveedorNoDisponible (429, 5xx agotados) NO se captura: una ingesta
+        # a la que le faltan campos porque el servidor dejó de contestar tiene
+        # que acabar como FALLIDA, no como completa con huecos. Tragárselo era
+        # el mismo silencio que tenía `Cliente.existe()` con el 429.
         try:
             datos = bz2.decompress(crudo)
         except (OSError, ValueError, EOFError):
@@ -163,12 +185,13 @@ class ConectorICONEU(Conector):
         run = ejecucion.run_time_utc
         salida: list[Prevision] = []
         orografia = self._orografia(run)
+        acumulados: dict[tuple[float, float], list] = {}
 
         for paso in pasos_h:
             valid = run + timedelta(hours=paso)
             campos: dict[str, dict] = {}
 
-            for variable in list(SUPERFICIE) + list(VIENTO):
+            for variable in list(self._superficie) + list(VIENTO) + [PRECIPITACION]:
                 c = self._campo(self._fichero_superficie(run, paso, variable))
                 if c is not None:
                     campos[variable] = c
@@ -198,7 +221,11 @@ class ConectorICONEU(Conector):
                     return (f"{self._dir(run, nombre)} [campo europeo completo] "
                             f"celda {celda[0]:.3f},{celda[1]:.3f}")
 
-                for variable, (destino, conv) in SUPERFICIE.items():
+                v, _, _ = leer(PRECIPITACION)
+                if v is not None:
+                    acumulados.setdefault((lat, lon), []).append((paso, v))
+
+                for variable, (destino, conv) in self._superficie.items():
                     v, celda, _ = leer(variable)
                     if v is None:
                         continue
@@ -241,6 +268,20 @@ class ConectorICONEU(Conector):
                                               orografia.get("unidades", "")),
                             f"{self._fichero_orografia(run)} [campo invariante "
                             f"de la pasada] celda {clat:.3f},{clon:.3f}"))
+
+        for (lat, lon), serie in acumulados.items():
+            for paso, total in sorted(serie):
+                salida.append(self._prevision(
+                    ejecucion, run + timedelta(hours=paso), lat, lon,
+                    "precipitacion_acumulada", total,
+                    f"{self._dir(run, PRECIPITACION)} [total desde la pasada]"))
+            for paso, inc in intensidad_horaria(serie):
+                if inc is None:
+                    continue
+                salida.append(self._prevision(
+                    ejecucion, run + timedelta(hours=paso), lat, lon,
+                    "precipitacion_intensidad", inc,
+                    f"{self._dir(run, PRECIPITACION)} [incremento entre pasos]"))
         return salida
 
     # --------------------------------------------------------- decodificado

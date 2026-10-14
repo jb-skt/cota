@@ -31,7 +31,7 @@ from ..contrato import (Ejecucion, Prevision, ahora_utc,
                         kelvin_a_celsius, fraccion_a_porcentaje,
                         componentes_a_viento)
 from ..http import NO_PUBLICADO
-from .base import Conector, celda_mas_cercana
+from .base import Conector, celda_mas_cercana, intensidad_horaria
 
 BASE = "https://nomads.ncep.noaa.gov/cgi-bin/filter_gfs_0p25.pl"
 
@@ -111,6 +111,7 @@ class ConectorGFS(Conector):
         lons = [p[1] for p in puntos]
         bbox = (min(lats) - 0.5, min(lons) - 0.5, max(lats) + 0.5, max(lons) + 0.5)
         salida: list[Prevision] = []
+        acumulados: dict[tuple[float, float], list] = {}
 
         for paso in pasos_h:
             url = self._url(ejecucion.run_time_utc, paso, bbox, NIVELES, VARIABLES)
@@ -123,7 +124,40 @@ class ConectorGFS(Conector):
             valid = ejecucion.run_time_utc + timedelta(hours=paso)
             campos = self._decodifica(datos)
             salida += self._a_previsiones(ejecucion, valid, campos, puntos, url)
+            for lat, lon in puntos:
+                v = self._en_celda(campos, ("tp_total", "surface", 0), lat, lon)
+                if v is not None:
+                    acumulados.setdefault((lat, lon), []).append((paso, v, url))
+
+        # Precipitación: total desde el inicio de la pasada (kg m-2 = mm), y su
+        # incremento entre pasos con la misma regla dura que el IFS: si el
+        # acumulado baja, ese intervalo no se calcula en vez de inventarlo.
+        run = ejecucion.run_time_utc
+        for (lat, lon), serie in acumulados.items():
+            urls = {paso: u for paso, _, u in serie}
+            for paso, total, u in sorted(serie):
+                salida.append(self._prevision(
+                    ejecucion, run + timedelta(hours=paso), lat, lon,
+                    "precipitacion_acumulada", total,
+                    f"{u} [tp total desde la pasada, startStep=0]"))
+            for paso, inc in intensidad_horaria([(p, v) for p, v, _ in serie]):
+                if inc is None:
+                    continue
+                salida.append(self._prevision(
+                    ejecucion, run + timedelta(hours=paso), lat, lon,
+                    "precipitacion_intensidad", inc,
+                    f"{urls[paso]} [incremento entre pasos]"))
         return salida
+
+    @staticmethod
+    def _en_celda(campos, clave, lat, lon):
+        c = campos.get(clave)
+        if not c:
+            return None
+        idx, _, _ = celda_mas_cercana(
+            lat, lon % 360.0, c["lat0"], c["lon0"], c["dlat"], c["dlon"],
+            c["ni"], c["nj"], lat_descendente=c["lat_desc"])
+        return float(c["valores"][idx]) if idx < len(c["valores"]) else None
 
     # --------------------------------------------------------- decodificado
     @staticmethod
@@ -150,6 +184,25 @@ class ConectorGFS(Conector):
                         clave = (eccodes.codes_get(h, "shortName"),
                                  eccodes.codes_get(h, "typeOfLevel"),
                                  eccodes.codes_get(h, "level"))
+                        # NOMADS manda DOS mensajes de precipitación por paso
+                        # con la misma clave: el cubo de 6 h (p. ej. 6-9) y el
+                        # total desde el inicio de la pasada (0-9). Comprobado
+                        # el 2026-10-14. Se guarda sólo el total, que es el que
+                        # se puede desacumular paso a paso; el cubo se ignora.
+                        # Sin esto el último mensaje leído pisaba al otro y la
+                        # serie mezclaba ventanas distintas sin avisar.
+                        if clave[0] == "tp":
+                            if eccodes.codes_get(h, "startStep") != 0:
+                                continue
+                            clave = ("tp_total",) + clave[1:]
+                        # Y para el resto, si hay varios, manda el instantáneo:
+                        # TCDC llega dos veces, una de ellas promediada.
+                        elif clave in campos:
+                            try:
+                                if eccodes.codes_get(h, "stepType") != "instant":
+                                    continue
+                            except Exception:
+                                pass
                         campos[clave] = {
                             "valores": eccodes.codes_get_values(h),
                             "ni": eccodes.codes_get(h, "Ni"),

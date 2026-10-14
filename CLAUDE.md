@@ -1293,3 +1293,42 @@ Ojo al buscar quién lee un fichero: `panorama_superficie.png` y las láminas
 llega DENTRO de `panorama.json` y `laminas.json`. Buscar el literal da un
 falso «nadie lo lee».
 
+## Pantalla Modelos: qué dicen los modelos y qué dice COTA (2026-10-14)
+
+Primera pantalla de la app (`web/index.html`) con previsión REAL del Weather
+Engine. Módulo propio, como el mapa: `web/modelos.js` + `web/modelos.css`,
+enganchado en `screens`/`views`/`render()` sin tocar las demás pantallas.
+Datos: `web/datos/modelos.json`, que genera `export_modelos.py` a partir de
+la última pasada completa de cada modelo en `datos_cota/cota.sqlite`.
+
+**Modelo COTA** (`cota/consenso.py`): cada modelo bajado a la cota real con su
+perfil vertical → **mediana** (medido: la media deja que el malo arrastre al
+bueno) → desacuerdo publicado, con umbrales atados al error medido de un
+modelo. Precipitación: mediana + cuántos modelos la ven; fase por la
+temperatura en la cota (lluvia desde +1,5 °C MEDIDO, nieve hasta +0,5 °C por
+convención). Lo no validado (la mediana de tres como conjunto) lo dice la
+propia app en «Lo que todavía no sabemos».
+
+**Las cifras de «por qué COTA» se leen de la evidencia versionada**
+(`datos_cota/validacion_descenso.json`, `comparativa_pipelines.json`), no se
+escriben a mano. La cobertura de la banda se recalcula con la fórmula VIGENTE
+(v1.2) sobre los mismos 637 casos: 69,7 %, no el 67,5 % de la v1.1.
+
+**Diseño, según el libro de marca**: Barlow Light en titulares, Instrument Sans
+en datos; azul señal sólo para COTA e interacción; los modelos en acero,
+piedra y un tercer gris, cada uno con **trazo y forma de marcador propios**
+(nunca sólo color); naranja sólo para «discrepan», que es un aviso. Etiqueta
+PREVISTO visible. Noche sombreada según la altura real del sol. Cada variable
+lleva una nota de lectura que no promete más de lo que el dato sostiene (el
+viento es el de la celda a 10 m, sin ajustar por cota ni exposición).
+
+En móvil, «Modelos» ocupa el hueco de «Evolución» en la barra inferior (sigue
+en la lateral de escritorio). Arreglado de paso: el logo de la cabecera móvil
+era invisible (trazo blanco sobre fondo blanco).
+
+**Ojo: el resto de pantallas de `index.html` (salvo Mapas) siguen con datos
+sintéticos de `weather()`.** Ver D-16.
+
+Coste de una actualización de 72 h: ~326 MB (IFS 96, ICON-EU 230, GFS 0,13).
+Comandos en COTA_MOUNTAIN_MODEL.md §7.
+

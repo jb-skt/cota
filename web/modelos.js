@@ -1,0 +1,628 @@
+/* COTA · Modelos — qué dice cada modelo y qué dice COTA.
+ *
+ * Datos reales del Weather Engine (datos/modelos.json, lo genera
+ * export_modelos.py). Nada de esta pantalla es simulado: si un modelo no
+ * tiene dato a una hora, la hora sale vacía.
+ *
+ * Codificación, pensada para no depender sólo del color (libro de marca §03):
+ *   · COTA: línea continua gruesa en azul señal, con su banda de incertidumbre
+ *     medida, y marcador circular grande.
+ *   · Cada modelo: tono propio + trazo propio + forma propia del marcador
+ *     (GFS discontinua y cuadrado, IFS punteada y círculo, ICON-EU trazo-punto
+ *     y triángulo), y su nombre escrito al final de la línea.
+ *   · Acuerdo entre modelos: relleno sólido / rayado / contorno, con texto.
+ *   · Fase de la precipitación: relleno + icono (copo, mixta, gota).
+ *
+ * Horas: el fichero viene en UTC; se convierte a hora de Madrid sólo al
+ * pintar. Es la regla del proyecto desde el fallo de zona horaria D1.
+ */
+const ModelosPantalla = (() => {
+  const TZ = 'Europe/Madrid';
+  const st = {doc: null, error: null, cargando: false, sector: 'beret',
+              cota: 'alta', variable: 'temperatura', i: null, tabla: false,
+              ancho: 0, obs: null};
+
+  const ESTILO = {
+    gfs_0p25:      {color: '#587083', dash: '7 4',      cap: 'butt',  forma: 'cuadrado', trazo: 'discontinua'},
+    ifs_oper_0p25: {color: '#37465B', dash: '0.1 4.2',  cap: 'round', forma: 'circulo',  trazo: 'punteada'},
+    icon_eu:       {color: '#7A8CA0', dash: '11 3 2 3', cap: 'butt',  forma: 'triangulo', trazo: 'trazo y punto'},
+  };
+  const SECTORES = [['baqueira', 'Baqueira'], ['beret', 'Beret'], ['baciver', 'Baciver'], ['bonaigua', 'Bonaigua']];
+  const COTAS = [['alta', 'Alta'], ['media', 'Media'], ['base', 'Base']];
+  const VARS = {
+    temperatura:   {titulo: 'Temperatura', unidad: '°C',   corta: 'Temp.'},
+    precipitacion: {titulo: 'Precipitación', unidad: 'mm/h', corta: 'Precip.'},
+    viento:        {titulo: 'Viento', unidad: 'km/h', corta: 'Viento'},
+    nubosidad:     {titulo: 'Nubes', unidad: '%', corta: 'Nubes'},
+  };
+  // Lo que hay que saber para leer cada gráfico. Corto, y sin prometer más
+  // de lo que el dato sostiene.
+  const NOTA = {
+    temperatura: 'La banda azul es la incertidumbre <b>medida</b> de COTA: el dato real cae dentro unas siete veces de cada diez. La franja inferior dice si los modelos coinciden entre sí.',
+    precipitacion: 'La fase sale de la temperatura en la cota: nieve hasta +0,5 °C (convención), lluvia desde +1,5 °C (<b>medido</b>: por encima no se acumuló nieve en cinco inviernos de la XEMA). Cada barra es la precipitación del intervalo que acaba a esa hora.',
+    viento: 'Viento medio a 10 m <b>en la celda del modelo</b>: no se ajusta por cota ni por exposición, porque no hay base medida para hacerlo. En una cresta puede ser bastante más fuerte.',
+    nubosidad: 'Nubosidad total de la celda del modelo, de 0 a 100 %. No dice a qué altura están las nubes: una capa baja puede dejar las cimas al sol.',
+  };
+  const ACUERDO = {
+    coinciden:      {texto: 'Coinciden',      corto: 'Coinciden'},
+    discrepan_algo: {texto: 'Discrepan algo', corto: 'Algo'},
+    discrepan:      {texto: 'Discrepan',      corto: 'Discrepan'},
+    un_modelo:      {texto: 'Un solo modelo', corto: 'Uno'},
+    sin_datos:      {texto: 'Sin datos',      corto: '—'},
+  };
+
+  /* ------------------------------------------------------------ formato */
+  const num = (v, d = 1) => v == null ? '—'
+    : v.toLocaleString('es-ES', {minimumFractionDigits: d, maximumFractionDigits: d}).replace('-', '−');
+  const ent = v => v == null ? '—' : Math.round(v).toLocaleString('es-ES').replace('-', '−');
+  const metros = v => `${Math.round(v).toLocaleString('es-ES')} m`;
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
+
+  const fHora = new Intl.DateTimeFormat('es-ES', {timeZone: TZ, hour: '2-digit', minute: '2-digit', hour12: false});
+  const fDia = new Intl.DateTimeFormat('es-ES', {timeZone: TZ, weekday: 'long'});
+  const fFecha = new Intl.DateTimeFormat('es-ES', {timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit'});
+  const claveDia = d => fFecha.format(d);
+  const hora = iso => fHora.format(new Date(iso));
+  function dia(iso) {
+    const d = new Date(iso), hoy = new Date(), man = new Date(Date.now() + 864e5);
+    if (claveDia(d) === claveDia(hoy)) return 'Hoy';
+    if (claveDia(d) === claveDia(man)) return 'Mañana';
+    const t = fDia.format(d);
+    return t.charAt(0).toUpperCase() + t.slice(1);
+  }
+  // Las pasadas se nombran en UTC en todo el mundo (la «de las 12Z»). Antes se
+  // formateaba en hora de Madrid y se le pegaba «UTC»: salía «14:00 UTC» para
+  // una pasada de las 12 UTC.
+  const pasadaUTC = iso => `${String(new Date(iso).getUTCHours()).padStart(2, '0')} UTC`;
+  function haceCuantoCorto(iso) {
+    const h = Math.round((Date.now() - new Date(iso).getTime()) / 36e5);
+    return h < 1 ? 'hace < 1 h' : h < 48 ? `hace ${h} h` : `hace ${Math.round(h / 24)} d`;
+  }
+  function haceCuanto(iso) {
+    const h = Math.round((Date.now() - new Date(iso).getTime()) / 36e5);
+    if (h < 1) return 'hace menos de una hora';
+    if (h === 1) return 'hace 1 hora';
+    return h < 48 ? `hace ${h} horas` : `hace ${Math.round(h / 24)} días`;
+  }
+
+  /* Elevación solar (NOAA abreviado). Sólo para sombrear la noche en el
+     gráfico: ayuda a leer por qué la temperatura sube y baja. */
+  function alturaSol(fecha, lat, lon) {
+    const rad = Math.PI / 180, d = fecha.getTime() / 864e5 + 2440587.5 - 2451545;
+    const g = (357.529 + 0.98560028 * d) * rad, q = 280.459 + 0.98564736 * d;
+    const L = (q + 1.915 * Math.sin(g) + 0.020 * Math.sin(2 * g)) * rad;
+    const e = (23.439 - 3.6e-7 * d) * rad;
+    const dec = Math.asin(Math.sin(e) * Math.sin(L));
+    const ra = Math.atan2(Math.cos(e) * Math.sin(L), Math.cos(L)) / rad;
+    const gmst = (18.697374558 + 24.06570982441908 * d) % 24;
+    const ha = ((gmst * 15 + lon - ra) % 360) * rad;
+    return Math.asin(Math.sin(lat * rad) * Math.sin(dec) + Math.cos(lat * rad) * Math.cos(dec) * Math.cos(ha)) / rad;
+  }
+
+  /* ------------------------------------------------------------- datos */
+  async function carga() {
+    if (st.doc || st.cargando) return;
+    st.cargando = true;
+    try {
+      const r = await fetch('datos/modelos.json', {cache: 'no-cache'});
+      if (!r.ok) throw new Error(`HTTP ${r.status}`);
+      st.doc = await r.json();
+      st.error = null;
+    } catch (e) {
+      st.error = e.message;
+    } finally {
+      st.cargando = false;
+    }
+  }
+  const punto = () => st.doc && st.doc.puntos.find(p => p.sector === st.sector && p.exposicion === st.cota);
+  const modelos = () => st.doc ? st.doc.orden_modelos : [];
+
+  function indiceAhora() {
+    const ahora = Date.now(), h = st.doc.horas;
+    for (let i = 0; i < h.length; i++) if (new Date(h[i]).getTime() >= ahora - 90 * 60e3) return i;
+    return 0;
+  }
+  const idx = () => st.i == null ? indiceAhora() : st.i;
+
+  /* ------------------------------------------------------------ lenguaje */
+  // Umbrales de intensidad de la AEMET (mm/h): débil ≤ 2, moderada ≤ 15,
+  // fuerte ≤ 30, muy fuerte > 30.
+  function intensidad(mmh) {
+    if (mmh == null || mmh < 0.1) return null;
+    if (mmh <= 2) return 'débil';
+    if (mmh <= 15) return 'moderada';
+    if (mmh <= 30) return 'fuerte';
+    return 'muy fuerte';
+  }
+  const FASE = {nieve: 'Nieve', mixta: 'Aguanieve', lluvia: 'Lluvia'};
+
+  function fraseInstante(p, i) {
+    const c = p.series.cota, mm = c.precipitacion[i];
+    const ven = c.modelos_con_precipitacion[i] || [], n = modelos().filter(m => p.series[m]?.precipitacion[i] != null).length;
+    if (mm == null || mm < 0.1) {
+      if (!ven.length) return {titulo: 'Seco', detalle: n ? `Ningún modelo ve precipitación` : 'Sin dato de precipitación'};
+      return {titulo: 'Seco', detalle: `${ven.length} de ${n} modelos ven algo, pero el consenso no llega a mojar`};
+    }
+    const f = FASE[c.fase] || 'Precipitación';
+    return {titulo: `${f} ${intensidad(mm)}`, detalle: `${num(mm, 1)} mm/h · la ven ${ven.length} de ${n} modelos`};
+  }
+
+  function resumenVentana(p) {
+    const c = p.series.cota, h = st.doc.horas, desde = indiceAhora();
+    let tmin = null, tmax = null, imin = 0, imax = 0, total = 0, nieve = 0, inicioP = null, finP = null;
+    let conAcuerdo = 0, conDato = 0;
+    for (let i = desde; i < h.length; i++) {
+      const t = c.temperatura[i];
+      if (t != null) {
+        if (tmin == null || t < tmin) { tmin = t; imin = i; }
+        if (tmax == null || t > tmax) { tmax = t; imax = i; }
+      }
+      const mm = c.precipitacion[i];
+      if (mm != null && mm >= 0.1) {
+        const agua = mm * st.doc.paso_h;
+        total += agua;
+        if (c.fase[i] === 'nieve') nieve += agua;
+        if (inicioP == null) inicioP = i;
+        finP = i;
+      }
+      if (c.acuerdo[i] && c.acuerdo[i] !== 'sin_datos' && c.acuerdo[i] !== 'un_modelo') {
+        conDato++;
+        if (c.acuerdo[i] === 'coinciden') conAcuerdo++;
+      }
+    }
+    const horas = Math.round((h.length - desde) * st.doc.paso_h);
+    const frases = [];
+    if (tmin != null) frases.push(`Entre <b>${num(tmin, 0)} °C</b> (${dia(h[imin]).toLowerCase()} a las ${hora(h[imin])}) y <b>${num(tmax, 0)} °C</b> (${dia(h[imax]).toLowerCase()} a las ${hora(h[imax])}).`);
+    if (total >= 0.2) {
+      const cm = nieve * 1.0; // 10:1, estimación de manual
+      // Cada barra es la precipitación del intervalo que TERMINA a su hora,
+      // así que la primera empieza un paso antes. El total es aproximado:
+      // suma medianas de modelos cuyos intervalos son de 3 y de 6 h.
+      const ini = new Date(new Date(h[inicioP]).getTime() - st.doc.paso_h * 36e5).toISOString();
+      frases.push(`Precipitación desde el ${dia(ini).toLowerCase()} a las ${hora(ini)} hasta el ${dia(h[finP]).toLowerCase()} a las ${hora(h[finP])}: <b>≈ ${num(total, total < 10 ? 1 : 0)} mm</b>` +
+        (nieve >= 0.2 ? `, de los que ${num(nieve, 1)} caen como nieve <span class="mo-est">≈ ${num(cm, 0)} cm, estimado</span>.` : `, en forma de lluvia o aguanieve a esta cota.`));
+    } else {
+      frases.push('Sin precipitación apreciable.');
+    }
+    if (conDato) {
+      const pct = Math.round(100 * conAcuerdo / conDato);
+      frases.push(`Los modelos coinciden el <b>${pct} %</b> del tiempo.`);
+    }
+    return {horas, texto: frases.join(' ')};
+  }
+
+  /* -------------------------------------------------------- piezas SVG */
+  function marcador(forma, x, y, r, color, extra = '') {
+    if (forma === 'cuadrado') return `<rect x="${x - r}" y="${y - r}" width="${2 * r}" height="${2 * r}" fill="${color}" stroke="#fff" stroke-width="1.5" ${extra}/>`;
+    if (forma === 'triangulo') return `<path d="M${x} ${y - r * 1.2}L${x + r * 1.15} ${y + r * .85}H${x - r * 1.15}Z" fill="${color}" stroke="#fff" stroke-width="1.5" ${extra}/>`;
+    return `<circle cx="${x}" cy="${y}" r="${r}" fill="${color}" stroke="#fff" stroke-width="1.5" ${extra}/>`;
+  }
+  const iconoFase = {
+    nieve: (x, y) => `<g transform="translate(${x} ${y})" stroke="#1B6EF3" stroke-width="1.3" stroke-linecap="round"><path d="M0 -5V5M-4.3 -2.5 4.3 2.5M-4.3 2.5 4.3 -2.5"/></g>`,
+    mixta: (x, y) => `<g transform="translate(${x} ${y})"><path d="M-2 -5V1M-4.6 -3.5.6 -.5M-4.6 -.5.6 -3.5" stroke="#1B6EF3" stroke-width="1.2" stroke-linecap="round"/><path d="M3.2 -1.5c1.4 2 2 3 2 3.8a2 2 0 0 1-4 0c0-.8.6-1.8 2-3.8Z" fill="#587083"/></g>`,
+    lluvia: (x, y) => `<path transform="translate(${x} ${y})" d="M0 -5c2.3 3.2 3.4 4.8 3.4 6.2a3.4 3.4 0 0 1-6.8 0c0-1.4 1.1-3 3.4-6.2Z" fill="#587083"/>`,
+  };
+
+  function escalaNice(lo, hi, nTicks = 5) {
+    if (lo === hi) { lo -= 1; hi += 1; }
+    const bruto = (hi - lo) / nTicks, mag = Math.pow(10, Math.floor(Math.log10(bruto)));
+    const paso = [1, 2, 2.5, 5, 10].map(f => f * mag).find(s => s >= bruto) || 10 * mag;
+    const a = Math.floor(lo / paso) * paso, b = Math.ceil(hi / paso) * paso;
+    const ticks = [];
+    for (let v = a; v <= b + paso / 2; v += paso) ticks.push(+v.toFixed(6));
+    return {lo: a, hi: b, ticks, paso};
+  }
+
+  /* Segmentos de una serie: se une un punto con el siguiente si están a no
+     más de 6 h. El IFS viene cada 6 h y NO falta dato entre medias; un hueco
+     mayor sí es falta de dato y la línea se corta. */
+  function segmentos(vals, X, Y) {
+    const paso = st.doc.paso_h, maxSalto = Math.round(6 / paso);
+    const segs = [];
+    let actual = [], ultimo = null;
+    vals.forEach((v, i) => {
+      if (v == null) return;
+      if (ultimo != null && i - ultimo > maxSalto) { if (actual.length) segs.push(actual); actual = []; }
+      actual.push([X(i), Y(v)]);
+      ultimo = i;
+    });
+    if (actual.length) segs.push(actual);
+    return segs;
+  }
+  const camino = seg => seg.map(([x, y], k) => `${k ? 'L' : 'M'}${x.toFixed(1)} ${y.toFixed(1)}`).join('');
+
+  function grafico(p) {
+    const doc = st.doc, H = doc.horas, n = H.length, v = st.variable, c = p.series.cota;
+    const movil = st.ancho < 620;
+    const W = Math.max(300, st.ancho || 640), alto = movil ? 250 : 320;
+    const m = {l: movil ? 34 : 44, r: movil ? 12 : 86, t: 30, b: 54};
+    const X = i => m.l + (W - m.l - m.r) * (i / Math.max(1, n - 1));
+    const i0 = idx();
+
+    // dominio
+    let vals = [];
+    modelos().forEach(k => (p.series[k]?.[v] || []).forEach(x => x != null && vals.push(x)));
+    (c[v] || []).forEach((x, i) => {
+      if (x == null) return;
+      vals.push(x);
+      if (v === 'temperatura' && c.incertidumbre[i] != null) vals.push(x - c.incertidumbre[i], x + c.incertidumbre[i]);
+    });
+    if (v === 'viento') (c.racha || []).forEach(x => x != null && vals.push(x));
+    let lo = Math.min(...vals), hi = Math.max(...vals);
+    if (!vals.length) { lo = 0; hi = 1; }
+    if (v === 'precipitacion') { lo = 0; hi = Math.max(1, hi * 1.15); }
+    if (v === 'viento') lo = 0;
+    if (v === 'nubosidad') { lo = 0; hi = 100; }
+    if (v === 'temperatura') { lo -= 1; hi += 1; }
+    const ej = escalaNice(lo, hi, movil ? 4 : 5);
+    const Y = y => m.t + (alto - m.t - m.b) * (1 - (y - ej.lo) / (ej.hi - ej.lo));
+    const y0 = m.t, y1 = alto - m.b;
+
+    let s = `<svg viewBox="0 0 ${W} ${alto}" width="${W}" height="${alto}" role="img" aria-labelledby="mo-graf-tit mo-graf-desc" class="mo-svg">`;
+    s += `<title id="mo-graf-tit">${VARS[v].titulo} prevista en ${esc(p.nombre)}, ${metros(p.altitud_m)}</title>`;
+    s += `<desc id="mo-graf-desc">${esc(resumenVentana(p).texto.replace(/<[^>]+>/g, ''))}</desc>`;
+    s += `<defs><pattern id="mo-raya" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="5" height="5" fill="#fff"/><line x1="0" y1="0" x2="0" y2="5" stroke="#1B6EF3" stroke-width="2.2"/></pattern>` +
+         `<pattern id="mo-raya-g" width="4" height="4" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="4" height="4" fill="#fff"/><line x1="0" y1="0" x2="0" y2="4" stroke="#587083" stroke-width="1.6"/></pattern></defs>`;
+
+    // días: bandas alternas y nombre arriba
+    let inicioDia = 0;
+    const cortes = [];
+    for (let i = 1; i <= n; i++) {
+      if (i === n || claveDia(new Date(H[i])) !== claveDia(new Date(H[i - 1]))) { cortes.push([inicioDia, i - 1]); inicioDia = i; }
+    }
+    // Un solo sombreado, el de la noche, que es el que explica por qué la
+    // temperatura sube y baja. Los días se separan con una línea fina.
+    cortes.forEach(([a, b], k) => {
+      const xa = k ? (X(a) + X(a - 1)) / 2 : m.l, xb = b === n - 1 ? W - m.r : (X(b) + X(b + 1)) / 2;
+      if (k) s += `<line x1="${xa}" x2="${xa}" y1="${y0 - 20}" y2="${y1}" stroke="#9BAABB" stroke-width="1"/>`;
+      if (xb - xa > 34) s += `<text x="${(xa + xb) / 2}" y="${y0 - 9}" class="mo-dia">${dia(H[a])}</text>`;
+    });
+
+    // noche: sombreado según la altura del sol en el punto
+    const lat = 42.70, lon = 0.95, t0 = new Date(H[0]).getTime(), t1 = new Date(H[n - 1]).getTime();
+    let enNoche = null;
+    const pasoMs = 20 * 60e3;
+    for (let t = t0; t <= t1 + pasoMs; t += pasoMs) {
+      const noche = t <= t1 && alturaSol(new Date(t), lat, lon) < -0.833;
+      const x = X(((t - t0) / (t1 - t0 || 1)) * (n - 1));
+      if (noche && enNoche == null) enNoche = x;
+      if (!noche && enNoche != null) { s += `<rect x="${enNoche}" y="${y0}" width="${Math.max(0, x - enNoche)}" height="${y1 - y0}" fill="#10243A" opacity=".07"/>`; enNoche = null; }
+    }
+
+    // rejilla
+    ej.ticks.forEach(t => {
+      const y = Y(t);
+      if (y < y0 - .5 || y > y1 + .5) return;
+      const cero = v === 'temperatura' && t === 0;
+      s += `<line x1="${m.l}" x2="${W - m.r}" y1="${y}" y2="${y}" stroke="${cero ? '#10243A' : '#D5E0E8'}" stroke-width="${cero ? 1.2 : 1}" ${cero ? '' : 'stroke-dasharray="2 4"'}/>`;
+      s += `<text x="${m.l - 7}" y="${y + 3.5}" class="mo-eje" text-anchor="end">${num(t, ej.paso < 1 ? 1 : 0)}</text>`;
+    });
+    if (v === 'temperatura' && ej.lo < 0 && ej.hi > 0) {
+      s += `<text x="${W - m.r - 4}" y="${Y(0) - 5}" class="mo-cero" text-anchor="end">0 °C</text>`;
+    }
+    s += `<text x="${m.l - 7}" y="${y0 - 9}" class="mo-eje mo-eje--u" text-anchor="end">${VARS[v].unidad}</text>`;
+
+    // horas abajo
+    H.forEach((iso, i) => {
+      const hh = Number(hora(iso).slice(0, 2));
+      if (hh % (movil ? 12 : 6) !== 0 && !(hh % 6 === 2 && false)) return;
+      s += `<line x1="${X(i)}" x2="${X(i)}" y1="${y1}" y2="${y1 + 4}" stroke="#9BAABB"/>`;
+      s += `<text x="${X(i)}" y="${y1 + 15}" class="mo-eje" text-anchor="middle">${hora(iso).slice(0, 2)}h</text>`;
+    });
+
+    // ahora
+    const tAhora = Date.now();
+    if (tAhora >= t0 && tAhora <= t1) {
+      const xa = X(((tAhora - t0) / (t1 - t0)) * (n - 1));
+      s += `<line x1="${xa}" x2="${xa}" y1="${y0 - 4}" y2="${y1}" stroke="#10243A" stroke-width="1.2"/>`;
+      s += `<rect x="${xa}" y="${y0 - 2}" width="40" height="15" rx="3" fill="#10243A"/><text x="${xa + 20}" y="${y0 + 8.5}" class="mo-ahora" text-anchor="middle">Ahora</text>`;
+    }
+
+    // series
+    if (v === 'precipitacion') {
+      const slot = (W - m.l - m.r) / Math.max(1, n - 1), bw = Math.max(4, Math.min(18, slot * .62));
+      c.precipitacion.forEach((mm, i) => {
+        if (mm == null || mm < 0.05) return;
+        const x = X(i), y = Y(mm), f = c.fase[i];
+        // Por debajo de 0,1 mm/h el consenso dice «seco»: se pinta como traza,
+        // un contorno fino gris. Un relleno claro se confundía con «nieve».
+        const traza = mm < 0.1;
+        const relleno = traza ? '#fff' : f === 'nieve' ? '#1B6EF3' : f === 'mixta' ? 'url(#mo-raya)' : 'url(#mo-raya-g)';
+        const borde = traza ? '#9BAABB' : f === 'lluvia' ? '#587083' : '#1B6EF3';
+        s += `<rect x="${x - bw / 2}" y="${y}" width="${bw}" height="${Math.max(1, y1 - y)}" fill="${relleno}" stroke="${borde}" stroke-width="1" rx="1.5"/>`;
+        if (f && mm >= 0.1 && iconoFase[f]) s += iconoFase[f](x, Math.max(y0 + 8, y - 10));
+      });
+      modelos().forEach((k, j) => {
+        const e = ESTILO[k];
+        (p.series[k]?.precipitacion || []).forEach((mm, i) => {
+          if (mm == null || mm < 0.05) return;
+          s += marcador(e.forma, X(i) + (j - 1) * Math.min(5, bw / 3), Y(mm), 2.8, e.color);
+        });
+      });
+    } else {
+      if (v === 'temperatura') {
+        // banda de incertidumbre MEDIDA de COTA
+        const sup = [], inf = [];
+        c.temperatura.forEach((t, i) => {
+          const u = c.incertidumbre[i];
+          if (t == null || u == null) return;
+          sup.push([X(i), Y(t + u)]); inf.push([X(i), Y(t - u)]);
+        });
+        if (sup.length > 1) s += `<path d="${camino(sup)}L${inf.reverse().map(([x, y]) => `${x.toFixed(1)} ${y.toFixed(1)}`).join('L')}Z" fill="#1B6EF3" opacity=".11"/>`;
+      }
+      modelos().forEach(k => {
+        const e = ESTILO[k];
+        segmentos(p.series[k]?.[v] || [], X, Y).forEach(seg => {
+          s += `<path d="${camino(seg)}" fill="none" stroke="${e.color}" stroke-width="1.7" stroke-dasharray="${e.dash}" stroke-linecap="${e.cap}" stroke-linejoin="round"/>`;
+        });
+      });
+      if (v === 'viento') segmentos(c.racha, X, Y).forEach(seg => {
+        s += `<path d="${camino(seg)}" fill="none" stroke="#1B6EF3" stroke-width="1.4" stroke-dasharray="2 3" opacity=".75"/>`;
+      });
+      segmentos(c[v], X, Y).forEach(seg => {
+        s += `<path d="${camino(seg)}" fill="none" stroke="#fff" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/>`;
+        s += `<path d="${camino(seg)}" fill="none" stroke="#1B6EF3" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>`;
+      });
+      // nombres al final de cada línea, sin solaparse (escritorio)
+      if (!movil) {
+        const etiquetas = [];
+        [...modelos().map(k => [k, p.series[k]?.[v]]), ['cota', c[v]]].forEach(([k, serie]) => {
+          if (!serie) return;
+          let j = serie.length - 1;
+          while (j >= 0 && serie[j] == null) j--;
+          if (j < 0) return;
+          etiquetas.push({k, y: Y(serie[j]), x: X(j), v: serie[j]});
+        });
+        etiquetas.sort((a, b) => a.y - b.y);
+        for (let q = 1; q < etiquetas.length; q++) if (etiquetas[q].y - etiquetas[q - 1].y < 13) etiquetas[q].y = etiquetas[q - 1].y + 13;
+        etiquetas.forEach(et => {
+          const esC = et.k === 'cota', nombre = esC ? 'COTA' : doc.modelos[et.k].nombre;
+          s += `<text x="${W - m.r + 8}" y="${et.y + 3.5}" class="mo-fin ${esC ? 'mo-fin--cota' : ''}" fill="${esC ? '#1B6EF3' : ESTILO[et.k].color}">${nombre} ${num(et.v, 0)}</text>`;
+        });
+      }
+    }
+
+    // acuerdo entre modelos (sobre la temperatura)
+    const ya = y1 + 26, sh = 9;
+    if (v === 'viento' || v === 'nubosidad') {
+      // La franja mide el acuerdo en TEMPERATURA; fuera de esa pestaña
+      // inducía a leerla como acuerdo en viento o en nubes.
+    } else if (v === 'precipitacion') {
+      // Aquí el acuerdo que importa es otro: cuántos modelos ven precipitación.
+      c.precipitacion.forEach((mm, i) => {
+        const ven = (c.modelos_con_precipitacion[i] || []).length;
+        const con = modelos().filter(k => p.series[k]?.precipitacion[i] != null).length;
+        if (!con || !ven) return;
+        s += `<text x="${X(i)}" y="${ya + 8}" class="mo-eje mo-n" text-anchor="middle">${ven}/${con}</text>`;
+      });
+    } else {
+    const slotA = (W - m.l - m.r) / Math.max(1, n - 1);
+    c.acuerdo.forEach((a, i) => {
+      if (!a || a === 'sin_datos') return;
+      const x = X(i) - slotA / 2 + 1, w = Math.max(2, slotA - 2);
+      const f = a === 'coinciden' ? '#37465B' : a === 'discrepan_algo' ? 'url(#mo-raya-g)' : a === 'discrepan' ? '#fff' : '#fff';
+      const b = a === 'discrepan' ? '#F59E0B' : a === 'un_modelo' ? '#9BAABB' : '#37465B';
+      s += `<rect x="${x}" y="${ya}" width="${w}" height="${sh}" fill="${f}" stroke="${b}" stroke-width="${a === 'discrepan' ? 1.6 : 1}" ${a === 'un_modelo' ? 'stroke-dasharray="2 2"' : ''}/>`;
+    });
+    }
+
+    // cursor
+    const xi = X(i0);
+    s += `<line x1="${xi}" x2="${xi}" y1="${y0}" y2="${ya + sh}" stroke="#1B6EF3" stroke-width="1.2" opacity=".55"/>`;
+    if (v !== 'precipitacion') {
+      modelos().forEach(k => {
+        const val = p.series[k]?.[v]?.[i0];
+        if (val != null) s += marcador(ESTILO[k].forma, xi, Y(val), 3.6, ESTILO[k].color);
+      });
+      if (c[v][i0] != null) s += `<circle cx="${xi}" cy="${Y(c[v][i0])}" r="5.5" fill="#1B6EF3" stroke="#fff" stroke-width="2.2"/>`;
+    }
+    // zona sensible: el gráfico entero
+    s += `<rect class="mo-sensible" x="${m.l}" y="${y0 - 22}" width="${W - m.l - m.r}" height="${ya + sh - y0 + 22}" fill="transparent"/>`;
+    s += '</svg>';
+    return s;
+  }
+
+  /* ------------------------------------------------------------- tarjetas */
+  function veredicto(p) {
+    const i = idx(), H = st.doc.horas, c = p.series.cota;
+    const t = c.temperatura[i], u = c.incertidumbre[i], a = c.acuerdo[i] || 'sin_datos';
+    const fr = fraseInstante(p, i);
+    const filas = modelos().map(k => {
+      const s = p.series[k] || {}, e = ESTILO[k];
+      const tv = s.temperatura?.[i], pv = s.precipitacion?.[i], wv = s.viento?.[i];
+      return `<tr><th scope="row"><span class="mo-sw">${muestra(k)}</span>${esc(st.doc.modelos[k].nombre)}</th>
+        <td>${tv == null ? '<span class="mo-nd">sin dato</span>' : num(tv, 1) + ' °C'}</td>
+        <td>${pv == null ? '—' : num(pv, 1)}</td><td>${wv == null ? '—' : ent(wv)}</td></tr>`;
+    }).join('');
+    return `<div class="mo-ver" aria-live="polite">
+      <div class="mo-ver__cuando"><span class="mo-tag">PREVISTO</span>${dia(H[i])}, ${hora(H[i])} · ${esc(nombreCorto(p))} · ${metros(p.altitud_m)}</div>
+      <div class="mo-ver__fila">
+        <div class="mo-ver__cota">
+          <div class="mo-ver__lbl">COTA dice</div>
+          <div class="mo-ver__num">${t == null ? '—' : num(t, 0)}<span class="mo-ver__u">°C</span>${u == null ? '' : `<span class="mo-ver__pm">± ${num(u, 0)}</span>`}</div>
+          <div class="mo-ver__frase"><b>${esc(fr.titulo)}</b> · ${esc(fr.detalle)}</div>
+          <div class="mo-ver__frase">Viento ${ent(c.viento[i])} km/h${c.racha[i] != null ? `, rachas de ${ent(c.racha[i])}` : ''} · nubes ${c.nubosidad[i] == null ? '—' : ent(c.nubosidad[i]) + ' %'}</div>
+          <div class="mo-acuerdo mo-acuerdo--${a}">${chipAcuerdo(a)}<span>${esc(c.texto_acuerdo[i] || ACUERDO[a].texto)}</span></div>
+        </div>
+        <table class="mo-ver__tab"><caption class="mo-oculto">Qué dice cada modelo a esta hora</caption>
+          <thead><tr><th scope="col">Modelo</th><th scope="col">Temp.</th><th scope="col">mm/h</th><th scope="col">km/h</th></tr></thead>
+          <tbody>${filas}</tbody></table>
+      </div></div>`;
+  }
+  function chipAcuerdo(a) {
+    const sym = {coinciden: '<svg viewBox="0 0 12 12"><rect x="1" y="1" width="10" height="10" fill="#37465B"/></svg>',
+      discrepan_algo: '<svg viewBox="0 0 12 12"><rect x="1" y="1" width="10" height="10" fill="#fff" stroke="#37465B"/><path d="M1.5 6.5 6.5 1.5M1.5 10.5 10.5 1.5M5.5 10.5 10.5 5.5" stroke="#37465B" stroke-width="1.2"/></svg>',
+      discrepan: '<svg viewBox="0 0 12 12"><rect x="1.5" y="1.5" width="9" height="9" fill="#fff" stroke="#F59E0B" stroke-width="2"/></svg>',
+      un_modelo: '<svg viewBox="0 0 12 12"><rect x="1.5" y="1.5" width="9" height="9" fill="#fff" stroke="#9BAABB" stroke-dasharray="2 2"/></svg>',
+      sin_datos: '<svg viewBox="0 0 12 12"><rect x="1.5" y="1.5" width="9" height="9" fill="#fff" stroke="#9BAABB"/></svg>'};
+    return `<span class="mo-chip" aria-hidden="true">${sym[a] || sym.sin_datos}</span>`;
+  }
+  function muestra(k, soloMarcador = false) {
+    const e = ESTILO[k];
+    if (soloMarcador) return `<svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true">${marcador(e.forma, 6, 6, 3.6, e.color)}</svg>`;
+    return `<svg viewBox="0 0 30 12" width="30" height="12" aria-hidden="true"><line x1="1" x2="21" y1="6" y2="6" stroke="${e.color}" stroke-width="1.8" stroke-dasharray="${e.dash}" stroke-linecap="${e.cap}"/>${marcador(e.forma, 25, 6, 3.2, e.color)}</svg>`;
+  }
+  const nombreCorto = p => `${p.nombre.split('·')[0].trim()} ${({alta: 'alta', media: 'media', base: 'base'})[p.exposicion]}`;
+
+  function tarjetasModelos(p) {
+    return modelos().map(k => {
+      const md = st.doc.modelos[k], oro = p.orografia_modelo_m[k], dz = oro == null ? null : p.altitud_m - oro;
+      const g = p.gradiente_c_km[k];
+      return `<article class="mo-mod">
+        <header><span class="mo-sw">${muestra(k)}</span><h4>${esc(md.nombre)}</h4><span class="mo-mod__org">${esc(md.organismo)}</span></header>
+        <dl>
+          <div><dt>Rejilla</dt><dd>${esc(md.rejilla)} · ${md.resolucion_km} km</dd></div>
+          <div><dt>Pasada</dt><dd>${pasadaUTC(md.pasada)} · ${haceCuantoCorto(md.pasada)}</dd></div>
+          <div><dt>Ve este punto a</dt><dd>${oro == null ? '—' : metros(oro)}</dd></div>
+          <div><dt>Está en realidad a</dt><dd>${metros(p.altitud_m)}</dd></div>
+          <div class="mo-mod__dz"><dt>COTA ${dz == null ? 'lo corrige' : dz >= 0 ? 'lo sube' : 'lo baja'}</dt><dd>${dz == null ? '—' : metros(Math.abs(dz))}</dd></div>
+          <div><dt>Gradiente que usa</dt><dd>${g == null ? '—' : num(g, 1) + ' °C/km'}</dd></div>
+        </dl></article>`;
+    }).join('');
+  }
+
+  function porQue() {
+    const v = st.doc.validacion || {}, d = v.descenso, o = v.frente_a_open_meteo;
+    const datos = [];
+    if (d) datos.push(`<div class="mo-dato"><b>−${d.mejora_pct} %</b><span>de error al bajar cada modelo a la cota real</span><small>${ent(d.casos)} comparaciones con ${d.estaciones} estaciones de la red XEMA · error medio de ${num(d.mae_crudo_c, 2)} a ${num(d.mae_cota_c, 2)} °C</small></div>`);
+    if (o) datos.push(`<div class="mo-dato"><b>${o.gana_cota} de ${o.casos}</b><span>veces acierta más que Open-Meteo partiendo del mismo modelo</span><small>Mismo GFS, misma hora y mismo termómetro: ${num(o.mae_cota_c, 2)} °C de error medio frente a ${num(o.mae_open_meteo_mismo_modelo_c, 2)}</small></div>`);
+    if (d) datos.push(`<div class="mo-dato"><b>${ent(d.cobertura_banda_pct)} %</b><span>de las veces el dato real cae dentro de la banda</span><small>La banda no es decorativa: está medida para que contenga la observación unas dos de cada tres veces</small></div>`);
+    return `<section class="mo-porque" aria-labelledby="mo-porque-t">
+      <div class="mo-kick">MODELO COTA</div>
+      <h3 id="mo-porque-t">Tres pasos que hace COTA y no hace un modelo solo</h3>
+      <ol class="mo-pasos">
+        <li><b>Baja cada modelo a la cota real.</b> Un modelo global ve Baqueira como una sola celda de 28 km con la montaña a unos 1.900 m. COTA usa el perfil vertical de cada modelo para llevar la temperatura a la altura de cada remonte.</li>
+        <li><b>Contrasta los modelos.</b> Toma la mediana, no la media: está medido que la media deja que el modelo que falla arrastre al que acierta.</li>
+        <li><b>Te dice cuánto se fía.</b> Si los modelos discrepan, lo verás aquí. Esconder el desacuerdo sería dar más seguridad de la que hay.</li>
+      </ol>
+      <div class="mo-datos">${datos.join('')}</div>
+      <details class="mo-avisos"><summary>Lo que todavía no sabemos</summary><ul>${(st.doc.avisos || []).map(t => `<li>${esc(t)}</li>`).join('')}</ul></details>
+    </section>`;
+  }
+
+  function tabla(p) {
+    const v = st.variable, c = p.series.cota, H = st.doc.horas, ms = modelos();
+    const filas = H.map((iso, i) => `<tr${i === idx() ? ' class="mo-sel"' : ''}><th scope="row">${dia(iso).slice(0, 3)} ${hora(iso)}</th>
+      <td class="mo-tc">${c[v][i] == null ? '—' : num(c[v][i], v === 'precipitacion' ? 1 : 1)}</td>
+      ${ms.map(k => `<td>${p.series[k]?.[v]?.[i] == null ? '—' : num(p.series[k][v][i], 1)}</td>`).join('')}
+      <td>${ACUERDO[c.acuerdo[i] || 'sin_datos'].corto}</td></tr>`).join('');
+    return `<div class="mo-tabla-env"><table class="mo-tabla"><caption>${VARS[v].titulo} en ${VARS[v].unidad}, ${esc(nombreCorto(p))} (${metros(p.altitud_m)})</caption>
+      <thead><tr><th scope="col">Hora</th><th scope="col">COTA</th>${ms.map(k => `<th scope="col">${esc(st.doc.modelos[k].nombre)}</th>`).join('')}<th scope="col">Acuerdo</th></tr></thead>
+      <tbody>${filas}</tbody></table></div>`;
+  }
+
+  function leyenda() {
+    const pr = st.variable === 'precipitacion';
+    const items = modelos().map(k => `<li><span class="mo-sw">${muestra(k, pr)}</span>${esc(st.doc.modelos[k].nombre)} <small>${pr ? 'punto' : ESTILO[k].trazo}</small></li>`).join('');
+    const cota = pr
+      ? `<li><b>COTA</b> <small>la barra: mediana de los modelos</small></li>`
+      : `<li><span class="mo-sw"><svg viewBox="0 0 30 12" width="30" height="12" aria-hidden="true"><rect x="1" y="2" width="20" height="8" fill="#1B6EF3" opacity=".14"/><line x1="1" x2="21" y1="6" y2="6" stroke="#1B6EF3" stroke-width="3"/><circle cx="25" cy="6" r="3.6" fill="#1B6EF3"/></svg></span><b>COTA</b> <small>${st.variable === 'temperatura' ? 'con su banda de incertidumbre' : st.variable === 'viento' ? 'medio; punteado, rachas' : 'consenso'}</small></li>`;
+    const extra = st.variable === 'precipitacion'
+      ? `<li><span class="mo-sw mo-sw--fase"><svg viewBox="0 0 16 12" width="16" height="12"><rect x="2" y="1" width="12" height="10" fill="#1B6EF3"/></svg></span>Nieve</li><li><span class="mo-sw mo-sw--fase"><svg viewBox="0 0 16 12" width="16" height="12"><defs><pattern id="mo-l-r" width="4" height="4" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="4" stroke="#1B6EF3" stroke-width="1.8"/></pattern></defs><rect x="2" y="1" width="12" height="10" fill="url(#mo-l-r)" stroke="#1B6EF3"/></svg></span>Aguanieve</li><li><span class="mo-sw mo-sw--fase"><svg viewBox="0 0 16 12" width="16" height="12"><defs><pattern id="mo-l-g" width="4" height="4" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="4" stroke="#587083" stroke-width="1.6"/></pattern></defs><rect x="2" y="1" width="12" height="10" fill="url(#mo-l-g)" stroke="#587083"/></svg></span>Lluvia</li>`
+      : '';
+    const traza = pr ? `<li><span class="mo-sw mo-sw--fase"><svg viewBox="0 0 16 12" width="16" height="12"><rect x="2" y="1" width="12" height="10" fill="#fff" stroke="#9BAABB"/></svg></span>Trazas <small>menos de 0,1 mm/h</small></li>` : '';
+    const acuerdo = pr
+      ? `<li class="mo-leyenda__acuerdo"><span class="mo-leyenda__t">Bajo cada barra: cuántos modelos ven precipitación (p. ej. 2/3).</span></li>`
+      : st.variable !== 'temperatura' ? ''
+      : `<li class="mo-leyenda__acuerdo"><span class="mo-leyenda__t">Franja inferior · acuerdo entre modelos:</span>
+      <span>${chipAcuerdo('coinciden')}coinciden</span><span>${chipAcuerdo('discrepan_algo')}algo</span>
+      <span>${chipAcuerdo('discrepan')}discrepan</span><span>${chipAcuerdo('un_modelo')}un solo modelo</span></li>`;
+    return `<ul class="mo-leyenda">${cota}${items}${extra}${traza}${acuerdo}</ul>`;
+  }
+
+  /* ---------------------------------------------------------------- vista */
+  function html() {
+    if (!st.doc) {
+      carga().then(() => { if (state.screen === 'modelos') render(); });
+      return `${cabecera()}<div class="mo">${st.error
+        ? `<div class="mo-error" role="alert"><b>No se ha podido cargar la comparativa de modelos.</b><span>${esc(st.error)}. Los datos salen de <code>datos/modelos.json</code>, que genera <code>export_modelos.py</code>.</span></div>`
+        : '<div class="mo-cargando" aria-busy="true"><span></span><span></span><span></span></div>'}</div>`;
+    }
+    const p = punto();
+    if (!p) return `${cabecera()}<div class="mo"><div class="mo-error">No hay datos para ese punto.</div></div>`;
+    const r = resumenVentana(p), v = st.variable;
+    return `${cabecera()}
+    <div class="mo">
+      <div class="mo-selector" role="group" aria-label="Punto de la estación">
+        <div class="mo-seg" role="radiogroup" aria-label="Sector">${SECTORES.map(([k, t]) => `<button role="radio" aria-checked="${st.sector === k}" class="${st.sector === k ? 'on' : ''}" onclick="ModelosPantalla.pon('sector','${k}')">${t}</button>`).join('')}</div>
+        <div class="mo-seg" role="radiogroup" aria-label="Cota">${COTAS.map(([k, t]) => {
+          const q = st.doc.puntos.find(x => x.sector === st.sector && x.exposicion === k);
+          return `<button role="radio" aria-checked="${st.cota === k}" class="${st.cota === k ? 'on' : ''}" onclick="ModelosPantalla.pon('cota','${k}')">${t}<small>${q ? metros(q.altitud_m) : ''}</small></button>`;
+        }).join('')}</div>
+      </div>
+      <p class="mo-resumen"><span class="mo-kick">Próximas ${r.horas} h en ${esc(nombreCorto(p))}</span>${r.texto}</p>
+      <div id="mo-ver">${veredicto(p)}</div>
+      <section class="mo-panel" aria-labelledby="mo-var-t">
+        <div class="mo-panel__cab">
+          <h3 id="mo-var-t" class="mo-oculto">Variable</h3>
+          <div class="mo-tabs" role="tablist">${Object.entries(VARS).map(([k, x]) => `<button role="tab" aria-selected="${v === k}" class="${v === k ? 'on' : ''}" onclick="ModelosPantalla.pon('variable','${k}')">${x.titulo}</button>`).join('')}</div>
+          <button class="mo-link" aria-pressed="${st.tabla}" onclick="ModelosPantalla.pon('tabla',${!st.tabla})">${st.tabla ? 'Ver gráfico' : 'Ver en tabla'}</button>
+        </div>
+        ${st.tabla ? tabla(p) : `<div class="mo-graf" id="mo-graf" tabindex="0" aria-describedby="mo-ayuda">${grafico(p)}</div>
+        <p class="mo-ayuda" id="mo-ayuda">Desliza o pasa el dedo por el gráfico para ver cualquier hora. Con teclado, flechas izquierda y derecha.</p>`}
+        ${st.tabla ? '' : `${leyenda()}
+        <p class="mo-nota">${NOTA[v]}</p>`}
+      </section>
+      <section class="mo-modelos" aria-labelledby="mo-mod-t">
+        <h3 id="mo-mod-t" class="mo-h3">Los tres modelos, y por qué no basta con uno</h3>
+        <p class="mo-sub">Cada modelo ve la montaña a su resolución. Ninguno la ve a la altura real de este remonte: eso lo pone COTA.</p>
+        <div class="mo-mods">${tarjetasModelos(p)}</div>
+      </section>
+      ${porQue()}
+      <footer class="mo-pie">Previsión generada ${haceCuanto(st.doc.generado_en)}. ${modelos().map(k => esc(st.doc.modelos[k].atribucion)).join(' · ')}.</footer>
+    </div>`;
+  }
+  function cabecera() {
+    return `<header class="mo-cab"><div class="mo-kick">MODELO COTA / COMPARATIVA</div>
+      <h2 class="mo-titulo">Qué dicen los modelos,<br>y qué dice COTA</h2>
+      <p class="mo-entrada">Tres modelos públicos, cada uno bajado a la altura real del remonte. COTA los contrasta y te dice cuánto se fía.</p></header>`;
+  }
+
+  /* ---------------------------------------------------------- interacción */
+  function repintaParcial() {
+    const p = punto();
+    const g = document.getElementById('mo-graf'), vr = document.getElementById('mo-ver');
+    if (g && !st.tabla) g.innerHTML = grafico(p);
+    if (vr) vr.innerHTML = veredicto(p);
+  }
+  function indiceEn(ev, svg) {
+    const r = svg.getBoundingClientRect(), W = r.width, movil = W < 620;
+    const ml = movil ? 34 : 44, mr = movil ? 12 : 86, n = st.doc.horas.length;
+    const x = (ev.clientX - r.left) * (svg.viewBox.baseVal.width / W);
+    return Math.max(0, Math.min(n - 1, Math.round((x - ml) / ((svg.viewBox.baseVal.width - ml - mr) / (n - 1)))));
+  }
+  function montar() {
+    const g = document.getElementById('mo-graf');
+    if (!g || !st.doc) return;
+    const w = g.clientWidth;
+    if (w && Math.abs(w - st.ancho) > 2) { st.ancho = w; g.innerHTML = grafico(punto()); }
+    let arrastrando = false;
+    const mueve = ev => {
+      const svg = g.querySelector('svg');
+      if (!svg) return;
+      const i = indiceEn(ev, svg);
+      if (i !== idx()) { st.i = i; repintaParcial(); }
+    };
+    g.onpointerdown = ev => { arrastrando = true; mueve(ev); };
+    g.onpointermove = ev => { if (arrastrando || ev.pointerType === 'mouse') mueve(ev); };
+    g.onpointerup = g.onpointercancel = () => { arrastrando = false; };
+    g.onkeydown = ev => {
+      const n = st.doc.horas.length;
+      const mapa = {ArrowLeft: -1, ArrowRight: 1};
+      if (ev.key in mapa) { st.i = Math.max(0, Math.min(n - 1, idx() + mapa[ev.key])); repintaParcial(); ev.preventDefault(); }
+      if (ev.key === 'Home') { st.i = 0; repintaParcial(); ev.preventDefault(); }
+      if (ev.key === 'End') { st.i = n - 1; repintaParcial(); ev.preventDefault(); }
+    };
+    if (st.obs) st.obs.disconnect();
+    st.obs = new ResizeObserver(() => {
+      const ancho = g.clientWidth;
+      if (ancho && Math.abs(ancho - st.ancho) > 2) { st.ancho = ancho; g.innerHTML = grafico(punto()); }
+    });
+    st.obs.observe(g);
+  }
+  function pon(k, v) {
+    st[k] = v;            // al cambiar de punto se conserva la hora elegida
+    render();
+  }
+  return {html, montar, pon, _st: st};
+})();

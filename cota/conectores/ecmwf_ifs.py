@@ -28,6 +28,7 @@ Licencia: CC-BY-4.0 + ECMWF Terms of Use. Atribución obligatoria.
 from __future__ import annotations
 
 import os
+import urllib.error
 import tempfile
 import json
 from datetime import datetime, timedelta, timezone
@@ -38,7 +39,8 @@ import eccodes
 from ..contrato import (Ejecucion, Prevision, ahora_utc,
                         kelvin_a_celsius, fraccion_a_porcentaje,
                         componentes_a_viento)
-from .base import Conector, celda_mas_cercana, desacumula
+from ..http import NO_PUBLICADO
+from .base import Conector, celda_mas_cercana, intensidad_horaria
 
 BASE = "https://data.ecmwf.int/forecasts"
 
@@ -186,8 +188,14 @@ class ConectorIFS(Conector):
         try:
             bruto = self.cliente.get(self.url_grib(run_time, paso),
                                      rango=(offset, offset + length - 1))
-        except Exception:
-            return None
+        except urllib.error.HTTPError as e:
+            if e.code in NO_PUBLICADO:
+                return None          # el campo no existe: se omite y ya
+            raise
+        # ProveedorNoDisponible (429, 5xx agotados) NO se captura: una ingesta
+        # a la que le faltan campos porque el servidor dejó de contestar tiene
+        # que acabar como FALLIDA, no como completa con huecos. Tragárselo era
+        # el mismo silencio que tenía `Cliente.existe()` con el 429.
         mensajes = self._decodifica(bruto)
         if len(mensajes) != 1:
             # El índice dice que ahí hay un campo. Si no lo hay, el índice y
@@ -304,7 +312,7 @@ class ConectorIFS(Conector):
                     ejecucion, run + timedelta(hours=paso), lat, lon,
                     "precipitacion_acumulada", acumulado,
                     f"{self.url_grib(run, paso)} [tp acumulada desde el run]"))
-            for paso, inc in desacumula(serie):
+            for paso, inc in intensidad_horaria(serie):
                 if inc is None:
                     continue
                 salida.append(self._prevision(

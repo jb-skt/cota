@@ -57,8 +57,14 @@ def puntos_objetivo(estaciones: list[str] | None = None) -> list[tuple[float, fl
 
 def ingiere(model_id: str, pasos_h: list[int], estaciones: list[str] | None = None,
             almacen: Almacen | None = None, cliente: Cliente | None = None,
-            verbose: bool = True, rehacer: bool = False) -> dict:
-    """Ingiere la última pasada disponible de un modelo."""
+            verbose: bool = True, rehacer: bool = False,
+            opciones: dict | None = None) -> dict:
+    """Ingiere la última pasada disponible de un modelo.
+
+    `opciones` se pasa tal cual al constructor del conector. Hoy sólo la usa
+    ICON-EU, para pedir el subconjunto mínimo de variables: cada campo suyo es
+    europeo y pesa ~1 MB sin recorte posible.
+    """
     propio = almacen is None
     almacen = almacen or Almacen(BD)
     cliente = cliente or Cliente(cache_dir=CACHE)
@@ -70,7 +76,7 @@ def ingiere(model_id: str, pasos_h: list[int], estaciones: list[str] | None = No
                "filas_nuevas": 0, "segundos": 0.0, "red": {}}
     t0 = time.time()
     try:
-        conector = clase(cliente)              # exige licencia aprobada
+        conector = clase(cliente, **(opciones or {}))   # exige licencia aprobada
     except PermissionError as e:
         informe["estado"] = "bloqueado_por_licencia"
         informe["error"] = str(e)
@@ -154,6 +160,9 @@ def main() -> None:
                     help="reprocesa la pasada: borra sus filas antes de insertar")
     ap.add_argument("--retencion", action="store_true",
                     help="aplicar política de retención al terminar")
+    ap.add_argument("--minimo", action="store_true",
+                    help="ICON-EU: sólo temperatura, precipitación, viento y "
+                         "nubosidad (~11 MB por paso en vez de ~16)")
     args = ap.parse_args()
 
     pasos = [int(p) for p in args.pasos.split(",") if p.strip()]
@@ -165,8 +174,12 @@ def main() -> None:
     informes = []
     for model_id in [m.strip() for m in args.modelos.split(",") if m.strip()]:
         cliente = Cliente(cache_dir=CACHE)
+        opciones = None
+        if args.minimo and model_id == "icon_eu":
+            from .conectores.dwd_icon_eu import SUPERFICIE_MINIMA
+            opciones = {"superficie": SUPERFICIE_MINIMA}
         informes.append(ingiere(model_id, pasos, estaciones, almacen, cliente,
-                                rehacer=args.rehacer))
+                                rehacer=args.rehacer, opciones=opciones))
 
     print("\nResumen:")
     for i in informes:

@@ -162,3 +162,28 @@ def desacumula(series: list[tuple[int, float | None]],
                 salida.append((paso, d if d >= -1e-6 else None))
         previo_paso, previo_valor = paso, valor
     return salida
+
+
+def intensidad_horaria(series: list[tuple[int, float | None]]) -> list[tuple[int, float | None]]:
+    """Intensidad en mm/h de cada intervalo: incremento ÷ horas del intervalo.
+
+    `desacumula` devuelve el incremento ENTRE PASOS, y se guardaba tal cual como
+    `precipitacion_intensidad`, cuya unidad en el contrato es mm h-1. Con pasos
+    de 6 h eso son mm en 6 h etiquetados como mm por hora: un factor 6. No hizo
+    daño porque toda la precipitación ingerida hasta el 2026-10-14 era cero,
+    pero habría multiplicado por seis cualquier lluvia del IFS a paso de 6 h.
+
+    El primer paso con dato cuenta desde el inicio de la pasada. Un intervalo
+    de cero horas (el paso 0) no tiene intensidad definida y devuelve None.
+    """
+    salida: list[tuple[int, float | None]] = []
+    previo: int | None = None
+    for paso, inc in desacumula(series):
+        horas = paso - (previo if previo is not None else 0)
+        previo = paso
+        if inc is None or horas <= 0:
+            salida.append((paso, None))
+        else:
+            salida.append((paso, inc / horas))
+    return salida
+

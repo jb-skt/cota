@@ -738,6 +738,69 @@ dependencias nuevas. La rejilla anterior tenía su óptimo en el **borde
 inferior** del rango de radiación, que no es un óptimo: es una rejilla mal
 puesta.
 
+## 5.8 El modelo COTA, en la app
+
+La pantalla **Modelos** enseña qué dice cada modelo en los doce puntos de
+Baqueira y qué dice COTA. Sale del Weather Engine, no de Open-Meteo, y es la
+primera pantalla de la app de `index.html` con previsión real (el resto, salvo
+el mapa, sigue con la serie de demostración de `weather()`).
+
+### Qué es el modelo COTA (`cota/consenso.py`)
+
+1. **Cada modelo se baja a la cota real** con su propio perfil vertical. Es la
+   parte validada (§5.1, §5.4).
+2. **Consenso por mediana**, no por media: §5.5 midió que la media simple deja
+   que el modelo que falla arrastre al que acierta. Con dos modelos la mediana
+   ES la media, y el artefacto lo dice.
+3. **El desacuerdo se publica.** Dispersión entre modelos ≤ 1,5 °C: coinciden
+   (dentro del error medido de UN modelo, ±1,8); > 3,5 °C: discrepan (más del
+   doble). Los umbrales están atados al error medido y una prueba lo exige.
+
+Precipitación: mediana de los modelos y cuántos la ven («2 de 3»). Fase según
+la temperatura en la cota: lluvia desde **+1,5 °C (medido, §5.6)**, nieve
+hasta +0,5 °C (convención: la XEMA no mide tipo de precipitación).
+
+**Lo que no está validado y la app lo dice**: la mediana de los tres modelos
+como conjunto. Cada miembro sí; el conjunto no, porque ICON-EU no tiene
+histórico y hay que acumular pasadas.
+
+### Datos y coste de una actualización completa (72 h)
+
+| modelo | pasos | descarga | tiempo |
+|---|---|---|---|
+| GFS | 25, cada 3 h | 0,13 MB | 30 s |
+| IFS | 13, cada 6 h | 96 MB | 75 s |
+| ICON-EU (`--minimo`) | 21, cada 3 h hasta 48 h y cada 6 h hasta 72 h | 230 MB | 231 s |
+
+~326 MB por actualización. Es el coste de los dos modelos sin recorte por
+área, y entra en la decisión D-12.
+
+### Tres fallos que destapó, ya corregidos
+
+- **El GFS no tenía precipitación**, y al añadirla apareció una trampa: NOMADS
+  manda **dos** mensajes `tp` por paso con la misma clave —el cubo de 6 h y el
+  total desde la pasada— y el decodificador los pisaba entre sí. Se guarda el
+  total y se desacumula. Probado con un GRIB construido.
+- **Error de unidades ×6 en el IFS**: el incremento entre pasos se guardaba
+  como `precipitacion_intensidad` en mm/h. Con pasos de 6 h, eran mm en 6 h.
+  No hizo daño porque toda la precipitación guardada era cero. `intensidad_horaria`
+  divide por las horas reales del intervalo.
+- **Fallos silenciosos en la descarga**: si un campo del IFS o de ICON-EU no
+  llegaba porque el servidor dejaba de contestar, `_campo` lo tragaba y la
+  ingesta salía «completa» con huecos. Ahora sólo un 404 se omite; un 429 o un
+  5xx agotados hacen fallar la ingesta, como ya pasaba con `existe()`.
+
+### Una hipótesis para la siguiente ronda de robustez
+
+Los niveles de **900 y 850 hPa** (~1.000 y ~1.500 m) quedan **por debajo del
+terreno** que cada modelo atribuye a Baqueira (1.865–2.306 m). Lo que el modelo
+publica ahí no es atmósfera libre sino una extrapolación de su
+postprocesado, que suele usar un gradiente estándar. Eso podría explicar que
+el gradiente del perfil salga más inclinado que el observado (−5,51 frente a
+−4,61 °C/km, §5.1). Se comprueba ajustando el gradiente sólo con niveles por
+encima de la orografía del modelo (850/775/700 en ICON-EU, que los publica) y
+repitiendo la validación. Sin medir, no se toca.
+
 ## 6. Lo que NO hace, deliberadamente
 
 - **No descende precipitación ni nubosidad.** Un gradiente térmico está
@@ -775,6 +838,12 @@ puesta.
 # ingesta de ICON-EU y primera señal de la mezcla de modelos (§5.5)
 .venv/bin/python -m cota.ingesta --modelos icon_eu --pasos 0,3,6 --estaciones baqueira-beret
 .venv/bin/python mezcla_modelos.py
+
+# comparativa de modelos para la app (§5.8): ingesta de 72 h y exportación
+.venv/bin/python -m cota.ingesta --modelos gfs_0p25 --pasos $(seq -s, 0 3 72) --estaciones baqueira-beret
+.venv/bin/python -m cota.ingesta --modelos ifs_oper_0p25 --pasos $(seq -s, 0 6 72) --estaciones baqueira-beret
+.venv/bin/python -m cota.ingesta --modelos icon_eu --minimo --pasos 0,3,6,9,12,15,18,21,24,27,30,33,36,39,42,45,48,54,60,66,72 --estaciones baqueira-beret
+.venv/bin/python export_modelos.py
 
 # intento de medir la cota de nieve; resultado negativo y documentado (§5.6)
 .venv/bin/python validacion_cota_nieve.py --inviernos 2024
