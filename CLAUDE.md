@@ -1190,3 +1190,71 @@ debajo del isocero y a 1 muy por encima**. Aquélla no hacía ni lo uno (43 % a
 −1.800 m) ni lo otro. La buena llega a 0 abajo pero tampoco a 1 arriba, y por
 eso acota la constante sin poder fijarla.
 
+## Modelo de nieve: tarea 1.2 hecha, y R-1.2 se cumplió (2026-10-14)
+
+La tarea 1.2 del roadmap era recalibrar el modelo de nieve tras arreglar la
+zona horaria, con el riesgo anotado de que el r empeorase «y hay que decirlo,
+no esconderlo». Pasó, y por un motivo distinto del previsto.
+
+`nieve.py` declaraba sus factores de fusión **«calibrados contra el espesor de
+nieve medido en Bonaigua»** con r = 0,815, y `--exportar` los **reajustaba en
+cada ejecución**: la producción cambiaba de parámetros según lo que hubiera en
+la caché. Esa calibración eran **16 días de UNA estación**.
+
+Con seis estaciones (Espot 2.519, Certascan 2.398, Bonaigua 2.262, Lac Redon
+2.245, Sasseuva 2.226, Bonabé 1.691) y **109 días útiles**:
+
+| factores (temp / rad) | r | sesgo | MAE |
+|---|---|---|---|
+| por defecto del fichero (0,300 / 0,00450) | 0,380 | +3,24 | 3,59 |
+| ajuste de una estación (0,150 / 0,00050) | 0,387 | +0,49 | 1,39 |
+| ajuste de las seis (0,049 / 0,00000) | 0,388 | +0,01 | 1,02 |
+
+**Los mismos factores que daban 0,815 dan 0,387.** Y **r ≈ 0,39 con cualquier
+juego**: los factores mueven el sesgo, no la correlación. El término de
+fusión explica un 15 % de la variación del espesor y ahí se queda.
+
+**Por qué el espesor no sirve para calibrar fusión**, las dos razones medidas:
+
+- con **cero horas-grado positivas** el manto ya pierde **0,98 cm/día** por
+  asentamiento, y el deshielo fuerte sólo añade ~0,9 encima: el ruido es del
+  tamaño de la señal;
+- el agua de fusión **recongela dentro del manto** en vez de salir.
+
+De ahí que ajustando contra las seis el factor de radiación salga
+**exactamente cero** y el de temperatura 0,049 mm/°C/h frente a los 0,15-0,30
+de la literatura. El observable correcto es el **equivalente en agua (SWE)**,
+y la XEMA no lo mide.
+
+### Un fallo de coherencia que explicaba parte del sesgo
+
+La calibración evaluaba la fusión con la **media diaria**, 24 veces. La fusión
+es no lineal —sólo cuenta `max(0, T)`— así que un día de media −2 °C con +6 °C
+de tarde daba fusión **cero**, y eso ocurre en el **28 %** de los días útiles.
+Usar las medias horas reales sube la fusión modelada un 5-37 % según estación.
+La producción sí aplica el modelo hora a hora, así que los factores salían
+inflados para compensar una subestimación que allí no existía. Corregido.
+
+### Qué se cambió y qué NO
+
+- **`--exportar` ya no recalibra.** Los factores quedan fijados en el módulo.
+- **Fijados en 0,150 / 0,00050**, los que producción usaba de hecho. **No se
+  tocan**: los umbrales de estado están en mm de equivalente de agua (>4
+  primavera, >12 blanda), así que cambiarlos recategorizaría toda la estación.
+- **Declarados `validados: false`** en el módulo y en `nieve_zonas.json`, con
+  el motivo completo en el propio artefacto.
+- **El ajuste multiestación NO se adopta**: predice mejor el espesor pero con
+  radiación cero, que es físicamente falso. Es un modelo de espesor, no de
+  fusión.
+- **El asentamiento NO se suma** aunque esté medido: los factores ya lo
+  absorben. Sin él el sesgo es +0,49 cm/día; con él, +1,49. Sumarlo contaría
+  dos veces lo mismo.
+
+La elección definitiva es D-14, decisión de producto.
+
+Y el ajuste dejó de ser una rejilla: el modelo es **lineal** en sus tres
+parámetros, así que se resuelve enumerando los ocho conjuntos activos con
+restricción de no negatividad — exacto, instantáneo y sin dependencias. La
+rejilla anterior tenía el óptimo en el **borde inferior** del rango de
+radiación, que no es un óptimo sino una rejilla mal puesta.
+

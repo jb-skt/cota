@@ -20,8 +20,50 @@ El modelo de fusión es un índice de temperatura mejorado con radiación
 - FR: factor de radiación (mm·m²/W/h)
 - albedo: 0,85 con nieve recién caída, decae hacia 0,5 al envejecer
 
-Los dos factores **se calibran contra el espesor de nieve medido** en la
-estación XEMA de Bonaigua (Z1), no se copian de un libro: ver `calibrar()`.
+PROCEDENCIA DE LOS DOS FACTORES, y conviene leerla porque lo que decía antes
+este fichero era falso:
+
+Se calibraban contra el espesor de nieve medido en Bonaigua (Z1), y
+`--exportar` los reajustaba en cada ejecución con **16 días de una sola
+estación**. Daba r = 0,815, que parecía excelente.
+
+Medido contra SEIS estaciones y 109 días útiles
+(`calibrar_multiestacion()`), **los MISMOS factores dan r = 0,387**. El
+0,815 era un artefacto de 16 días en un único emplazamiento, no una medida
+de calidad. Es el riesgo R-1.2 del roadmap, tal como estaba previsto.
+
+Y hay una razón de fondo por la que esa calibración no puede funcionar: **el
+espesor de nieve no es la fusión.**
+
+  · Con CERO horas-grado positivas el manto ya pierde 0,98 cm/día por
+    asentamiento. El deshielo fuerte sólo añade ~0,9 cm/día encima. Es decir,
+    el asentamiento es del mismo tamaño que la señal que se quiere medir.
+  · El agua de fusión **recongela dentro del manto** en vez de salir, así que
+    puede fundir en superficie sin que el espesor baje.
+
+Y la prueba más clara de que el espesor no sirve para calibrar esto:
+**r ≈ 0,39 con CUALQUIER juego de factores.** Medido sobre los mismos 109
+días, a resolución real de media hora:
+
+    por defecto del fichero (0,300 / 0,00450)   r 0,380  sesgo +3,24  MAE 3,59
+    ajuste de una estación  (0,150 / 0,00050)   r 0,387  sesgo +0,49  MAE 1,39
+    ajuste de seis          (0,049 / 0,00000)   r 0,388  sesgo +0,01  MAE 1,02
+
+Los factores mueven el SESGO, no la correlación. Es decir: el término de
+fusión apenas explica la variación del espesor, se calibre como se calibre
+—un 15 % de la varianza—, porque lo que domina el espesor es el
+asentamiento. Ajustar contra espesor sólo ajusta un sesgo.
+
+Ajustando contra las seis estaciones, además, el factor de radiación sale
+EXACTAMENTE cero y el de temperatura se desploma a 0,049 mm/°C/h (la
+literatura da 0,15-0,30). No es que el modelo sea malo: es que el espesor es
+el observable equivocado. El correcto es el equivalente en agua (SWE), y la
+XEMA no lo mide.
+
+Por eso los factores quedan **FIJADOS y declarados como NO validados**, en los
+valores que la versión anterior usaba de hecho, para no recategorizar la
+estación entera por el camino. Elegirlos bien es decisión de producto (D-14),
+no de este fichero.
 
 Uso:
   .venv/bin/python nieve.py              # calibración y validación
@@ -38,9 +80,35 @@ import numpy as np
 RAIZ = Path(__file__).parent
 DIR_DATOS = RAIZ / "web" / "datos"
 
-# Calibrados contra Bonaigua (ver calibrar()); se sobrescriben al ejecutar.
-FACTOR_TEMPERATURA = 0.30   # mm/°C/h
-FACTOR_RADIACION = 0.0045   # mm·m²/W/h
+# FACTORES DE FUSIÓN · fijados, no ajustados en cada ejecución.
+#
+# Son los valores que la versión anterior usaba de hecho en producción: salían
+# del ajuste de 16 días en Bonaigua que `--exportar` repetía cada vez. Se
+# congelan aquí por dos motivos. Primero, para que la producción no dependa de
+# un reajuste silencioso sobre una muestra de 16 días. Y segundo, para no
+# recategorizar la estación entera: los umbrales de `estado_nieve` están en
+# mm de equivalente de agua (>4 primavera, >12 blanda), así que cambiar estos
+# factores mueve el estado de todos los puntos.
+#
+# NO ESTÁN VALIDADOS, y no se puede validarlos con esta red: ver la cabecera
+# del módulo y `calibrar_multiestacion()`. Cambiarlos es decisión de producto.
+FACTOR_TEMPERATURA = 0.150    # mm/°C/h   · sin validar
+FACTOR_RADIACION = 0.00050    # mm·m²/W/h · sin validar
+FACTORES_VALIDADOS = False
+
+# ASENTAMIENTO · medido, y deliberadamente NO aplicado en producción.
+#
+# El manto pierde 0,98 cm/día de espesor en los días con CERO horas-grado
+# positivas (23 días de seis estaciones): se compacta bajo su propio peso sin
+# fundir nada. Es un número real y explica por qué el espesor no sirve para
+# calibrar fusión.
+#
+# Pero NO se suma al modelo, y la razón está medida: los factores de
+# producción ya absorben esa pérdida. Con ellos y sin asentamiento el sesgo
+# sobre las seis estaciones es +0,49 cm/día; añadiendo 1,0 sube a +1,49.
+# Sumar los dos contaría dos veces lo mismo.
+ASENTAMIENTO_MEDIDO_CM_DIA = 0.98
+ASENTAMIENTO_APLICADO = False
 
 ALBEDO_NIEVE_NUEVA = 0.85
 ALBEDO_NIEVE_VIEJA = 0.50
@@ -149,13 +217,63 @@ def _carga_obs(codigo="Z1"):
     return json.loads(Path(f[-1]).read_text())["datos"]
 
 
+# Estaciones con sensor de espesor utilizable y manto durante el invierno.
+# Se excluye Vielha-Elipòrt (1.029 m) porque allí casi nunca hay manto: su
+# mediana de espesor es de 1 cm y el filtro de 20 cm la descartaría entera.
+# Se excluye Vielha (CU) porque está desmantelada.
+ESTACIONES_NIEVE = ("Z7", "Z5", "Z1", "VS", "Z6", "YT")
+# Altitudes, sólo para los informes. La fuente es `obs_xema.ESTACIONES`.
+ESTACIONES_NIEVE_ALT = {"Z7": 2519, "Z5": 2398, "Z1": 2262, "VS": 2245,
+                        "Z6": 2226, "YT": 1691}
+
+
+def _carga_varias(codigos=ESTACIONES_NIEVE):
+    """{codigo: serie}. Lo que falte se omite y se dice, no se sustituye."""
+    fuera = {}
+    for c in codigos:
+        d = _carga_obs(c)
+        if d:
+            fuera[c] = d
+    return fuera
+
+
+def _casos_de(dias):
+    """Días en los que la pérdida de espesor se puede atribuir a fusión.
+
+    Mismos tres filtros que usaba la versión de una estación, extraídos para
+    que calibración y validación no puedan divergir: sin precipitación en el
+    día, con manto suficiente, y sin nevada en las 72 h previas (donde manda
+    el asentamiento de la nieve nueva, no la fusión).
+    """
+    fechas = sorted(dias)
+    casos = []
+    for i, d in enumerate(fechas):
+        r = dias[d]
+        if r["precip"] > 0.5 or r["nieve_ini"] < 20:
+            continue
+        if any(dias[fechas[j]]["precip"] > 2.0 for j in range(max(0, i - 3), i)):
+            continue
+        perdida = r["nieve_ini"] - r["nieve_fin"]
+        if perdida < -2:
+            continue
+        casos.append((r, perdida))
+    return casos
+
+
 def _series_diarias(obs):
     """Agrupa por día: temperatura media, radiación media, precipitación,
     espesor de nieve al principio y al final."""
     dias = {}
     for t, v in sorted(obs.items()):
         d = t[:10]
-        r = dias.setdefault(d, {"temps": [], "rad": [], "precip": 0.0, "nieve": []})
+        r = dias.setdefault(d, {"temps": [], "rad": [], "precip": 0.0,
+                                "nieve": [], "horas": []})
+        if "temp_c" in v:
+            # Las medias horas TAL CUAL, no promediadas. La fusión es no
+            # lineal en la temperatura —sólo cuenta la parte positiva— así que
+            # promediar antes de aplicar el modelo no es lo mismo que aplicar
+            # el modelo y sumar. Ver `_perdida_modelada_horaria`.
+            r["horas"].append((v["temp_c"], v.get("irradiancia_wm2", 0.0)))
         if "temp_c" in v:
             r["temps"].append(v["temp_c"])
         if "irradiancia_wm2" in v:
@@ -177,6 +295,7 @@ def _series_diarias(obs):
             "precip": r["precip"],
             "nieve_ini": float(np.median(n[:8])),
             "nieve_fin": float(np.median(n[-8:])),
+            "horas": r["horas"],
         }
     return dict(sorted(salida.items()))
 
@@ -289,6 +408,200 @@ def validar(ft, fr, asentamiento=0.0):
               f"T media {r['temp_media']:+5.1f} °C, radiación {r['rad_media']:3.0f} W/m²")
 
 
+DENSIDAD = 0.35   # nieve asentada, ~350 kg/m3: pasa mm de agua a cm de espesor
+
+
+def _perdida_modelada(r, ft, fr, asent):
+    """Pérdida de espesor con la media diaria. Se conserva para poder
+    comparar, pero NO es la forma correcta: ver abajo."""
+    fusion_mm = sum(fusion_horaria(r["temp_media"], r["rad_media"], 6, ft, fr)
+                    for _ in range(24))
+    return fusion_mm / 10.0 / DENSIDAD + asent
+
+
+def _perdida_modelada_horaria(r, ft, fr, asent):
+    """Pérdida de espesor sumando la fusión de cada media hora MEDIDA.
+
+    Esto corrige un fallo que invalidaba la calibración entera, y conviene
+    entenderlo porque explica un sesgo de +3,25 cm/día:
+
+    La fusión es **no lineal** en la temperatura: sólo cuenta `max(0, T)`. Con
+    media diaria de −2 °C y máxima de +4 °C, aplicar el modelo a la media da
+    fusión CERO, cuando ese día fundió. Y eso pasa en el **28 %** de los días
+    útiles de la muestra. Medido: usar las medias horas reales sube la fusión
+    modelada entre un 5 % y un 37 % según la estación.
+
+    Lo grave era la incoherencia: la calibración ajustaba contra la media
+    diaria —que subestima la fusión— y la producción (`exportar()`) aplica el
+    modelo HORA A HORA. Los factores salían inflados para compensar una
+    subestimación que en producción no existía, y allí sobrepredecían.
+    """
+    paso_h = 0.5          # la XEMA publica cada media hora
+    fusion_mm = sum(fusion_horaria(t, rad, 6, ft, fr) * paso_h
+                    for t, rad in r["horas"])
+    return fusion_mm / 10.0 / DENSIDAD + asent
+
+
+def _diseno(casos):
+    """Matriz del problema lineal y objetivo, en cm/día.
+
+    El modelo es LINEAL en sus tres parámetros:
+
+        pérdida_cm = ft·A + fr·B + asentamiento
+
+    donde A y B sólo dependen de las medias horas medidas. Las dos columnas se
+    obtienen llamando a `fusion_horaria` con factores unidad, no replicando su
+    fórmula: así no pueden divergir de lo que hace la producción el día que
+    alguien toque la función.
+    """
+    filas, y = [], []
+    for r, perdida in casos:
+        a = sum(fusion_horaria(t, rad, 6, 1.0, 0.0) * 0.5 for t, rad in r["horas"])
+        b = sum(fusion_horaria(t, rad, 6, 0.0, 1.0) * 0.5 for t, rad in r["horas"])
+        filas.append([a / 10.0 / DENSIDAD, b / 10.0 / DENSIDAD, 1.0])
+        y.append(perdida)
+    return np.array(filas), np.array(y)
+
+
+def _ajusta(casos, horaria=True):
+    """Ajuste EXACTO con los tres parámetros obligados a ser no negativos.
+
+    Antes era una rejilla, y tenía dos problemas. El primero: el óptimo caía
+    en el borde inferior del rango de radiación (0,00050 con la rejilla
+    arrancando en 0,0005), y un óptimo en el borde no es un óptimo, es una
+    rejilla mal puesta. El segundo: al pasar a resolución de media hora, la
+    rejilla multiplicaba por cincuenta el coste y tardaba más de diez minutos.
+
+    Como el modelo es lineal en los tres parámetros, no hace falta rejilla.
+    Con tres variables y restricción de no negatividad basta enumerar los
+    ocho conjuntos activos posibles, resolver cada uno por mínimos cuadrados
+    y quedarse con el mejor factible. Es exacto, instantáneo y no añade
+    dependencias — el proyecto ya evita scipy en `modelos.py`.
+
+    Negativos no se admiten porque no tienen sentido físico: un factor de
+    fusión negativo sería nieve que crece con el calor.
+    """
+    import itertools
+    if not horaria:
+        # Camino antiguo, con la media diaria, sólo para poder comparar.
+        mejor = None
+        for ft in np.arange(0.0, 0.65, 0.025):
+            for fr in np.arange(0.0, 0.010, 0.00025):
+                for asent in np.arange(0.0, 2.1, 0.1):
+                    err = [(_perdida_modelada(r, ft, fr, asent) - p) ** 2
+                           for r, p in casos]
+                    e = math.sqrt(float(np.mean(err)))
+                    if mejor is None or e < mejor[3]:
+                        mejor = (float(ft), float(fr), float(asent), e)
+        return mejor
+
+    X, y = _diseno(casos)
+    mejor = None
+    for libres in itertools.chain.from_iterable(
+            itertools.combinations(range(3), k) for k in (3, 2, 1, 0)):
+        coef = np.zeros(3)
+        if libres:
+            sub = X[:, list(libres)]
+            try:
+                sol, *_ = np.linalg.lstsq(sub, y, rcond=None)
+            except np.linalg.LinAlgError:
+                continue
+            if np.any(sol < -1e-12):
+                continue                 # no factible: se prueba otro conjunto
+            coef[list(libres)] = np.maximum(sol, 0.0)
+        rmse = float(np.sqrt(np.mean((X @ coef - y) ** 2)))
+        if mejor is None or rmse < mejor[3]:
+            mejor = (float(coef[0]), float(coef[1]), float(coef[2]), rmse)
+    return mejor
+
+
+def _metricas(casos, ft, fr, asent, horaria=True):
+    modelo = _perdida_modelada_horaria if horaria else _perdida_modelada
+    o = np.array([p for _, p in casos])
+    m = np.array([modelo(r, ft, fr, asent) for r, _ in casos])
+    r = float(np.corrcoef(o, m)[0, 1]) if len(o) > 2 and o.std() > 0 else float("nan")
+    return {"n": len(o), "r": round(r, 3),
+            "sesgo": round(float(np.mean(m - o)), 2),
+            "mae": round(float(np.mean(np.abs(m - o))), 2),
+            "rmse": round(float(np.sqrt(np.mean((m - o) ** 2))), 2)}
+
+
+def calibrar_multiestacion(codigos=ESTACIONES_NIEVE, verbose=True):
+    """Calibra contra VARIAS estaciones y valida dejando fuera una entera.
+
+    Por qué esto y no la versión de una sola: el producto aplica estos
+    factores a doce puntos de Baqueira donde NO hay sensor. Ajustarlos en
+    Bonaigua y validarlos en Bonaigua no dice nada sobre eso. Dejar fuera una
+    estación COMPLETA y medir allí sí: es la pregunta real, ¿sirven los
+    factores en un sitio que el ajuste no vio?
+
+    Dejar fuera un día, como hacía `validar()`, no vale aquí. Los días de una
+    misma estación comparten manto, orientación y emplazamiento: el modelo ya
+    ha visto el sitio.
+    """
+    series = _carga_varias(codigos)
+    if len(series) < 2:
+        print("Hacen falta al menos dos estaciones en obs_cache/")
+        return None
+
+    por_estacion = {c: _casos_de(_series_diarias(d)) for c, d in series.items()}
+    por_estacion = {c: v for c, v in por_estacion.items() if len(v) >= 5}
+    todos = [caso for v in por_estacion.values() for caso in v]
+    if len(todos) < 20:
+        print(f"Sólo {len(todos)} días útiles; hace falta más histórico")
+        return None
+
+    global_ = _ajusta(todos)
+    informe = {"estaciones": {c: len(v) for c, v in por_estacion.items()},
+               "dias_totales": len(todos),
+               "ajuste_conjunto": {"temperatura": round(global_[0], 3),
+                                   "radiacion": round(global_[1], 5),
+                                   "asentamiento": round(global_[2], 2),
+                                   "rmse": round(global_[3], 2)},
+               "en_la_propia_muestra": _metricas(todos, *global_[:3])}
+
+    # Dejar una estación fuera: se ajusta con las demás y se mide en ella.
+    fuera = {}
+    for c, casos_c in por_estacion.items():
+        resto = [caso for k, v in por_estacion.items() if k != c for caso in v]
+        if len(resto) < 15 or len(casos_c) < 5:
+            continue
+        ft, fr, asent, _ = _ajusta(resto)
+        fuera[c] = {"ajustado_sin_ella": {"temperatura": round(ft, 3),
+                                          "radiacion": round(fr, 5),
+                                          "asentamiento": round(asent, 2)},
+                    "medido_en_ella": _metricas(casos_c, ft, fr, asent)}
+    informe["dejando_fuera_una_estacion"] = fuera
+
+    # Y el contraste que exige R-1.2: ¿qué hacen los factores de la
+    # calibración antigua, de una sola estación, sobre toda la muestra?
+    informe["factores_antiguos_sobre_todo"] = _metricas(
+        todos, FACTOR_TEMPERATURA, FACTOR_RADIACION, 0.6)
+
+    if verbose:
+        print(f"\nCalibración multiestación · {len(por_estacion)} estaciones, "
+              f"{len(todos)} días útiles")
+        for c, n in informe["estaciones"].items():
+            print(f"    {c} {ESTACIONES_NIEVE_ALT.get(c, 0):5d} m  {n:3d} días")
+        a = informe["ajuste_conjunto"]
+        print(f"  ajuste conjunto: temperatura {a['temperatura']}, "
+              f"radiación {a['radiacion']}, asentamiento {a['asentamiento']} cm/día")
+        e = informe["en_la_propia_muestra"]
+        print(f"  en la propia muestra: r = {e['r']}, MAE {e['mae']} cm/día "
+              f"(n={e['n']})")
+        print(f"\n  DEJANDO FUERA UNA ESTACIÓN ENTERA (la pregunta real):")
+        print(f"  {'est':4s} {'alt':>6s} {'n':>4s} {'r':>7s} {'sesgo':>7s} {'MAE':>7s}")
+        for c, v in sorted(fuera.items(),
+                           key=lambda kv: -ESTACIONES_NIEVE_ALT.get(kv[0], 0)):
+            m = v["medido_en_ella"]
+            print(f"  {c:4s} {ESTACIONES_NIEVE_ALT.get(c, 0):6d} {m['n']:4d} "
+                  f"{m['r']:7.3f} {m['sesgo']:+7.2f} {m['mae']:7.2f}")
+        v = informe["factores_antiguos_sobre_todo"]
+        print(f"\n  Los factores antiguos (una estación, 16 días) sobre toda la "
+              f"muestra: r = {v['r']}, sesgo {v['sesgo']:+.2f}, MAE {v['mae']}")
+    return informe
+
+
 def exportar():
     """Estado de nieve por zona, cruzando sol/sombra real con la previsión."""
     solar = json.loads((DIR_DATOS / "solar_zonas.json").read_text())
@@ -313,9 +626,34 @@ def exportar():
         return num / den if den else None
 
     salida = {"generado_en": datetime.now(timezone.utc).isoformat(timespec="seconds"),
-              "modelo": "índice de temperatura con radiación (Hock), calibrado con "
-                        "el espesor de nieve medido en Bonaigua (XEMA Z1)",
-              "factores": {"temperatura": FACTOR_TEMPERATURA, "radiacion": FACTOR_RADIACION},
+              "modelo": ("índice de temperatura con radiación (familia Hock). "
+                         "Factores NO VALIDADOS: ver `validacion`"),
+              "factores": {"temperatura": FACTOR_TEMPERATURA,
+                           "radiacion": FACTOR_RADIACION,
+                           "unidades": ["mm/°C/h", "mm·m²/W/h"],
+                           "validados": FACTORES_VALIDADOS},
+              "validacion": (
+                  "Los factores de fusión NO están validados, y no se pueden "
+                  "validar con esta red. Medido contra seis estaciones y 109 "
+                  "días útiles (nieve.calibrar_multiestacion): r = 0,39 con "
+                  "CUALQUIER juego de factores, porque los factores mueven el "
+                  "sesgo y no la correlación. Lo que domina el espesor es el "
+                  "asentamiento: con cero horas-grado positivas el manto ya "
+                  "pierde 0,98 cm/día, y el deshielo fuerte sólo añade ~0,9 "
+                  "encima. Además el agua de fusión recongela dentro del "
+                  "manto en vez de salir. El observable correcto es el "
+                  "equivalente en agua (SWE) y la XEMA no lo mide. "
+                  "La versión anterior declaraba estos factores «calibrados "
+                  "contra el espesor medido en Bonaigua» con r = 0,815: eran "
+                  "16 días de UNA estación, y los mismos factores sobre seis "
+                  "dan r = 0,387."),
+              "asentamiento_medido_cm_dia": ASENTAMIENTO_MEDIDO_CM_DIA,
+              "asentamiento_aplicado": ASENTAMIENTO_APLICADO,
+              "asentamiento_nota": (
+                  "0,98 cm/día medidos en los días sin horas-grado positivas. "
+                  "NO se aplica: los factores de fusión ya absorben esa "
+                  "pérdida. Sin asentamiento el sesgo sobre las seis "
+                  "estaciones es +0,49 cm/día; sumándolo sube a +1,49."),
               "aviso": ("Estimación del estado de la nieve a partir de modelo y relieve. "
                         "No evalúa riesgo de aludes ni sustituye al parte oficial."),
               "zonas": []}
@@ -370,11 +708,19 @@ def _radiacion_zona(z, cuando_utc):
 
 if __name__ == "__main__":
     if "--exportar" in sys.argv:
-        r = calibrar(verbose=False)
-        if r:
-            FACTOR_TEMPERATURA, FACTOR_RADIACION = r[0], r[1]
+        # YA NO se recalibra aquí. Antes `--exportar` reajustaba los factores
+        # en cada ejecución contra 16 días de una sola estación, así que la
+        # producción cambiaba de parámetros sin que nadie lo decidiera y según
+        # qué hubiera en la caché. Los factores están fijados y declarados en
+        # la cabecera del módulo.
         exportar()
+    elif "--multiestacion" in sys.argv:
+        calibrar_multiestacion()
     else:
+        print("Calibración antigua, de UNA estación. Se conserva para poder "
+              "comparar, pero NO es la buena: ver --multiestacion.\n")
         r = calibrar()
         if r:
             validar(r[0], r[1], r[2])
+        print()
+        calibrar_multiestacion()

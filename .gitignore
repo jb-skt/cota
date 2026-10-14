@@ -50,6 +50,10 @@ datos_cota/*.sqlite-shm
 # resultado NEGATIVO, que es justo el que se pierde si no se versiona.
 !datos_cota/validacion_cota_nieve.json
 
+# Y la calibración multiestación del modelo de nieve: evidencia de la tarea
+# 1.2 y del riesgo R-1.2, que se cumplió.
+!datos_cota/validacion_nieve.json
+
 # --- salidas de verificación -------------------------------------------------
 capturas/
 

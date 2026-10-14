@@ -1,0 +1,147 @@
+{
+ "estaciones": {
+  "Z7": 23,
+  "Z5": 11,
+  "Z1": 16,
+  "VS": 16,
+  "Z6": 21,
+  "YT": 22
+ },
+ "dias_totales": 109,
+ "ajuste_conjunto": {
+  "temperatura": 0.049,
+  "radiacion": 0.0,
+  "asentamiento": 0.72,
+  "rmse": 1.4
+ },
+ "en_la_propia_muestra": {
+  "n": 109,
+  "r": 0.388,
+  "sesgo": 0.0,
+  "mae": 1.02,
+  "rmse": 1.4
+ },
+ "dejando_fuera_una_estacion": {
+  "Z7": {
+   "ajustado_sin_ella": {
+    "temperatura": 0.055,
+    "radiacion": 0.0,
+    "asentamiento": 0.72
+   },
+   "medido_en_ella": {
+    "n": 23,
+    "r": -0.174,
+    "sesgo": 0.35,
+    "mae": 0.99,
+    "rmse": 1.27
+   }
+  },
+  "Z5": {
+   "ajustado_sin_ella": {
+    "temperatura": 0.051,
+    "radiacion": 0.0,
+    "asentamiento": 0.6
+   },
+   "medido_en_ella": {
+    "n": 11,
+    "r": 0.255,
+    "sesgo": -0.94,
+    "mae": 1.23,
+    "rmse": 1.89
+   }
+  },
+  "Z1": {
+   "ajustado_sin_ella": {
+    "temperatura": 0.035,
+    "radiacion": 0.0,
+    "asentamiento": 0.74
+   },
+   "medido_en_ella": {
+    "n": 16,
+    "r": 0.79,
+    "sesgo": -0.84,
+    "mae": 1.27,
+    "rmse": 2.01
+   }
+  },
+  "VS": {
+   "ajustado_sin_ella": {
+    "temperatura": 0.045,
+    "radiacion": 0.00041,
+    "asentamiento": 0.67
+   },
+   "medido_en_ella": {
+    "n": 16,
+    "r": 0.213,
+    "sesgo": 0.28,
+    "mae": 0.72,
+    "rmse": 0.89
+   }
+  },
+  "Z6": {
+   "ajustado_sin_ella": {
+    "temperatura": 0.059,
+    "radiacion": 0.0,
+    "asentamiento": 0.71
+   },
+   "medido_en_ella": {
+    "n": 21,
+    "r": 0.283,
+    "sesgo": 0.52,
+    "mae": 0.99,
+    "rmse": 1.18
+   }
+  },
+  "YT": {
+   "ajustado_sin_ella": {
+    "temperatura": 0.045,
+    "radiacion": 0.0,
+    "asentamiento": 0.77
+   },
+   "medido_en_ella": {
+    "n": 22,
+    "r": 0.489,
+    "sesgo": 0.06,
+    "mae": 1.22,
+    "rmse": 1.52
+   }
+  }
+ },
+ "factores_antiguos_sobre_todo": {
+  "n": 109,
+  "r": 0.387,
+  "sesgo": 1.09,
+  "mae": 1.6,
+  "rmse": 2.18
+ },
+ "juegos_de_factores": {
+  "defecto_del_fichero_0.300_0.00450": {
+   "n": 109,
+   "r": 0.38,
+   "sesgo": 3.24,
+   "mae": 3.59,
+   "rmse": 4.94
+  },
+  "una_estacion_0.150_0.00050": {
+   "n": 109,
+   "r": 0.387,
+   "sesgo": 0.49,
+   "mae": 1.39,
+   "rmse": 1.95
+  },
+  "una_estacion_mas_asentamiento_1.0": {
+   "n": 109,
+   "r": 0.387,
+   "sesgo": 1.49,
+   "mae": 1.83,
+   "rmse": 2.4
+  },
+  "seis_estaciones_0.049_0.0": {
+   "n": 109,
+   "r": 0.388,
+   "sesgo": 0.01,
+   "mae": 1.02,
+   "rmse": 1.4
+  }
+ }
+}

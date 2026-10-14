@@ -645,6 +645,99 @@ Para resolverlo de verdad hace falta un instrumento que mida el **tipo** de
 precipitación —disdrómetro o sensor de tiempo presente— o la observación de
 la propia estación. Entra en el roadmap como D-13.
 
+## 5.7 El modelo de nieve: la tarea 1.2, y el riesgo R-1.2 cumplido
+
+La tarea **1.2 del roadmap** era recalibrar el modelo de nieve tras corregir
+la zona horaria, y su riesgo anotado decía: *«recalibrar puede EMPEORAR el r
+aparente, porque el ajuste actual absorbía el sesgo horario. Si pasa, hay que
+decirlo, no esconderlo.»*
+
+Pasó, y por un motivo distinto del previsto.
+
+### Lo que había
+
+`nieve.py` modela la fusión con un índice de temperatura con radiación
+(familia Hock) y declaraba sus dos factores **«calibrados contra el espesor de
+nieve medido en Bonaigua»**, con r = 0,815. Además, `--exportar` los
+**reajustaba en cada ejecución**, así que la producción cambiaba de parámetros
+según lo que hubiera en la caché, sin que nadie lo decidiera.
+
+Esa calibración usaba **16 días de UNA estación**.
+
+### Lo que se midió
+
+Ahora hay seis estaciones con sensor de espesor, radiación, temperatura y
+precipitación: Espot (2.519 m), Certascan (2.398 m), Bonaigua (2.262 m), Lac
+Redon (2.245 m), Sasseuva (2.226 m) y Bonabé (1.691 m). **109 días útiles** —
+sin precipitación, con manto de 20 cm o más y sin nevada en las 72 h previas.
+
+**Los mismos factores que daban r = 0,815 en Bonaigua dan r = 0,387 sobre las
+seis.** El 0,815 era un artefacto de 16 días en un emplazamiento.
+
+Y hay algo peor, que invalida el método de calibración entero:
+
+| factores (temperatura / radiación) | r | sesgo | MAE |
+|---|---|---|---|
+| por defecto del fichero (0,300 / 0,00450) | 0,380 | +3,24 | 3,59 |
+| ajuste de una estación (0,150 / 0,00050) | 0,387 | +0,49 | 1,39 |
+| ajuste de las seis (0,049 / 0,00000) | 0,388 | +0,01 | 1,02 |
+
+**r ≈ 0,39 con cualquier juego de factores.** Los factores mueven el sesgo,
+no la correlación: el término de fusión explica un 15 % de la variación del
+espesor y ahí se queda. Ajustar contra espesor sólo ajusta un sesgo.
+
+### Por qué el espesor no sirve
+
+Dos razones, las dos medidas:
+
+- **El asentamiento es del mismo tamaño que la señal.** Con **cero**
+  horas-grado positivas el manto ya pierde **0,98 cm/día**: se compacta bajo
+  su propio peso. El deshielo fuerte (más de 30 °C·h) sólo añade ~0,9 cm/día
+  encima.
+- **El agua de fusión recongela dentro del manto** en vez de salir, así que
+  puede fundir en superficie sin que el espesor baje.
+
+Por eso, ajustando contra las seis estaciones, el factor de radiación sale
+**exactamente cero** y el de temperatura se desploma a 0,049 mm/°C/h frente
+a los 0,15–0,30 de la literatura. No es que el modelo sea malo: **el espesor
+es el observable equivocado.** El correcto es el equivalente en agua (SWE), y
+la XEMA no lo mide.
+
+### Y un fallo de coherencia que explicaba parte del sesgo
+
+La calibración evaluaba la fusión con la **media diaria** de temperatura y
+radiación, veinticuatro veces. La fusión es no lineal —sólo cuenta
+`max(0, T)`— así que un día de media −2 °C con +6 °C por la tarde daba fusión
+**cero**. Y eso ocurre en el **28 %** de los días útiles. Medido: usar las
+medias horas reales sube la fusión modelada entre un 5 % y un 37 % según la
+estación.
+
+La producción, en cambio, aplica el modelo **hora a hora**. Los factores
+salían inflados para compensar una subestimación que en producción no
+existía. Corregido: la calibración ahora suma las medias horas medidas, igual
+que hace la producción.
+
+### Qué se ha cambiado, y qué no
+
+| | |
+|---|---|
+| **`--exportar` ya no recalibra** | la producción no vuelve a cambiar de parámetros según la caché |
+| **factores fijados en 0,150 / 0,00050** | los que la versión anterior usaba de hecho. **No se tocan**: los umbrales de estado están en mm de equivalente de agua (>4 primavera, >12 blanda), así que cambiarlos recategorizaría toda la estación |
+| **declarados `validados: false`** | en el módulo y en `nieve_zonas.json`, con el por qué |
+| **el ajuste multiestación NO se adopta** | da mejor espesor (MAE 1,02) pero con radiación cero, que es físicamente falso: es un modelo de espesor, no de fusión |
+| **el asentamiento NO se suma** | está medido (0,98 cm/día) pero los factores ya lo absorben: sin él el sesgo es +0,49 cm/día, con él +1,49. Sumarlo contaría dos veces lo mismo |
+
+La elección definitiva de factores es decisión de producto, **D-14**, porque
+mueve el estado de nieve de todos los puntos y porque validarla de verdad
+exige un observable que esta red no tiene.
+
+El ajuste exacto, de paso, dejó de ser una rejilla: el modelo es **lineal** en
+sus tres parámetros, así que se resuelve enumerando los ocho conjuntos activos
+posibles con la restricción de no negatividad. Es exacto, instantáneo y sin
+dependencias nuevas. La rejilla anterior tenía su óptimo en el **borde
+inferior** del rango de radiación, que no es un óptimo: es una rejilla mal
+puesta.
+
 ## 6. Lo que NO hace, deliberadamente
 
 - **No descende precipitación ni nubosidad.** Un gradiente térmico está
@@ -685,6 +778,9 @@ la propia estación. Entra en el roadmap como D-13.
 
 # intento de medir la cota de nieve; resultado negativo y documentado (§5.6)
 .venv/bin/python validacion_cota_nieve.py --inviernos 2024
+
+# modelo de nieve: calibración contra SEIS estaciones, dejando una fuera (§5.7)
+.venv/bin/python nieve.py --multiestacion
 
 # pruebas
 .venv/bin/python -m unittest discover -s tests
