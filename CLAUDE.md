@@ -755,3 +755,22 @@ Open-Meteo.
   recorte de NOMADS venía de sur a norte.
 - **A 0,25° toda Baqueira cabe en una celda.** Los 12 puntos dan el mismo
   valor. No es un fallo del código; es la resolución del modelo.
+
+## Météo-France: dos modos de autenticación (2026-10-14)
+
+El portal ofrece **API Key** (3 años) y **OAuth2** (1 hora). No son
+intercambiables y mandar el que no toca da 401:
+
+- API Key → cabecera `apikey`. Metadatos OK; **descarga de datos da
+  «Synopsis backend error» 868404** en AROME y ARPEGE.
+- OAuth2 → cabecera `Authorization: Bearer`. **Sin comprobar todavía**: el
+  token de prueba llegó caducado.
+
+`cota/oauth.py` obtiene y renueva tokens OAuth2 por `client_credentials`.
+Sólo falta `METEOFRANCE_CLIENT_SECRET` en `.env`; el client_id es
+`JPbNyi_WnFtTA0Ij2haI9U7V2sIa`.
+
+## Repositorio
+
+https://github.com/jb-skt/cota (privado). El push por HTTPS falla con
+HTTP 400 si no se sube `http.postBuffer`: ya está configurado en el clon local.

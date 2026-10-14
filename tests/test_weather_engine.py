@@ -464,3 +464,63 @@ class TestConectorMetadatos(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
+
+
+# ------------------------------------------------------- OAuth2 Météo-France
+class TestOAuthMeteoFrance(unittest.TestCase):
+    """El modo de autenticación no es cosmético: `Authorization: Bearer` y la
+    cabecera `apikey` no son intercambiables, y mandar el que no toca devuelve
+    401. Comprobado contra el servicio real el 2026-10-14."""
+
+    def setUp(self):
+        from cota import oauth
+        self.oauth = oauth
+        oauth._cache.token = ""
+        oauth._cache.expira_en = 0.0
+
+    def test_cabecera_bearer_en_modo_oauth2(self):
+        self.oauth._cache.token = "tk"
+        self.oauth._cache.expira_en = 1e12
+        self.oauth._cache.modo = "oauth2"
+        self.assertEqual(self.oauth.cabeceras(), {"Authorization": "Bearer tk"})
+
+    def test_cabecera_apikey_en_modo_apikey(self):
+        self.oauth._cache.token = "tk"
+        self.oauth._cache.expira_en = 1e12
+        self.oauth._cache.modo = "apikey"
+        self.assertEqual(self.oauth.cabeceras(), {"apikey": "tk"})
+
+    def test_renueva_cuando_queda_menos_del_margen(self):
+        import time as _t
+        self.oauth._cache.token = "viejo"
+        self.oauth._cache.modo = "oauth2"
+        # caduca dentro de 30 s: por debajo del margen de 120 s
+        self.oauth._cache.expira_en = _t.time() + 30
+        pedidos = []
+
+        def falso(cid, cs):
+            pedidos.append((cid, cs))
+            return "nuevo", _t.time() + 3600
+
+        original = self.oauth._pide_token
+        sec_original = self.oauth.secreto
+        self.oauth._pide_token = falso
+        self.oauth.secreto = lambda k: {"METEOFRANCE_CLIENT_ID": "id",
+                                        "METEOFRANCE_CLIENT_SECRET": "sec"}.get(k)
+        try:
+            tok, modo = self.oauth.token()
+        finally:
+            self.oauth._pide_token = original
+            self.oauth.secreto = sec_original
+        self.assertEqual(tok, "nuevo")
+        self.assertEqual(modo, "oauth2")
+        self.assertEqual(len(pedidos), 1)
+
+    def test_sin_credenciales_falla_claro(self):
+        original = self.oauth.secreto
+        self.oauth.secreto = lambda k: None
+        try:
+            with self.assertRaises(self.oauth.SinCredenciales):
+                self.oauth.token()
+        finally:
+            self.oauth.secreto = original
