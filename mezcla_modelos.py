@@ -50,6 +50,7 @@ from cota.descenso import gradiente_local, temperatura_en_cota
 from cota.http import Cliente
 from obs_xema import ESTACIONES
 from validacion_descenso import _estadistica, observaciones, previsiones_gfs
+from escritura import escribe_json
 
 RAIZ = Path(__file__).resolve().parent
 SALIDA = RAIZ / "datos_cota" / "mezcla_modelos.json"
@@ -281,7 +282,7 @@ def main() -> None:
     r = compara(gfs, icon, obs)
     print(informe(r))
     SALIDA.parent.mkdir(exist_ok=True)
-    SALIDA.write_text(json.dumps(r, ensure_ascii=False, indent=1), encoding="utf-8")
+    escribe_json(SALIDA, r, indent=1)
     print(f"\nDetalle en {SALIDA.relative_to(RAIZ)}")
 
 

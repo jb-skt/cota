@@ -23,6 +23,8 @@ import math
 import sys
 import urllib.parse
 import urllib.request
+import io
+from escritura import escribe_json, escribe_texto
 
 # --------------------------------------------------------------------------
 # Configuración de zonas
@@ -219,8 +221,7 @@ def main():
         except Exception as e:
             sys.exit(f"No se pudo descargar la previsión: {e}")
         if a.guardar_crudo:
-            with open(a.guardar_crudo, "w", encoding="utf-8") as f:
-                json.dump(datos, f, ensure_ascii=False)
+            escribe_json(a.guardar_crudo, datos, marca=False)
 
     if len(datos) != len(SECTORES):
         sys.exit(f"Se esperaban {len(SECTORES)} puntos y llegaron {len(datos)}")
@@ -229,10 +230,13 @@ def main():
     resumen(filas, datos)
 
     if a.csv:
-        with open(a.csv, "w", newline="", encoding="utf-8") as f:
-            w = csv.DictWriter(f, fieldnames=list(filas[0]))
-            w.writeheader()
-            w.writerows(filas)
+        # Se compone en memoria y se escribe de una vez: un CSV a medias es
+        # peor que ninguno, porque se abre sin error y le faltan filas.
+        tampon = io.StringIO(newline="")
+        w = csv.DictWriter(tampon, fieldnames=list(filas[0]))
+        w.writeheader()
+        w.writerows(filas)
+        escribe_texto(a.csv, tampon.getvalue())
         print(f"CSV guardado en {a.csv} ({len(filas)} filas)")
 
 

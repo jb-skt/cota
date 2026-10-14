@@ -53,21 +53,23 @@ fechado. Antes de añadir funcionalidad.
 | 1.1 | **Corregir la zona horaria del pipeline (D1).** Todo UTC internamente; conversión sólo al presentar | P0 | — | 1 d |
 | 1.2 | ~~Recalibrar el modelo de nieve~~ **HECHO 2026-10-14, con resultado negativo.** R-1.2 se cumplió: los factores que daban r = 0,815 en una estación dan **r = 0,387** sobre seis. Y r ≈ 0,39 con CUALQUIER juego de factores, porque el espesor de nieve no es la fusión. Ver COTA_MOUNTAIN_MODEL.md §5.7 | P0 | 1.1 | hecho |
 | 1.3 | **Marcar las horas con sufijo de zona** en `cotas.json` y arreglar el parseo del navegador (D2) | P0 | 1.1 | 0,5 d |
-| 1.4 | **`generado_en` en todos los artefactos** (D7) | P0 | — | 0,5 d |
-| 1.5 | **Escritura atómica** en los 12 scripts sin `try` (D4) | P0 | — | 1,5 d |
+| 1.4 | ~~`generado_en` en todos los artefactos~~ **HECHO 2026-10-14.** Diez artefactos no lo llevaban y otros siete lo daban en hora local o con `+00:00`. Ahora todo `web/datos/` lo lleva en UTC con `Z`, y una prueba lo exige. Los que se podían rehacer en local se regeneraron y se comprobó que su contenido es **idéntico** salvo la marca (incluidas las 144 teselas y las 31 láminas, byte a byte); a los demás se les cambió sólo la forma, conservando el instante. Nunca se estampó la hora de hoy sobre un fichero viejo | P0 | — | hecho |
+| 1.5 | ~~Escritura atómica~~ **HECHO 2026-10-14.** `escritura.py`: temporal en el MISMO directorio + `fsync` + `os.replace`. Aplicado a **41 escrituras en 25 scripts**, no 12. Una prueba revisa el código de todos y falla si alguno escribe directo; otra comprueba que el detector caza las cinco formas de escribir | P0 | — | hecho |
 | 1.6 | **Reintentos con espera** en todos los clientes HTTP (D4) | P0 | — | 1 d |
 | 1.7 | **Conectar `npm test`** y arreglar o retirar los 3 scripts de prueba antiguos (D11) | P0 | — | 0,5 d |
 | 1.8 | **`requirements.txt`** con versiones fijadas (D12) | P0 | — | 0,25 d |
-| 1.9 | **Sacar de `web/datos/` lo que sólo es entrada de build** (D8) | P1 | — | 0,25 d |
+| 1.9 | ~~Sacar de `web/datos/` lo que sólo es entrada de build~~ **HECHO 2026-10-14.** `bosque`, `edificios`, `pesos_modelos` y `solar_zonas` pasan a `datos_internos/` (versionado, no publicado). Comprobado que el navegador no los pedía —mapa completo de lo que carga cada página— y que las láminas salen idénticas leyendo del sitio nuevo. Una prueba exige que todo JSON publicado lo pida alguna página | P1 | — | hecho |
 
 **Criterios de aceptación**
 
-- Ningún fichero de `web/datos/` sin `generado_en` con sufijo UTC.
-- Un fallo de red a mitad de `panorama.py` **no deja un JSON truncado**.
+- ✅ Ningún fichero de `web/datos/` sin `generado_en` con sufijo UTC.
+  *(`tests/test_artefactos.py`)*
+- ✅ Un fallo de red a mitad de `panorama.py` **no deja un JSON truncado**.
+  *(probado con un fallo A MITAD de escribir, no antes de empezar)*
 - `npm test` ejecuta `ver_mundo.js` y devuelve código distinto de 0 si falla.
 - La posición solar del modelo de nieve coincide con `solar.py` dentro de 0,1°.
-- La calibración recalculada se documenta con su nuevo r, **sin reutilizar la
-  cifra anterior**.
+- ✅ La calibración recalculada se documenta con su nuevo r, **sin reutilizar
+  la cifra anterior**. *(0,815 → 0,387; COTA_MOUNTAIN_MODEL.md §5.7)*
 
 **Riesgos**
 

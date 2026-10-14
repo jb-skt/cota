@@ -18,6 +18,7 @@ from pathlib import Path
 
 import numpy as np
 from PIL import Image
+from escritura import escribe_json, guarda_imagen
 
 RAIZ = Path(__file__).parent
 MOSAICO = RAIZ / "dem_cache" / "mosaico.npz"
@@ -111,8 +112,8 @@ def genera_tiles(dem):
                 alturas = np.nan_to_num(alturas, nan=0.0)
                 destino = DIR_TILES / str(z) / str(tx) / f"{ty}.png"
                 destino.parent.mkdir(parents=True, exist_ok=True)
-                Image.fromarray(codifica_terrain_rgb(alturas), "RGB").save(
-                    destino, "PNG", optimize=True)
+                guarda_imagen(Image.fromarray(codifica_terrain_rgb(alturas), "RGB"),
+                              destino, "PNG", optimize=True)
                 total += 1
                 bytes_total += destino.stat().st_size
         print(f"  z{z}: {total} teselas acumuladas")
@@ -204,9 +205,8 @@ def genera_curvas(dem):
     salidas = {}
     for nombre, rasgos in (("curvas_maestras", maestras), ("curvas_normales", normales)):
         destino = DIR_DATOS / f"{nombre}.geojson"
-        destino.write_text(
-            json.dumps({"type": "FeatureCollection", "features": rasgos},
-                       separators=(",", ":")), encoding="utf-8")
+        escribe_json(destino, {"type": "FeatureCollection", "features": rasgos},
+                     separators=(",", ":"))
         n_vert = sum(len(f["geometry"]["coordinates"]) for f in rasgos)
         salidas[nombre] = destino.stat().st_size
         print(f"  {nombre}: {len(rasgos)} lineas, {n_vert} vertices, "
@@ -243,8 +243,7 @@ def main():
                    "maestra_m": EQUIDISTANCIA_MAESTRA, "n_lineas": n_curvas,
                    "origen": "calculadas sobre este mismo MDT05"},
     }
-    (DIR_DATOS / "dem_meta.json").write_text(
-        json.dumps(meta, ensure_ascii=False, indent=2), encoding="utf-8")
+    escribe_json(DIR_DATOS / "dem_meta.json", meta, indent=2)
     print(f"Metadatos en {DIR_DATOS/'dem_meta.json'}")
 
 

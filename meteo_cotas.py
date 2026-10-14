@@ -31,6 +31,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 import certifi
+from escritura import ahora_utc_iso, escribe_json
 
 RAIZ = Path(__file__).parent
 DIR_DATOS = RAIZ / "web" / "datos"
@@ -74,7 +75,7 @@ def pide(params, intentos=4):
 
 def main():
     pano = json.loads((DIR_DATOS / "panorama.json").read_text())
-    pesos_doc = json.loads((DIR_DATOS / "pesos_modelos.json").read_text())
+    pesos_doc = json.loads((RAIZ / "datos_internos" / "pesos_modelos.json").read_text())
 
     puntos = []
     for s in pano["sectores"]:
@@ -163,7 +164,7 @@ def main():
               f"{disp}/{len(series)} variables")
 
     salida = {
-        "generado_en": datetime.now(timezone.utc).astimezone().isoformat(timespec="seconds"),
+        "generado_en": ahora_utc_iso(),
         "zona_horaria": "Europe/Madrid",
         "origen": "prevision",
         "horas": horas,
@@ -178,8 +179,7 @@ def main():
         "sectores": sectores,
     }
     destino = DIR_DATOS / "cotas.json"
-    destino.write_text(json.dumps(salida, ensure_ascii=False, separators=(",", ":")),
-                       encoding="utf-8")
+    escribe_json(destino, salida, separators=(",", ":"))
     print(f"\n{len(horas)} horas · {destino} ({destino.stat().st_size/1024:.0f} KB)")
 
 

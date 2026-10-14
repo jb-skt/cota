@@ -30,6 +30,7 @@ from pathlib import Path
 import certifi
 import numpy as np
 from PIL import Image
+from escritura import ahora_utc_iso, escribe_bytes, escribe_json
 
 RAIZ = Path(__file__).parent
 DIR_DATOS = RAIZ / "web" / "datos"
@@ -56,7 +57,7 @@ def descarga(fichero):
         datos = r.read()
         modificada = r.headers.get("Last-Modified")
     CACHE.mkdir(exist_ok=True)
-    (CACHE / fichero).write_bytes(datos)
+    escribe_bytes(CACHE / fichero, datos)
     return CACHE / fichero, modificada
 
 
@@ -134,7 +135,7 @@ def main():
             v["nivel"] = 0 if d < 0.02 else 1 if d < 0.05 else 2 if d < 0.10 else 3
 
     salida = {
-        "generado_en": datetime.now(timezone.utc).astimezone().isoformat(timespec="seconds"),
+        "generado_en": ahora_utc_iso(),
         "fuente": "Webcams públicas de Baqueira Beret",
         "temporada": temporada,
         "nieve_media_pct": round(float(nieve_media), 1),
@@ -147,8 +148,7 @@ def main():
         "zonas": zonas,
     }
     DIR_DATOS.mkdir(parents=True, exist_ok=True)
-    (DIR_DATOS / "ocupacion.json").write_text(
-        json.dumps(salida, ensure_ascii=False, indent=1), encoding="utf-8")
+    escribe_json(DIR_DATOS / "ocupacion.json", salida, indent=1)
     print(f"\nNieve media {nieve_media:.1f}% -> temporada: {'sí' if temporada else 'NO'}")
     print(f"Guardado {DIR_DATOS/'ocupacion.json'}")
 

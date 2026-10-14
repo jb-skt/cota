@@ -26,6 +26,7 @@ import urllib.request
 from pathlib import Path
 
 import certifi
+from escritura import escribe_json
 
 RAIZ = Path(__file__).parent
 CACHE = RAIZ / "obs_cache"
@@ -165,10 +166,10 @@ def main():
         else:
             filas = descarga_estacion(codigo, desde, hasta)
             tabla = a_tabla(filas)
-            destino.write_text(json.dumps(
-                {"estacion": codigo, **info, "desde": desde, "hasta": hasta,
-                 "fuente": "Meteocat XEMA via datos abiertos de la Generalitat",
-                 "datos": tabla}, ensure_ascii=False), encoding="utf-8")
+            escribe_json(destino,
+                         {"estacion": codigo, **info, "desde": desde, "hasta": hasta,
+                          "fuente": "Meteocat XEMA via datos abiertos de la Generalitat",
+                          "datos": tabla}, marca=False)
             print(f"  {codigo} {info['nombre']:18s} {len(tabla):6d} horas "
                   f"({len(filas)} lecturas, {destino.stat().st_size/1024:.0f} KB)")
             time.sleep(0.8)

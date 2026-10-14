@@ -61,3 +61,10 @@ capturas/
 crudo.json
 *.csv
 web/data.json
+
+# --- temporales de la escritura atómica (escritura.py) ----------------------
+# Sólo existen milisegundos y se borran si algo falla. Uno huérfano significa
+# que el proceso murió con SIGKILL a mitad de escribir: no debe subirse ni
+# desplegarse.
+.*.parcial
+

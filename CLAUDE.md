@@ -1258,3 +1258,38 @@ restricción de no negatividad — exacto, instantáneo y sin dependencias. La
 rejilla anterior tenía el óptimo en el **borde inferior** del rango de
 radiación, que no es un óptimo sino una rejilla mal puesta.
 
+## Escritura de artefactos: tareas 1.4, 1.5 y 1.9 (2026-10-14)
+
+**Regla para todo script nuevo: nada se escribe con `write_text`, `write_bytes`,
+`.save()` ni `open(..., "w")`.** Se usa `escritura.py`:
+
+- `escribe_json(destino, objeto, **dumps)` — atómico y con `generado_en` en
+  UTC con `Z`. Si el objeto ya trae `generado_en`, conserva el instante y sólo
+  lo pasa a UTC; si viene sin zona, **falla** en vez de adivinar. Para cachés
+  de datos de origen, `marca=False`.
+- `escribe_texto`, `escribe_bytes`, `guarda_imagen(img, destino, "PNG")` — el
+  formato de imagen va EXPLÍCITO porque el temporal acaba en `.parcial`.
+
+El temporal va en el **mismo directorio** que el destino: `os.replace` sólo es
+atómico dentro de un mismo sistema de ficheros. `tests/test_artefactos.py`
+revisa el código de todos los scripts y **falla si alguno escribe directo**;
+las únicas excepciones son los temporales de eccodes en los conectores y
+`cota/http.py`, que ya hacía `os.replace`.
+
+**Nunca se estampa la hora de hoy sobre un fichero generado antes.** Es justo
+la mentira que `generado_en` existe para evitar. Lo que se podía rehacer en
+local se regeneró y se comprobó que su contenido era idéntico salvo la marca
+(144 teselas y 31 láminas, byte a byte); a lo demás sólo se le cambió la forma
+de escribir el mismo instante.
+
+**`web/datos/` es exactamente lo que carga el navegador**, porque se publica
+entero. Las entradas de construcción viven en `datos_internos/` (versionado,
+ver su LEEME): `bosque`, `edificios`, `pesos_modelos`, `solar_zonas`. Una
+prueba exige que todo JSON publicado lo pida alguna página; la única excepción
+declarada es `dem_meta.json`, procedencia de las teselas, que sí son públicas.
+
+Ojo al buscar quién lee un fichero: `panorama_superficie.png` y las láminas
+`relieve/*.webp` no aparecen como literal en el JavaScript, porque su nombre
+llega DENTRO de `panorama.json` y `laminas.json`. Buscar el literal da un
+falso «nadie lo lee».
+

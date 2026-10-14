@@ -14,6 +14,7 @@ import json
 from pathlib import Path
 
 import numpy as np
+from escritura import escribe_json
 
 RAIZ = Path(__file__).parent
 DIR_DATOS = RAIZ / "web" / "datos"
@@ -116,9 +117,8 @@ def main():
             })
 
     destino = DIR_DATOS / "lugares.geojson"
-    destino.write_text(json.dumps(
-        {"type": "FeatureCollection", "features": rasgos},
-        ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    escribe_json(destino, {"type": "FeatureCollection", "features": rasgos},
+                 separators=(",", ":"))
     print(f"\nGuardado {destino}: {len(rasgos)} lugares")
 
 

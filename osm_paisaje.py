@@ -2,8 +2,8 @@
 """Descarga de OpenStreetMap lo que falta para que el panorama parezca un
 mapa de estación y no un modelo de terreno pelado: bosque y edificios.
 
-  web/datos/bosque.json     polígonos de bosque y arbolado
-  web/datos/edificios.json  centroides de edificio, agrupados por núcleo
+  datos_internos/bosque.json     polígonos de bosque y arbolado
+  datos_internos/edificios.json  centroides de edificio, agrupados por núcleo
 
 Overpass se cae a menudo; se prueban varios espejos. Lo descargado se
 cachea en osm_cache/ para no volver a pedirlo.
@@ -19,9 +19,11 @@ import urllib.request
 from pathlib import Path
 
 import certifi
+from escritura import escribe_json
 
 RAIZ = Path(__file__).parent
 DIR_DATOS = RAIZ / "web" / "datos"
+DIR_INTERNOS = RAIZ / "datos_internos"   # no se publica: ver datos_internos/LEEME.md
 CACHE = RAIZ / "osm_cache"
 CTX = ssl.create_default_context(cafile=certifi.where())
 
@@ -65,7 +67,7 @@ def consulta(nombre, texto):
             with urllib.request.urlopen(pet, timeout=260, context=CTX) as r:
                 doc = json.loads(r.read())
             CACHE.mkdir(exist_ok=True)
-            destino.write_text(json.dumps(doc))
+            escribe_json(destino, doc, marca=False)
             print(f"  {nombre}: {len(doc.get('elements', []))} elementos")
             return doc
         except Exception as err:
@@ -84,11 +86,11 @@ def main():
         if not geo or len(geo) < 4:
             continue
         poligonos.append([[round(p["lon"], 5), round(p["lat"], 5)] for p in geo])
-    (DIR_DATOS / "bosque.json").write_text(
-        json.dumps({"fuente": "OpenStreetMap (ODbL)", "poligonos": poligonos},
-                   separators=(",", ":")))
+    escribe_json(DIR_INTERNOS / "bosque.json",
+                 {"fuente": "OpenStreetMap (ODbL)", "poligonos": poligonos},
+                 separators=(",", ":"))
     print(f"Bosque: {len(poligonos)} polígonos "
-          f"-> {(DIR_DATOS/'bosque.json').stat().st_size/1024:.0f} KB")
+          f"-> {(DIR_INTERNOS/'bosque.json').stat().st_size/1024:.0f} KB")
 
     edif = consulta("edificios", CONSULTAS["edificios"])
     puntos = []
@@ -97,11 +99,11 @@ def main():
         if not c:
             continue
         puntos.append([round(c["lon"], 5), round(c["lat"], 5)])
-    (DIR_DATOS / "edificios.json").write_text(
-        json.dumps({"fuente": "OpenStreetMap (ODbL)", "puntos": puntos},
-                   separators=(",", ":")))
+    escribe_json(DIR_INTERNOS / "edificios.json",
+                 {"fuente": "OpenStreetMap (ODbL)", "puntos": puntos},
+                 separators=(",", ":"))
     print(f"Edificios: {len(puntos)} "
-          f"-> {(DIR_DATOS/'edificios.json').stat().st_size/1024:.0f} KB")
+          f"-> {(DIR_INTERNOS/'edificios.json').stat().st_size/1024:.0f} KB")
 
 
 if __name__ == "__main__":

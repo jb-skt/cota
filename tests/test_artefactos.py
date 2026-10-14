@@ -1,0 +1,222 @@
+"""Pruebas de los artefactos publicados y de cómo se escriben.
+
+Fijan tres criterios de aceptación de la Fase 1 del roadmap:
+
+  1.4 · todo lo que hay en `web/datos/` dice cuándo se generó, en UTC.
+  1.5 · ningún script escribe un artefacto sin hacerlo de forma atómica.
+  1.9 · en `web/datos/` sólo está lo que el navegador carga.
+
+No son pruebas de un día: son las que impiden que esto se deshaga cuando
+alguien añada un script nuevo y escriba con `write_text` como siempre.
+"""
+from __future__ import annotations
+
+import ast
+import json
+import os
+import tempfile
+import unittest
+from pathlib import Path
+
+import escritura
+
+RAIZ = Path(__file__).resolve().parent.parent
+DATOS = RAIZ / "web" / "datos"
+
+
+def _artefactos_json():
+    return sorted(list(DATOS.glob("*.json")) + list(DATOS.glob("*.geojson"))
+                  + list((DATOS / "relieve").glob("*.json")))
+
+
+class GeneradoEn(unittest.TestCase):
+    """Tarea 1.4."""
+
+    def test_todos_los_artefactos_dicen_cuando_se_generaron_en_utc(self):
+        sin = []
+        for f in _artefactos_json():
+            d = json.loads(f.read_text())
+            g = d.get("generado_en") if isinstance(d, dict) else None
+            if not (isinstance(g, str) and g.endswith("Z")):
+                sin.append(f"{f.relative_to(DATOS)}: {g!r}")
+        self.assertEqual(sin, [], "artefactos sin generado_en en UTC")
+
+    def test_ningun_artefacto_esta_truncado(self):
+        """Un JSON a medias no falla al escribirse: falla al leerse, en el
+        navegador, horas después. Aquí se lee cada uno."""
+        for f in _artefactos_json():
+            with self.subTest(f=f.name):
+                json.loads(f.read_text())
+
+    def test_no_queda_ningun_temporal_a_medias(self):
+        restos = [str(p.relative_to(RAIZ)) for p in (RAIZ / "web").rglob("*.parcial")]
+        self.assertEqual(restos, [])
+
+
+class SoloLoQueCargaElNavegador(unittest.TestCase):
+    """Tarea 1.9. `web/datos/` se publica entero en producción, así que lo que
+    hay ahí es lo que cualquiera puede descargar."""
+
+    # Lo que el navegador NO carga y aun así se publica, con su motivo. Añadir
+    # algo aquí debe ser una decisión, no un descuido.
+    PUBLICO_SIN_LECTOR = {
+        "dem_meta.json": "procedencia de las teselas de relieve, que sí son públicas",
+    }
+
+    def test_las_entradas_de_construccion_no_se_publican(self):
+        for nombre in ("bosque.json", "edificios.json", "pesos_modelos.json",
+                       "solar_zonas.json"):
+            with self.subTest(nombre=nombre):
+                self.assertFalse((DATOS / nombre).exists(),
+                                 f"{nombre} es entrada de construcción y se está publicando")
+                self.assertTrue((RAIZ / "datos_internos" / nombre).exists(),
+                                f"{nombre} ha desaparecido de datos_internos/")
+
+    def test_cada_json_publicado_lo_pide_alguien(self):
+        fuentes = "\n".join(
+            p.read_text(errors="replace")
+            for p in list((RAIZ / "web").glob("*.js")) + list((RAIZ / "web").glob("*.html"))
+            + list((RAIZ / "web" / "mundo").glob("*.js")))
+        huerfanos = []
+        for f in DATOS.glob("*.json"):
+            if f.name in self.PUBLICO_SIN_LECTOR:
+                continue
+            if f.name not in fuentes:
+                huerfanos.append(f.name)
+        for f in DATOS.glob("*.geojson"):
+            if f.name not in fuentes:
+                huerfanos.append(f.name)
+        self.assertEqual(huerfanos, [],
+                         "se publican ficheros que ningún código del navegador pide")
+
+
+class EscrituraAtomica(unittest.TestCase):
+    """Tarea 1.5."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.dir = Path(self.tmp.name)
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def test_un_fallo_A_MITAD_conserva_el_fichero_anterior(self):
+        """La prueba que importa: escribir parte del contenido y reventar.
+        Con `write_text` directo quedaría un fichero truncado."""
+        destino = self.dir / "a.json"
+        escritura.escribe_json(destino, {"v": "viejo"})
+
+        def escribe_y_revienta(tmp: Path):
+            tmp.write_text('{"v": "nue')          # a medias
+            raise OSError("disco lleno")
+
+        with self.assertRaises(OSError):
+            escritura._atomica(destino, escribe_y_revienta)
+        self.assertEqual(json.loads(destino.read_text())["v"], "viejo")
+        self.assertEqual([p.name for p in self.dir.iterdir() if p.name.startswith(".")],
+                         [], "quedó un temporal a medias")
+
+    def test_el_temporal_va_en_el_mismo_directorio(self):
+        """`os.replace` sólo es atómico dentro de un mismo sistema de
+        ficheros. Un temporal en /tmp podría no serlo."""
+        vistos = []
+
+        def mira(tmp: Path):
+            vistos.append(tmp.parent)
+            tmp.write_text("x")
+
+        escritura._atomica(self.dir / "b.txt", mira)
+        self.assertEqual(vistos, [self.dir])
+
+    def test_marca_en_utc_y_conserva_el_instante(self):
+        f = escritura.escribe_json(self.dir / "c.json",
+                                   {"generado_en": "2026-10-13T01:05:36+02:00"})
+        self.assertEqual(json.loads(f.read_text())["generado_en"],
+                         "2026-10-12T23:05:36Z")
+
+    def test_una_marca_sin_zona_no_se_adivina(self):
+        with self.assertRaises(ValueError):
+            escritura.escribe_json(self.dir / "d.json",
+                                   {"generado_en": "2026-10-13T01:05:36"})
+
+    def test_las_caches_no_se_marcan(self):
+        """Una caché debe contener lo que devolvió la fuente, sin añadidos."""
+        f = escritura.escribe_json(self.dir / "e.json", {"x": 1}, marca=False)
+        self.assertNotIn("generado_en", json.loads(f.read_text()))
+
+    def test_las_imagenes_salen_en_el_formato_pedido(self):
+        """El temporal acaba en `.parcial`: si PIL dedujera el formato por la
+        extensión, fallaría o escribiría otro."""
+        from PIL import Image
+        img = Image.new("RGB", (4, 4), (10, 20, 30))
+        for formato, ext, firma in (("PNG", "png", b"\x89PNG"),
+                                    ("WEBP", "webp", b"RIFF"),
+                                    ("JPEG", "jpg", b"\xff\xd8")):
+            with self.subTest(formato=formato):
+                f = escritura.guarda_imagen(img, self.dir / f"i.{ext}", formato)
+                self.assertTrue(f.read_bytes().startswith(firma))
+
+
+class NadieEscribeDirecto(unittest.TestCase):
+    """La regresión más probable: un script nuevo que escribe con
+    `write_text` como siempre. Se revisa el código, no el resultado."""
+
+    # Escrituras que NO pasan por `escritura.py`, con su motivo. Son todas
+    # temporales del propio sistema o el propio módulo de escritura.
+    PERMITIDAS = {
+        "escritura.py": "es el módulo de escritura atómica",
+        "cota/http.py": "ya escribe en temporal y hace os.replace",
+        "cota/conectores/noaa_gfs.py": "temporal para eccodes, se borra al salir",
+        "cota/conectores/ecmwf_ifs.py": "temporal para eccodes, se borra al salir",
+        "cota/conectores/dwd_icon_eu.py": "temporal para eccodes, se borra al salir",
+    }
+
+    def _escrituras(self, ruta: Path):
+        arbol = ast.parse(ruta.read_text())
+        for nodo in ast.walk(arbol):
+            if not isinstance(nodo, ast.Call):
+                continue
+            f = nodo.func
+            nombre = f.attr if isinstance(f, ast.Attribute) else getattr(f, "id", "")
+            if nombre in ("write_text", "write_bytes"):
+                yield nodo.lineno, nombre
+            elif nombre == "save" and isinstance(f, ast.Attribute):
+                yield nodo.lineno, "save"
+            elif nombre in ("open", "fdopen") and len(nodo.args) >= 2 and \
+                    isinstance(nodo.args[1], ast.Constant) and "w" in str(nodo.args[1].value):
+                yield nodo.lineno, "open(w)"
+
+    def test_el_detector_de_verdad_detecta(self):
+        """Una prueba que nunca falla no prueba nada. Se le enseñan las cinco
+        formas de escribir que tiene que cazar."""
+        muestra = (
+            "from pathlib import Path\n"
+            "Path('a').write_text('x')\n"
+            "Path('b').write_bytes(b'x')\n"
+            "img.save('c.png')\n"
+            "open('d', 'w')\n"
+            "open('e', 'wb')\n"
+            "open('f')\n"                     # lectura: NO debe saltar
+            "escribe_json('g', {})\n")        # la buena: NO debe saltar
+        with tempfile.TemporaryDirectory() as d:
+            f = Path(d) / "muestra.py"
+            f.write_text(muestra)
+            vistas = [como for _, como in self._escrituras(f)]
+        self.assertEqual(vistas, ["write_text", "write_bytes", "save",
+                                  "open(w)", "open(w)"])
+
+    def test_ningun_script_escribe_sin_pasar_por_escritura(self):
+        culpables = []
+        for p in sorted(list(RAIZ.glob("*.py")) + list((RAIZ / "cota").rglob("*.py"))):
+            rel = str(p.relative_to(RAIZ))
+            if rel in self.PERMITIDAS:
+                continue
+            for linea, como in self._escrituras(p):
+                culpables.append(f"{rel}:{linea} {como}")
+        self.assertEqual(culpables, [],
+                         "escritura directa: usa escritura.escribe_json / "
+                         "escribe_texto / escribe_bytes / guarda_imagen")
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=2)

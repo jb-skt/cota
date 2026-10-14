@@ -12,6 +12,7 @@ Uso: python3 export_artifact.py   ->  artifact/meteoski.html
 import json
 import re
 from pathlib import Path
+from escritura import escribe_texto
 
 RAIZ = Path(__file__).parent
 WEB = RAIZ / "web"
@@ -60,7 +61,7 @@ window.GEOMETRIA_METEOSKI = {embebido(geometria)};
 """
 
     DESTINO.parent.mkdir(exist_ok=True)
-    DESTINO.write_text(salida, encoding="utf-8")
+    escribe_texto(DESTINO, salida)
     print(f"Guardado {DESTINO} ({DESTINO.stat().st_size / 1024:.0f} KB)")
 
 

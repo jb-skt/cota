@@ -33,9 +33,11 @@ from pathlib import Path
 
 import numpy as np
 from PIL import Image, ImageDraw
+from escritura import ahora_utc_iso, escribe_json, guarda_imagen
 
 RAIZ = Path(__file__).parent
 DIR_DATOS = RAIZ / "web" / "datos"
+DIR_INTERNOS = RAIZ / "datos_internos"   # no se publica: ver datos_internos/LEEME.md
 DIR_LAMINAS = DIR_DATOS / "relieve"
 CAMPOS = RAIZ / "dem_cache" / "panorama_campos.npz"
 
@@ -253,7 +255,7 @@ def puntos_de_bosque(pano, cotas, proyecta, paso_m=24):
     """Siembra árboles dentro de los polígonos de bosque de OSM y se queda con
     los que de verdad se ven (su altitud coincide con la pintada en ese
     píxel)."""
-    ruta = DIR_DATOS / "bosque.json"
+    ruta = DIR_INTERNOS / "bosque.json"
     if not ruta.exists():
         print("  sin bosque.json: no se dibuja arbolado")
         return []
@@ -303,7 +305,7 @@ def puntos_de_bosque(pano, cotas, proyecta, paso_m=24):
 
 
 def nucleos(pano, cotas, proyecta):
-    ruta = DIR_DATOS / "edificios.json"
+    ruta = DIR_INTERNOS / "edificios.json"
     if not ruta.exists():
         print("  sin edificios.json: no se dibujan casas")
         return []
@@ -470,7 +472,7 @@ def main():
             nombre = f"sol_{t.hour:02d}{t.minute:02d}.webp"
             img = lamina(cotas, inclin, orient, prof, carto, hundido, mascara,
                          velo, alt, az, arboles, casas)
-            img.save(DIR_LAMINAS / nombre, "WEBP", quality=CALIDAD, method=4)
+            guarda_imagen(img, DIR_LAMINAS / nombre, "WEBP", quality=CALIDAD, method=4)
             laminas.append({"fichero": nombre, "hora": t.strftime("%H:%M"),
                             "alt": round(alt, 2), "az": round(az, 2), "noche": False})
             print(f"  {nombre}  sol {alt:5.1f}° az {az:6.1f}°  "
@@ -479,13 +481,13 @@ def main():
 
     img = lamina(cotas, inclin, orient, prof, carto, hundido, mascara, velo,
                  -20, 0, arboles, casas)
-    img.save(DIR_LAMINAS / "noche.webp", "WEBP", quality=CALIDAD, method=4)
+    guarda_imagen(img, DIR_LAMINAS / "noche.webp", "WEBP", quality=CALIDAD, method=4)
     laminas.append({"fichero": "noche.webp", "hora": "noche",
                     "alt": -20, "az": 0, "noche": True})
 
     total = sum(f.stat().st_size for f in DIR_LAMINAS.glob("*.webp"))
     manifiesto = {
-        "generado_en": datetime.now(timezone.utc).astimezone().isoformat(timespec="seconds"),
+        "generado_en": ahora_utc_iso(),
         "ancho": int(d["ancho"]), "alto": int(d["alto"]),
         "fecha_referencia": FECHA_REF.strftime("%Y-%m-%d"),
         "paso_minutos": PASO_MIN,
@@ -503,9 +505,7 @@ def main():
                     "bosque y edificios": "OpenStreetMap (ODbL)"},
         "laminas": laminas,
     }
-    (DIR_LAMINAS / "laminas.json").write_text(
-        json.dumps(manifiesto, ensure_ascii=False, separators=(",", ":")),
-        encoding="utf-8")
+    escribe_json(DIR_LAMINAS / "laminas.json", manifiesto, separators=(",", ":"))
     print(f"\n{len(laminas)} láminas, {total/1024/1024:.1f} MB en total "
           f"(el navegador carga una)")
 

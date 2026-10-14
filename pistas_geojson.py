@@ -14,6 +14,7 @@ Uso: .venv/bin/python pistas_geojson.py
 import json
 import math
 from pathlib import Path
+from escritura import escribe_json
 
 RAIZ = Path(__file__).parent
 DIR_DATOS = RAIZ / "web" / "datos"
@@ -68,9 +69,8 @@ def main():
                                   ("osm_remontes_raw.json", "remonte", "remontes.geojson")):
         rasgos, fuera = convierte(fichero, tipo)
         destino = DIR_DATOS / salida
-        destino.write_text(json.dumps(
-            {"type": "FeatureCollection", "features": rasgos},
-            ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+        escribe_json(destino, {"type": "FeatureCollection", "features": rasgos},
+                     separators=(",", ":"))
         con_nombre = sum(1 for r in rasgos if r["properties"]["nombre"])
         print(f"  {salida}: {len(rasgos)} líneas ({con_nombre} con nombre, "
               f"{fuera} fuera del dominio), {destino.stat().st_size/1024:.0f} KB")

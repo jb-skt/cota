@@ -28,6 +28,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
 import baqueira_prevision as bp
+from escritura import escribe_json
 
 RAIZ = Path(__file__).parent
 CACHE_REMONTES = RAIZ / "osm_remontes_raw.json"
@@ -97,7 +98,7 @@ def _cargar_cache_elev():
 
 def _guardar_cache_elev(cache):
     bruto = {f"{lat},{lon}": v for (lat, lon), v in cache.items()}
-    CACHE_ELEV.write_text(json.dumps(bruto))
+    escribe_json(CACHE_ELEV, bruto, marca=False)
 
 
 def elevaciones(puntos, ctx):
@@ -380,7 +381,7 @@ def main():
     }
 
     destino = RAIZ / "web" / "geometria.json"
-    destino.write_text(json.dumps(salida, ensure_ascii=False), encoding="utf-8")
+    escribe_json(destino, salida)
     print(f"Guardado {destino}: {len(lineas)} lineas, {sum(len(m) for m in marcadores.values())} marcadores, "
           f"{destino.stat().st_size / 1024:.0f} KB")
 

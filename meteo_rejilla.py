@@ -22,6 +22,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 import certifi
+from escritura import ahora_utc_iso, escribe_json
 
 RAIZ = Path(__file__).parent
 DESTINO = RAIZ / "web" / "datos" / "meteo_rejilla.json"
@@ -87,7 +88,7 @@ def main():
              for h in principal[0]["hourly"]["time"]]
 
     salida = {
-        "generado_en": datetime.now(timezone.utc).astimezone().isoformat(timespec="seconds"),
+        "generado_en": ahora_utc_iso(),
         "zona_horaria_datos": "UTC",
         "zona_horaria_visualizacion": "Europe/Madrid",
         "horas": horas,
@@ -106,8 +107,7 @@ def main():
         "puntos": puntos,
     }
     DESTINO.parent.mkdir(parents=True, exist_ok=True)
-    DESTINO.write_text(json.dumps(salida, ensure_ascii=False, separators=(",", ":")),
-                       encoding="utf-8")
+    escribe_json(DESTINO, salida, separators=(",", ":"))
     print(f"Visibilidad disponible: {'si' if hay_visibilidad else 'NO'}")
     print(f"Guardado {DESTINO} ({DESTINO.stat().st_size/1024:.0f} KB), "
           f"desde {salida['horas'][0]} hasta {salida['horas'][-1]}")

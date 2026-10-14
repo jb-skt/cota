@@ -76,6 +76,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 import numpy as np
+from escritura import escribe_json
 
 RAIZ = Path(__file__).parent
 DIR_DATOS = RAIZ / "web" / "datos"
@@ -604,7 +605,7 @@ def calibrar_multiestacion(codigos=ESTACIONES_NIEVE, verbose=True):
 
 def exportar():
     """Estado de nieve por zona, cruzando sol/sombra real con la previsión."""
-    solar = json.loads((DIR_DATOS / "solar_zonas.json").read_text())
+    solar = json.loads((RAIZ / "datos_internos" / "solar_zonas.json").read_text())
     meteo = json.loads((DIR_DATOS / "meteo_rejilla.json").read_text())
 
     def previsto(lat, lon, variable, hora):
@@ -689,8 +690,7 @@ def exportar():
               f"fusión {est['fusion_24h_mm']:5.1f} mm")
 
     destino = DIR_DATOS / "nieve_zonas.json"
-    destino.write_text(json.dumps(salida, ensure_ascii=False, separators=(",", ":")),
-                       encoding="utf-8")
+    escribe_json(destino, salida, separators=(",", ":"))
     print(f"\nGuardado {destino}")
 
 

@@ -57,6 +57,7 @@ import urllib.request
 import certifi
 
 from obs_xema import BASE, PAGINA, ESTACIONES
+from escritura import escribe_json
 
 RAIZ = Path(__file__).resolve().parent
 CACHE = RAIZ / "obs_cache"
@@ -145,12 +146,11 @@ def _ruta(codigo: str, desde: str, hasta: str) -> Path:
 
 def _guarda(codigo: str, desde: str, hasta: str,
             datos: dict[str, float]) -> None:
-    _ruta(codigo, desde, hasta).write_text(json.dumps(
-        {"estacion": codigo, **ESTACIONES[codigo], "desde": desde,
-         "hasta": hasta, "variable": "temperatura_aire_c",
-         "fuente": "Meteocat XEMA · Generalitat de Catalunya",
-         "datos": dict(sorted(datos.items()))}, ensure_ascii=False),
-        encoding="utf-8")
+    escribe_json(_ruta(codigo, desde, hasta),
+                 {"estacion": codigo, **ESTACIONES[codigo], "desde": desde,
+                  "hasta": hasta, "variable": "temperatura_aire_c",
+                  "fuente": "Meteocat XEMA · Generalitat de Catalunya",
+                  "datos": dict(sorted(datos.items()))}, marca=False)
 
 
 def descarga_temporada(desde: str, hasta: str) -> dict[str, dict[str, float]]:
@@ -517,7 +517,7 @@ def main() -> None:
     r["lecturas_por_estacion"] = {c: len(d) for c, d in series.items()}
     print(informe(r))
     SALIDA.parent.mkdir(exist_ok=True)
-    SALIDA.write_text(json.dumps(r, ensure_ascii=False, indent=1), encoding="utf-8")
+    escribe_json(SALIDA, r, indent=1)
     print(f"\nResumen en {SALIDA.relative_to(RAIZ)}")
 
 

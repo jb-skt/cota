@@ -37,6 +37,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 import numpy as np
+from escritura import ahora_utc_iso, escribe_json, guarda_imagen
 
 RAIZ = Path(__file__).parent
 DIR_DATOS = RAIZ / "web" / "datos"
@@ -510,12 +511,12 @@ def main():
     rgb[:, :, 1] = np.clip(orient_r / 360.0 * 255.0, 0, 255).astype(np.uint8)
     rgb[:, :, 2] = np.clip(np.degrees(inclin_r) / 90.0 * 255.0, 0, 255).astype(np.uint8)
     destino_png = DIR_DATOS / "panorama_superficie.png"
-    Image.fromarray(rgb, "RGB").save(destino_png, optimize=True)
+    guarda_imagen(Image.fromarray(rgb, "RGB"), destino_png, "PNG", optimize=True)
     print(f"\nRáster de superficie: {RASTER_ANCHO}x{raster_alto} "
           f"({destino_png.stat().st_size/1024:.0f} KB)")
 
     salida = {
-        "generado_en": datetime.now(timezone.utc).astimezone().isoformat(timespec="seconds"),
+        "generado_en": ahora_utc_iso(),
         "ancho": ANCHO, "alto": alto_img,
         "proyeccion": {
             "tipo": "oblicua paralela (sin perspectiva)",
@@ -552,8 +553,7 @@ def main():
         "sectores": sectores,
     }
     destino = DIR_DATOS / "panorama.json"
-    destino.write_text(json.dumps(salida, ensure_ascii=False, separators=(",", ":")),
-                       encoding="utf-8")
+    escribe_json(destino, salida, separators=(",", ":"))
     print(f"Geometría: {destino} ({destino.stat().st_size/1024:.0f} KB)")
 
 

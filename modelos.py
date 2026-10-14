@@ -29,6 +29,7 @@ from pathlib import Path
 
 import certifi
 import numpy as np
+from escritura import escribe_json
 
 RAIZ = Path(__file__).parent
 CACHE = RAIZ / "modelos_cache"
@@ -96,7 +97,7 @@ def descarga_modelos(lat, lon, alt, desde, hasta, etiqueta):
             time.sleep(espera)
             espera *= 1.8
     CACHE.mkdir(exist_ok=True)
-    destino.write_text(json.dumps(datos))
+    escribe_json(destino, datos, marca=False)
     time.sleep(1.5)
     return datos
 
@@ -346,8 +347,8 @@ def main():
             "rmse_mezcla": rmse_mezcla,
         }
 
-    destino = RAIZ / "web" / "datos" / "pesos_modelos.json"
-    destino.write_text(json.dumps(salida, ensure_ascii=False, indent=1), encoding="utf-8")
+    destino = RAIZ / "datos_internos" / "pesos_modelos.json"
+    escribe_json(destino, salida, indent=1)
     print(f"\nGuardado {destino}")
 
 

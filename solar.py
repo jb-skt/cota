@@ -20,7 +20,7 @@ Bonaigua (Z1, 2.262 m): ver `validar()`.
 
 Uso:
   .venv/bin/python solar.py                 # validación contra Bonaigua
-  .venv/bin/python solar.py --exportar      # web/datos/solar_zonas.json
+  .venv/bin/python solar.py --exportar      # datos_internos/solar_zonas.json
 """
 import json
 import math
@@ -29,6 +29,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 import numpy as np
+from escritura import ahora_utc_iso, escribe_json
 
 RAIZ = Path(__file__).parent
 MOSAICO = RAIZ / "dem_cache" / "mosaico.npz"
@@ -425,7 +426,7 @@ def exportar():
     terreno = Terreno()
     lugares = json.loads((DIR_DATOS / "lugares.geojson").read_text())
     hoy = datetime.now(timezone.utc).date()
-    salida = {"generado_en": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+    salida = {"generado_en": ahora_utc_iso(),
               "fuente_relieve": "IGN MDT05 (5 m)",
               "nota": ("Sol y sombra calculados sobre el relieve real: horizonte por "
                        "lanzamiento de rayos en 72 direcciones sobre el MDT. Cielo "
@@ -449,9 +450,8 @@ def exportar():
         print(f"  {z.nombre:26s} {round(z.altitud):4d} m  "
               f"{z.pendiente:4.1f}° hacia {_rumbo(z.orientacion):2s}  "
               f"sol hoy: {dias[str(hoy)]['horas_sol']:.1f} h")
-    destino = DIR_DATOS / "solar_zonas.json"
-    destino.write_text(json.dumps(salida, ensure_ascii=False, separators=(",", ":")),
-                       encoding="utf-8")
+    destino = RAIZ / "datos_internos" / "solar_zonas.json"
+    escribe_json(destino, salida, separators=(",", ":"))
     print(f"\nGuardado {destino} ({destino.stat().st_size/1024:.0f} KB)")
 
 

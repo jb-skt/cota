@@ -24,6 +24,7 @@ from pathlib import Path
 import certifi
 import numpy as np
 from PIL import Image
+from escritura import escribe_bytes
 
 # El almacen de certificados del sistema no valida la cadena del IGN en este
 # equipo; con el paquete certifi si valida.
@@ -65,7 +66,7 @@ def descargar_trozo(lat0, lat1, lon0, lon1, destino):
                 datos = r.read()
             if len(datos) < 1000:
                 raise RuntimeError(f"respuesta demasiado corta ({len(datos)} bytes): {datos[:200]!r}")
-            destino.write_bytes(datos)
+            escribe_bytes(destino, datos)
             return True
         except (urllib.error.HTTPError, urllib.error.URLError, RuntimeError) as e:
             if intento == 5:

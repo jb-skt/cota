@@ -10,6 +10,7 @@ Uso: python3 export_artifact_cotan.py  ->  artifact/cotan.html
 """
 import re
 from pathlib import Path
+from escritura import escribe_texto
 
 RAIZ = Path(__file__).parent
 ORIGEN = RAIZ / "web" / "index.html"
@@ -23,7 +24,7 @@ def main():
     cuerpo = re.search(r"<body>(.*)</body>", html, re.S).group(1).strip()
 
     DESTINO.parent.mkdir(exist_ok=True)
-    DESTINO.write_text(f"<title>{TITULO}</title>\n{estilo}\n{cuerpo}\n", encoding="utf-8")
+    escribe_texto(DESTINO, f"<title>{TITULO}</title>\n{estilo}\n{cuerpo}\n")
     print(f"Guardado {DESTINO} ({DESTINO.stat().st_size / 1024:.0f} KB)")
 
 

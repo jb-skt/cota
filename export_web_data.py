@@ -14,6 +14,7 @@ from zoneinfo import ZoneInfo
 
 sys.path.insert(0, str(Path(__file__).parent))
 import baqueira_prevision as bp
+from escritura import ahora_utc_iso, escribe_json
 
 HORAS_A_PEDIR = 6  # solo usamos la hora 0 ("ahora"); margen por si faltara
 
@@ -63,7 +64,7 @@ def main():
         }
 
     salida = {
-        "generado_en": datetime.now(ZoneInfo("Europe/Madrid")).isoformat(timespec="seconds"),
+        "generado_en": ahora_utc_iso(),
         "hora_dato": hora_ahora,
         "fuente": "Open-Meteo (Meteofrance AROME/ARPEGE) + ajuste a cota por gradiente termico",
         "sectores": sectores,
@@ -71,7 +72,7 @@ def main():
 
     destino = Path(__file__).parent / "web" / "data.json"
     destino.parent.mkdir(exist_ok=True)
-    destino.write_text(json.dumps(salida, ensure_ascii=False, indent=2), encoding="utf-8")
+    escribe_json(destino, salida, indent=2)
     print(f"Guardado {destino} ({len(sectores)} sectores, hora {hora_ahora})")
 
 

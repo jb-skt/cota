@@ -19,6 +19,7 @@ from pathlib import Path
 
 import numpy as np
 from PIL import Image, ImageFilter
+from escritura import escribe_json, guarda_imagen
 
 RAIZ = Path(__file__).parent
 DIR_DATOS = RAIZ / "web" / "datos"
@@ -131,7 +132,7 @@ def main():
     # JPEG, no PNG: esto es una imagen continua tipo foto y en PNG pesa 10x.
     # En una portada ese peso se paga en el primer pintado.
     destino_png = DIR_DATOS / "relieve_landing.jpg"
-    img.save(destino_png, "JPEG", quality=84, optimize=True, progressive=True)
+    guarda_imagen(img, destino_png, "JPEG", quality=84, optimize=True, progressive=True)
     print(f"Relieve: {destino_png} ({destino_png.stat().st_size/1024:.0f} KB)")
 
     # ---- geometría proyectada a píxeles de ESA imagen ----
@@ -188,8 +189,7 @@ def main():
         })
 
     destino = DIR_DATOS / "landing_mapa.json"
-    destino.write_text(json.dumps(salida, ensure_ascii=False, separators=(",", ":")),
-                       encoding="utf-8")
+    escribe_json(destino, salida, separators=(",", ":"))
     print(f"Geometría: {len(salida['pistas'])} pistas, {len(salida['remontes'])} remontes, "
           f"{len(salida['lugares'])} lugares -> {destino.stat().st_size/1024:.0f} KB")
 

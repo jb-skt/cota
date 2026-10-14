@@ -7,6 +7,7 @@ sobre todo lo que NO se puede afirmar.
 from __future__ import annotations
 
 import unittest
+from pathlib import Path
 
 import nieve
 
@@ -63,7 +64,7 @@ class ProcedenciaDeLosFactores(unittest.TestCase):
         """`--exportar` reajustaba los factores en cada ejecución con 16 días
         de una estación, así que la producción cambiaba de parámetros según lo
         que hubiera en la caché. Ahora están fijados en el módulo."""
-        fuente = open(nieve.__file__).read()
+        fuente = Path(nieve.__file__).read_text()
         bloque = fuente[fuente.index('if "--exportar" in sys.argv'):]
         self.assertNotIn("calibrar(", bloque.split("elif")[0])
 

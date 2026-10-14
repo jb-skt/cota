@@ -53,6 +53,7 @@ import certifi
 
 from cota.descenso import gradiente_local, temperatura_en_cota
 from obs_xema import ESTACIONES
+from escritura import escribe_json
 from validacion_descenso import (PASOS, _estadistica, observaciones,
                                  previsiones_gfs)
 
@@ -66,7 +67,7 @@ API = "https://api.open-meteo.com/v1/forecast"
 # combinación favorable para la comparación: se mide lo que hay en pantalla.
 MODELOS = ["meteofrance_seamless", "icon_seamless", "knmi_seamless",
            "gem_seamless", "gfs_seamless", "ukmo_seamless"]
-PESOS = RAIZ / "web" / "datos" / "pesos_modelos.json"
+PESOS = RAIZ / "datos_internos" / "pesos_modelos.json"
 
 
 def pide(params: dict, intentos: int = 4) -> dict:
@@ -154,11 +155,11 @@ def open_meteo(dias_atras: int, modelos: list[str] | None = None,
               f"{ESTACIONES[codigo]['alt']:5d} m  {len(serie):5d} horas  "
               f"(elev. que usó: {punto.get('elevation')})", flush=True)
 
-    destino.write_text(json.dumps(
-        {"fuente": f"Open-Meteo (SOLO_DESARROLLO), {etiqueta}",
-         "modelos": list(usados), "pesos": usados,
-         "nota": "elevation = altitud real de cada estación de la XEMA",
-         "datos": datos}, ensure_ascii=False), encoding="utf-8")
+    escribe_json(destino,
+                 {"fuente": f"Open-Meteo (SOLO_DESARROLLO), {etiqueta}",
+                  "modelos": list(usados), "pesos": usados,
+                  "nota": "elevation = altitud real de cada estación de la XEMA",
+                  "datos": datos}, marca=False)
     return datos
 
 
@@ -295,7 +296,7 @@ def main() -> None:
     r = compara(campos, obs, om, om_gfs)
     print(informe(r))
     SALIDA.parent.mkdir(exist_ok=True)
-    SALIDA.write_text(json.dumps(r, ensure_ascii=False, indent=1), encoding="utf-8")
+    escribe_json(SALIDA, r, indent=1)
     print(f"\nDetalle en {SALIDA.relative_to(RAIZ)}")
 
 

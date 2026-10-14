@@ -100,6 +100,7 @@ from pathlib import Path
 
 from inversion_termica import _consulta, _tramos, DIAS_POR_CONSULTA, recta, ventana
 from obs_xema import ESTACIONES
+from escritura import escribe_json
 
 RAIZ = Path(__file__).resolve().parent
 CACHE = RAIZ / "obs_cache"
@@ -148,10 +149,10 @@ def descarga_temporada(desde: str, hasta: str) -> dict[str, dict[str, dict]]:
                 continue
         print(f"    {ini} → {fin}  {len(filas):5d} filas  "
               f"({time.time() - t0:.0f}s)", flush=True)
-    destino.write_text(json.dumps(
-        {"variables": VAR, "desde": desde, "hasta": hasta,
-         "fuente": "Meteocat XEMA · Generalitat de Catalunya",
-         "datos": datos}, ensure_ascii=False), encoding="utf-8")
+    escribe_json(destino,
+                 {"variables": VAR, "desde": desde, "hasta": hasta,
+                  "fuente": "Meteocat XEMA · Generalitat de Catalunya",
+                  "datos": datos}, marca=False)
     return datos
 
 
@@ -384,7 +385,7 @@ def main() -> None:
                        "isocero_rango_m": [ISOCERO_MIN, ISOCERO_MAX]}
     print(informe(r))
     SALIDA.parent.mkdir(exist_ok=True)
-    SALIDA.write_text(json.dumps(r, ensure_ascii=False, indent=1), encoding="utf-8")
+    escribe_json(SALIDA, r, indent=1)
     print(f"\nResumen en {SALIDA.relative_to(RAIZ)}")
 
 

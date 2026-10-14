@@ -61,6 +61,7 @@ from cota.descenso import (gradiente_local, incertidumbre_total,
                            temperatura_en_cota)
 from cota.http import Cliente
 from obs_xema import ESTACIONES, a_tabla, descarga_estacion
+from escritura import escribe_json
 
 RAIZ = Path(__file__).resolve().parent
 CACHE_HTTP = RAIZ / "datos_cota" / "cache_http"
@@ -120,10 +121,10 @@ def observaciones(desde: str, hasta: str) -> dict[str, dict[str, float]]:
             origen = "cache"
         else:
             tabla = a_tabla(descarga_estacion(codigo, desde, hasta))
-            destino.write_text(json.dumps(
-                {"estacion": codigo, **info, "desde": desde, "hasta": hasta,
-                 "fuente": "Meteocat XEMA via datos abiertos de la Generalitat",
-                 "datos": tabla}, ensure_ascii=False), encoding="utf-8")
+            escribe_json(destino,
+                         {"estacion": codigo, **info, "desde": desde, "hasta": hasta,
+                          "fuente": "Meteocat XEMA via datos abiertos de la Generalitat",
+                          "datos": tabla}, marca=False)
             origen = "descargado"
             time.sleep(0.8)
         fuera[codigo] = {t: r["temp_c"] for t, r in tabla.items() if "temp_c" in r}
@@ -393,7 +394,7 @@ def main() -> None:
     r = valida(campos, obs)
     print(informe(r))
     SALIDA.parent.mkdir(exist_ok=True)
-    SALIDA.write_text(json.dumps(r, ensure_ascii=False, indent=1), encoding="utf-8")
+    escribe_json(SALIDA, r, indent=1)
     print(f"\nDetalle caso por caso en {SALIDA.relative_to(RAIZ)} "
           f"({SALIDA.stat().st_size/1024:.0f} KB)")
 
