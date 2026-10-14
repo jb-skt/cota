@@ -248,3 +248,85 @@ class InformeDeLaIngesta(unittest.TestCase):
         informe = self._ingiere(revienta)
         self.assertEqual(informe["estado"], "proveedor_no_disponible")
         self.assertIn("429", informe["error"])
+
+
+class ConectorDelDWD(unittest.TestCase):
+    """El DWD no tiene índice ni API: la ruta del fichero ES la consulta.
+
+    Un nombre mal construido no da error de validación, da un 404 que el
+    conector trata como «paso no publicado» y se traduce en una variable que
+    falta sin que nada chille. Por eso se fijan aquí, con los nombres reales
+    comprobados en el servidor el 2026-10-14.
+    """
+
+    def setUp(self):
+        from cota.conectores.dwd_icon_eu import ConectorICONEU
+        self.c = ConectorICONEU(_ClienteFalso())
+        self.run = datetime(2026, 10, 14, 12, tzinfo=UTC)
+
+    def test_nombre_de_un_campo_de_superficie(self):
+        u = self.c._fichero_superficie(self.run, 3, "t_2m")
+        self.assertTrue(u.endswith(
+            "icon-eu_europe_regular-lat-lon_single-level_"
+            "2026101412_003_T_2M.grib2.bz2"), u)
+        self.assertIn("/grib/12/t_2m/", u)
+
+    def test_nombre_de_un_nivel_de_presion(self):
+        u = self.c._fichero_nivel(self.run, 0, "fi", 850)
+        self.assertTrue(u.endswith(
+            "icon-eu_europe_regular-lat-lon_pressure-level_"
+            "2026101412_000_850_FI.grib2.bz2"), u)
+        self.assertIn("/grib/12/fi/", u)
+
+    def test_la_orografia_es_time_invariant_y_no_lleva_paso(self):
+        """`hsurf` es campo invariante: su nombre NO tiene número de paso.
+        Meterle uno da 404 y el descenso se queda sin orografía."""
+        u = self.c._fichero_orografia(self.run)
+        self.assertTrue(u.endswith(
+            "icon-eu_europe_regular-lat-lon_time-invariant_"
+            "2026101412_HSURF.grib2.bz2"), u)
+        self.assertIn("time-invariant", u)
+        self.assertNotIn("_000_", u)
+
+    def test_el_directorio_es_la_hora_de_la_pasada_no_la_fecha(self):
+        """El servidor organiza por HORA y sobrescribe: /grib/12/ contiene la
+        pasada de las 12Z más reciente, sea de hoy o de ayer. Por eso el
+        nombre del fichero lleva la fecha completa y hay que comprobarla."""
+        for hora in (0, 3, 9, 21):
+            run = self.run.replace(hour=hora)
+            u = self.c._fichero_superficie(run, 0, "t_2m")
+            self.assertIn(f"/grib/{hora:02d}/", u)
+            self.assertIn(f"_{run:%Y%m%d%H}_000_", u)
+
+    def test_ocho_pasadas_al_dia_no_cuatro(self):
+        self.assertEqual(self.c.pasadas_utc, (0, 3, 6, 9, 12, 15, 18, 21))
+        self.assertEqual(self.c.resolucion_grados, 0.0625)
+
+    def test_el_perfil_usa_los_mismos_niveles_que_el_gfs(self):
+        """ICON-EU publica también 875, 825, 800 y 775 hPa, que encajarían
+        mejor con el terreno. Se usan 900/850/700 a propósito: son los del
+        GFS, y así los gradientes de los dos modelos son comparables, que es
+        el objeto de mezclarlos."""
+        from cota.conectores.dwd_icon_eu import NIVELES
+        self.assertEqual(NIVELES, (900, 850, 700))
+        niveles_gfs = {lv for _, _, lv in PERFIL_GFS}
+        self.assertEqual(set(NIVELES), niveles_gfs)
+
+    def test_un_bz2_truncado_no_se_toma_por_un_campo(self):
+        """El DWD sirve bz2. Un fichero a medias descomprime a basura o falla,
+        y adivinar su contenido sería peor que no tenerlo."""
+        from cota.conectores.dwd_icon_eu import ConectorICONEU
+        import bz2 as _bz2
+        entero = _bz2.compress(b"GRIB" + b"\x00" * 200)
+
+        class ClienteTruncado(_ClienteFalso):
+            def get(self, url, **kw):
+                return entero[: len(entero) // 2]
+
+        c = ConectorICONEU(ClienteTruncado())
+        self.assertIsNone(c._campo("http://x/truncado.bz2"))
+
+    def test_esta_registrado_entre_los_modelos_disponibles(self):
+        from cota.conectores import DISPONIBLES
+        self.assertIn("icon_eu", DISPONIBLES)
+        self.assertEqual(DISPONIBLES["icon_eu"].provider_id, "dwd")

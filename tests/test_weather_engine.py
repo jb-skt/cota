@@ -442,9 +442,32 @@ class TestCliente(unittest.TestCase):
 class TestRegistroFuentes(unittest.TestCase):
     def test_solo_se_ingiere_de_fuentes_aprobadas(self):
         with self.assertRaises(PermissionError):
-            registro.exige_aprobada("dwd")
-        with self.assertRaises(PermissionError):
             registro.exige_aprobada("meteofrance")
+        with self.assertRaises(PermissionError):
+            registro.exige_aprobada("open_meteo")
+
+    def test_dwd_aprobada_con_el_texto_de_su_aviso_legal(self):
+        """El DWD estuvo PENDIENTE porque no se había leído su licencia, y una
+        vez se leyó un PDF equivocado: sus condiciones COMERCIALES de servicios
+        de geodatos, que exigen acuerdo de pago. Esta prueba fija que lo que
+        respalda la aprobación es el aviso legal del servidor abierto."""
+        f = registro.FUENTES["dwd"]
+        self.assertEqual(f.estado, registro.APROBADA)
+        self.assertIn("CC BY 4.0", f.evidencia)
+        self.assertIn("legal_notice", f.evidencia)
+        self.assertIn("comercial", f.redistribucion.lower())
+        # Y que la nota conserve el aviso de no confundir las dos licencias.
+        self.assertIn("SERVICIOS de geodatos", f.notas)
+        registro.exige_aprobada("dwd")           # no debe lanzar
+
+    def test_la_atribucion_del_dwd_recoge_la_obligacion_legal(self):
+        """No es sólo la licencia: el DWD-Gesetz §7 obliga a nombrar la fuente
+        con independencia de ella. Si alguien recorta la atribución pensando
+        que CC-BY basta, se deja fuera una obligación legal."""
+        a = registro.FUENTES["dwd"].atribucion_requerida
+        self.assertIn("Deutscher Wetterdienst", a)
+        self.assertIn("DWD-Gesetz", a)
+        self.assertIn("derivation_method", a)   # el aviso de dato modificado
 
     def test_snowsure_rechazada(self):
         self.assertEqual(registro.FUENTES["snowsure"].estado, registro.RECHAZADA)

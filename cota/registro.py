@@ -110,23 +110,61 @@ FUENTES: dict[str, Fuente] = {
         nombre="DWD Open Data (ICON-EU)",
         organismo="Deutscher Wetterdienst",
         url_base="https://opendata.dwd.de/weather/nwp",
-        licencia="Por verificar (el DWD remite a GeoNutzV)",
-        estado=PENDIENTE,
-        atribucion_requerida="Por determinar (GeoNutzV exige cita de la fuente)",
-        redistribucion="Por determinar",
+        licencia="CC-BY-4.0 (aviso legal del DWD) + DWD-Gesetz §7 Quellenschutz",
+        estado=APROBADA,
+        atribucion_requerida=(
+            "Obligatoria por DOS vías independientes. Licencia: CC-BY-4.0 "
+            "exige citar la fuente. Y la ley alemana: el DWD-Gesetz §7 "
+            "(Quellenschutz) permite distribuir datos del DWD «sólo si se "
+            "nombra la fuente», con independencia de la licencia. Se cita "
+            "«Deutscher Wetterdienst (DWD)» con el modelo (ICON-EU) y la hora "
+            "de la pasada. Si el dato se modifica —y el descenso por altitud "
+            "lo modifica— hay que señalarlo: el contrato ya lo hace con "
+            "`derivation_method`."),
+        redistribucion="Permitida, incluido uso comercial, con atribución (CC-BY-4.0)",
         autenticacion="Ninguna: acceso sin registro, confirmado",
-        formato="GRIB2 comprimido (bz2)",
-        actualizacion="Por verificar",
-        verificado_en="2026-10-14 (parcial)",
-        evidencia=("README de opendata.dwd.de leído el 2026-10-14: «DWD offers "
-                   "weather and climate data free of charge on its Open Data "
-                   "server» y «Access is granted without registration». El "
-                   "texto completo de condiciones vive en una página con "
-                   "contenido generado por JavaScript que no he podido extraer "
-                   "automáticamente. Gratuidad y acceso libre: CONFIRMADOS. "
-                   "Condiciones de redistribución y atribución: SIN LEER."),
-        notas=("Falta leer la página de condiciones a mano antes de conectar. "
-               "No se ingiere hasta entonces."),
+        formato="GRIB2 comprimido con bz2, un fichero por campo y paso",
+        actualizacion="8 pasadas diarias (00/03/06/09/12/15/18/21 UTC)",
+        verificado_en="2026-10-14",
+        evidencia=(
+            "Aviso legal del DWD leído el 2026-10-14 en "
+            "https://www.dwd.de/EN/service/legal_notice/legal_notice_node.html "
+            "— texto comprobado: «All open spatial data and spatial data "
+            "services of the DWD as well as all DWD services that are defined "
+            "as high-value datasets» pueden reutilizarse «under the Creative "
+            "Commons licence conditions CC BY 4.0 providing the source is "
+            "acknowledged». CC-BY-4.0 autoriza expresamente uso comercial y "
+            "redistribución con atribución, igual que el ECMWF. "
+            "El README de opendata.dwd.de confirma «DWD offers weather and "
+            "climate data free of charge on its Open Data server» y «Access "
+            "is granted without registration», y remite a ese aviso legal "
+            "como condiciones completas. La obligación de citar la fuente la "
+            "impone además el DWD-Gesetz §7 (Quellenschutz)."),
+        notas=(
+            "CUIDADO CON NO CONFUNDIR DOS COSAS, porque ya pasó: el DWD "
+            "también vende SERVICIOS de geodatos a medida, con acuerdo escrito "
+            "y contraprestación (su cláusula 12 exige acuerdo de pago para "
+            "redistribuir). Eso NO son estos datos. El servidor de datos "
+            "abiertos es lo que cubre el CC-BY-4.0 del aviso legal, y es lo "
+            "único que se usa. "
+            "NO LOCALIZADO: la página «Rules and templates for acknowledging "
+            "the DWD as source», a la que enlaza el aviso legal, devuelve 404 "
+            "y no aparece en búsqueda. Así que la FORMA EXACTA de la "
+            "plantilla de cita no está verificada; se usa la que exige "
+            "CC-BY-4.0 (fuente, licencia y aviso de modificación), que la "
+            "cumple en cualquier caso. Conviene confirmarla antes de publicar. "
+            "ESTRUCTURA comprobada en el servidor: un fichero por campo, paso "
+            "y nivel; `hsurf` es campo invariante y se publica una vez por "
+            "pasada; el perfil vertical llega a 900, 875, 850, 825, 800, 775 "
+            "y 700 hPa, más denso que GFS (900/850/700) o IFS (925/850/700). "
+            "Publica además `vis` (visibilidad), `snowlmt` (cota de nieve) y "
+            "`hzerocl` (isocero), que hoy el producto ESTIMA. "
+            "LÍMITE REAL: el servidor conserva sólo la ÚLTIMA pasada de cada "
+            "hora, así que NO hay histórico. No se puede validar hacia atrás "
+            "como con el GFS; hay que acumular desde hoy. "
+            "COSTE: no hay recorte por área ni por rangos de bytes, y cada "
+            "campo es europeo (~1 MB comprimido). Es el precio de un modelo a "
+            "7 km, cuatro veces más fino que GFS o IFS."),
         modelos=("icon_eu",),
     ),
     "meteofrance": Fuente(

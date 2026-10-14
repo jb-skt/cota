@@ -1054,3 +1054,82 @@ Open-Meteo que lo resuelva.
 **Decisión práctica: NO enchufar el frontend al Engine todavía.** Hacerlo hoy
 empeoraría el producto 0,36 °C. Primero la mezcla de modelos.
 
+## ICON-EU entra, AEMET no, y la mezcla simple no funciona (2026-10-14)
+
+**AEMET no sirve de miembro de mezcla**, y la razón es estructural: no publica
+rejillas de modelo, publica previsión elaborada. Su producto horario es **por
+municipio y para la capital** — Naut Aran va de 1.000 a 2.900 m y Salardú está
+a ~1.270 — con un solo valor, sin perfil vertical con el que descender, y 48 h
+de horizonte. Útil para observación y para contrastar con el parte oficial; no
+para un conjunto numérico.
+
+**DWD ICON-EU sí, y la licencia ya está verificada.** El aviso legal del DWD
+dice literalmente que «All open spatial data and spatial data services of the
+DWD as well as all DWD services that are defined as high-value datasets»
+pueden reutilizarse «under the Creative Commons licence conditions CC BY 4.0
+providing the source is acknowledged». CC-BY-4.0 autoriza uso comercial y
+redistribución con atribución, igual que el ECMWF. **APROBADA.**
+
+Cuidado con no repetir el error de antes: el PDF que se leyó en su día eran
+las condiciones **comerciales** de servicios de geodatos a medida (cláusula 12,
+acuerdo de pago). No son éstas. Y hay una obligación extra que no es de
+licencia sino de ley: el **DWD-Gesetz §7 (Quellenschutz)** exige nombrar la
+fuente con independencia de la licencia. No verificado: la página de plantillas
+de cita a la que enlaza el aviso legal da 404.
+
+### Lo que gana la resolución, y lo que no
+
+| | orografía en los 12 puntos de Baqueira | celdas |
+|---|---|---|
+| GFS 0,25° | **1.865 m para los doce** | 1 |
+| ICON-EU 0,0625° (~7 km) | **1.954 a 2.306 m** | 5 |
+
+El punto más alto está a 2.599 m: GFS lo sube 734 m, ICON-EU 293. Y donde GFS
+da un gradiente, ICON-EU da cinco. La incertidumbre declarada baja sola,
+porque el término del traslado es proporcional al desnivel.
+
+Pero **más resolución no es mejor en todos los puntos**: en Sasseuva la celda
+de ICON-EU cae en el valle de Arán y le asigna 1.559 m a una estación que está
+a 2.226, peor que los 1.744 de GFS. Depende de dónde caiga el centro de celda.
+
+### Primera señal de la mezcla: la media simple NO aporta
+
+28 instantes (el DWD **no guarda histórico**: sólo la última pasada de cada
+hora, así que no se puede validar hacia atrás como con GFS):
+
+| | sesgo | MAE | RMSE |
+|---|---|---|---|
+| GFS + descenso | −1,45 | 2,21 | 2,78 |
+| **ICON-EU + descenso** | −0,95 | **1,65** | **1,88** |
+| media simple | −1,20 | 1,86 | 2,23 |
+
+ICON-EU bate a GFS y gana en 5 de 6 estaciones. **Pero la media simple es peor
+que el mejor de los dos solo.** La causa está medida: **sus errores
+correlacionan 0,76**. Promediar errores correlacionados no los cancela,
+arrastra al bueno hacia el malo.
+
+Eso matiza D-11 sin desmentirlo: los 0,89 °C de Open-Meteo no son de
+«mezclar», son de **mezclar seis modelos diversos con pesos ajustados contra
+15.109 h de observación**. Lo que hace falta son pesos medidos y miembros
+diversos, no promediar. Y los pesos no se pueden ajustar con 28 casos sin
+sobreajustar: hay que acumular pasadas de ICON-EU día a día.
+
+Lo que la muestra sí sostiene hoy es **pasar ICON-EU a modelo principal en
+lugar de GFS** (D-12). Coste: 16 MB por paso, sin recorte posible, frente a
+0,02 MB del recorte de NOMADS. Es coste contra precisión.
+
+### Estructura del servidor del DWD (comprobada)
+
+- `grib/{HH}/{variable}/` con un fichero por campo, paso y nivel, en bz2.
+- `hsurf` es **campo invariante**: un solo fichero por pasada, sin número de
+  paso en el nombre. Meterle uno da 404.
+- El directorio es la **hora** de la pasada y se **sobrescribe**: `/grib/12/`
+  contiene la 12Z más reciente, sea de hoy o de ayer. Por eso el nombre del
+  fichero lleva la fecha completa y hay que comprobarla.
+- Perfil vertical hasta **900, 875, 850, 825, 800, 775 y 700 hPa** — más denso
+  que GFS (900/850/700) o IFS (925/850/700). Se usan 900/850/700 a propósito,
+  para que los gradientes sean comparables con GFS.
+- Publica además `vis` (visibilidad), `snowlmt` (cota de nieve) y `hzerocl`
+  (isocero), que hoy el producto **estima** con Espy y heurísticas. Hay algo
+  que ganar ahí, aparte de la temperatura.
+

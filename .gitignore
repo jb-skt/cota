@@ -42,6 +42,10 @@ datos_cota/*.sqlite-shm
 # las pasadas del GFS de los últimos nueve días, que NOMADS rota.
 !datos_cota/comparativa_pipelines.json
 
+# Y la primera señal de la mezcla de modelos: ICON-EU no tiene histórico en el
+# servidor del DWD, así que estos 28 casos NO se pueden volver a obtener.
+!datos_cota/mezcla_modelos.json
+
 # --- salidas de verificación -------------------------------------------------
 capturas/
 

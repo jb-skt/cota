@@ -462,6 +462,113 @@ la temperatura.** Tiene que ser lo que Open-Meteo no da:
 - y el resto del producto —nieve, visibilidad, ventanas— donde no hay un
   Open-Meteo que lo resuelva.
 
+## 5.5 Mezclar modelos: ICON-EU entra, y la premisa se matiza
+
+§5.4 concluyó que lo siguiente era mezclar modelos, porque mezclar vale
+0,89 °C y mejorar el descenso 0,53. El primer paso está dado y el resultado
+corrige en parte esa conclusión.
+
+### AEMET no sirve para esto (y por qué)
+
+Era el candidato obvio: licencia aprobada y gratuita. No vale como miembro de
+mezcla, y la razón es estructural, no de integración. AEMET OpenData **no
+publica rejillas de modelo**: publica previsión elaborada. Su producto horario
+es **por municipio y para la capital del municipio**, con un solo valor y sin
+perfil vertical. Naut Aran va de 1.000 a 2.900 m y su capital, Salardú, está a
+~1.270 m: un número a 1.270 m que no se puede descender porque no viene con
+gradiente. Y el horizonte es de 48 h.
+
+Sigue siendo útil para observación y para contrastar con la previsión oficial.
+No para un conjunto numérico.
+
+### DWD ICON-EU sí, y la licencia ya está verificada
+
+Estaba en `PENDIENTE` porque nadie había leído sus condiciones, y en un
+intento anterior se leyó el PDF equivocado: las condiciones **comerciales** de
+servicios de geodatos a medida, cuya cláusula 12 exige acuerdo de pago. No son
+éstas. El aviso legal del propio DWD dice, literalmente, que «All open spatial
+data and spatial data services of the DWD as well as all DWD services that are
+defined as high-value datasets» pueden reutilizarse «under the Creative
+Commons licence conditions CC BY 4.0 providing the source is acknowledged».
+CC-BY-4.0 autoriza uso comercial y redistribución con atribución, igual que el
+ECMWF. **Aprobada.**
+
+Con una obligación adicional que no es de licencia sino de ley: el
+**DWD-Gesetz §7 (Quellenschutz)** permite distribuir datos del DWD sólo si se
+nombra la fuente, con independencia de la licencia. Queda en el registro.
+
+No verificado: la página de plantillas de cita a la que enlaza el aviso legal
+devuelve 404 y no aparece en búsqueda, así que la forma exacta de la plantilla
+no está confirmada. Se usa la que exige CC-BY-4.0, que la cumple en cualquier
+caso.
+
+### El conector, y lo que gana la resolución
+
+ICON-EU va a **0,0625° (~7 km)**: cuatro veces más fino que GFS o IFS. Eso se
+ve de inmediato en la orografía de los doce puntos de Baqueira:
+
+| | orografía del modelo | celdas distintas |
+|---|---|---|
+| GFS 0,25° | **1.865 m para los doce** | 1 |
+| ICON-EU 0,0625° | **1.954 a 2.306 m** | 5 |
+
+El punto más alto está a 2.599 m. GFS tiene que subirlo 734 m; ICON-EU, 293.
+Y donde GFS da **un** gradiente para todo el dominio, ICON-EU da **cinco**.
+La incertidumbre declarada baja en consecuencia, porque el término del
+traslado es proporcional al desnivel corregido: ±1,96 °C en Beret alta con
+ICON-EU frente a ±2,07 con GFS.
+
+Cuidado con una conclusión fácil: **más resolución no es mejor en todos los
+puntos**. En Sasseuva la celda de ICON-EU cae en el valle de Arán y le asigna
+1.559 m a una estación que está a 2.226, peor que los 1.744 de GFS. Depende de
+dónde caiga el centro de celda.
+
+Dos diferencias de ingeniería frente a los otros conectores:
+
+- **Un fichero por campo, paso y nivel**, comprimido con bz2. No hay `.index`
+  con rangos de bytes como el ECMWF ni recorte por área como NOMADS: cada
+  campo es europeo y pesa ~1 MB. Medido: **16 MB por paso** con las 18
+  variables, 9 s.
+- **Ocho pasadas al día** (00/03/06/09/12/15/18/21) en vez de cuatro.
+
+Y un límite que condiciona todo lo que sigue: **el servidor conserva sólo la
+última pasada de cada hora. No hay histórico.** Con el GFS se validaron nueve
+días hacia atrás; con ICON-EU hay que acumular desde hoy.
+
+### Primera señal: la media simple NO aporta
+
+Por eso la muestra es pequeña, **28 instantes**, y el resultado es una señal,
+no una validación:
+
+| | sesgo | MAE | RMSE |
+|---|---|---|---|
+| GFS + descenso | −1,45 | 2,21 | 2,78 |
+| **ICON-EU + descenso** | −0,95 | **1,65** | **1,88** |
+| media simple de los dos | −1,20 | 1,86 | 2,23 |
+
+Dos cosas:
+
+1. **ICON-EU bate a GFS** en esta muestra, 1,65 contra 2,21, y gana en cinco
+   de las seis estaciones. Coherente con su orografía, mucho más parecida a la
+   montaña real.
+2. **La media simple es PEOR que el mejor de los dos por separado**, 1,86
+   frente a 1,65. Mezclar, así, no aporta: resta.
+
+Y la causa está medida: **la correlación de sus errores es 0,76**. Promediar
+errores correlacionados no los cancela; lo que hace es arrastrar al modelo
+bueno hacia el malo. La ganancia de un conjunto viene de que sus miembros se
+equivoquen de formas **distintas**, y estos dos se equivocan parecido.
+
+Eso matiza §5.4 sin desmentirlo. Los 0,89 °C que gana Open-Meteo no son de
+«mezclar» sino de **mezclar SEIS modelos diversos con pesos ajustados contra
+15.109 h de observación**. Con dos modelos y sin pesos, no hay ganancia. Lo
+que D-11 pide, por tanto, no es promediar: es **pesos medidos y más miembros
+diversos**, y los pesos no se pueden ajustar con 28 casos sin sobreajustar.
+
+Lo honesto hoy, y es lo que queda en el roadmap: **ICON-EU como modelo
+principal en lugar de GFS**, que es lo que la muestra sostiene, y acumular
+pasadas hasta poder ajustar pesos con fundamento.
+
 ## 6. Lo que NO hace, deliberadamente
 
 - **No descende precipitación ni nubosidad.** Un gradiente térmico está
@@ -496,6 +603,10 @@ la temperatura.** Tiene que ser lo que Open-Meteo no da:
 # COTA contra Open-Meteo, mismo termómetro y mismos instantes (§5.4)
 .venv/bin/python comparativa_pipelines.py
 
+# ingesta de ICON-EU y primera señal de la mezcla de modelos (§5.5)
+.venv/bin/python -m cota.ingesta --modelos icon_eu --pasos 0,3,6 --estaciones baqueira-beret
+.venv/bin/python mezcla_modelos.py
+
 # pruebas
 .venv/bin/python -m unittest discover -s tests
 ```
@@ -504,6 +615,11 @@ la temperatura.** Tiene que ser lo que Open-Meteo no da:
 
 - **Altitudes de Formigal y Grandvalira.** Hacen falta MDT para el Pirineo
   aragonés y para Andorra. El español lo cubre el IGN; Andorra no.
+- **Pesos de mezcla sin ajustar, y hacen falta.** §5.5 mide que la media
+  simple de GFS e ICON-EU empeora respecto a ICON-EU solo, porque sus errores
+  correlacionan 0,76. Ajustar pesos exige acumular pasadas de ICON-EU: el DWD
+  no guarda histórico, así que esto no se puede adelantar, sólo esperar. Con
+  28 casos cualquier peso sería sobreajuste.
 - **El perfil del IFS está implementado pero NO verificado con una descarga
   real.** El conector ya pide orografía (`z` del paso 0h, convertida de
   geopotencial a metros leyendo las unidades del GRIB) y perfil en 925/850/700
