@@ -13,6 +13,7 @@ import { Mundo } from './cielo.js';
 import * as ui from './ui.js';
 import { pintaDia, pintaPrevision, partes } from './prevision.js';
 import { pintaRuta } from './ruta.js';
+import { Vida, cedeAlTiempo } from './vida.js';
 
 const $ = id => document.getElementById(id);
 
@@ -100,6 +101,9 @@ function repinta() {
     : operativaReal(app.pano, app.nieve);
 
   app.mundo.aplica(estado, luz);
+  // Esquiadores del instante mirado y, encima, que el tiempo mande.
+  const notaVida = app.vida.afluencia(fecha, doc.afluencia || null);
+  cedeAlTiempo($('escena'), estado);
   ui.pintaResumenes($('resumenes'), app.pano, estado, luz, app.sector);
   ui.pintaFichas($('fichas'), app.pano, estado, operativa, luz, app.sector);
   ui.pintaDetalle($('detalle'), app.pano, operativa, app.sector);
@@ -120,6 +124,8 @@ function repinta() {
     ? `${ui.sello('demo')} · <b>${esc.titulo}</b>. ${esc.descripcion}`
     : `${ui.sello('prevision')} · Modelo COTA: GFS, IFS e ICON-EU bajados a la altitud real de 12 puntos de la estación. No es observación.`;
 
+  // Sin parte oficial por remonte, los vehículos están quietos (libro §15).
+  $('notaVida').textContent = `${notaVida} Remontes: sin parte oficial, vehículos quietos.`;
   $('notaEscena').textContent = esc
     ? 'Escenario simulado sobre el relieve real. Los valores del tiempo son inventados.'
     : 'Relieve real (IGN MDT05) · proyección oblicua paralela, altura exagerada ' +
@@ -355,6 +361,7 @@ async function inicia() {
   app.escenarios = escenarios(app.pano);
 
   construyeSVG(app.pano, $('muSVG'));
+  app.vida = new Vida($('muVida'), app.pano);
   // La versión en la URL evita que el navegador sirva un ráster viejo de otro
   // tamaño cuando se regenera el panorama.
   const version = encodeURIComponent(app.pano.generado_en || '1');

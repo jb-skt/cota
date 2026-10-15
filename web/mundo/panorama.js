@@ -63,36 +63,38 @@ export function construyeSVG(pano, svg) {
   }
   partes.push('</g>');
 
-  // Remontes: más reconocibles que las pistas, con sus dos estaciones.
+  // Remontes: una recta de estación a estación. El cable va tendido en el
+  // aire; seguir el terreno nodo a nodo lo hundía en cada vaguada. Los
+  // vehículos (silla, cabina, percha) van en la capa de vida (vida.js).
   partes.push('<g class="pa-remontes">');
   for (const r of pano.remontes) {
     // Gramática del libro de marca: aéreo con línea continua, arrastre con
     // línea discontinua. El tipo nunca cambia por su estado operativo.
     const arrastre = ARRASTRE.has(r.tipo) ? 'si' : 'no';
     partes.push(`<g data-remonte="${r.nombre}" data-sector="${r.sector}" data-arrastre="${arrastre}">`);
-    for (const l of r.l) partes.push(`<path class="pa-cable" d="${d(l)}"/>`);
-    partes.push(`<circle class="pa-estacion" cx="${r.base[0]}" cy="${r.base[1]}" r="3.4"/>`);
-    partes.push(`<circle class="pa-estacion pa-estacion--cima" cx="${r.cima[0]}" cy="${r.cima[1]}" r="3.4"/>`);
+    partes.push(`<path class="pa-cable" d="M${r.base[0]} ${r.base[1]}L${r.cima[0]} ${r.cima[1]}"/>`);
+    partes.push(`<circle class="pa-estacion" cx="${r.base[0]}" cy="${r.base[1]}" r="2.4"/>`);
+    partes.push(`<circle class="pa-estacion pa-estacion--cima" cx="${r.cima[0]}" cy="${r.cima[1]}" r="2.4"/>`);
     partes.push('</g>');
   }
   partes.push('</g>');
 
-  // Rótulos: cimas y puertos. Pocos y legibles, con filete blanco.
+  // Rótulos: cimas y puertos, subordinados al relieve (libro de marca §10:
+  // los nombres de sector van por encima de los picos). Una sola línea,
+  // nombre y cota, en gris piedra y con un filete fino.
   partes.push('<g class="pa-rotulos">');
   for (const lu of pano.lugares) {
     if (lu.tipo !== 'cima' && lu.tipo !== 'puerto') continue;
     const [x, y] = lu.p;
     const izq = x > pano.ancho * 0.62;
-    const ax = izq ? x - 9 : x + 9;
+    const ax = izq ? x - 6 : x + 6;
     // Arriba del todo va la capa de resúmenes por sector; un rótulo de cima
     // ahí se pisa con ella, así que esos cuelgan por debajo de su punto.
-    const abajo = y < pano.alto * 0.30;
-    const y1 = abajo ? y + 15 : y - 3;
-    const y2 = abajo ? y + 29 : y + 12;
-    partes.push(`<g class="pa-rotulo" text-anchor="${izq ? 'end' : 'start'}">`);
-    partes.push(`<circle cx="${x}" cy="${y}" r="2.6"/>`);
-    partes.push(`<text x="${ax}" y="${y1}">${lu.nombre}</text>`);
-    partes.push(`<text class="pa-cota" x="${ax}" y="${y2}">${lu.ele} m</text>`);
+    const ty = y < pano.alto * 0.30 ? y + 15 : y - 6;
+    const sector = pano.sectores.find(s => x >= s.bx0 && x < s.bx1)?.id || '';
+    partes.push(`<g class="pa-rotulo" data-sector="${sector}" text-anchor="${izq ? 'end' : 'start'}">`);
+    partes.push(`<circle cx="${x}" cy="${y}" r="1.8"/>`);
+    partes.push(`<text x="${ax}" y="${ty}">${lu.nombre} <tspan class="pa-cota">${lu.ele} m</tspan></text>`);
     partes.push('</g>');
   }
   partes.push('</g>');

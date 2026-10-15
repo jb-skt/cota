@@ -90,7 +90,7 @@ meteorológico), `docs/COTA_MOUNTAIN_MODEL.md` (validaciones y su evidencia),
 ```
 web/                 lo que se publica (Vercel despliega esta carpeta)
   index.html         la página
-  mundo/             módulos ES: main, datos, meteo, prevision, ruta, afluencia,
+  mundo/             módulos ES: main, datos, meteo, prevision, ruta, afluencia, vida,
                      ui, panorama, cielo
   modelos.js/.css    sección «Modelos»
   datos/             SÓLO lo que carga el navegador (lo exige un test)

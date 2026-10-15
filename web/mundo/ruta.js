@@ -72,7 +72,7 @@ const EXCEPCIONAL = 2.95;              // sólo «en su punto» o polvo, con bue
 
 // Horario: primera subida a las 9:00, última a las 16:30, remontes cerrados
 // a las 17:00. Es el horario habitual de temporada, no el oficial del día.
-const ABRE = 9 * 60, ULTIMA_SUBIDA = 16 * 60 + 30, CIERRA = 17 * 60;
+export const ABRE = 9 * 60, ULTIMA_SUBIDA = 16 * 60 + 30, CIERRA = 17 * 60;
 
 const CARAS = ['norte', 'este', 'sur', 'oeste'];
 const cara = ori => CARAS[Math.floor((((ori % 360) + 360 + 45) % 360) / 90)];

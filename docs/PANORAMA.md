@@ -94,3 +94,28 @@ luz recibe cada ladera. Por eso la niebla se dibuja a su altura real y puede
 dejar las cumbres fuera.
 
 ---
+
+### La vida de la estación (`web/mundo/vida.js`)
+
+Encima del relieve, en un SVG propio (`#muVida`) para que el del relieve no se
+vuelva a rasterizar en cada fotograma, y por debajo de la atmósfera: el tiempo
+manda y la infraestructura no compite con él.
+
+- **Remontes**: una recta de estación a estación (antes seguían el terreno nodo
+  a nodo y el cable se hundía en las vaguadas). De 2 a 5 vehículos por remonte
+  según su longitud, con el pictograma del libro (§05: silla, cabina, percha),
+  repartidos de forma irregular con semilla por nombre. Libro §15: sólo se
+  animan con parte «abierto» confirmado; hoy no hay parte, así que están quietos
+  y la nota de la escena lo dice.
+- **Esquiadores = afluencia ESTIMADA**: salen de la misma estimación de colas
+  del plan del día (`afluencia.js`), para la hora del «Momento». Carga del
+  sector = media de minutos de cola / 6 (entre 0,15 y 1); esquiadores =
+  carga × pistas del sector / 5. Sólo en la temporada supuesta (1 dic – 12 abr,
+  convención en `afluencia.js → TEMPORADA`) y en el horario supuesto
+  (9:00–17:00, el de `ruta.js`). Siempre bajan: la línea de la pista se filtra
+  para que la y del dibujo sólo crezca y se suaviza con Chaikin; los virajes
+  son un vaivén horizontal. No indican pistas abiertas, y la nota lo dice.
+- **La infraestructura cede al tiempo**: en un sector con precipitación,
+  niebla, nube baja o alguna cota dentro de la nube, sus pistas, remontes,
+  rótulos y vehículos bajan al 35 %.
+- Con `prefers-reduced-motion` nada se mueve; fuera de pantalla no se anima.
