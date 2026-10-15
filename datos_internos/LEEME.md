@@ -16,6 +16,7 @@ motivo, y exponían interioridades del modelo.
 | `bosque.json` | `construccion/osm_paisaje.py` | `construccion/relieve_render.py`, `construccion/rutas_sol.py` |
 | `edificios.json` | `construccion/osm_paisaje.py` | `construccion/relieve_render.py` |
 | `travesia_osm.json` | consulta Overpass del 2026-10-15 (cimas e itinerarios de travesía) | `construccion/travesia.py` |
+| `travesia_c2c.json` | `construccion/travesia_c2c.py` (API de camptocamp, CC BY-SA) | `construccion/travesia.py` |
 
 **Se versionan a propósito.** `bosque.json` y `edificios.json` salen de
 Overpass, que ya ha fallado varias veces (riesgo R-01), y su caché no está en

@@ -38,6 +38,7 @@ from cota.escritura import escribe_json, guarda_imagen
 RAIZ = Path(__file__).resolve().parent.parent
 MOSAICO = RAIZ / "cache" / "dem" / "mosaico_travesia.npz"
 OSM = RAIZ / "datos_internos" / "travesia_osm.json"
+C2C = RAIZ / "datos_internos" / "travesia_c2c.json"
 PREVISION = RAIZ / "web" / "datos" / "prevision.json"
 DATOS = RAIZ / "web" / "datos"
 
@@ -170,6 +171,92 @@ def media_circular(grados):
     return float(np.degrees(np.arctan2(np.sin(r).mean(), np.cos(r).mean())) % 360)
 
 
+# Zonas del Butlletí de Perill d'Allaus del ICGC. El WFS da los polígonos;
+# la API del boletín (que el navegador consulta en directo) las numera así.
+WFS_ZONAS = ("https://geoserveis.icgc.cat/geoserver/nivoallaus/wfs?service=WFS&version=2.0.0"
+             "&request=GetFeature&typeNames=nivoallaus:zonesnivoclima&outputFormat=application/json"
+             "&srsName=EPSG:4326")
+CACHE_ZONAS = RAIZ / "cache" / "icgc" / "zonesnivoclima.json"
+ID_BPA = {"aran": 1, "ribagor": 2, "pallaresa": 3, "perafita": 4, "cadi": 5, "prepirineu": 6, "ter": 7}
+
+
+def zonas_bpa():
+    """Polígonos de las zonas del boletín (caché local, no versionada)."""
+    if not CACHE_ZONAS.exists():
+        import ssl
+        import urllib.request
+        import certifi
+        ctx = ssl.create_default_context(cafile=certifi.where())
+        with urllib.request.urlopen(WFS_ZONAS, timeout=120, context=ctx) as r:
+            escribe_json(CACHE_ZONAS, json.load(r), marca=False)
+    zonas = []
+    for f in json.loads(CACHE_ZONAS.read_text())["features"]:
+        nombre = f["properties"]["ZONA"]
+        clave = nombre.lower().replace("í", "i").split()[0]
+        polis = f["geometry"]["coordinates"] if f["geometry"]["type"] == "MultiPolygon" else [f["geometry"]["coordinates"]]
+        id_bpa = next((v for k, v in ID_BPA.items() if clave.startswith(k)), None)
+        zonas.append({"nombre": nombre, "id": id_bpa, "anillos": [p[0] for p in polis]})
+    return zonas
+
+
+def _dentro(lon, lat, anillo):
+    dentro = False
+    for (x1, y1), (x2, y2) in zip(anillo, anillo[1:] + anillo[:1]):
+        if (y1 > lat) != (y2 > lat) and lon < x1 + (lat - y1) * (x2 - x1) / (y2 - y1):
+            dentro = not dentro
+    return dentro
+
+
+def zona_de(zonas, lat, lon):
+    for z in zonas:
+        if any(_dentro(lon, lat, a) for a in z["anillos"]):
+            return {"nombre": z["nombre"], "id_bpa": z["id"]}
+    return None
+
+
+def perfil_ruta(t, lineas, n_sol=8):
+    """Perfil de un itinerario sobre el MDT05: puntos cada ~60 m con altitud y
+    pendiente, y `n_sol` puntos repartidos por altitud con su horizonte real
+    para el sol. Se orienta de abajo arriba (la subida)."""
+    pts = [p for l in lineas for p in l]
+    if len(pts) < 2:
+        return None
+    dentro = [p for p in pts if t.altura(p[0], p[1]) is not None]
+    if len(dentro) < 0.8 * len(pts):
+        return None                      # se sale del relieve descargado
+    # puntos densos cada ~60 m
+    densos = [pts[0]]
+    for a, b in zip(pts, pts[1:]):
+        d = math.hypot((b[0] - a[0]) * 111320, (b[1] - a[1]) * 111320 * math.cos(math.radians(a[0])))
+        k = max(1, int(d // 60))
+        densos += [[a[0] + (b[0] - a[0]) * i / k, a[1] + (b[1] - a[1]) * i / k] for i in range(1, k + 1)]
+    zs = [t.altura(la, lo) for la, lo in densos]
+    ok = [(p, z) for p, z in zip(densos, zs) if z is not None]
+    if ok[0][1] > ok[-1][1]:
+        ok.reverse()                     # de abajo arriba
+    perfil, dist = [], 0.0
+    for i, (p, z) in enumerate(ok):
+        if i:
+            q = ok[i - 1][0]
+            dist += math.hypot((p[0] - q[0]) * 111320, (p[1] - q[1]) * 111320 * math.cos(math.radians(p[0])))
+        pe, _ = t.pendiente_orientacion(p[0], p[1])
+        perfil.append([round(dist), round(z), round(pe)])
+    # puntos de sol: los más cercanos a n_sol cotas equiespaciadas
+    zmin, zmax = min(z for _, z in ok), max(z for _, z in ok)
+    sol = []
+    for j in range(n_sol):
+        objetivo = zmin + (zmax - zmin) * (j + 0.5) / n_sol
+        p, z = min(ok, key=lambda pz: abs(pz[1] - objetivo))
+        pe, orr = t.pendiente_orientacion(p[0], p[1])
+        sol.append({"lat": round(p[0], 5), "lon": round(p[1], 5), "z": round(z), "pend": round(pe, 1),
+                    "ori": round(orr), "horizonte": [round(a) for a in t.horizonte(p[0], p[1])]})
+    pend = [x[2] for x in perfil]
+    return {"perfil": perfil[::2], "sol": sol, "z_baja": round(zmin), "z_alta": round(zmax),
+            "largo_m": round(dist),
+            "pct_30": round(100 * sum(1 for v in pend if v >= 30) / len(pend)),
+            "pct_35": round(100 * sum(1 for v in pend if v >= 35) / len(pend))}
+
+
 def main():
     t = Terreno(MOSAICO)
     osm = json.loads(OSM.read_text())
@@ -197,6 +284,7 @@ def main():
             if otra != n:
                 montanas[n] &= ~(montanas[otra] & (distancia[otra] < distancia[n]))
 
+    zonas = zonas_bpa()
     cimas = []
     for nombre in CIMAS:
         p = picos[nombre]
@@ -251,7 +339,8 @@ def main():
             etiquetas[fy_m[ok], fx_m[ok]] = n_global
         cimas.append({"nombre": nombre, "ele_osm": p["ele"], "z": round(zc),
                       "lat": round(lat_c, 5), "lon": round(lon_c, 5), "osm": p["osm"],
-                      "tiempo_de": punto_cota_cercano(lat_c, lon_c), "caras": caras})
+                      "tiempo_de": punto_cota_cercano(lat_c, lon_c),
+                      "zona_aludes": zona_de(zonas, lat_c, lon_c), "caras": caras})
         print(f"{nombre}: {round(zc)} m, {len(caras)} caras "
               + ", ".join(f"{c['cara']} {c['z_baja']}–{c['z_alta']} m {c['pct_35_40'] + c['pct_40']}% >35°"
                           for c in caras))
@@ -277,6 +366,35 @@ def main():
     guarda_imagen(Image.fromarray(capa, "RGBA"), DATOS / "travesia_pendientes.png", "PNG", optimize=True)
     guarda_imagen(Image.fromarray(etiquetas, "L"), DATOS / "travesia_caras.png", "PNG", optimize=True)
 
+    # Itinerarios: OSM (ODbL) y camptocamp (CC BY-SA), cada uno con su fuente.
+    itinerarios, vistos = [], set()
+    # Los con nombre primero: una relación de OSM repite el trazado de su vía.
+    for it in sorted(osm["itinerarios"], key=lambda i: i["nombre"] is None):
+        clave = json.dumps(it["lineas"])
+        if clave in vistos:
+            continue
+        vistos.add(clave)
+        if it["nombre"]:
+            it = {**it, "nombre": it["nombre"].removeprefix("skitour:").strip()}
+        pr = perfil_ruta(t, it["lineas"])
+        extra = {**pr, "zona_aludes": zona_de(zonas, pr["sol"][-1]["lat"], pr["sol"][-1]["lon"])} if pr else {}
+        itinerarios.append({**it, "fuente": "OSM", "titulo": it["nombre"] or "Itinerario sin nombre", **extra})
+    if C2C.exists():
+        c2c = json.loads(C2C.read_text())
+        for r in c2c["rutas"]:
+            if not r["lineas"]:
+                continue
+            pr = perfil_ruta(t, r["lineas"])
+            if pr is None:
+                continue
+            itinerarios.append({**{k: r[k] for k in ("id", "cima", "titulo", "url", "dificultad", "labande",
+                                                      "exposicion", "orientaciones", "desnivel")},
+                                "fuente": "camptocamp", "nombre": f"{r['cima']} · {r['titulo']}".strip(" ·"),
+                                "lineas": r["lineas"],
+                                "zona_aludes": zona_de(zonas, pr["sol"][-1]["lat"], pr["sol"][-1]["lon"]), **pr})
+        print(f"{sum(1 for i in itinerarios if i['fuente'] == 'camptocamp')} itinerarios de camptocamp "
+              f"con trazado dentro del relieve (de {len(c2c['rutas'])})")
+
     escribe_json(DATOS / "travesia.json", {
         "piloto": True,
         "caja": {"lat_max": t.lat_max, "lat_min": t.lat_min, "lon_min": t.lon_min, "lon_max": t.lon_max},
@@ -292,9 +410,11 @@ def main():
             "pendientes": "MDT05 a ~15 m; 30–35°, 35–40° y ≥ 40°",
         },
         "fuentes": ["Relieve: IGN MDT05 (CC BY 4.0)",
-                    "Cimas e itinerarios: OpenStreetMap (ODbL)"],
+                    "Cimas e itinerarios: OpenStreetMap (ODbL)",
+                    "Itinerarios: camptocamp.org (CC BY-SA) — lo derivado de ellos, con la misma licencia",
+                    "Zonas y boletín de aludes: ICGC (consulta en directo; licencia de la capa por confirmar)"],
         "cimas": cimas,
-        "itinerarios": osm["itinerarios"],
+        "itinerarios": itinerarios,
     })
     print(f"Mapa {zm.shape[1]} x {zm.shape[0]} px")
 

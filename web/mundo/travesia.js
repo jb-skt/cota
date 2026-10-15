@@ -26,7 +26,7 @@ const miles = n => Math.round(n).toLocaleString('es-ES');
 const hhmm = m => `${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')}`;
 const SOL_DESDE = 6 * 60, SOL_HASTA = 21 * 60, SOL_PASO = 15;
 
-const st = { tr: null, prev: null, cima: null, cara: null, dia: null,
+const st = { tr: null, prev: null, cima: null, cara: null, dia: null, ruta: null, bpa: null,
              vista: { s: 1, x: 0, y: 0 }, etiquetas: null, hover: 0 };
 
 /* -------------------------------------------------------------- arranque */
@@ -45,6 +45,7 @@ async function inicia() {
   st.dias = prev ? [...new Set(prev.horas.map(h => h.slice(0, 10)))].slice(0, 3) : [];
   st.dia = st.dias[0] || null;
 
+  pideBoletin();
   await montaMapa();
   pintaCimas();
   pintaPie();
@@ -87,9 +88,9 @@ async function montaMapa() {
   const svg = $('capaSVG');
   svg.setAttribute('viewBox', `0 0 ${m.ancho} ${m.alto}`);
   let html = '';
-  for (const it of st.tr.itinerarios) {
+  for (const [k, it] of st.tr.itinerarios.entries()) {
     for (const l of it.lineas) {
-      html += `<polyline class="itin" points="${l.map(([la, lo]) => aMapa(la, lo).map(v => v.toFixed(1)).join(',')).join(' ')}"/>`;
+      html += `<polyline class="itin" data-ruta="${k}" points="${l.map(([la, lo]) => aMapa(la, lo).map(v => v.toFixed(1)).join(',')).join(' ')}"/>`;
     }
   }
   for (const c of st.tr.cimas) {
@@ -136,8 +137,12 @@ async function montaMapa() {
     if (punteros.size < 2) pinza = null;
     mapa.classList.remove('is-arrastrando');
     if (arrastre && !arrastre.movido && e.type === 'pointerup') {
-      const n = caraEn(e);
-      if (n) { const f = st.caras[n - 1]; eligeCima(f.cima.nombre, f.cara); }
+      const ruta = rutaEn(e);
+      if (ruta) eligeRuta(ruta);
+      else {
+        const n = caraEn(e);
+        if (n) { const f = st.caras[n - 1]; st.ruta = null; eligeCima(f.cima.nombre, f.cara); }
+      }
     }
     arrastre = null;
   };
@@ -154,8 +159,40 @@ async function montaMapa() {
   $('zMenos').onclick = () => zoom(st.vista.s / 1.4, ...centro());
   $('zTodo').onclick = () => encuadra(st.tr.cimas.flatMap(c => [[c.lat, c.lon]]), 160);
   $('optPendientes').onchange = e => { mapa.dataset.pendientes = e.target.checked ? 'si' : 'no'; };
+  // Zonas de aludes cartografiadas por el ICGC: se piden a su WMS en directo
+  // (EPSG:4326 es la misma proyección que el mapa), sólo al encender la capa.
+  $('optZonas').onchange = e => {
+    const img = $('imgZonas');
+    if (e.target.checked && !img.src) {
+      const c = st.tr.caja;
+      img.src = 'https://geoserveis.icgc.cat/geoserver/nivoallaus/wms?service=WMS&version=1.3.0&request=GetMap' +
+        `&layers=zonesallaus_color&styles=&crs=EPSG:4326&bbox=${c.lat_min},${c.lon_min},${c.lat_max},${c.lon_max}` +
+        `&width=${W()}&height=${H()}&format=image/png&transparent=true`;
+    }
+    mapa.dataset.zonas = e.target.checked ? 'si' : 'no';
+  };
   new ResizeObserver(() => aplicaVista()).observe(mapa);
   encuadra(st.tr.cimas.map(c => [c.lat, c.lon]), 160);
+}
+
+/** Itinerario bajo el puntero: el más cercano a menos de 8 px de pantalla. */
+function rutaEn(e) {
+  const r = $('mapa').getBoundingClientRect();
+  const mx = (e.clientX - r.left - st.vista.x) / st.vista.s, my = (e.clientY - r.top - st.vista.y) / st.vista.s;
+  const tol = 8 / st.vista.s;
+  let mejor = null, dmin = tol;
+  for (const it of st.tr.itinerarios) {
+    for (const l of it.lineas) {
+      for (let i = 1; i < l.length; i++) {
+        const [ax, ay] = aMapa(...l[i - 1]), [bx, by] = aMapa(...l[i]);
+        const dx = bx - ax, dy = by - ay;
+        const t = Math.max(0, Math.min(1, ((mx - ax) * dx + (my - ay) * dy) / ((dx * dx + dy * dy) || 1)));
+        const d = Math.hypot(mx - ax - t * dx, my - ay - t * dy);
+        if (d < dmin) { dmin = d; mejor = it; }
+      }
+    }
+  }
+  return mejor;
 }
 
 function caraEn(e) {
@@ -200,7 +237,7 @@ function aplicaVista() {
   for (const g of document.querySelectorAll('#capaSVG .esc')) g.setAttribute('transform', `scale(${(1 / s).toFixed(4)})`);
   for (const t of document.querySelectorAll('#capaSVG .cima text')) { t.style.fontSize = '13px'; t.style.strokeWidth = '3px'; }
   for (const p of document.querySelectorAll('#capaSVG .cima path')) p.style.strokeWidth = '1.8px';
-  for (const p of document.querySelectorAll('#capaSVG .itin')) p.style.strokeWidth = `${(2 / s).toFixed(2)}px`;
+  for (const p of document.querySelectorAll('#capaSVG .itin')) p.style.strokeWidth = `${((p.classList.contains('is-sel') ? 3.5 : 1.6) / s).toFixed(2)}px`;
   $('capaSVG').querySelectorAll('.itin').forEach(p => p.setAttribute('stroke-dasharray', `${6 / s} ${4 / s}`));
 }
 
@@ -247,6 +284,7 @@ function pintaCimas() {
 }
 
 function eligeCima(nombre, cara) {
+  if (st.ruta) eligeRuta(null);
   const c = st.tr.cimas.find(x => x.nombre === nombre);
   const cambia = st.cima !== c;
   st.cima = c;
@@ -347,19 +385,120 @@ function indicioViento(cara, sector, dia) {
   return dif <= 67 ? peor : null;
 }
 
+/* ------------------------------------------------- boletín oficial (ICGC) */
+
+// Escala europea de peligro de aludes (EAWS), con sus colores oficiales: no
+// están en el libro de marca, son los del boletín. Siempre con número y nombre.
+const GRADOS = { 1: ['Débil', '#CCFF66'], 2: ['Limitado', '#FFFF00'], 3: ['Notable', '#FF9900'],
+                 4: ['Fuerte', '#FF0000'], 5: ['Muy fuerte', '#A50000'] };
+
+async function pideBoletin() {
+  const hoy = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Madrid' }).format(new Date());
+  try {
+    const r = await fetch(`https://bpa.icgc.cat/api/apiext/butlletiglobal?values=${hoy};1`);
+    st.bpa = { zonas: await r.json(), pedido: hoy };
+  } catch {
+    st.bpa = { error: true };
+  }
+  if (st.cima) pintaPanel();
+}
+
+function boletinHtml(zona) {
+  const enlace = '<a href="https://bpa.icgc.cat/" target="_blank" rel="noopener">ICGC</a> · <a href="https://lauegi.report/" target="_blank" rel="noopener">Lauegi</a>';
+  if (!zona) return `<div class="tr-bpa"><b>Boletín de aludes:</b> fuera de las zonas del ICGC. Consulta ${enlace}.</div>`;
+  if (!st.bpa) return `<div class="tr-bpa">Boletín de aludes (${esc(zona.nombre)}): cargando…</div>`;
+  const z = st.bpa.zonas?.find(x => Number(x.id_zona) === zona.id_bpa);
+  if (st.bpa.error || !z) return `<div class="tr-bpa"><b>Boletín de aludes:</b> sin datos (no se ha podido leer). Consulta ${enlace}.</div>`;
+  const g = Number(z.grau_perill_primari);
+  const vigente = g >= 1 && z.datavalidesabutlleti >= st.bpa.pedido;
+  if (!vigente) {
+    return `<div class="tr-bpa"><b>Boletín de aludes · ${esc(z.nom_zona)}:</b> sin boletín en vigor
+      (último: ${esc(z.databutlleti)}; el ICGC sólo lo emite en temporada). Sin boletín no hay grado: no significa peligro bajo. ${enlace}</div>`;
+  }
+  const [nombre, color] = GRADOS[g] || ['—', '#9BAABB'];
+  return `<div class="tr-bpa tr-bpa--vigente">
+    <span class="tr-grado" style="--c:${color}">${g}</span>
+    <div><b>Peligro de aludes ${g} · ${nombre}</b> <small>boletín oficial ICGC · ${esc(z.nom_zona)} · válido hasta ${esc(z.datavalidesabutlleti)}</small>
+    ${z.text_estat_mantell && z.text_estat_mantell !== 'None' ? `<p>${esc(z.text_estat_mantell.slice(0, 260))}${z.text_estat_mantell.length > 260 ? '…' : ''}</p>` : ''}
+    <small>Texto completo: ${enlace}</small></div></div>`;
+}
+
 /* ----------------------------------------------------------------- panel */
 
+const PEND = ['#F59E0B', '#EF4444', '#7C3AED'];
+
+/** El punto del motor COTA más cercano (para una ruta; las cimas lo traen). */
+function puntoCercano(lat, lon) {
+  let mejor = null;
+  for (const [sid, s] of Object.entries(st.prev?.sectores || {})) {
+    for (const c of Object.values(s.cotas)) {
+      const km = Math.hypot((c.lat - lat) * 111.32, (c.lon - lon) * 111.32 * Math.cos(lat * Math.PI / 180));
+      if (!mejor || km < mejor.km) mejor = { sector: sid, ref: c.ref, km: Math.round(km * 10) / 10 };
+    }
+  }
+  return mejor;
+}
+
+function diasHtml() {
+  if (!st.dias.length) return '';
+  const fmt = new Intl.DateTimeFormat('es-ES', { weekday: 'short', day: 'numeric', timeZone: 'UTC' });
+  return `<h3>Día</h3><div class="tr-dias" role="group" aria-label="Día">${st.dias.map((d, k) =>
+    `<button type="button" data-dia="${d}" aria-pressed="${d === st.dia}">${k === 0 ? 'Hoy' : k === 1 ? 'Mañana' : fmt.format(new Date(`${d}T12:00Z`))}</button>`).join('')}</div>`;
+}
+
+/** Barras de sol de unos puntos (de abajo arriba), dibujadas de arriba abajo. */
+function solHtml(muestras, titulo, nota) {
+  const dia = st.dia || new Date().toISOString().slice(0, 10);
+  const series = muestras.map(m => ({ m, s: solDelDia(m, dia) }));
+  const tramo = s => { const t = tramoSol(s); return t ? `${hhmm(t[0])} a ${hhmm(t[1])}` : 'sin sol directo'; };
+  return `<h3>${titulo} <span class="tr-etq tr-etq--est">CALCULADO · cielo despejado</span></h3>
+    <p>Parte alta: <b>${tramo(series.at(-1).s)}</b> · parte baja: <b>${tramo(series[0].s)}</b>.</p>
+    <div class="tr-sol">${[...series].reverse().map(({ m, s }) =>
+      `<span>${miles(m.z)} m</span><div class="fila" title="${miles(m.z)} m · ${m.pend}° · mira al ${rumbo(m.ori)}">${s.map(x => `<i class="${x}"></i>`).join('')}</div>`).join('')}
+      <span></span><div class="eje"><span>6 h</span><span>9</span><span>12</span><span>15</span><span>18</span><span>21 h</span></div>
+    </div>
+    <div class="tr-sol-ley"><span><i style="background:#F8C24A"></i>Sol</span><span><i style="background:#C4D2DD"></i>Sombra (relieve o ladera de espaldas)</span><span><i style="background:#37465B"></i>Noche</span></div>
+    <p class="tr-nota">${nota} Cada punto con su horizonte real (72 rumbos sobre el MDT05). Las nubes no cuentan aquí: mira la tabla del tiempo.</p>`;
+}
+
+function tiempoHtml(zArriba, zAbajo, ref, orientacion) {
+  const sector = st.prev?.sectores?.[ref?.sector];
+  if (!sector || !st.dia) return `<h3>Tiempo</h3><p class="tr-vacio">Sin previsión cargada.</p>`;
+  const arriba = filasTiempo(st.dia, zArriba, sector);
+  const abajo = filasTiempo(st.dia, zAbajo, sector);
+  const t = v => (v == null ? '—' : `${Math.round(v)}°`.replace('-', '−'));
+  const kmh = v => (v == null ? '—' : Math.round(v));
+  let html = `<h3>Tiempo <span class="tr-etq tr-etq--est">ESTIMADO</span></h3>
+    <table class="tr-tabla"><thead><tr><th>Hora</th><th>Arriba ${miles(zArriba)} m</th><th>Abajo ${miles(zAbajo)} m</th>
+      <th>Viento arriba</th><th>Precip.</th><th>Isocero</th><th>Nubes</th></tr></thead><tbody>
+    ${arriba.map((r, k) => `<tr><td>${r.hora} h</td><td>${t(r.t)}</td><td>${t(abajo[k]?.t)}</td>
+      <td>${kmh(r.viento)}${r.rachas != null ? ` (${kmh(r.rachas)})` : ''} ${r.dir != null ? rumbo(r.dir) : ''}</td>
+      <td>${r.pr > 0.05 ? `${String(Math.round(r.pr * 10) / 10).replace('.', ',')} mm ${r.fase}` : '—'}</td>
+      <td>${r.iso != null ? miles(Math.round(r.iso / 50) * 50) : '—'}</td>
+      <td>${r.nub != null ? `${Math.round(r.nub)} %` : '—'}</td></tr>`).join('')}
+    </tbody></table>
+    <p class="tr-nota">Columna del punto COTA más cercano (${esc(ref.ref)}, a ${String(ref.km).replace('.', ',')} km), llevada a cada altitud con el gradiente de sus tres cotas. Viento en km/h, rachas entre paréntesis. Fase: nieve por encima de isocero − 200 m (convención). No es una previsión hecha para este lugar.</p>`;
+  const ind = orientacion != null ? indicioViento({ orientacion }, sector, st.dia) : null;
+  if (ind) {
+    html += `<p class="tr-indicio"><b>Indicio:</b> nieve con viento de ${rumbo(ind.dir)} de hasta ${Math.round(ind.v)} km/h antes del día elegido, y esta ladera queda a sotavento: posible acumulación de placas de viento. Es un indicio de los datos, no una evaluación de aludes: manda el boletín oficial.</p>`;
+  }
+  return html;
+}
+
+const etqFuente = it => (it.fuente === 'camptocamp'
+  ? '<span class="tr-etq tr-etq--osm">camptocamp · CC BY-SA</span>'
+  : '<span class="tr-etq tr-etq--osm">OSM</span>');
+
 function pintaPanel() {
+  if (st.ruta) return pintaRuta();
   const c = st.cima, f = st.cara;
-  const ref = c.tiempo_de;
-  const sector = st.prev?.sectores?.[ref.sector];
   const des = f.z_alta - f.z_baja;
-  const pend = [
-    [f.pct_30_35, '#F59E0B', '30–35°'], [f.pct_35_40, '#EF4444', '35–40°'], [f.pct_40, '#7C3AED', '≥ 40°']];
+  const pend = [[f.pct_30_35, PEND[0], '30–35°'], [f.pct_35_40, PEND[1], '35–40°'], [f.pct_40, PEND[2], '≥ 40°']];
   const resto = Math.max(0, 100 - f.pct_30_35 - f.pct_35_40 - f.pct_40);
 
   let html = `<p class="mu-eyebrow">${esc(c.nombre)} · ${miles(c.z)} m</p>
     <h2>Cara ${esc(f.cara)}</h2>
+    ${boletinHtml(c.zona_aludes)}
     <div class="tr-caras" role="group" aria-label="Caras">${c.caras.map(x =>
       `<button type="button" data-cara="${x.cara}" aria-pressed="${x === f}">${x.cara[0].toUpperCase() + x.cara.slice(1)}</button>`).join('')}</div>
     <div class="tr-cifras">
@@ -367,69 +506,92 @@ function pintaPanel() {
       <div class="tr-cifra"><small>Desnivel</small><b>${des >= 800 ? '≥ ' : ''}${miles(des)} m</b></div>
       <div class="tr-cifra"><small>Mira al</small><b>${rumbo(f.orientacion)}</b></div>
     </div>
-    <h3>Pendiente <span class="tr-etq tr-etq--osm" style="background:#E7EEF4;color:#35536E">MDT05 · medido</span></h3>
+    <h3>Pendiente <span class="tr-etq tr-etq--med">MDT05 · medido</span></h3>
     <div class="tr-barra">${pend.map(([v, col]) => `<span style="width:${v}%;background:${col}"></span>`).join('')}<span style="width:${resto}%"></span></div>
     <p class="tr-barra-txt">Media ${String(f.pendiente_media).replace('.', ',')}° · ${pend.map(([v, , t]) => `${t}: ${v} %`).join(' · ')} de la superficie (${miles(f.area_ha)} ha).${des >= 800 ? ' La cara se calcula hasta 800 m bajo la cima: puede seguir más abajo.' : ''}</p>`;
 
-  // Itinerario conocido
-  html += `<h3>Itinerario</h3>`;
+  // Itinerarios conocidos que pasan por la cara
+  html += `<h3>Itinerarios por esta cara</h3>`;
   html += f.itin?.length
-    ? `<p><span class="tr-etq tr-etq--osm">OSM</span> ${f.itin.map(it => esc(it.nombre || 'itinerario sin nombre')).join(', ')}:
-         trazado de OpenStreetMap, sin revisar por COTA. Línea ámbar discontinua en el mapa.</p>`
-    : `<p class="tr-vacio">OpenStreetMap no tiene ningún itinerario de travesía por esta cara. COTA no traza rutas propias.</p>`;
+    ? `<ul class="tr-rutas">${f.itin.map(it => `<li><button type="button" data-ruta="${st.tr.itinerarios.indexOf(it)}">
+        <b>${esc(it.nombre || 'itinerario sin nombre')}</b>
+        <small>${etqFuente(it)} ${it.dificultad ? `· esquí ${esc(it.dificultad)}` : ''}${it.desnivel ? ` · ${miles(it.desnivel)} m` : ''}</small></button></li>`).join('')}</ul>
+       <p class="tr-nota">Trazados de terceros, sin revisar por COTA. Toca uno para ver su perfil y su sol.</p>`
+    : `<p class="tr-vacio">Ni OpenStreetMap ni camptocamp tienen un itinerario trazado por esta cara. COTA no traza rutas propias.</p>`;
 
-  // Día
-  if (st.dias.length) {
-    const fmt = new Intl.DateTimeFormat('es-ES', { weekday: 'short', day: 'numeric', timeZone: 'UTC' });
-    html += `<h3>Día</h3><div class="tr-dias" role="group" aria-label="Día">${st.dias.map((d, k) =>
-      `<button type="button" data-dia="${d}" aria-pressed="${d === st.dia}">${k === 0 ? 'Hoy' : k === 1 ? 'Mañana' : fmt.format(new Date(`${d}T12:00Z`))}</button>`).join('')}</div>`;
-  }
-
-  // Sol
-  const dia = st.dia || new Date().toISOString().slice(0, 10);
-  const series = f.muestras.map(m => ({ m, s: solDelDia(m, dia) }));
-  const fmtTramo = s => { const t = tramoSol(s); return t ? `${hhmm(t[0])} a ${hhmm(t[1])}` : 'sin sol directo'; };
-  const mitadAlta = series.slice(-2), mitadBaja = series.slice(0, 2);
-  html += `<h3>Sol en la cara <span class="tr-etq tr-etq--est">CALCULADO · cielo despejado</span></h3>
-    <p>Parte alta: <b>${fmtTramo(mitadAlta.at(-1).s)}</b> · parte baja: <b>${fmtTramo(mitadBaja[0].s)}</b>.</p>
-    <div class="tr-sol">${[...series].reverse().map(({ m, s }) =>
-      `<span>${miles(m.z)} m</span><div class="fila" title="${miles(m.z)} m · ${m.pend}° · mira al ${rumbo(m.ori)}">${s.map(x => `<i class="${x}"></i>`).join('')}</div>`).join('')}
-      <span></span><div class="eje"><span>6 h</span><span>9</span><span>12</span><span>15</span><span>18</span><span>21 h</span></div>
-    </div>
-    <div class="tr-sol-ley"><span><i style="background:#F8C24A"></i>Sol</span><span><i style="background:#C4D2DD"></i>Sombra (relieve o ladera de espaldas)</span><span><i style="background:#37465B"></i>Noche</span></div>
-    <p class="tr-nota">Cinco puntos de la cara, de la cima a la base, con el horizonte real de cada uno (72 rumbos sobre el MDT05). Las nubes no cuentan aquí: mira la tabla de abajo.</p>`;
-
-  // Tiempo
-  if (sector && st.dia) {
-    const arriba = filasTiempo(st.dia, f.z_alta, sector);
-    const abajo = filasTiempo(st.dia, f.z_baja, sector);
-    const t = v => (v == null ? '—' : `${Math.round(v)}°`.replace('-', '−'));
-    const kmh = v => (v == null ? '—' : Math.round(v));
-    html += `<h3>Tiempo <span class="tr-etq tr-etq--est">ESTIMADO</span></h3>
-      <table class="tr-tabla"><thead><tr><th>Hora</th><th>Cima ${miles(f.z_alta)} m</th><th>Base ${miles(f.z_baja)} m</th>
-        <th>Viento cima</th><th>Precip.</th><th>Isocero</th><th>Nubes</th></tr></thead><tbody>
-      ${arriba.map((r, k) => `<tr><td>${r.hora} h</td><td>${t(r.t)}</td><td>${t(abajo[k]?.t)}</td>
-        <td>${kmh(r.viento)}${r.rachas != null ? ` (${kmh(r.rachas)})` : ''} ${r.dir != null ? rumbo(r.dir) : ''}</td>
-        <td>${r.pr > 0.05 ? `${String(Math.round(r.pr * 10) / 10).replace('.', ',')} mm ${r.fase}` : '—'}</td>
-        <td>${r.iso != null ? miles(Math.round(r.iso / 50) * 50) : '—'}</td>
-        <td>${r.nub != null ? `${Math.round(r.nub)} %` : '—'}</td></tr>`).join('')}
-      </tbody></table>
-      <p class="tr-nota">Columna del punto COTA más cercano (${esc(ref.ref)}, a ${String(ref.km).replace('.', ',')} km), llevada a la altitud de la cima y de la base con el gradiente de sus tres cotas. Viento en km/h, rachas entre paréntesis. Fase: nieve por encima de isocero − 200 m (convención). No es una previsión hecha para esa cima.</p>`;
-    const ind = indicioViento(f, sector, st.dia);
-    if (ind) {
-      html += `<p class="tr-indicio"><b>Indicio:</b> nieve con viento de ${rumbo(ind.dir)} de hasta ${Math.round(ind.v)} km/h antes del día elegido, y esta cara queda a sotavento: posible acumulación de placas de viento. Es un indicio de los datos, no una evaluación de aludes: manda el boletín oficial.</p>`;
-    }
-  } else {
-    html += `<h3>Tiempo</h3><p class="tr-vacio">Sin previsión cargada.</p>`;
-  }
-
-  $('panel').innerHTML = html;
+  html += diasHtml();
+  html += solHtml(f.muestras, 'Sol en la cara', 'Cinco puntos de la cara, de la cima a la base.');
+  html += tiempoHtml(f.z_alta, f.z_baja, c.tiempo_de, f.orientacion);
+  ponPanel(html);
   $('panel').querySelector('.tr-caras').onclick = e => {
     const b = e.target.closest('button'); if (b) eligeCima(c.nombre, b.dataset.cara);
   };
+}
+
+/** Perfil de la ruta: altitud frente a distancia, coloreado por pendiente. */
+function perfilSvg(it) {
+  const p = it.perfil, W = 320, H = 100;
+  const dmax = p.at(-1)[0] || 1, z0 = it.z_baja, z1 = it.z_alta || z0 + 1;
+  const x = d => (d / dmax * W).toFixed(1), y = z => (H - 18 - (z - z0) / (z1 - z0) * (H - 32)).toFixed(1);
+  const color = g => (g >= 40 ? PEND[2] : g >= 35 ? PEND[1] : g >= 30 ? PEND[0] : '#587083');
+  let segs = '';
+  for (let i = 1; i < p.length; i++) {
+    segs += `<line x1="${x(p[i - 1][0])}" y1="${y(p[i - 1][1])}" x2="${x(p[i][0])}" y2="${y(p[i][1])}" stroke="${color(p[i][2])}"/>`;
+  }
+  return `<svg class="tr-perfil" viewBox="0 0 ${W} ${H}" role="img" aria-label="Perfil de la ruta">
+    <g stroke-width="2.4" stroke-linecap="round">${segs}</g>
+    <text x="0" y="10">${miles(z1)} m</text><text x="0" y="${H}">${miles(z0)} m</text>
+    <text x="${W}" y="${H}" text-anchor="end">${String(Math.round(dmax / 100) / 10).replace('.', ',')} km</text></svg>`;
+}
+
+function pintaRuta() {
+  const it = st.ruta;
+  const conPerfil = Array.isArray(it.perfil);
+  const ref = conPerfil ? puntoCercano(it.sol.at(-1).lat, it.sol.at(-1).lon) : null;
+  let html = `<button type="button" class="tr-volver" data-volver>← ${st.cara ? `${esc(st.cima.nombre)} · cara ${esc(st.cara.cara)}` : 'Volver'}</button>
+    <p class="mu-eyebrow">Itinerario ${it.fuente === 'camptocamp' ? 'de camptocamp' : 'de OpenStreetMap'}</p>
+    <h2>${esc(it.titulo || it.nombre || 'Sin nombre')}</h2>
+    ${it.cima ? `<p class="tr-sub2">${esc(it.cima)}</p>` : ''}
+    ${boletinHtml(it.zona_aludes)}
+    <p>${etqFuente(it)} Trazado de terceros, sin revisar por COTA. ${it.url ? `<a href="${esc(it.url)}" target="_blank" rel="noopener">Ver la reseña completa ↗</a>` : ''}</p>`;
+  if (conPerfil) {
+    html += `<div class="tr-cifras">
+        <div class="tr-cifra"><small>Cotas</small><b>${miles(it.z_baja)}–${miles(it.z_alta)}</b></div>
+        <div class="tr-cifra"><small>Longitud</small><b>${String(Math.round(it.largo_m / 100) / 10).replace('.', ',')} km</b></div>
+        <div class="tr-cifra"><small>Esquí</small><b>${esc(it.dificultad || '—')}</b></div>
+      </div>
+      <p class="tr-barra-txt">${it.orientaciones?.length ? `Orientaciones (según la reseña): ${it.orientaciones.map(o => o.replace('W', 'O')).join(', ')}. ` : ''}${it.desnivel ? `Desnivel de subida (reseña): ${miles(it.desnivel)} m.` : ''}</p>
+      <h3>Perfil y pendiente <span class="tr-etq tr-etq--med">MDT05 · medido</span></h3>
+      ${perfilSvg(it)}
+      <p class="tr-barra-txt">El ${it.pct_30} % del trazado pasa por ladera de 30° o más, y el ${it.pct_35} % por 35° o más (pendiente del terreno en el trazado, no de la huella).</p>`;
+    html += diasHtml();
+    html += solHtml(it.sol, 'Sol a lo largo de la ruta', 'Ocho puntos del trazado, de abajo arriba.');
+    html += tiempoHtml(it.z_alta, it.z_baja, ref, null);
+  } else {
+    html += `<p class="tr-vacio">Este trazado se sale del relieve descargado para el piloto: sin perfil ni sol.</p>`;
+  }
+  ponPanel(html);
+  $('panel').querySelector('[data-volver]').onclick = () => eligeRuta(null);
+}
+
+function ponPanel(html) {
+  $('panel').innerHTML = html;
   $('panel').querySelector('.tr-dias')?.addEventListener('click', e => {
     const b = e.target.closest('button'); if (b) { st.dia = b.dataset.dia; pintaPanel(); }
   });
+  $('panel').querySelector('.tr-rutas')?.addEventListener('click', e => {
+    const b = e.target.closest('button[data-ruta]'); if (b) eligeRuta(st.tr.itinerarios[b.dataset.ruta]);
+  });
+}
+
+function eligeRuta(it) {
+  st.ruta = it;
+  for (const p of document.querySelectorAll('#capaSVG .itin')) {
+    p.classList.toggle('is-sel', it != null && p.dataset.ruta === String(st.tr.itinerarios.indexOf(it)));
+  }
+  aplicaVista();
+  pintaPanel();
+  if (it) $('panel').scrollIntoView?.({ block: 'nearest', behavior: 'smooth' });
 }
 
 function pintaPie() {
