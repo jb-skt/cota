@@ -67,25 +67,42 @@ class EspejoDelIFS(unittest.TestCase):
 
     def test_usa_el_espejo_si_tiene_la_pasada(self):
         from cota.conectores.ecmwf_ifs import BASES
-        c = self.conector({BASES[0]: True, BASES[1]: True})
+        c = self.conector({BASES[0]: True, BASES[1]: True, BASES[2]: True})
         self.assertIn(BASES[0], c.detecta_ejecucion(RUN).nota)
         self.assertTrue(c.url_grib(RUN, 3).startswith(BASES[0]))
 
     def test_sin_la_pasada_en_el_espejo_va_al_portal(self):
         from cota.conectores.ecmwf_ifs import BASES
         for espejo in (False, "429"):
-            c = self.conector({BASES[0]: espejo, BASES[1]: True})
+            c = self.conector({BASES[0]: espejo, BASES[1]: True, BASES[2]: True})
             self.assertIsNotNone(c.detecta_ejecucion(RUN))
             self.assertTrue(c.url_index(RUN, 0).startswith(BASES[1]))
 
     def test_si_nadie_contesta_no_es_que_no_haya_pasada(self):
         from cota.conectores.ecmwf_ifs import BASES
         from cota.http import ProveedorNoDisponible
-        c = self.conector({BASES[0]: False, BASES[1]: "429"})
+        c = self.conector({BASES[0]: False, BASES[1]: "429", BASES[2]: False})
         with self.assertRaises(ProveedorNoDisponible):
             c.detecta_ejecucion(RUN)
-        self.assertIsNone(self.conector({BASES[0]: False, BASES[1]: False})
+        self.assertIsNone(self.conector({BASES[0]: False, BASES[1]: False, BASES[2]: False})
                           .detecta_ejecucion(RUN))
+
+
+    def test_un_campo_que_falla_en_una_replica_se_pide_a_otra(self):
+        from cota.conectores.ecmwf_ifs import BASES
+        from cota.http import ProveedorNoDisponible
+        pedidos = []
+
+        class Cliente(_ClienteFalso):
+            def get(self, url, rango=None, usar_cache=True):
+                pedidos.append(url)
+                if url.startswith(BASES[0]):
+                    raise ProveedorNoDisponible(url)
+                return b"GRIB"
+        c = ConectorIFS(Cliente())
+        self.assertEqual(c._bytes_campo(RUN, 3, 0, 4), b"GRIB")
+        self.assertEqual([u.split("/")[2] for u in pedidos],
+                         [BASES[0].split("/")[2], BASES[1].split("/")[2]])
 
 
 class IndiceDelIFS(unittest.TestCase):

@@ -43,16 +43,19 @@ from ..contrato import (Ejecucion, Prevision, ahora_utc,
 from ..http import NO_PUBLICADO, ProveedorNoDisponible
 from .base import Conector, celda_mas_cercana, intensidad_horaria
 
-# Dónde se descarga, por orden. Primero el espejo oficial en AWS: lo mantiene
-# el propio ECMWF con los mismos ficheros y la misma licencia (CC BY 4.0;
-# registry.opendata.aws/ecmwf-forecasts) y no tiene la cuota de
-# data.ecmwf.int, que da 429 en la hora punta (pasó el 2026-10-14 y el
-# 2026-10-15). Comprobado el 2026-10-15: mismo .index byte a byte y la
-# pasada 06Z apareció en el espejo 20 s después que en el portal. Si el
-# espejo no tiene la pasada o no contesta, se usa el portal.
-BASES = ("https://ecmwf-forecasts.s3.eu-central-1.amazonaws.com",
-         "https://data.ecmwf.int/forecasts")
-BASE = BASES[-1]
+# Dónde se descarga, por orden. El ECMWF replica sus datos abiertos en
+# Google Cloud, AWS y Azure (lo dice su página de open data) con los mismos
+# ficheros. Medido el 2026-10-15 con un paso del IFS (13 rangos, 8,7 MB):
+#   Google Cloud, 8 a la vez   1,5 s, sin errores
+#   Google Cloud, en serie     9,5 s
+#   data.ecmwf.int, en serie   5,7 s, y 429 en la hora punta (14 y 15-10)
+#   AWS (ecmwf-forecasts)      503 «Slow Down» incluso en serie
+# Primero Google; el portal de respaldo; AWS el último. Mismo .index byte a
+# byte en los tres, así que un campo que falla en uno se pide al siguiente.
+BASES = ("https://storage.googleapis.com/ecmwf-open-data",
+         "https://data.ecmwf.int/forecasts",
+         "https://ecmwf-forecasts.s3.eu-central-1.amazonaws.com")
+BASE = BASES[1]
 
 # Campos de un paso que se piden a la vez. Cada campo es una petición de
 # rango (~700 KB); en serie, la red se pasa el tiempo esperando: 17 s por
@@ -217,14 +220,22 @@ class ConectorIFS(Conector):
 
     def _bytes_campo(self, run_time: datetime, paso: int,
                      offset: int, length: int) -> bytes | None:
-        """Los bytes de un campo; None si el servidor dice que no está."""
-        try:
-            return self.cliente.get(self.url_grib(run_time, paso),
-                                    rango=(offset, offset + length - 1))
-        except urllib.error.HTTPError as e:
-            if e.code in NO_PUBLICADO:
-                return None          # el campo no existe: se omite y ya
-            raise
+        """Los bytes de un campo; None si el servidor dice que no está.
+
+        Si la fuente elegida no contesta (reintentos agotados), se pide el
+        mismo rango a las demás réplicas. Sólo si ninguna contesta, falla."""
+        fuentes = [self.base] + [b for b in BASES if b != self.base]
+        for k, base in enumerate(fuentes):
+            url = self.url_grib(run_time, paso).replace(self.base, base, 1)
+            try:
+                return self.cliente.get(url, rango=(offset, offset + length - 1))
+            except urllib.error.HTTPError as e:
+                if e.code in NO_PUBLICADO:
+                    return None      # el campo no existe: se omite y ya
+                raise
+            except ProveedorNoDisponible:
+                if k == len(fuentes) - 1:
+                    raise
 
     def _campo(self, run_time: datetime, paso: int,
                offset: int, length: int, bruto: bytes | None = None) -> dict | None:
