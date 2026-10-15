@@ -1,0 +1,71 @@
+"""pipeline/observado.py: las 72 h medidas que la web enseña hacia atrás."""
+import math
+import unittest
+from datetime import datetime, timedelta, timezone
+from unittest import mock
+
+from medicion.modelos import Z0
+from pipeline import observado as O
+
+FIN = datetime(2026, 10, 15, 12, 40, tzinfo=timezone.utc)
+CLAVE = lambda t: t.strftime("%Y-%m-%dT%H:%M")
+
+
+class BloqueObservado(unittest.TestCase):
+    def setUp(self):
+        t12 = FIN.replace(minute=0)
+        self.tabla = {
+            CLAVE(t12): {"temp_c": -2.34, "viento6_ms": 5.0, "racha6_ms": 10.0,
+                         "dir6": 271.0, "precip_mm": 0.4, "nieve_suelo_cm": 12.0},
+            CLAVE(t12 - timedelta(minutes=30)): {"temp_c": -2.0, "precip_mm": 0.3},
+            # A las 11 falta la media hora de las 10:30: la hora no tiene total.
+            CLAVE(t12 - timedelta(hours=1)): {"temp_c": -1.0, "precip_mm": 0.2},
+        }
+        self.b = O.bloque(self.tabla, FIN)
+
+    def test_son_las_72_horas_anteriores_mas_la_hora_en_curso(self):
+        self.assertEqual(len(self.b["horas_utc"]), 73)
+        self.assertEqual(self.b["horas_utc"][-1], "2026-10-15T12:00:00Z")
+        self.assertEqual(self.b["horas_utc"][0], "2026-10-12T12:00:00Z")
+        # Madrid, con el horario de verano de octubre (UTC+2).
+        self.assertEqual(self.b["horas"][-1], "2026-10-15T14:00")
+        for s in self.b["series"].values():
+            self.assertEqual(len(s), 73)
+
+    def test_lo_medido_va_tal_cual_y_el_viento_a_10_m(self):
+        s = self.b["series"]
+        self.assertEqual(s["temperatura"][-1], -2.3)
+        f = math.log(10 / Z0) / math.log(6 / Z0)
+        self.assertAlmostEqual(s["viento"][-1], round(5.0 * f * 3.6, 1))
+        self.assertAlmostEqual(s["rachas"][-1], round(10.0 * f * 3.6, 1))
+        self.assertEqual(s["direccion"][-1], 271)
+        self.assertEqual(s["nieveSuelo"][-1], 12)
+
+    def test_la_precipitacion_suma_las_dos_medias_horas(self):
+        self.assertEqual(self.b["series"]["precipitacion"][-1], 0.7)
+
+    def test_si_falta_una_media_hora_no_se_inventa_el_total(self):
+        self.assertIsNone(self.b["series"]["precipitacion"][-2])
+        self.assertEqual(self.b["series"]["temperatura"][-2], -1.0)
+
+    def test_sin_lectura_es_sin_datos_no_cero(self):
+        s = self.b["series"]
+        for k in O.SERIES:
+            self.assertIsNone(s[k][0], k)
+
+    def test_dice_de_donde_sale(self):
+        self.assertEqual(self.b["estacion"]["codigo"], "Z1")
+        self.assertEqual(self.b["estacion"]["m"], 2262)
+        self.assertIn("XEMA", self.b["fuente"])
+        self.assertNotIn("error", self.b)
+
+    def test_si_la_xema_falla_se_publica_vacio_con_el_motivo(self):
+        with mock.patch.object(O, "descarga_estacion", side_effect=OSError("caída")):
+            b = O.observado(FIN)
+        self.assertIn("caída", b["error"])
+        self.assertEqual(len(b["horas"]), 73)
+        self.assertTrue(all(v is None for s in b["series"].values() for v in s))
+
+
+if __name__ == "__main__":
+    unittest.main()

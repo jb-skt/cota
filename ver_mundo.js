@@ -279,6 +279,31 @@ async function estado(pagina) {
   if (await pagina.evaluate(() => document.getElementById('panelSector').hidden)) ok('Escape cierra el panel');
   else mal('Escape no cierra el panel');
 
+  console.log('\n6b. Tabla de previsión: tres días hacia atrás');
+  const atras = await pagina.evaluate(() => {
+    const w = document.querySelector('#prevision .pv-tabla-wrap');
+    const td = w?.querySelector('td.pv-ahora');
+    const etq = w?.querySelector('th[scope="row"]');
+    return {
+      obs: w ? w.querySelectorAll('tbody tr:first-child td.pv-obs').length : 0,
+      franja: w?.querySelector('.pv-tramos-fila')?.textContent.replace(/\s+/g, ' ').trim() || '',
+      hueco: td && etq ? Math.round(td.getBoundingClientRect().left - w.getBoundingClientRect().left
+        - etq.getBoundingClientRect().width) : null,
+      botones: w ? w.querySelectorAll('td.pv-obs button').length : 0,
+    };
+  });
+  if (!atras.obs) aviso('prevision.json no trae `observado`: sin tramo hacia atrás');
+  else {
+    if (atras.obs === 72) ok('72 horas hacia atrás, a la izquierda de «Ahora»');
+    else mal(`hacia atrás hay ${atras.obs} columnas en vez de 72`);
+    if (/Observado/.test(atras.franja) && /Previsión/.test(atras.franja)) ok(`rotulado: ${atras.franja}`);
+    else mal(`el tramo pasado no está rotulado: «${atras.franja}»`);
+    if (atras.hueco != null && Math.abs(atras.hueco) <= 2) ok('al abrir, la tabla enseña «Ahora» junto a los rótulos');
+    else mal(`al abrir, «Ahora» queda a ${atras.hueco} px de los rótulos`);
+    if (!atras.botones) ok('las horas pasadas no llevan al panorama (no hay previsión que enseñar)');
+    else mal('hay horas observadas con botón de ver la montaña');
+  }
+
   console.log('\n7. Transición a lo largo del día');
   // El encargo pide un vídeo de las transiciones. Aquí se deja la secuencia
   // de fotogramas: misma geografía, misma meteorología, sólo cambia la hora.

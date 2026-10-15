@@ -29,6 +29,10 @@ Qué hace, en orden, para cada uno de los doce puntos de Baqueira:
    temperatura–rocío del modelo) y nieve en cm (precipitación × 10:1 si la
    fase es nieve, la mitad si es mixta).
 
+Aparte, en `observado`, las 72 h anteriores medidas en la XEMA de Bonaigua
+(`pipeline/observado.py`): es lo que la web enseña al desplazar la tabla
+hacia atrás, rotulado «Observado» y nunca mezclado con la previsión.
+
 Lo que falta en un modelo no se rellena con otro: cuenta con los que lo
 tengan, y `miembros` dice cuántos son.
 
@@ -52,6 +56,7 @@ from cota.estaciones import catalogo
 from cota.registro import FUENTES
 from cota.escritura import escribe_json
 from pipeline.export_modelos import MODELOS, PROVEEDOR, PERFIL, ultimas_pasadas
+from pipeline.observado import observado
 
 RAIZ = Path(__file__).resolve().parent.parent
 BD = RAIZ / "datos_cota" / "cota.sqlite"
@@ -493,6 +498,7 @@ def main() -> None:
             },
         },
         "sectores": sectores,
+        "observado": observado(ahora),
     }
     escribe_json(DESTINO, salida, separators=(",", ":"))
     print(f"Guardado {DESTINO.relative_to(RAIZ)} · {len(sectores)} sectores · "
@@ -500,6 +506,11 @@ def main() -> None:
           f"{DESTINO.stat().st_size / 1024:.0f} KB")
     print(f"  tramo largo: {n6} bloques de {PASO_LARGO_H} h · {nd} días "
           f"({', '.join(salida['largo']['dias'][:1] + salida['largo']['dias'][-1:])})")
+    obs = salida["observado"]
+    print(f"  observado: XEMA {obs['estacion']['nombre']} · "
+          f"{sum(v is not None for v in obs['series']['temperatura'])} de "
+          f"{len(obs['horas'])} horas con temperatura"
+          + (f" · {obs['error']}" if obs.get("error") else ""))
     for m, r in pasadas.items():
         print(f"  {MODELOS[m]['nombre']:8s} pasada {r}")
 

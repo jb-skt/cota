@@ -11,7 +11,7 @@
  */
 
 import { icono, iconoCota, iconoLineal, pestanasDia } from './ui.js';
-import { cotaNieve, estadoCielo } from './meteo.js';
+import { cotaNieve, estadoCielo, vientoEnCristiano } from './meteo.js';
 
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c =>
   ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -46,6 +46,7 @@ function nombreDia(fecha, hoy) {
   const dif = Math.round((d1 - d0) / 864e5);
   if (dif === 0) return { corto: 'Hoy', largo: 'hoy' };
   if (dif === 1) return { corto: 'Mañana', largo: 'mañana' };
+  if (dif === -1) return { corto: 'Ayer', largo: 'ayer' };
   return { corto: `${p.corto} ${p.dia}`, largo: `el ${p.largo} ${p.dia}` };
 }
 
@@ -389,7 +390,7 @@ function columnas(doc, desde, sector, nivel, paso, normaliza) {
   return out;
 }
 
-function curvaTemperatura(cols) {
+function curvaTemperatura(cols, clase = '') {
   const t = cols.map(c => c.c.temperatura);
   const val = t.filter(v => v != null);
   if (!val.length) return '';
@@ -398,15 +399,66 @@ function curvaTemperatura(cols) {
   const y = v => arriba + (hi === lo ? 0.5 : (hi - v) / (hi - lo)) * (H - arriba - abajo);
   const W = cols.length * COL;
   const pts = t.map((v, k) => (v == null ? null : [k * COL + COL / 2, y(v)]));
-  const tramo = pts.filter(Boolean).map(([x, yy], k) => `${k ? 'L' : 'M'}${x.toFixed(1)} ${yy.toFixed(1)}`).join('');
+  // Una hora sin dato corta la línea: unir los dos lados sería inventarla.
+  const tramos = [[]];
+  for (const q of pts) {
+    if (q) tramos.at(-1).push(q);
+    else if (tramos.at(-1).length) tramos.push([]);
+  }
+  const trazo = tr => tr.map(([x, yy], k) => `${k ? 'L' : 'M'}${x.toFixed(1)} ${yy.toFixed(1)}`).join('');
   const cero = lo < 0 && hi > 0
     ? `<line class="pv-curva__cero" x1="0" x2="${W}" y1="${y(0).toFixed(1)}" y2="${y(0).toFixed(1)}"/>` : '';
-  return `<svg class="pv-curva" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" aria-hidden="true">
-    ${cero}<path class="pv-curva__area" d="${tramo}L${pts.filter(Boolean).at(-1)[0]} ${H}L${pts.find(Boolean)[0]} ${H}Z"/>
-    <path class="pv-curva__linea" d="${tramo}"/>
+  return `<svg class="pv-curva${clase}" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" aria-hidden="true">
+    ${cero}${tramos.filter(tr => tr.length).map(tr => `<path class="pv-curva__area" d="${trazo(tr)}L${tr.at(-1)[0]} ${H}L${tr[0][0]} ${H}Z"/>
+    <path class="pv-curva__linea" d="${trazo(tr)}"/>`).join('')}
     ${pts.map((q, k) => (q ? `<circle cx="${q[0]}" cy="${q[1].toFixed(1)}" r="2.6"/>
       <text x="${q[0]}" y="${(q[1] - 7).toFixed(1)}">${Math.round(t[k])}°</text>` : '')).join('')}
   </svg>`;
+}
+
+/* ------------------------------------------- lo observado, hacia atrás */
+
+const HORAS_ATRAS = 72;
+// Para rotular una hora que la XEMA no ha dado: la pared de Madrid de un
+// instante UTC. Crear el formateador cuesta, así que se hace una vez.
+let relojMadrid = null;
+const paredDe = (t, zona) => (relojMadrid ??= new Intl.DateTimeFormat('sv-SE', {
+  timeZone: zona, year: 'numeric', month: '2-digit', day: '2-digit',
+  hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
+})).format(t).replace(' ', 'T');
+
+/** Las 72 h anteriores a «ahora» con lo MEDIDO en la XEMA (doc.observado),
+ *  agrupadas como la previsión: el último grupo acaba justo antes de «ahora».
+ *  Lo que no está medido queda null y se pinta «sin datos», nunca cero. Las
+ *  horas entre la última lectura publicada y «ahora» también: la tabla no
+ *  rellena ese hueco con previsión. */
+function columnasObservadas(doc, iAhora, paso) {
+  const O = doc.observado;
+  const tAhora = doc.horas_utc?.[iAhora];
+  if (!O?.horas_utc?.length || !tAhora) return [];
+  const t0 = Date.parse(tAhora);
+  const enObs = new Map(O.horas_utc.map((h, j) => [Date.parse(h), j]));
+  const horas = [];
+  for (let h = HORAS_ATRAS; h >= 1; h--) {
+    const t = t0 - h * 3600e3;
+    const j = enObs.get(t);
+    const iso = j != null ? O.horas[j] : paredDe(t, doc.zona_horaria || 'Europe/Madrid');
+    const v = k => (j == null ? null : O.series[k]?.[j] ?? null);
+    horas.push({ p: partes(iso), temperatura: v('temperatura'), viento: v('viento'),
+                 rachas: v('rachas'), direccion: v('direccion'), precipitacion: v('precipitacion') });
+  }
+  const out = [];
+  for (let fin = horas.length; fin > 0; fin -= paso) {
+    const g = horas.slice(Math.max(0, fin - paso), fin);
+    const centro = g[Math.floor((g.length - 1) / 2)];
+    const rachas = g.map(x => x.rachas).filter(x => x != null);
+    out.unshift({
+      p: g[0].p, c: centro,
+      precip: g.some(x => x.precipitacion == null) ? null : g.reduce((a, x) => a + x.precipitacion, 0),
+      racha: rachas.length ? Math.max(...rachas) : null,
+    });
+  }
+  return out;
 }
 
 /* ------------------------------------------------------- días 4 a 14 */
@@ -562,33 +614,61 @@ export function pintaPrevision(cont, doc, pano, normaliza, op) {
   if (!cols.length) { cont.innerHTML = ''; return; }
   const m = s.cotas[op.nivel].m;
   const ETQ = { alta: 'Alta', media: 'Media', baja: 'Base' };
+  // Los tres días anteriores, a la izquierda de «Ahora»: lo medido en la
+  // XEMA, en su estación y su altitud, que no son las de la cota elegida.
+  const obs = columnasObservadas(doc, op.iAhora, op.paso);
+  const O = doc.observado;
+  const nO = obs.length;
+  const todas = [...obs, ...cols];
 
   // Cabecera de días: un tramo por día, del ancho de sus columnas.
   const tramos = [];
-  for (const c of cols) {
+  for (const c of todas) {
     const ult = tramos.at(-1);
     if (ult && ult.fecha === c.p.fecha) ult.n++;
-    else tramos.push({ fecha: c.p.fecha, p: c.p, n: 1 });
+    else tramos.push({ fecha: c.p.fecha, p: c.p, n: 1, obs: c.i == null });
   }
   const hoy = partes(doc.horas[op.iAhora]).fecha;
-  const diaTxt = t => { const d = nombreDia(t.fecha, hoy); return d.corto === 'Hoy' || d.corto === 'Mañana' ? `${d.corto} · ${t.p.corto} ${t.p.dia}` : `${t.p.largo} ${t.p.dia}`; };
-  const nuevoDia = cols.map((c, k) => k > 0 && c.p.fecha !== cols[k - 1].p.fecha);
-  const td = (c, k, html, extra = '') => `<td class="${nuevoDia[k] ? 'pv-corte' : ''}${c.i === op.iSel || (op.paso > 1 && op.iSel >= c.i && op.iSel < c.i + op.paso) ? ' is-sel' : ''}${extra}">${html}</td>`;
-  const pmax = Math.max(2, ...cols.map(c => c.precip));
+  const diaTxt = t => { const d = nombreDia(t.fecha, hoy); return ['Hoy', 'Mañana', 'Ayer'].includes(d.corto) ? `${d.corto} · ${t.p.corto} ${t.p.dia}` : `${t.p.largo} ${t.p.dia}`; };
+  const corte = todas.map((c, k) => k > 0 && c.p.fecha !== todas[k - 1].p.fecha);
+  const nuevoDia = corte.slice(nO);
+  // «Ahora» separa lo medido de lo previsto: raya gruesa, además del rótulo.
+  const td = (c, k, html, extra = '') => `<td class="${nuevoDia[k] ? 'pv-corte' : ''}${k === 0 && nO ? ' pv-ahora' : ''}${c.i === op.iSel || (op.paso > 1 && op.iSel >= c.i && op.iSel < c.i + op.paso) ? ' is-sel' : ''}${extra}">${html}</td>`;
+  const tdO = (k, html, extra = '') => `<td class="pv-obs${corte[k] ? ' pv-corte' : ''}${extra}">${html}</td>`;
+  const sd = '<span class="pv-nada" title="Sin datos">—<span class="mu-oculto">sin datos</span></span>';
+  // Lo que la estación no mide: una celda para todo el tramo que lo dice.
+  const sinMedir = motivo => (nO ? [`<td colspan="${nO}" class="pv-obs pv-obs-sd"><span><b>Sin datos</b> · ${motivo}</span></td>`] : []);
+  const pmax = Math.max(2, ...cols.map(c => c.precip), ...obs.map(c => c.precip ?? 0));
+  const est = O?.estacion;
+  const vacio = nO && obs.every(c => c.c.temperatura == null && c.c.viento == null && c.precip == null);
+
+  const obsHora = obs.map((c, k) => tdO(k, `<span class="pv-hora pv-hora--obs">${c.p.hora}${op.paso > 1 ? '' : ' h'}</span>`));
+  const obsTemp = !nO ? [] : obs.some(c => c.c.temperatura != null)
+    ? [`<td colspan="${nO}" class="pv-td-curva pv-obs">${curvaTemperatura(obs, ' pv-curva--obs')}</td>`]
+    : sinMedir('la estación no ha publicado temperatura');
+  const obsViento = obs.map((c, k) => tdO(k, c.c.viento == null ? sd
+    : `<span class="pv-viento pv-viento--${vientoEnCristiano(c.c.viento, c.c.rachas).id}">${flecha(c.c.direccion)}${Math.round(c.c.viento)}</span><small>${rumbo(c.c.direccion)}</small>`));
+  const obsRacha = obs.map((c, k) => tdO(k, c.racha == null ? sd
+    : `<span class="pv-racha${c.racha >= 60 ? ' is-fuerte' : ''}">${Math.round(c.racha)}</span>`));
+  // El pluviómetro mide agua, no si cayó como nieve: sólo mm.
+  const obsPrecip = obs.map((c, k) => (c.precip == null ? tdO(k, sd)
+    : c.precip < 0.05 ? tdO(k, '<span class="pv-nada">·</span>')
+    : tdO(k, `<span class="pv-barra pv-barra--obs" style="height:${Math.max(3, Math.round((c.precip / pmax) * 26))}px"></span>
+        <span class="pv-mm">${dec(c.precip)} mm</span>`, ' pv-td-precip')));
 
   const filas = [
-    ['Hora', cols.map((c, k) => td(c, k,
+    ['Hora', obsHora, cols.map((c, k) => td(c, k,
       `<button type="button" class="pv-hora" data-i="${c.i}" aria-label="Ver la montaña ${c.p.corto} a las ${c.p.hora} h">${k === 0 ? 'Ahora' : c.p.hora + (op.paso > 1 ? '' : ' h')}</button>`))],
-    ['Cielo', cols.map((c, k) => {
+    ['Cielo', sinMedir('la estación no observa el cielo'), cols.map((c, k) => {
       const noche = c.p.hora < 8 || c.p.hora > 19;
       return td(c, k, `<span title="${esc(c.c.cielo.texto)}">${icono(iconoCota(c.c, noche), 26)}</span>`);
     })],
-    ['Temperatura', [`<td colspan="${cols.length}" class="pv-td-curva">${curvaTemperatura(cols)}</td>`]],
-    ['Viento <small>km/h</small>', cols.map((c, k) => td(c, k,
+    ['Temperatura', obsTemp, [`<td colspan="${cols.length}" class="pv-td-curva${nO ? ' pv-ahora' : ''}">${curvaTemperatura(cols)}</td>`]],
+    ['Viento <small>km/h</small>', obsViento, cols.map((c, k) => td(c, k,
       `<span class="pv-viento pv-viento--${c.c.viento_cat.id}">${flecha(c.c.direccion)}${Math.round(c.c.viento ?? 0)}</span><small>${rumbo(c.c.direccion)}</small>`))],
-    ['Rachas <small>km/h</small>', cols.map((c, k) => td(c, k,
+    ['Rachas <small>km/h</small>', obsRacha, cols.map((c, k) => td(c, k,
       `<span class="pv-racha${c.racha >= 60 ? ' is-fuerte' : ''}">${Math.round(c.racha)}</span>`))],
-    [`Precipitación <small>lluvia mm · nieve cm${op.paso > 1 ? ' / 3 h' : ''}</small>`, cols.map((c, k) => {
+    [`Precipitación <small>lluvia mm · nieve cm${op.paso > 1 ? ' / 3 h' : ''}</small>`, obsPrecip, cols.map((c, k) => {
       if (c.precip < 0.05) return td(c, k, '<span class="pv-nada">·</span>');
       const tipo = c.c.tipoPrecip === 'nieve' || (c.c.tipoPrecip !== 'aguanieve' && c.nieve > 0.02) ? 'nieve'
         : c.c.tipoPrecip === 'aguanieve' ? 'aguanieve' : 'lluvia';
@@ -596,15 +676,20 @@ export function pintaPrevision(cont, doc, pano, normaliza, op) {
       return td(c, k, `<span class="pv-barra pv-barra--${tipo}" style="height:${alto}px"></span>
         ${precipHTML(c.precip, c.nieve, tipo)}`, ' pv-td-precip');
     })],
-    ['Cota de nieve <small>m</small>', cols.map((c, k) => td(c, k,
+    ['Cota de nieve <small>m</small>', sinMedir('no se mide'), cols.map((c, k) => td(c, k,
       c.sec.cotaNieve == null ? '—' : `<span class="pv-cn${c.sec.cotaNieve <= m ? ' is-debajo' : ''}">${miles(c.sec.cotaNieve)}</span>`))],
     // En kilómetros y no en palabras: «Excelente» no cabía en la columna y
     // la cifra dice más (0,3 km es niebla; 20+ es día limpio).
-    ['Visibilidad <small>km</small>', cols.map((c, k) => td(c, k,
+    ['Visibilidad <small>km</small>', sinMedir('la estación no la mide'), cols.map((c, k) => td(c, k,
       `<span class="pv-vis pv-vis--${c.c.visibilidadCat.id}" title="${esc(c.c.visibilidadCat.texto)}">${km(c.c.visibilidad)}</span>`))],
-    ['Para esquiar', cols.map((c, k) => td(c, k,
+    ['Para esquiar', sinMedir('la valoración es de la previsión'), cols.map((c, k) => td(c, k,
       `<span class="pv-chip pv-chip--${NIVELES[c.valor.nivel].id}" title="${esc(NIVELES[c.valor.nivel].texto + (c.valor.motivo ? ': ' + c.valor.motivo : ''))}">${simbolo(c.valor.nivel)}<span class="mu-oculto">${NIVELES[c.valor.nivel].texto}${c.valor.motivo ? ', ' + c.valor.motivo : ''}</span></span>`))],
   ];
+
+  // El desplazamiento se mide desde «Ahora», no desde el borde: al cambiar de
+  // sector o de cota la tabla se repinta y sigue mirando el mismo momento.
+  const antes = cont.querySelector('.pv-tabla-wrap');
+  const desdeAhora = antes?.dataset.paso === String(op.paso) ? antes.scrollLeft - xAhora(antes) : 0;
 
   cont.innerHTML = `
     <header class="mu-cap">
@@ -622,19 +707,29 @@ export function pintaPrevision(cont, doc, pano, normaliza, op) {
         </div>
       </div>
     </header>
-    <div class="pv-tabla-wrap" tabindex="0" aria-label="Tabla de previsión, desplazable en horizontal">
+    <div class="pv-tabla-wrap" tabindex="0" data-paso="${op.paso}" aria-label="Tabla de previsión, desplazable en horizontal${nO ? '; hacia atrás, lo observado en los tres días anteriores' : ''}">
       <table class="pv-tabla" style="--col:${COL}px">
-        <colgroup><col class="pv-col-etq">${cols.map(() => '<col>').join('')}</colgroup>
+        <colgroup><col class="pv-col-etq">${todas.map(() => '<col>').join('')}</colgroup>
         <thead>
-          <tr class="pv-dias-fila"><th scope="col"><span class="mu-oculto">Dato</span></th>${tramos.map(t =>
-            `<th scope="colgroup" colspan="${t.n}"><span>${esc(diaTxt(t))}</span></th>`).join('')}</tr>
+          ${nO ? `<tr class="pv-tramos-fila"><th scope="col"><span class="mu-oculto">Naturaleza del dato</span></th>
+            <th scope="colgroup" colspan="${nO}" class="pv-obs"><span><i class="mu-natur mu-natur--obs">Observado</i>
+              ${O.error || vacio ? 'Sin datos de la XEMA' : `XEMA ${esc(est.nombre)} · ${miles(est.m)} m · últimos 3 días`}</span></th>
+            <th scope="colgroup" colspan="${cols.length}" class="pv-ahora"><span><i class="mu-natur mu-natur--prev">Previsión</i>
+              ${esc(s.nombre)} · ${miles(m)} m</span></th></tr>` : ''}
+          <tr class="pv-dias-fila"><th scope="col"><span class="mu-oculto">Dato</span></th>${tramos.map((t, k) =>
+            `<th scope="colgroup" colspan="${t.n}"${t.obs ? ' class="pv-obs"' : k && tramos[k - 1].obs ? ' class="pv-ahora"' : ''}><span>${esc(diaTxt(t))}</span></th>`).join('')}</tr>
         </thead>
-        <tbody>${filas.map(([etq, celdas]) => `<tr><th scope="row">${etq}</th>${celdas.join('')}</tr>`).join('')}</tbody>
+        <tbody>${filas.map(([etq, pasado, celdas]) => `<tr><th scope="row">${etq}</th>${pasado.join('')}${celdas.join('')}</tr>`).join('')}</tbody>
       </table>
     </div>
     <p class="pv-nota">Cielo, temperatura, viento y visibilidad en el punto de ${esc(s.cotas[op.nivel].ref || s.nombre)}.
       La cota de nieve es una estimación: el isocero de los modelos menos 200 m.
       Elige una hora para ver la montaña en ese momento.</p>
+    ${nO ? `<p class="pv-nota"><b>Hacia atrás, lo observado:</b> ${O.error || vacio
+      ? 'la XEMA no ha dado datos en esta actualización; no se rellena con previsión.'
+      : `lo que midió la estación ${esc(est.nombre)} de la XEMA (Meteocat), a ${miles(est.m)} m, en los tres días anteriores.
+      Es un punto y una altitud concretos, no la cota elegida, y no se baja de cota. Viento llevado a 10 m;
+      precipitación en mm, sin distinguir si fue nieve. «Sin datos» es que la estación no lo mide o aún no lo ha publicado.`}</p>` : ''}
     ${doc.largo ? tablaLargo(doc, s, op.nivel, normaliza) : ''}`;
 
   cont.querySelector('.pv-controles').onclick = e => {
@@ -650,4 +745,21 @@ export function pintaPrevision(cont, doc, pano, normaliza, op) {
     const b = e.target.closest('button[data-i]');
     if (b) op.alElegirHora(Number(b.dataset.i));
   };
+  // Al abrir, «Ahora» pegado a los rótulos: lo pasado queda a la izquierda.
+  const wrap = cont.querySelector('.pv-tabla-wrap');
+  wrap.scrollLeft = xAhora(wrap) + desdeAhora;
+  // Los rótulos de día y de tramo se quedan pegados justo a la derecha de la
+  // columna de rótulos, que mide lo que su texto más largo.
+  const etq = wrap.querySelector('th[scope="row"]')?.getBoundingClientRect().width;
+  if (etq) wrap.style.setProperty('--etq', `${Math.round(etq) + 10}px`);
+}
+
+/** Cuánto hay que desplazar la tabla para que «Ahora» quede junto a la
+ *  columna de rótulos (0 si no hay tramo observado). */
+function xAhora(wrap) {
+  const td = wrap.querySelector('td.pv-ahora');
+  const etq = wrap.querySelector('th[scope="row"]');
+  if (!td || !etq) return 0;
+  return td.getBoundingClientRect().left - wrap.getBoundingClientRect().left + wrap.scrollLeft
+    - etq.getBoundingClientRect().width;
 }

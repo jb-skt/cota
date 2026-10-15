@@ -463,6 +463,7 @@ input, select, textarea { font-size: 16px; }
 .mu-natur::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
 .mu-natur--prev { background: #E3EEFE; color: #1558C4; }
 .mu-natur--est { background: #E7EDF2; color: #44596B; }
+.mu-natur--obs { background: #E8F0FF; color: #1B6EF3; }   /* píldora «Observado» del libro */
 
 /* ---------------------------------------------- demostración, plegada */
 .mu-demo { min-width: 0; max-width: 100%; }
@@ -582,7 +583,7 @@ input, select, textarea { font-size: 16px; }
   text-align: left; padding: 8px 10px; font-size: 11px; font-weight: 800; letter-spacing: .8px;
   text-transform: uppercase; color: var(--marino); box-shadow: inset 1px 0 0 #B7C8D6;
 }
-.pv-dias-fila th[scope="colgroup"] span { position: sticky; left: 128px; }
+.pv-dias-fila th[scope="colgroup"] span { position: sticky; left: var(--etq, 128px); }
 .pv-dias-fila th:first-child { position: sticky; left: 0; z-index: 3; }
 .pv-hora {
   border: 0; background: none; font-size: 12.5px; font-weight: 700; color: var(--marino);
@@ -602,7 +603,7 @@ input, select, textarea { font-size: 16px; }
 .pv-dias-fila th[scope="col"].pv-tend { padding: 8px 4px; font-size: 11px; font-weight: 800; color: var(--marino); text-align: center; }
 .pv-tramos-fila th { background: var(--carta); border-bottom: 1px solid var(--linea); }
 .pv-tramos-fila th[scope="colgroup"] { text-align: left; padding: 7px 10px 6px; font-size: 10px; font-weight: 800; letter-spacing: 1.2px; text-transform: uppercase; color: var(--acero); }
-.pv-tramos-fila th[scope="colgroup"] span { position: sticky; left: 128px; }
+.pv-tramos-fila th[scope="colgroup"] span { position: sticky; left: var(--etq, 128px); }
 .pv-tramos-fila th:first-child { position: sticky; left: 0; z-index: 3; }
 .pv-t { font-weight: 700; color: var(--marino); }
 .pv-tabla td small.pv-margen { margin-top: 3px; font-size: 9.5px; }
@@ -633,6 +634,20 @@ input, select, textarea { font-size: 16px; }
 .pv-vis { font-size: 12px; font-weight: 600; color: var(--piedra); }
 .pv-vis--baja, .pv-vis--nula { color: #A35F00; font-weight: 800; }
 .pv-chip { display: inline-flex; }
+/* Los tres días anteriores (Observado, XEMA). Se distinguen de la previsión
+   por el rótulo de la franja, la raya gruesa de «Ahora» y el rayado del
+   fondo; el color no lo dice solo. */
+.pv-tabla .pv-obs { background: repeating-linear-gradient(135deg, transparent 0 7px, rgba(88, 112, 131, .07) 7px 8px); }
+.pv-tabla .pv-ahora { box-shadow: inset 3px 0 0 var(--marino) !important; }
+.pv-tramos-fila th.pv-obs { background-color: var(--carta); }
+.pv-tramos-fila th[scope="colgroup"] .mu-natur { margin-right: 6px; }
+.pv-hora--obs { display: inline-flex; align-items: center; justify-content: center; color: var(--acero); font-weight: 600; }
+.pv-obs-sd { text-align: left !important; font-size: 11px; color: var(--acero); }
+.pv-obs-sd span { position: sticky; left: var(--etq, 128px); padding-left: 10px; }
+.pv-curva--obs .pv-curva__linea { stroke: var(--acero); }
+.pv-curva--obs .pv-curva__area { fill: #587083; }
+.pv-curva--obs circle { stroke: var(--acero); }
+.pv-barra--obs { background: #8AA8C2; }
 .pv-nota { margin: 10px 0 0; font-size: 11.5px; line-height: 1.5; color: var(--acero); max-width: 90ch; }
 
 /* ======================================================== sectores */
@@ -798,7 +813,8 @@ input, select, textarea { font-size: 16px; }
   .pv-tabla col.pv-col-etq { width: 86px; }
   .pv-tabla th[scope="row"] { white-space: normal; padding: 0 6px 0 10px; font-size: 11px; line-height: 1.2; }
   .pv-tabla th[scope="row"] small { display: block; }
-  .pv-dias-fila th[scope="colgroup"] span { left: 94px; }
+  .pv-dias-fila th[scope="colgroup"] span { left: var(--etq, 94px); }
+  .pv-obs-sd span, .pv-tramos-fila th[scope="colgroup"] span { left: var(--etq, 94px); }
   .mu-hero { scroll-margin-top: 100px; }
   /* la píldora de estado se comía el titular a 390 px */
   .mu-hero__txt { max-width: 100%; padding-right: 128px; }

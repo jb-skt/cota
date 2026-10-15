@@ -92,6 +92,21 @@ perfil vertical (925/900/850/700 hPa) y la orografía de cada modelo.
    valores, totales, viento máximo); desde el día 8 la web lo rotula
    «Tendencia». Sin precisión medida todavía: ver «Verificación».
 
+## Lo observado: los tres días anteriores (`pipeline/observado.py`)
+
+La tabla horaria de la web se puede desplazar hacia atrás y enseña las 72 h
+anteriores a «ahora». Ahí no hay previsión: es lo que **midió** la XEMA en
+**Bonaigua (Z1, 2.262 m)**, la única estación de la red dentro de Baqueira,
+sin bajar de cota ni mezclar con el consenso (`prevision.json → observado`).
+Temperatura de la hora en punto; viento y racha llevados a 10 m con el perfil
+logarítmico de `medicion/modelos.py`; precipitación, suma de las dos medias
+horas que acaban en la hora (sin fase: el pluviómetro no sabe si fue nieve).
+Cielo, visibilidad y cota de nieve no se miden: «sin datos». Se exportan 73
+horas (las 72 anteriores a la de generación y ésa) para que quien mire en la
+misma hora tenga las 72 completas; las horas entre la última lectura y
+«ahora» salen «sin datos», no se rellenan con previsión. Si la XEMA falla,
+`observado.error` lo dice y la previsión se publica igual.
+
 ## Verificación: el archivo propio
 
 La base se tira al acabar cada ejecución, y el DWD no guarda histórico de
