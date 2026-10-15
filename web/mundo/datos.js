@@ -55,6 +55,10 @@ export async function cargar() {
   } catch { /* opcional */ }
   // Láminas de relieve: una misma montaña con N estados de luz.
   resultado.laminas = await json('../datos/relieve/laminas.json');
+  // Ladera y horizonte de cada pista (rutas_sol.py): base de la ruta del día.
+  try {
+    resultado.pistasSol = await json('../datos/pistas_sol.json');
+  } catch { /* sin él no hay ruta, el resto de la página sigue */ }
   return resultado;
 }
 

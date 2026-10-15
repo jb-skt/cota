@@ -12,6 +12,7 @@ import { construyeSVG, construyeZonas, Superficie } from './panorama.js';
 import { Mundo } from './cielo.js';
 import * as ui from './ui.js';
 import { pintaDia, pintaPrevision, partes } from './prevision.js';
+import { pintaRuta } from './ruta.js';
 
 const $ = id => document.getElementById(id);
 
@@ -23,7 +24,19 @@ const app = {
   editor: false, horaDemo: 12, perillas: null, edSector: 'todos',
   // Qué día resume «El día en la estación» y qué cota enseña la previsión.
   dia: null, pv: { sector: 'baqueira', nivel: 'media', paso: 1 },
+  // Ruta del día: dónde aparca y qué nivel tiene. Se recuerda en el
+  // navegador, porque es de la persona, no del día.
+  ruta: { inicio: guardado('cota.ruta.inicio', 'baqueira'),
+          nivel: guardado('cota.ruta.nivel', 'intermedio'), sel: 0 },
+  pistasSol: null,
 };
+
+function guardado(clave, defecto) {
+  try { return localStorage.getItem(clave) || defecto; } catch { return defecto; }
+}
+function guarda(clave, valor) {
+  try { localStorage.setItem(clave, valor); } catch { /* modo privado: sin memoria */ }
+}
 
 const SALTOS = [
   { id: 0, etq: 'Ahora' }, { id: 1, etq: '+1 h' }, { id: 3, etq: '+3 h' },
@@ -140,11 +153,30 @@ function pintaBloquesPrevision(iSel) {
     alElegirDia: f => { app.dia = f; repinta(); },
     alElegirHora: (k, sector) => { if (sector) app.pv.sector = sector; verHora(k); },
   });
+  pintaRuta($('ruta'), doc, app.pano, app.pistasSol, normaliza, {
+    fecha: app.dia, iAhora, ...app.ruta, lamina: laminaDeMediodia(),
+    alCambiar: v => {
+      if (v.fecha) app.dia = v.fecha;
+      if (v.inicio) { app.ruta.inicio = v.inicio; guarda('cota.ruta.inicio', v.inicio); }
+      if (v.nivel) { app.ruta.nivel = v.nivel; guarda('cota.ruta.nivel', v.nivel); }
+      if (v.sel != null) app.ruta.sel = v.sel;
+      repinta();
+    },
+    alVerHora: verHora,
+  });
   pintaPrevision($('prevision'), doc, app.pano, normaliza, {
     ...app.pv, iAhora, iSel,
     alCambiar: v => { Object.assign(app.pv, v); repinta(); },
     alElegirHora: verHora,
   });
+}
+
+/** La lámina del relieve a mediodía: fondo del mapa de la ruta. */
+function laminaDeMediodia() {
+  const l = app.laminas?.laminas?.filter(x => !x.noche) || [];
+  if (!l.length) return null;
+  const m = l.reduce((a, b) => (Math.abs(parseInt(b.hora) - 13) < Math.abs(parseInt(a.hora) - 13) ? b : a));
+  return new URL(`../datos/relieve/${m.fichero}`, import.meta.url).href;
 }
 
 /** Lleva el panorama a una hora concreta de la previsión y, si la montaña
@@ -317,6 +349,8 @@ async function inicia() {
   app.pano = paquete.panorama;
   app.prevision = paquete.prevision;
   app.nieve = paquete.nieve;
+  app.pistasSol = paquete.pistasSol;
+  app.laminas = paquete.laminas;
   app.escenarios = escenarios(app.pano);
 
   construyeSVG(app.pano, $('muSVG'));

@@ -254,3 +254,22 @@ class NadieEscribeDirecto(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
+
+
+class PistasConSol(unittest.TestCase):
+    """rutas_sol.py: la base de la ruta del día."""
+
+    def test_cada_pista_tiene_ladera_horizonte_y_sector(self):
+        import json
+        doc = json.loads((DATOS / "pistas_sol.json").read_text())
+        sectores = {"beret", "baciver", "baqueira", "bonaigua"}
+        self.assertGreater(len(doc["pistas"]), 50)
+        for p in doc["pistas"]:
+            with self.subTest(pista=p["nombre"]):
+                self.assertIn(p["sector"], sectores)
+                self.assertGreater(p["z_alta"], p["z_baja"])
+                self.assertTrue(0 <= p["orientacion"] < 360)
+                self.assertEqual(len(p["muestras"]), 3)
+                for m in p["muestras"]:
+                    self.assertEqual(len(m["hz"]), doc["n_azimutes"])
+                self.assertTrue(p["idx"], "sin línea en el panorama: no se podría dibujar")
