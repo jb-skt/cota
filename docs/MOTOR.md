@@ -122,7 +122,17 @@ ICON-EU. Para poder medir el consenso hace falta guardar lo previsto, así que:
   versión futura del descenso se puede volver a medir sobre todo el archivo.
   ~10–20 KB comprimidos por actualización. gzip determinista: repetir no
   genera commit.
-- `medicion.verificacion_consenso` baja la observación de la XEMA y compara
+- `pipeline.archiva_observado` (desde el 2026-10-16) guarda lo **medido**:
+  las lecturas semihorarias crudas de los 7 termómetros operativos, con todas
+  sus variables, en `observado/AAAA/MM/AAAA-MM-DD.json.gz` de la misma rama
+  (~5 KB por día). Cada actualización vuelve a pedir los últimos 3 días (la
+  XEMA publica con retraso y completa huecos) y cualquier día sin fichero
+  desde el primero del archivo de previsiones. Lo nuevo corrige lo viejo; lo
+  que el portal deja de dar no se borra. Es el histórico propio: no depende
+  de que el portal siga sirviendo los datos.
+- `medicion.verificacion_consenso` lee la observación de ese archivo y sólo
+  pide al portal de la XEMA los días que faltan o están incompletos (si el
+  portal falla, sigue con lo archivado), y compara
   cada modelo, la mediana COTA y la media simple en los mismos casos, por
   plazo, por termómetro y por nivel de acuerdo entre modelos. Aparte
   (`largo` en el resultado), GFS, IFS y su mediana por plazo hasta 348 h: es

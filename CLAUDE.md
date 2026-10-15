@@ -82,7 +82,10 @@ meteorológico), `docs/COTA_MOUNTAIN_MODEL.md` (validaciones y su evidencia),
 - **Verificación automática** (desde el 2026-10-15): cada actualización
   archiva lo que dice cada modelo en los 7 termómetros de la XEMA en la rama
   `verificacion` y mide el consenso contra la observación
-  (`verificacion/resultado.json` en esa rama). Con 30 días se deciden D-07,
+  (`verificacion/resultado.json` en esa rama). Desde el 2026-10-16 guarda
+  también lo medido en la XEMA, día a día (`verificacion/observado/`,
+  `pipeline/archiva_observado.py`): el histórico propio que lee la
+  verificación. Con 30 días se deciden D-07,
   D-11 y D-12. Ver `docs/MOTOR.md` → «Verificación».
 - **Tasa de acierto** (`medicion/acierto.py`): temperatura ±2 °C, categoría
   de viento y «precipita o no» en 3 h, por día; se publica en la web

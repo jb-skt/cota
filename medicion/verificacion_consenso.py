@@ -48,7 +48,7 @@ import gzip
 import json
 import statistics
 import time
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
 from cota.consenso import acuerdo_temperatura
@@ -56,6 +56,7 @@ from cota.escritura import escribe_json
 from medicion.acierto import (anade_observacion, informe_acierto, resume_acierto,
                               resumen_web)
 from medicion.obs_xema import ESTACIONES, a_tabla, descarga_estacion
+from pipeline.archiva_observado import CARPETA as OBSERVADO, tablas_archivadas, tramos
 from medicion.validacion_descenso import _estadistica
 from pipeline.export_prevision import _dt, publicado
 
@@ -153,16 +154,45 @@ VARIABLES_OBS = {"32": "temp_c", "35": "precip_mm",
                  "46": "viento2_ms", "56": "racha2_ms"}
 
 
-def observaciones(codigos: set[str], desde: str, hasta: str) -> dict[str, dict[str, dict]]:
-    """{codigo: {'AAAA-MM-DDTHH:MM' UTC: {variable: valor}}}. Sin caché: la
-    ventana acaba hoy y una caché del mismo día dejaría fuera lo último medido."""
+# Un día con al menos tantas temperaturas archivadas (de 48 semihorarias) se
+# da por completo y no se vuelve a pedir al portal.
+DIA_COMPLETO = 46
+
+
+def observaciones(codigos: set[str], desde: str, hasta: str,
+                  carpeta: Path = OBSERVADO) -> dict[str, dict[str, dict]]:
+    """{codigo: {'AAAA-MM-DDTHH:MM' UTC: {variable: valor}}}. Primero el
+    archivo propio (pipeline/archiva_observado.py); al portal sólo se piden
+    los días que no están en él o están incompletos, que suelen ser hoy y
+    ayer. Si el portal falla, se sigue con lo archivado."""
+    d0, d1 = date.fromisoformat(desde), date.fromisoformat(hasta)
+    archivadas = tablas_archivadas(sorted(codigos), d0, d1, carpeta)
     fuera = {}
     for codigo in sorted(codigos):
-        fuera[codigo] = a_tabla(descarga_estacion(codigo, desde, hasta, VARIABLES_OBS))
+        tabla = dict(archivadas[codigo])
+        faltan = []
+        d = d0
+        while d < d1:
+            pref = d.isoformat()
+            if sum(t.startswith(pref) and "temp_c" in r for t, r in tabla.items()) < DIA_COMPLETO:
+                faltan.append(d)
+            d += timedelta(days=1)
+        del_portal = 0
+        for a, b in tramos(faltan):
+            try:
+                nuevas = a_tabla(descarga_estacion(codigo, a.isoformat(), b.isoformat(), VARIABLES_OBS))
+            except Exception as e:  # noqa: BLE001 - sin portal, lo archivado
+                print(f"  ::warning::{codigo}: el portal de la XEMA no responde ({e}); sólo lo archivado")
+                continue
+            del_portal += len(nuevas)
+            for t, fila in nuevas.items():
+                tabla.setdefault(t, {}).update(fila)
+        fuera[codigo] = dict(sorted(tabla.items()))
         n = lambda k: sum(k in r for r in fuera[codigo].values())
         print(f"  {codigo} {ESTACIONES[codigo]['nombre']:18s} "
-              f"{n('temp_c'):5d} temperaturas {n('precip_mm'):5d} precipitaciones")
-        time.sleep(0.5)
+              f"{n('temp_c'):5d} temperaturas {n('precip_mm'):5d} precipitaciones "
+              f"({len(archivadas[codigo])} lecturas del archivo, {del_portal} del portal)")
+        time.sleep(0.5 if faltan else 0)
     return fuera
 
 
@@ -304,6 +334,8 @@ def main() -> None:
     ap = argparse.ArgumentParser(description="Verificación del consenso COTA")
     ap.add_argument("--archivo", type=Path, default=ARCHIVO)
     ap.add_argument("--salida", type=Path, default=SALIDA)
+    ap.add_argument("--observado", type=Path, default=OBSERVADO,
+                    help="archivo propio de la XEMA (pipeline/archiva_observado.py)")
     ap.add_argument("--web", type=Path, default=None,
                     help="además, el resumen de acierto para la web (web/datos/acierto.json)")
     args = ap.parse_args()
@@ -322,7 +354,7 @@ def main() -> None:
         desde = min(c["valida"] for c in cl)[:10]
         hasta = (ahora + timedelta(days=1)).date().isoformat()
         print(f"Observación XEMA de {desde} a {hasta}")
-        tablas = observaciones({c["estacion"] for c in cl}, desde, hasta)
+        tablas = observaciones({c["estacion"] for c in cl}, desde, hasta, args.observado)
         obs = temperaturas(tablas)
         vs = con_observacion(cs, obs)
         r = resume(vs)

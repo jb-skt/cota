@@ -83,6 +83,10 @@ jobs:
             git -C verificacion rm -rfq .
           fi
           python -m pipeline.archiva_verificacion
+          # Lo medido en la XEMA, guardado día a día: el histórico propio que
+          # usa la verificación (y que no depende de que el portal siga ahí).
+          python -m pipeline.archiva_observado \
+            || echo "::warning::No se ha podido archivar la observación de la XEMA."
           python -m medicion.verificacion_consenso --salida verificacion/resultado.json \
             --web web/datos/acierto.json \
             || echo "::warning::La verificación contra la XEMA ha fallado; el archivo se guarda igual."
