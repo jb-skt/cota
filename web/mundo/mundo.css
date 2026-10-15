@@ -380,6 +380,7 @@ input, select, textarea { font-size: 16px; }
 .mu-cotita svg { margin: 4px auto 2px; display: block; }
 .mu-cotita__t { font-size: 14px; font-weight: 820; }
 .mu-cotita__v { font-size: 10px; color: var(--acero); font-weight: 650; }
+.mu-cotita__s { font-size: 10px; color: var(--piedra); font-weight: 650; }
 .mu-sindato { color: var(--acero); font-weight: 600; }
 
 /* -------------------------------------------------------------- detalle */
@@ -629,6 +630,9 @@ input, select, textarea { font-size: 16px; }
 .pv-mm { font-weight: 700; font-size: 12px; }
 .pv-tabla .pv-fase { font-size: 9.5px; }
 .pv-nada { color: #B7C8D6; }
+.pv-sens { font-size: 12.5px; font-weight: 600; color: var(--piedra); }
+.pv-sens.is-fria { font-weight: 800; color: var(--marino); }
+.pv-sens.is-muyfria { font-weight: 800; color: #A35F00; }
 .pv-cn { color: var(--piedra); font-size: 12px; }
 .pv-cn.is-debajo { color: var(--marino); font-weight: 800; }
 .pv-vis { font-size: 12px; font-weight: 600; color: var(--piedra); }

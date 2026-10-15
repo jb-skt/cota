@@ -257,6 +257,8 @@ export function pintaFichas(cont, pano, estado, operativa, luz, sel) {
         <div class="mu-cotita__m">${c.m.toLocaleString('es-ES')} m</div>
         ${icono(iconoCota(c, luz.esNoche), 22)}
         <div class="mu-cotita__t">${c.temperatura == null ? '—' : Math.round(c.temperatura) + '°C'}</div>
+        ${c.sensacion != null && c.temperatura - c.sensacion >= 1
+          ? `<div class="mu-cotita__s" title="Sensación térmica por el viento (fórmula, no medida)">sensación ${Math.round(c.sensacion)}°</div>` : ''}
         <div class="mu-cotita__v">${esc(c.visibilidadCat.texto)}</div>
       </div>`;
     };
@@ -306,6 +308,7 @@ export function pintaPanel(panel, sec, pano, operativa, luz) {
     const t = [fraseCota(c, luz.esNoche),
                `visibilidad ${c.visibilidadCat.texto.toLowerCase()}`,
                `${c.viento_cat.texto.toLowerCase()} · ${Math.round(c.viento ?? 0)} km/h (rachas ${Math.round(c.rachas ?? 0)})`];
+    if (c.sensacion != null && c.temperatura - c.sensacion >= 1) t.push(`sensación térmica ${Math.round(c.sensacion)}° por el viento`);
     return `<div class="mu-cota">
       <div><div class="mu-cota__n">${etq}</div><div class="mu-cota__m">${c.m} m</div></div>
       <div><div class="mu-cota__d">${esc(t.join(' · '))}</div>

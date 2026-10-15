@@ -11,12 +11,17 @@
  */
 
 import { icono, iconoCota, iconoLineal, pestanasDia } from './ui.js';
-import { cotaNieve, estadoCielo, vientoEnCristiano } from './meteo.js';
+import { cotaNieve, estadoCielo, sensacionTermica, vientoEnCristiano } from './meteo.js';
 
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c =>
   ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const miles = n => Math.round(n).toLocaleString('es-ES');
 const grados = t => (t == null ? '—' : `${Math.round(t)}°`);
+/** Sensación térmica en una celda. Destacada (cifra en negrita, no sólo
+ *  color) cuando el viento la baja 3 °C o más, o cuando pasa de −15 °C. */
+const sensHTML = (s, t) => (s == null ? '<span class="pv-nada" title="Sin datos">—<span class="mu-oculto">sin datos</span></span>'
+  : `<span class="pv-sens${s <= -15 ? ' is-muyfria' : t != null && t - s >= 3 ? ' is-fria' : ''}">${grados(s)}</span>`);
+const FILA_SENS = 'Sensación <small>°C · por el viento</small>';
 
 /** Horas de esquí que se valoran: de 9 a 17 h. Es el día útil de una
  *  estación del Pirineo; no es el horario oficial de Baqueira. */
@@ -554,6 +559,8 @@ function tablaLargo(doc, s, nivel, normaliza) {
     ['Temperatura', cols6.map((c, k) => td6(k, `<span class="pv-t">${grados(c.c.temperatura)}</span>`)),
       colsT.map((c, k) => tdT(k, `<span class="pv-t">${grados(D.tMax[c.k])}</span><small> / ${grados(D.tMin[c.k])}</small>
         <small class="pv-margen" title="Entre qué valores se mueven los modelos ese día">${grados(D.tMinModelos[c.k])} a ${grados(D.tMaxModelos[c.k])}</small>`))],
+    [FILA_SENS, cols6.map((c, k) => td6(k, sensHTML(c.c.sensacion, c.c.temperatura))),
+      colsT.map((c, k) => tdT(k, sinValor('La sensación térmica no se resume por día')))],
     ['Viento <small>km/h</small>', cols6.map((c, k) => td6(k,
       `<span class="pv-viento pv-viento--${c.c.viento_cat.id}">${flecha(c.c.direccion)}${Math.round(c.c.viento ?? 0)}</span><small>${rumbo(c.c.direccion)}</small>`)),
       colsT.map((c, k) => tdT(k, `${Math.round(D.viento[c.k] ?? 0)}<small>máx.</small>`))],
@@ -664,6 +671,10 @@ export function pintaPrevision(cont, doc, pano, normaliza, op) {
       return td(c, k, `<span title="${esc(c.c.cielo.texto)}">${icono(iconoCota(c.c, noche), 26)}</span>`);
     })],
     ['Temperatura', obsTemp, [`<td colspan="${cols.length}" class="pv-td-curva${nO ? ' pv-ahora' : ''}">${curvaTemperatura(cols)}</td>`]],
+    // Lo observado también: la misma fórmula con la temperatura y el viento
+    // medidos en la estación (derivada, no medida).
+    [FILA_SENS, obs.map((c, k) => tdO(k, sensHTML(sensacionTermica(c.c.temperatura, c.c.viento), c.c.temperatura))),
+      cols.map((c, k) => td(c, k, sensHTML(c.c.sensacion, c.c.temperatura)))],
     ['Viento <small>km/h</small>', obsViento, cols.map((c, k) => td(c, k,
       `<span class="pv-viento pv-viento--${c.c.viento_cat.id}">${flecha(c.c.direccion)}${Math.round(c.c.viento ?? 0)}</span><small>${rumbo(c.c.direccion)}</small>`))],
     ['Rachas <small>km/h</small>', obsRacha, cols.map((c, k) => td(c, k,
@@ -724,6 +735,9 @@ export function pintaPrevision(cont, doc, pano, normaliza, op) {
     </div>
     <p class="pv-nota">Cielo, temperatura, viento y visibilidad en el punto de ${esc(s.cotas[op.nivel].ref || s.nombre)}.
       La cota de nieve es una estimación: el isocero de los modelos menos 200 m.
+      La sensación térmica es una fórmula, no una medida: el índice de enfriamiento por viento
+      de Environment Canada y el NWS, con el viento a 10 m; sólo cuenta por debajo de 10 °C y con viento.
+      Bajando una pista el aire te da de frente y se nota aún más frío.
       Elige una hora para ver la montaña en ese momento.</p>
     ${nO ? `<p class="pv-nota"><b>Hacia atrás, lo observado:</b> ${O.error || vacio
       ? 'la XEMA no ha dado datos en esta actualización; no se rellena con previsión.'

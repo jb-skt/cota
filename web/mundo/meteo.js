@@ -129,6 +129,18 @@ export function estadoCielo(nubTotal) {
 
 /* ------------------------------------------------- normalización por cota */
 
+/** Sensación térmica (°C): índice de enfriamiento por viento de Environment
+ *  Canada y el NWS (JAG/TI, 2001), con el viento a 10 m en km/h, que es lo
+ *  que dan los modelos y la XEMA normalizada. Sólo vale con T ≤ 10 °C y
+ *  viento ≥ 4,8 km/h; fuera de eso la sensación es la temperatura. Es una
+ *  fórmula, no una medida, y no cuenta el viento de bajar esquiando. */
+export function sensacionTermica(t, vientoKmh) {
+  if (t == null) return null;
+  if (t > 10 || vientoKmh == null || vientoKmh < 4.8) return t;
+  const v = vientoKmh ** 0.16;
+  return Math.min(t, 13.12 + 0.6215 * t - 11.37 * v + 0.3965 * t * v);
+}
+
 function derivaCota(bruto, altitudM, cotaNieveM) {
   const t = bruto.temperatura;
   const base = baseNube(t, bruto.rocio, altitudM);
@@ -157,6 +169,7 @@ function derivaCota(bruto, altitudM, cotaNieveM) {
 
   return {
     ...bruto, m: altitudM, cielo, visibilidadCat: vis, viento_cat: viento,
+    sensacion: sensacionTermica(t, bruto.viento),
     baseNube: base, enNube, tipoPrecip, intensidadPrecip: intensidad,
   };
 }
