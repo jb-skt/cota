@@ -10,7 +10,7 @@
  * aquí abajo y en ningún otro sitio.
  */
 
-import { icono, iconoCota, iconoLineal } from './ui.js';
+import { icono, iconoCota, iconoLineal, pestanasDia } from './ui.js';
 import { cotaNieve, estadoCielo } from './meteo.js';
 
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c =>
@@ -300,10 +300,9 @@ export function pintaDia(cont, doc, pano, normaliza, op) {
     <header class="mu-cap">
       <p class="mu-cap__kick"><span class="mu-natur mu-natur--prev">Previsión</span> El día en la estación</p>
       <h2 class="mu-cap__tit">${esc(titular(r, dia))}</h2>
-      <div class="pv-dias" role="tablist" aria-label="Día">
-        ${dias.map(d => `<button type="button" role="tab" data-fecha="${d.fecha}" aria-selected="${d.fecha === fecha}">${esc(d.corto)}</button>`).join('')}
-      </div>
+      ${pestanasDia('hoy', dias, fecha)}
     </header>
+    <div role="tabpanel" id="hoy-panel" aria-labelledby="hoy-dia-${fecha}">
     <div class="pv-resumen">
       <div class="pv-franja pv-franja--${NIVELES[nivelFranja].id}">
         <div class="pv-dato__etq">Mejor momento para subir</div>
@@ -329,7 +328,8 @@ export function pintaDia(cont, doc, pano, normaliza, op) {
           <tbody>${sectores.map(fila).join('')}</tbody>
         </table>
       </div>
-      <p class="pv-mapa__pista">Toca una hora para ver la montaña en ese momento.</p>
+      <p class="pv-mapa__pista">Elige una hora para ver la montaña en ese momento.</p>
+    </div>
     </div>`;
 
   cont.querySelector('.pv-dias').onclick = e => {
@@ -612,7 +612,7 @@ export function pintaPrevision(cont, doc, pano, normaliza, op) {
       <h2 class="mu-cap__tit">${esc(s.nombre)}, a ${miles(m)} m</h2>
       <div class="pv-controles">
         <div class="pv-seg" role="group" aria-label="Sector">
-          ${pano.sectores.map(x => `<button type="button" data-sector="${x.id}" aria-pressed="${x.id === s.id}">${esc(x.nombre)}</button>`).join('')}
+          ${pano.sectores.map(x => `<button type="button" data-sector="${x.id}" aria-pressed="${x.id === s.id}" translate="no">${esc(x.nombre)}</button>`).join('')}
         </div>
         <div class="pv-seg" role="group" aria-label="Cota">
           ${['alta', 'media', 'baja'].map(n => `<button type="button" data-nivel="${n}" aria-pressed="${n === op.nivel}">${ETQ[n]}<small>${miles(s.cotas[n].m)} m</small></button>`).join('')}
@@ -634,7 +634,7 @@ export function pintaPrevision(cont, doc, pano, normaliza, op) {
     </div>
     <p class="pv-nota">Cielo, temperatura, viento y visibilidad en el punto de ${esc(s.cotas[op.nivel].ref || s.nombre)}.
       La cota de nieve es una estimación: el isocero de los modelos menos 200 m.
-      Toca una hora para ver la montaña en ese momento.</p>
+      Elige una hora para ver la montaña en ese momento.</p>
     ${doc.largo ? tablaLargo(doc, s, op.nivel, normaliza) : ''}`;
 
   cont.querySelector('.pv-controles').onclick = e => {

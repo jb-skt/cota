@@ -9,6 +9,44 @@ import { CATEGORIAS } from './datos.js';
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c =>
   ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
+/* ----------------------------------------------------- teclado y pestañas */
+
+/** Pestañas de día (El día en la estación y Tu plan del día). Sólo la
+ *  pestaña elegida entra en el orden de tabulación; las demás se alcanzan
+ *  con las flechas, como pide el patrón de pestañas de WAI-ARIA. */
+export function pestanasDia(prefijo, dias, fecha) {
+  return `<div class="pv-dias" role="tablist" aria-label="Día">
+    ${dias.map(d => `<button type="button" role="tab" id="${prefijo}-dia-${d.fecha}" data-fecha="${d.fecha}"
+      aria-selected="${d.fecha === fecha}" aria-controls="${prefijo}-panel"
+      tabindex="${d.fecha === fecha ? 0 : -1}">${esc(d.corto)}</button>`).join('')}
+  </div>`;
+}
+
+/** Flechas en pestañas (izquierda y derecha) y en grupos de opción (las
+ *  cuatro), con Inicio y Fin. La selección sigue al foco: se enfoca la
+ *  opción nueva y se pulsa, y el repintado devuelve el foco a ella. */
+export function teclasDeGrupo(raiz) {
+  raiz.addEventListener('keydown', e => {
+    if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey) return;
+    const b = e.target.closest?.('[role="tab"], [role="radio"]');
+    const grupo = b?.closest('[role="tablist"], [role="radiogroup"]');
+    if (!grupo) return;
+    const pestanas = grupo.getAttribute('role') === 'tablist';
+    const pasos = pestanas ? { ArrowRight: 1, ArrowLeft: -1 }
+                           : { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 };
+    const items = [...grupo.querySelectorAll('[role="tab"], [role="radio"]')].filter(x => !x.disabled);
+    const k = items.indexOf(b);
+    let j = null;
+    if (e.key in pasos) j = (k + pasos[e.key] + items.length) % items.length;
+    else if (e.key === 'Home') j = 0;
+    else if (e.key === 'End') j = items.length - 1;
+    if (j == null || j === k) return;
+    e.preventDefault();
+    items[j].focus();
+    items[j].click();
+  });
+}
+
 /* ---------------------------------------------------------------- iconos */
 
 const SOL = '<circle cx="12" cy="12" r="4.3" fill="#F2B01E"/><g stroke="#F2B01E" stroke-width="1.8" stroke-linecap="round"><path d="M12 2.6v2.3M12 19.1v2.3M2.6 12h2.3M19.1 12h2.3M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M18.7 5.3L17.1 6.9M6.9 17.1l-1.6 1.6"/></g>';
@@ -154,7 +192,7 @@ export function pintaResumenes(cont, pano, estado, luz, sel) {
     return `<div class="mu-res" data-sector="${s.id}" data-sel="${sel === s.id ? 'si' : 'no'}"
       style="left:${xs[s.id].toFixed(2)}%">
       <div class="mu-res__caja">
-        <div class="mu-res__cab"><span class="mu-res__nom">${esc(s.nombre)}</span>${natur}</div>
+        <div class="mu-res__cab"><span class="mu-res__nom" translate="no">${esc(s.nombre)}</span>${natur}</div>
         <div class="mu-res__met">${iconoLineal(iconoSector(sec, luz.esNoche), 22)}
           <b>${temp}</b><span>${a.m.toLocaleString('es-ES')} m</span></div>
         <div class="mu-res__cond">${esc(sec.titular)}</div>
@@ -222,10 +260,11 @@ export function pintaFichas(cont, pano, estado, operativa, luz, sel) {
         <div class="mu-cotita__v">${esc(c.visibilidadCat.texto)}</div>
       </div>`;
     };
-    return `<button class="mu-ficha" type="button" data-sector="${s.id}" data-sel="${sel === s.id ? 'si' : 'no'}">
+    return `<button class="mu-ficha" type="button" data-sector="${s.id}" data-sel="${sel === s.id ? 'si' : 'no'}"
+      aria-expanded="${sel === s.id}" aria-controls="panelSector">
       <div class="mu-ficha__cab">
         ${icono(iconoSector(sec, luz.esNoche), 30)}
-        <span class="mu-ficha__nom">${esc(s.nombre)}</span>
+        <span class="mu-ficha__nom" translate="no">${esc(s.nombre)}</span>
         <span class="mu-ficha__tit">${esc(sec.titular)}</span>
       </div>
       <div class="mu-ficha__abre">
@@ -277,7 +316,7 @@ export function pintaPanel(panel, sec, pano, operativa, luz) {
   panel.innerHTML = `
     <div class="mu-panel__cab">
       <div>
-        <h2 id="panelTitulo">${esc(s.nombre)}</h2>
+        <h2 id="panelTitulo" translate="no">${esc(s.nombre)}</h2>
         <div class="mu-cota__ref">${esc(sec.titular)} · ${op.remontesTotal} remontes y ${op.pistasTotal} pistas cartografiadas</div>
       </div>
       <span>${icono(iconoSector(sec, luz.esNoche), 32)}</span>
@@ -328,7 +367,7 @@ export function pintaDetalle(cont, pano, operativa, sel) {
       : '<span class="mu-pastilla mu-pastilla--sindatos"><i>—</i>Sin datos</span>';
     return `<article class="mu-lista" data-sector="${s.id}"${sel === s.id ? ' data-sel="si"' : ''}>
       <div class="mu-lista__cab">
-        <h3>${esc(s.nombre)}</h3>
+        <h3 translate="no">${esc(s.nombre)}</h3>
         <span class="mu-lista__ap">Apertura ${pastilla}</span>
       </div>
       <dl class="mu-lista__cifras">

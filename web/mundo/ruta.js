@@ -25,6 +25,7 @@ import { posicionSolar } from './meteo.js';
 import { instanteDe } from './datos.js';
 import { partes, valoraCota, diasDisponibles, NIVELES, DIA_ESQUI } from './prevision.js';
 import { espera } from './afluencia.js';
+import { pestanasDia } from './ui.js';
 
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c =>
   ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -958,14 +959,13 @@ export function pintaRuta(cont, doc, pano, sol, normaliza, op) {
       <p class="mu-cap__kick"><span class="mu-natur mu-natur--est">Estimado</span> Tu plan del día · recomendación COTA</p>
       <h2 class="mu-cap__tit">${esc(ruta?.titular || 'Sin plan para este día')}</h2>
       <div class="pv-controles rt-controles">
-        <div class="pv-dias" role="tablist" aria-label="Día">
-          ${dias.map(d => `<button type="button" role="tab" data-fecha="${d.fecha}" aria-selected="${d.fecha === fecha}">${esc(d.corto)}</button>`).join('')}
-        </div>
+        ${pestanasDia('ruta', dias, fecha)}
         <div class="rt-grupo"><span class="rt-grupo__etq">Aparco en</span>${seg('Aparco en', ENTRADAS, op.inicio, 'inicio')}</div>
         <div class="rt-grupo"><span class="rt-grupo__etq">Nivel</span>${seg('Nivel', NIVELES_ESQUI, op.nivel, 'nivel')}</div>
       </div>
       <p class="rt-movilidad">${esc(MOVILIDAD[op.nivel] || '')}${r ? ` · ${r.minEsqui} min bajando, el resto subiendo, en colas o comiendo.` : ''}</p>
     </header>
+    <div role="tabpanel" id="ruta-panel" aria-labelledby="ruta-dia-${fecha}">
     ${bloques.length ? `<div class="rt-cuerpo">
       <ol class="rt-linea">${ruta.items.map(x => itemHtml(x, sel)).join('')}</ol>
       <div class="rt-mapa-wrap">${mapa(pano, sol, ruta, sel, op.lamina)}
@@ -980,7 +980,8 @@ export function pintaRuta(cont, doc, pano, sol, normaliza, op) {
       remonte; bajada a ${NIVELES_ESQUI.map(n => `${Math.round(n.velocidad * 3.6)} km/h`).join(', ')} de media según el nivel;
       colas ${op.afluencia ? 'medidas' : 'estimadas (todavía no se mide la afluencia)'}. Horario supuesto de 9:00 a 16:30.
       Las conexiones salen de OpenStreetMap. Supone la estación innivada y todo abierto: no es el parte de la estación.
-      Las acumulaciones de viento fuera de pista son terreno de aludes: consulta el boletín.</p>`;
+      Las acumulaciones de viento fuera de pista son terreno de aludes: consulta el boletín.</p>
+    </div>`;
 
   cont.querySelector('.rt-controles').onclick = e => {
     const b = e.target.closest('button');

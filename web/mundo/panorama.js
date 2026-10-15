@@ -113,6 +113,8 @@ export function construyeZonas(pano, contenedor, alSeleccionar, alPasar) {
     b.style.left = `${(s.bx0 / pano.ancho) * 100}%`;
     b.style.width = `${((s.bx1 - s.bx0) / pano.ancho) * 100}%`;
     b.setAttribute('aria-label', `Sector ${s.nombre}`);
+    b.setAttribute('aria-controls', 'panelSector');
+    b.setAttribute('aria-expanded', 'false');
     b.addEventListener('click', () => alSeleccionar(s.id));
     b.addEventListener('pointerenter', () => alPasar(s.id));
     b.addEventListener('focus', () => alPasar(s.id));

@@ -391,7 +391,7 @@ const ModelosPantalla = (() => {
         for (let q = 1; q < etiquetas.length; q++) if (etiquetas[q].y - etiquetas[q - 1].y < 13) etiquetas[q].y = etiquetas[q - 1].y + 13;
         etiquetas.forEach(et => {
           const esC = et.k === 'cota', nombre = esC ? 'COTA' : doc.modelos[et.k].nombre;
-          s += `<text x="${W - m.r + 8}" y="${et.y + 3.5}" class="mo-fin ${esC ? 'mo-fin--cota' : ''}" fill="${esC ? '#1B6EF3' : ESTILO[et.k].color}">${nombre} ${num(et.v, 0)}</text>`;
+          s += `<text x="${W - m.r + 8}" y="${et.y + 3.5}" class="mo-fin ${esC ? 'mo-fin--cota' : ''}" translate="no" fill="${esC ? '#1B6EF3' : ESTILO[et.k].color}">${nombre} ${num(et.v, 0)}</text>`;
         });
       }
     }
@@ -444,7 +444,7 @@ const ModelosPantalla = (() => {
     const filas = modelos().map(k => {
       const s = p.series[k] || {}, e = ESTILO[k];
       const tv = s.temperatura?.[i], pv = s.precipitacion?.[i], wv = s.viento?.[i];
-      return `<tr><th scope="row"><span class="mo-sw">${muestra(k)}</span>${esc(st.doc.modelos[k].nombre)}</th>
+      return `<tr><th scope="row"><span class="mo-sw">${muestra(k)}</span><span translate="no">${esc(st.doc.modelos[k].nombre)}</span></th>
         <td>${tv == null ? '<span class="mo-nd">sin dato</span>' : num(tv, 1) + ' °C'}</td>
         <td>${pv == null ? '—' : num(pv, 1)}</td><td>${wv == null ? '—' : ent(wv)}</td></tr>`;
     }).join('');
@@ -483,7 +483,7 @@ const ModelosPantalla = (() => {
       const md = st.doc.modelos[k], oro = p.orografia_modelo_m[k], dz = oro == null ? null : p.altitud_m - oro;
       const g = p.gradiente_c_km[k];
       return `<article class="mo-mod">
-        <header><span class="mo-sw">${muestra(k)}</span><h4>${esc(md.nombre)}</h4><span class="mo-mod__org">${esc(md.organismo)}</span></header>
+        <header><span class="mo-sw">${muestra(k)}</span><h4 translate="no">${esc(md.nombre)}</h4><span class="mo-mod__org">${esc(md.organismo)}</span></header>
         <dl>
           <div><dt>Rejilla</dt><dd>${esc(md.rejilla)} · ${md.resolucion_km} km</dd></div>
           <div><dt>Pasada</dt><dd>${pasadaUTC(md.pasada)} · ${haceCuantoCorto(md.pasada)}</dd></div>
@@ -563,13 +563,13 @@ const ModelosPantalla = (() => {
       ${ms.map(k => `<td>${p.series[k]?.[v]?.[i] == null ? '—' : num(p.series[k][v][i], 1)}</td>`).join('')}
       <td>${ACUERDO[c.acuerdo[i] || 'sin_datos'].corto}</td></tr>`).join('');
     return `<div class="mo-tabla-env"><table class="mo-tabla"><caption>${VARS[v].titulo} en ${VARS[v].unidad}, ${esc(nombreCorto(p))} (${metros(p.altitud_m)})</caption>
-      <thead><tr><th scope="col">Hora</th><th scope="col">COTA</th>${ms.map(k => `<th scope="col">${esc(st.doc.modelos[k].nombre)}</th>`).join('')}<th scope="col">Acuerdo</th></tr></thead>
+      <thead><tr><th scope="col">Hora</th><th scope="col" translate="no">COTA</th>${ms.map(k => `<th scope="col" translate="no">${esc(st.doc.modelos[k].nombre)}</th>`).join('')}<th scope="col">Acuerdo</th></tr></thead>
       <tbody>${filas}</tbody></table></div>`;
   }
 
   function leyenda() {
     const pr = st.variable === 'precipitacion';
-    const items = modelos().map(k => `<li><span class="mo-sw">${muestra(k, pr)}</span>${esc(st.doc.modelos[k].nombre)} <small>${pr ? 'punto' : ESTILO[k].trazo}</small></li>`).join('');
+    const items = modelos().map(k => `<li><span class="mo-sw">${muestra(k, pr)}</span><span translate="no">${esc(st.doc.modelos[k].nombre)}</span> <small>${pr ? 'punto' : ESTILO[k].trazo}</small></li>`).join('');
     const cota = pr
       ? `<li><b>COTA</b> <small>la barra: mediana de los modelos</small></li>`
       : `<li><span class="mo-sw"><svg viewBox="0 0 30 12" width="30" height="12" aria-hidden="true"><rect x="1" y="2" width="20" height="8" fill="#1B6EF3" opacity=".14"/><line x1="1" x2="21" y1="6" y2="6" stroke="#1B6EF3" stroke-width="3"/><circle cx="25" cy="6" r="3.6" fill="#1B6EF3"/></svg></span><b>COTA</b> <small>${st.variable === 'temperatura' ? 'con su banda de incertidumbre' : st.variable === 'viento' ? 'medio; punteado, rachas' : 'consenso'}</small></li>`;
@@ -600,10 +600,10 @@ const ModelosPantalla = (() => {
     return `${st.cabecera ? cabecera() : ''}
     <div class="mo">
       <div class="mo-selector" role="group" aria-label="Punto de la estación">
-        <div class="mo-seg" role="radiogroup" aria-label="Sector">${SECTORES.map(([k, t]) => `<button role="radio" aria-checked="${st.sector === k}" class="${st.sector === k ? 'on' : ''}" onclick="ModelosPantalla.pon('sector','${k}')">${t}</button>`).join('')}</div>
+        <div class="mo-seg" role="radiogroup" aria-label="Sector">${SECTORES.map(([k, t]) => `<button type="button" role="radio" aria-checked="${st.sector === k}" tabindex="${st.sector === k ? 0 : -1}" translate="no" class="${st.sector === k ? 'on' : ''}" onclick="ModelosPantalla.pon('sector','${k}')">${t}</button>`).join('')}</div>
         <div class="mo-seg" role="radiogroup" aria-label="Cota">${COTAS.map(([k, t]) => {
           const q = st.doc.puntos.find(x => x.sector === st.sector && x.exposicion === k);
-          return `<button role="radio" aria-checked="${st.cota === k}" class="${st.cota === k ? 'on' : ''}" onclick="ModelosPantalla.pon('cota','${k}')">${t}<small>${q ? metros(q.altitud_m) : ''}</small></button>`;
+          return `<button type="button" role="radio" aria-checked="${st.cota === k}" tabindex="${st.cota === k ? 0 : -1}" class="${st.cota === k ? 'on' : ''}" onclick="ModelosPantalla.pon('cota','${k}')">${t}<small>${q ? metros(q.altitud_m) : ''}</small></button>`;
         }).join('')}</div>
       </div>
       <p class="mo-resumen"><span class="mo-kick">Próximas ${r.horas} h en ${esc(nombreCorto(p))}</span>${r.texto}</p>
@@ -611,13 +611,15 @@ const ModelosPantalla = (() => {
       <section class="mo-panel" aria-labelledby="mo-var-t">
         <div class="mo-panel__cab">
           <h3 id="mo-var-t" class="mo-oculto">Variable</h3>
-          <div class="mo-tabs" role="tablist">${Object.entries(VARS).map(([k, x]) => `<button role="tab" aria-selected="${v === k}" class="${v === k ? 'on' : ''}" onclick="ModelosPantalla.pon('variable','${k}')">${x.titulo}</button>`).join('')}</div>
-          <button class="mo-link" aria-pressed="${st.tabla}" onclick="ModelosPantalla.pon('tabla',${!st.tabla})">${st.tabla ? 'Ver gráfico' : 'Ver en tabla'}</button>
+          <div class="mo-tabs" role="tablist" aria-label="Variable">${Object.entries(VARS).map(([k, x]) => `<button type="button" role="tab" id="mo-tab-${k}" aria-selected="${v === k}" aria-controls="mo-tabpanel" tabindex="${v === k ? 0 : -1}" class="${v === k ? 'on' : ''}" onclick="ModelosPantalla.pon('variable','${k}')">${x.titulo}</button>`).join('')}</div>
+          <button type="button" class="mo-link" aria-pressed="${st.tabla}" onclick="ModelosPantalla.pon('tabla',${!st.tabla})">${st.tabla ? 'Ver gráfico' : 'Ver en tabla'}</button>
         </div>
+        <div role="tabpanel" id="mo-tabpanel" aria-labelledby="mo-tab-${v}">
         ${st.tabla ? tabla(p) : `<div class="mo-graf" id="mo-graf" tabindex="0" aria-describedby="mo-ayuda">${grafico(p)}</div>
         <p class="mo-ayuda" id="mo-ayuda">Desliza o pasa el dedo por el gráfico para ver cualquier hora. Con teclado, flechas izquierda y derecha.</p>`}
         ${st.tabla ? '' : `${leyenda()}
         <p class="mo-nota">${NOTA[v]}</p>`}
+        </div>
       </section>
       <section class="mo-modelos" aria-labelledby="mo-mod-t">
         <h3 id="mo-mod-t" class="mo-h3">Los tres modelos, y por qué no basta con uno</h3>
@@ -679,18 +681,77 @@ const ModelosPantalla = (() => {
   function pon(k, v) {
     st[k] = v;            // al cambiar de punto se conserva la hora elegida
     pinta();
+    escribeURL();
+  }
+
+  /* Estado en la URL, para poder compartir lo que se mira. Sólo se escriben
+     las claves propias (mod_*) y sólo si no son el valor por defecto; el
+     resto de la dirección lo lleva la página que aloja el componente. */
+  const URL_CLAVES = {sector: 'mod_sector', cota: 'mod_cota', variable: 'mod_var', tabla: 'mod_tabla'};
+  const DEFECTO = {sector: st.sector, cota: st.cota, variable: st.variable, tabla: st.tabla};
+  const VALIDOS = {sector: SECTORES.map(x => x[0]), cota: COTAS.map(x => x[0]),
+                   variable: Object.keys(VARS), tabla: [true, false]};
+  function leeURL() {
+    const q = new URLSearchParams(location.search);
+    for (const [k, c] of Object.entries(URL_CLAVES)) {
+      if (!q.has(c)) continue;
+      const v = k === 'tabla' ? q.get(c) === '1' : q.get(c);
+      if (VALIDOS[k].includes(v)) st[k] = v;
+    }
+  }
+  function escribeURL() {
+    const q = new URLSearchParams(location.search);
+    for (const [k, c] of Object.entries(URL_CLAVES)) {
+      if (st[k] === DEFECTO[k]) q.delete(c);
+      else q.set(c, k === 'tabla' ? '1' : st[k]);
+    }
+    const qs = q.toString();
+    history.replaceState(history.state, '', `${location.pathname}${qs ? '?' + qs : ''}${location.hash}`);
+  }
+
+  /* Flechas en los grupos de opción (las cuatro) y en las pestañas
+     (izquierda y derecha), con Inicio y Fin. Se enfoca la opción nueva y se
+     pulsa; el repintado devuelve el foco a la misma posición. */
+  function teclas(e) {
+    if (e.altKey || e.ctrlKey || e.metaKey) return;
+    const b = e.target.closest && e.target.closest('[role="tab"], [role="radio"]');
+    const grupo = b && b.closest('[role="tablist"], [role="radiogroup"]');
+    if (!grupo) return;
+    const pasos = grupo.getAttribute('role') === 'tablist'
+      ? {ArrowRight: 1, ArrowLeft: -1} : {ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1};
+    const items = [...grupo.querySelectorAll('[role="tab"], [role="radio"]')];
+    const k = items.indexOf(b);
+    let j = null;
+    if (e.key in pasos) j = (k + pasos[e.key] + items.length) % items.length;
+    else if (e.key === 'Home') j = 0;
+    else if (e.key === 'End') j = items.length - 1;
+    if (j == null || j === k) return;
+    e.preventDefault();
+    items[j].focus();
+    items[j].click();
   }
 
   /* Componente autónomo: se monta en cualquier contenedor y se repinta solo.
      No depende de la carcasa que lo aloje, así que vive igual en la landing
      (mundo/) que en la app de index.html. */
+  // Al repintar con innerHTML el control pulsado desaparece; se anota su
+  // posición entre los enfocables y se devuelve el foco al que la ocupa.
+  const ENFOCABLES = 'a[href], button, input, select, summary, [tabindex]';
   function pinta() {
     if (!st.raiz || !st.raiz.isConnected) return;
+    const a = document.activeElement;
+    const pos = a && a !== st.raiz && st.raiz.contains(a)
+      ? [...st.raiz.querySelectorAll(ENFOCABLES)].indexOf(a) : -1;
     st.raiz.innerHTML = html();
+    if (pos >= 0) {
+      const el = st.raiz.querySelectorAll(ENFOCABLES)[pos];
+      if (el) el.focus({preventScroll: true});
+    }
     requestAnimationFrame(montar);
   }
   function montarEn(el, opciones = {}) {
     if (!el) return;
+    if (st.raiz !== el) el.addEventListener('keydown', teclas);
     st.raiz = el;
     st.cabecera = opciones.cabecera !== false;
     st.ancho = 0;
@@ -699,6 +760,7 @@ const ModelosPantalla = (() => {
   // Montaje automático donde la página lo pida con data-cota-modelos.
   function autoMontaje() {
     const el = document.querySelector('[data-cota-modelos]');
+    leeURL();
     if (el) montarEn(el, {cabecera: el.dataset.cotaModelos !== 'sin-cabecera'});
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', autoMontaje);

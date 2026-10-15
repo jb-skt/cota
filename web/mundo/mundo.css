@@ -46,9 +46,11 @@
 html {
   -webkit-tap-highlight-color: transparent;
   -webkit-text-size-adjust: 100%;
-  overscroll-behavior-y: none;
   scroll-behavior: smooth;
 }
+/* Sin rebote de la página con ratón o trackpad; en el móvil se deja el
+   comportamiento normal, que es el que permite deslizar para recargar. */
+@media (pointer: fine) { html { overscroll-behavior-y: none; } }
 html, body { margin: 0; }
 body {
   background: var(--papel);
@@ -84,13 +86,6 @@ input, select, textarea { font-size: 16px; }
 .mu-nav { display: flex; gap: clamp(12px, 1.8vw, 26px); font-size: 12.5px; font-weight: 650; color: #AFC2D3; margin-left: auto; }
 .mu-nav a { padding: 6px 2px; white-space: nowrap; }
 .mu-cabecera__dcha { margin-left: auto; display: flex; align-items: center; gap: 12px; }
-.mu-buscador {
-  display: flex; align-items: center; gap: 7px;
-  border: 1px solid #33587A; border-radius: 8px; padding: 0 10px; height: 34px; color: #B9CCDC;
-}
-.mu-buscador svg { width: 14px; height: 14px; flex: none; }
-.mu-buscador input { background: none; border: 0; color: #fff; width: 132px; font-size: 13px; padding: 0; }
-.mu-buscador input::placeholder { color: #85A0B8; }
 .mu-reloj { text-align: right; line-height: 1.1; }
 .mu-reloj span { font-size: 15px; font-weight: 750; }
 .mu-reloj small { display: block; font-size: 9px; letter-spacing: 1.1px; color: #8CA6BC; font-weight: 650; }
@@ -762,6 +757,8 @@ input, select, textarea { font-size: 16px; }
 .mu-panel__cab { display: flex; align-items: flex-start; gap: 10px; margin-bottom: 4px; }
 .mu-panel__cab h2 { margin: 0; font-size: 19px; font-weight: 830; letter-spacing: -.4px; }
 .mu-cerrar { margin-left: auto; width: 34px; height: 34px; border: 0; background: #EDF2F6; border-radius: 8px; color: #42596E; font-size: 17px; line-height: 1; }
+/* Con el dedo, el mínimo cómodo es 44 px. */
+@media (pointer: coarse) { .mu-cerrar { width: 44px; height: 44px; } }
 .mu-cota { border-top: 1px solid var(--linea); padding: 10px 0 9px; display: grid; grid-template-columns: 62px 1fr auto; gap: 10px; align-items: baseline; }
 .mu-cota__n { font-size: 9.5px; letter-spacing: 1.2px; font-weight: 800; color: var(--acero); text-transform: uppercase; }
 .mu-cota__m { font-size: 15px; font-weight: 800; }
@@ -778,10 +775,10 @@ input, select, textarea { font-size: 16px; }
 .mu-pie p { margin: 0 0 6px; }
 .mu-pie__legal { color: #6D879A; }
 
-/* Seis secciones en la navegación: entre 1.000 y 1.280 px no caben con el
-   buscador y el lema, así que ceden ellos. */
+/* Las secciones de la navegación: entre 1.000 y 1.280 px no caben con el
+   lema, así que cede él. */
 @media (max-width: 1280px) {
-  .mu-buscador, .mu-marca small { display: none; }
+  .mu-marca small { display: none; }
 }
 
 /* ---------------------------------------------------- móvil: recorrido */
@@ -803,7 +800,6 @@ input, select, textarea { font-size: 16px; }
   .pv-tabla th[scope="row"] small { display: block; }
   .pv-dias-fila th[scope="colgroup"] span { left: 94px; }
   .mu-hero { scroll-margin-top: 100px; }
-  .mu-buscador { display: none; }
   /* la píldora de estado se comía el titular a 390 px */
   .mu-hero__txt { max-width: 100%; padding-right: 128px; }
   .mu-estado { padding: 6px 9px; max-width: 120px; }

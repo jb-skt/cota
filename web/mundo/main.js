@@ -12,7 +12,7 @@ import { construyeSVG, construyeZonas, Superficie } from './panorama.js';
 import { Mundo } from './cielo.js';
 import * as ui from './ui.js';
 import { pintaDia, pintaPrevision, partes } from './prevision.js';
-import { pintaRuta } from './ruta.js';
+import { pintaRuta, ENTRADAS, NIVELES_ESQUI } from './ruta.js';
 import { Vida, cedeAlTiempo } from './vida.js';
 
 const $ = id => document.getElementById(id);
@@ -89,7 +89,96 @@ function fechaDe(doc, i) {
   return doc ? instanteDe(doc.horas[i], doc.zona_horaria) : new Date();
 }
 
+/* -------------------------------------------------------- estado en la URL */
+
+// Lo que se está mirando va en la dirección, para poder compartirlo o
+// volver a ello. Sólo se escribe lo que no es el valor por defecto, con
+// replaceState (no llena el historial) y sin tocar el #ancla ni las claves
+// de otros componentes (mod_* es de la sección «Modelos»).
+const PV_DEFECTO = { sector: 'baqueira', nivel: 'media', paso: 1 };
+const RUTA_DEFECTO = { inicio: 'baqueira', nivel: 'intermedio' };
+
+function leeURL() {
+  const q = new URLSearchParams(location.search);
+  const sectores = app.pano.sectores.map(s => s.id);
+  const vale = (clave, lista) => (lista.includes(q.get(clave)) ? q.get(clave) : null);
+  const doc = app.prevision;
+  if (doc && q.has('hora')) {
+    const k = doc.horas.indexOf(q.get('hora'));
+    if (k >= 0) app.offset = k - indiceDeHora(doc, new Date());
+  }
+  if (q.has('dia') && /^\d{4}-\d{2}-\d{2}$/.test(q.get('dia'))) app.dia = q.get('dia');
+  app.sector = vale('sector', sectores) ?? app.sector;
+  app.pv.sector = vale('prev_sector', sectores) ?? app.pv.sector;
+  app.pv.nivel = vale('prev_cota', ['alta', 'media', 'baja']) ?? app.pv.nivel;
+  app.pv.paso = Number(vale('prev_paso', ['1', '3']) ?? app.pv.paso);
+  // Un enlace compartido manda en esta visita, pero no pisa lo que la
+  // persona tiene guardado como su aparcamiento y su nivel.
+  app.ruta.inicio = vale('aparco', ENTRADAS.map(e => e.id)) ?? app.ruta.inicio;
+  app.ruta.nivel = vale('nivel', NIVELES_ESQUI.map(n => n.id)) ?? app.ruta.nivel;
+  const etapa = Number(q.get('etapa'));
+  if (Number.isInteger(etapa) && etapa > 0) app.ruta.sel = etapa;
+}
+
+function escribeURL() {
+  if (!app.pano) return;
+  const q = new URLSearchParams(location.search);
+  const pon = (clave, valor, defecto) => {
+    if (valor == null || valor === defecto) q.delete(clave); else q.set(clave, valor);
+  };
+  const real = app.fuente === 'real' && !app.editor && app.prevision;
+  pon('hora', real && app.offset !== 0 ? app.prevision.horas[indiceActivo(app.prevision)] : null);
+  pon('dia', app.dia);
+  pon('sector', app.sector);
+  pon('prev_sector', app.pv.sector, PV_DEFECTO.sector);
+  pon('prev_cota', app.pv.nivel, PV_DEFECTO.nivel);
+  pon('prev_paso', String(app.pv.paso), String(PV_DEFECTO.paso));
+  pon('aparco', app.ruta.inicio, RUTA_DEFECTO.inicio);
+  pon('nivel', app.ruta.nivel, RUTA_DEFECTO.nivel);
+  pon('etapa', app.ruta.sel ? String(app.ruta.sel) : null);
+  const qs = q.toString() ? `?${q}` : '';
+  if (qs === location.search) return;   // Safari limita las llamadas a replaceState
+  try {
+    history.replaceState(history.state, '', `${location.pathname}${qs}${location.hash}`);
+  } catch { /* sin historial disponible: la página funciona igual */ }
+}
+
+/* ------------------------------------------------------------------ foco */
+
+// Bloques que se repintan enteros con innerHTML. Si el foco estaba dentro,
+// el botón pulsado desaparece y quien usa teclado vuelve al principio de la
+// página; por eso se anota antes de repintar y se devuelve después.
+const REPINTADOS = ['hoy', 'ruta', 'prevision', 'fichas', 'detalle', 'panelSector', 'resumenes'];
+// Atributos que describen el estado, no la identidad del control.
+const ATR_ESTADO = new Set(['data-sel', 'data-activo']);
+
+function anotaFoco() {
+  const a = document.activeElement;
+  if (!a || a === document.body) return null;
+  const cont = REPINTADOS.map($).find(c => c && c !== a && c.contains(a));
+  if (!cont) return null;
+  const etq = a.tagName.toLowerCase();
+  const sel = a.id ? `#${CSS.escape(a.id)}` : etq + [...a.attributes]
+    .filter(x => x.name.startsWith('data-') && !ATR_ESTADO.has(x.name))
+    .map(x => `[${x.name}="${CSS.escape(x.value)}"]`).join('');
+  return { cont, sel, etq, pos: [...cont.querySelectorAll(etq)].indexOf(a) };
+}
+
+function devuelveFoco(f) {
+  if (!f || (document.activeElement && document.activeElement !== document.body
+             && document.activeElement.isConnected)) return;
+  const el = f.cont.querySelector(f.sel) || f.cont.querySelectorAll(f.etq)[f.pos];
+  if (el && !el.closest('[hidden]')) el.focus({ preventScroll: true });
+}
+
 function repinta() {
+  const foco = anotaFoco();
+  pintaTodo();
+  devuelveFoco(foco);
+  escribeURL();
+}
+
+function pintaTodo() {
   const doc = documentoActivo();
   if (!doc) return;
   const i = indiceActivo(doc);
@@ -138,7 +227,10 @@ function repinta() {
     `La posición del astro sobre la panorámica es aproximada: en una proyección ` +
     `paralela no existe una posición exacta en pantalla.`;
 
-  for (const z of $('zonas').children) z.dataset.sel = z.dataset.sector === app.sector ? 'si' : 'no';
+  for (const z of $('zonas').children) {
+    z.dataset.sel = z.dataset.sector === app.sector ? 'si' : 'no';
+    z.setAttribute('aria-expanded', String(z.dataset.sector === app.sector));
+  }
   if (app.sector) ui.pintaPanel($('panelSector'), estado.sectores[app.sector],
                                 app.pano, operativa, luz);
   else $('panelSector').hidden = true;
@@ -337,9 +429,26 @@ function iniciaEditor() {
   });
 }
 
+/** Abre o cierra el panel de un sector. Al abrirlo el foco entra en el
+ *  panel, para que el teclado y el lector de pantalla lleguen a él; al
+ *  cerrarlo vuelve al control que lo abrió. */
 function seleccion(id) {
-  app.sector = app.sector === id ? null : id;
+  if (app.sector === id) { cierraPanel(); return; }
+  const a = document.activeElement;
+  app.abridor = a?.closest?.('#zonas') ? `#zonas [data-sector="${id}"]`
+                                       : `#fichas .mu-ficha[data-sector="${id}"]`;
+  app.sector = id;
   repinta();
+  $('panelSector').focus({ preventScroll: true });
+}
+
+function cierraPanel() {
+  const a = document.activeElement;
+  const volver = !a || a === document.body || $('panelSector').contains(a)
+    || a.closest?.('#fichas, #zonas');
+  app.sector = null;
+  repinta();
+  if (volver && app.abridor) document.querySelector(app.abridor)?.focus({ preventScroll: true });
 }
 
 /* --------------------------------------------------------------- arranque */
@@ -394,6 +503,7 @@ async function inicia() {
   }
 
   app.perillas = Object.fromEntries(app.pano.sectores.map(s => [s.id, { ...PERILLAS_DEFECTO }]));
+  leeURL();
   controles();
   iniciaEditor();
   pintaControles();
@@ -406,11 +516,12 @@ async function inicia() {
     if (b) seleccion(b.dataset.sector);
   });
   $('panelSector').addEventListener('click', e => {
-    if (e.target.closest('#cerrarPanel')) { app.sector = null; repinta(); }
+    if (e.target.closest('#cerrarPanel')) cierraPanel();
   });
   addEventListener('keydown', e => {
-    if (e.key === 'Escape' && app.sector) { app.sector = null; repinta(); }
+    if (e.key === 'Escape' && app.sector) cierraPanel();
   });
+  ui.teclasDeGrupo(document);
 
   // Ajustes
   $('btnAjustes').addEventListener('click', () => {
@@ -429,7 +540,6 @@ async function inicia() {
   $('optPistas').addEventListener('change', e => {
     $('escena').dataset.pistas = e.target.checked ? 'color' : 'gris';
   });
-  $('buscador').addEventListener('submit', e => e.preventDefault());
 
   // En pantalla estrecha la estación no cabe legible: se recorre en
   // horizontal, que es mejor que encogerla hasta no leerse.
