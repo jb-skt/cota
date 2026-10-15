@@ -33,6 +33,8 @@ Uso: .venv/bin/python panorama.py
 """
 import json
 import math
+import os
+import sys
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -49,9 +51,22 @@ LAT0, LON0 = 42.70, 0.96          # origen local
 # sur (azimut 170°), es decir: observador al oeste mirando al este, con Beret
 # al norte (izquierda) y Bonaigua al sur (derecha). Verificado abajo con el
 # orden real de los sectores.
-ANGULO = -80.0
-K_PROF = 0.19                      # acortamiento de la profundidad (oblicua)
-EXAGERACION = 2.05                  # exageración vertical, documentada
+# Los tres parámetros de cámara admiten variable de entorno para poder MEDIR
+# otros encuadres sin tocar el código (ver `--medir`). Sin variables, se usan
+# los de aquí.
+#
+# ENCUADRE ELEGIDO MIDIENDO (2026-10-15, `--medir`). El anterior, 0,19 / 2,05,
+# miraba demasiado de lado: las crestas tapaban el 22 % de la longitud de los
+# remontes y el 33 % de la de las pistas, y 11 de los 36 remontes tenían más de
+# un cuarto oculto. Barridos 24 encuadres; con 0,32 / 1,60 —un poco más
+# cenital y algo menos de exageración, sin llegar a vista de plano— quedan
+# ocultos el 8,4 % de los remontes y el 16,3 % de las pistas (3 remontes con
+# más de un cuarto oculto). Coste: la imagen es un 10 % más alta (proporción
+# 1,93 en vez de 2,13) y el relieve un 22 % menos dramático. Más allá de esto
+# la montaña empieza a parecer un plano, que no es lo que se busca.
+ANGULO = float(os.environ.get("COTA_ANGULO", -80.0))
+K_PROF = float(os.environ.get("COTA_K_PROF", 0.32))         # acortamiento de la profundidad (oblicua)
+EXAGERACION = float(os.environ.get("COTA_EXAG", 1.60))      # exageración vertical, documentada
 ANCHO = 1760                       # px del viewBox
 MARGEN_CIELO = 232                 # px de cielo sobre la cresta más alta
 
@@ -122,6 +137,53 @@ def simplifica(puntos, tol):
     if peor <= tol:
         return [puntos[0], puntos[-1]]
     return simplifica(puntos[:idx + 1], tol)[:-1] + simplifica(puntos[idx:], tol)
+
+
+def _densifica(coords, paso_m=10.0):
+    """Puntos cada `paso_m` metros a lo largo de una línea (lon, lat)."""
+    salida = [coords[0]]
+    for (lo0, la0), (lo1, la1) in zip(coords, coords[1:]):
+        e0, n0 = a_metros(lo0, la0)
+        e1, n1 = a_metros(lo1, la1)
+        k = max(1, int(math.hypot(e1 - e0, n1 - n0) // paso_m))
+        for j in range(1, k + 1):
+            t = j / k
+            salida.append([lo0 + (lo1 - lo0) * t, la0 + (la1 - la0) * t])
+    return salida
+
+
+def mide_encuadre(remontes, pistas, proyecta, visible, vs, us, alto_img, relieve_px):
+    """Cuánto tapa el relieve a lo que el esquiador busca, con este encuadre.
+
+    No escribe nada: imprime una línea JSON. Sirve para elegir el ángulo de
+    cámara midiendo y no a ojo. Se mide por LONGITUD (puntos cada 10 m), no
+    por vértices de OpenStreetMap, que están repartidos sin regularidad.
+    """
+    def oculto(feats):
+        tot = ocu = 0
+        muy = 0
+        for f in feats:
+            pts = _densifica(f["geometry"]["coordinates"])
+            _, y, _, vis = proyecta(pts)
+            ok = ~np.isnan(y)
+            n = int(ok.sum())
+            if not n:
+                continue
+            h = int((~vis[ok]).sum())
+            tot += n; ocu += h
+            muy += (h / n) > 0.25
+        return 100.0 * ocu / max(1, tot), muy, len(feats)
+
+    r_pct, r_muy, r_n = oculto(remontes)
+    p_pct, p_muy, p_n = oculto(pistas)
+    print(json.dumps({
+        "angulo": ANGULO, "k_prof": K_PROF, "exageracion": EXAGERACION,
+        "remontes_ocultos_pct": round(r_pct, 1), "remontes_mas_25pct": r_muy, "remontes": r_n,
+        "pistas_ocultas_pct": round(p_pct, 1), "pistas_mas_25pct": p_muy, "pistas": p_n,
+        "terreno_visible_pct": round(100.0 * float(visible.mean()), 1),
+        "alto_px": alto_img, "proporcion": round(ANCHO / alto_img, 2),
+        "relieve_px": round(float(relieve_px)),
+    }))
 
 
 def main():
@@ -437,6 +499,11 @@ def main():
                            "dificultad": f["properties"]["dificultad"],
                            "sector": sector_de(lon_m, lat_m), "l": segs})
     print(f"Pistas proyectadas: {len(sal_pistas)} de {len(pistas)}")
+
+    if "--medir" in sys.argv:
+        mide_encuadre(remontes, pistas, proyecta, visible, vs, us, alto_img,
+                      (z_max - z_min) * EXAGERACION * escala)
+        return
 
     sal_lugares = []
     for f in lugares:

@@ -112,7 +112,7 @@ input, select, textarea { font-size: 16px; }
 .mu-escena-wrap { position: relative; }
 .mu-escena {
   position: relative; width: 100%;
-  aspect-ratio: 1760 / 829;
+  aspect-ratio: var(--prop, 1760 / 910);   /* la fija main.js desde panorama.json */
   overflow: hidden; background: #0E3A63;
 }
 .mu-escena > canvas, .mu-escena > svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
@@ -436,7 +436,10 @@ input, select, textarea { font-size: 16px; }
   .mu-estado__s { display: none; }
   .mu-resumenes { display: none; }       /* no caben sin pisarse: van en las fichas */
   .mu-escena-wrap[data-modo="recorrer"] { overflow-x: auto; overscroll-behavior-x: contain; }
-  .mu-escena-wrap[data-modo="recorrer"] .mu-escena { width: 1500px; height: 56vh; aspect-ratio: auto; }
+  /* En móvil se recorre de lado, pero sin deformar: el alto manda y el ancho
+   sale de la proporción real del panorama. Antes eran 1.500 px fijos por el
+   56 % del alto de pantalla, y la imagen se aplastaba según el teléfono. */
+.mu-escena-wrap[data-modo="recorrer"] .mu-escena { height: 56vh; width: auto; aspect-ratio: var(--prop, 1760 / 910); }
   .mu-barra__nota { margin: 6px 0 0; text-align: left; }
   /* seis botones de escenario en fila medían 470 px y desbordaban la página */
   .mu-seg { flex-wrap: wrap; }

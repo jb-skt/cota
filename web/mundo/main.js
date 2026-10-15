@@ -268,6 +268,10 @@ async function inicia() {
   // La versión en la URL evita que el navegador sirva un ráster viejo de otro
   // tamaño cuando se regenera el panorama.
   const version = encodeURIComponent(app.pano.generado_en || '1');
+  // La proporción de la escena la manda el panorama, no el CSS. Estaba fijada
+  // a mano (1760/829); al cambiar el encuadre de cámara la imagen pasó a otra
+  // proporción y, con object-fit: fill, las láminas se aplastaban.
+  $('escenaWrap').style.setProperty('--prop', `${app.pano.ancho} / ${app.pano.alto}`);
   app.sup = await new Superficie(app.pano)
     .carga(new URL(`../datos/${app.pano.raster.fichero}?v=${version}`, import.meta.url).href);
   app.mundo = new Mundo($('escena'), app.pano, app.sup, paquete.laminas);
