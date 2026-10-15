@@ -19,6 +19,11 @@ Sólo cuentan los casos que los TRES modelos cubren en un paso publicado (cada
 Una misma combinación de pasadas que aparece en varias actualizaciones cuenta
 una sola vez.
 
+Horizonte largo (días 4–14 de la web): desde 120 h no hay ICON-EU, así que se
+mide aparte con los casos que tienen GFS e IFS, por plazo hasta 348 h
+(`largo` en el resultado). Hasta que haya datos, la «Tendencia» no tiene
+precisión que afirmar.
+
 Además del error global, por plazo de previsión (lo que el esquiador ve hoy,
 mañana y pasado), por termómetro y por acuerdo entre modelos: la web dice
 «coinciden / discrepan algo / discrepan», y esto mide si el error de verdad
@@ -58,7 +63,17 @@ SALIDA = RAIZ / "datos_cota" / "verificacion_consenso.json"
 
 MODELOS = ("gfs_0p25", "ifs_oper_0p25", "icon_eu")
 VARIANTES = MODELOS + ("cota_mediana", "media_simple")
-PLAZOS = ((0, 24, "0-24 h"), (24, 48, "24-48 h"), (48, 79, "48-78 h"))
+PLAZOS = ((0, 24, "0-24 h"), (24, 48, "24-48 h"), (48, 79, "48-78 h"),
+          (79, 121, "78-120 h"))
+
+# Horizonte largo (días 4–14 de la web). Desde 120 h no hay ICON-EU: el
+# consenso publicado es la mediana de GFS e IFS, que con dos es su media. Se
+# mide aparte, en los casos que tienen esos dos, para saber cuánto vale la
+# «Tendencia» antes de afirmar nada de ella.
+MODELOS_LARGO = ("gfs_0p25", "ifs_oper_0p25")
+VARIANTES_LARGO = MODELOS_LARGO + ("cota_mediana",)
+PLAZOS_LARGO = ((0, 72, "0-72 h"), (72, 120, "72-120 h"), (120, 168, "120-168 h"),
+                (168, 240, "168-240 h"), (240, 349, "240-348 h"))
 
 # Por debajo de esto el resultado se publica igual, pero rotulado: con pocos
 # días un único episodio (una inversión, un frente) decide el promedio.
@@ -70,18 +85,19 @@ def lee_archivo(carpeta: Path) -> list[dict]:
             for f in sorted(carpeta.rglob("*.json.gz"))]
 
 
-def casos(registros: list[dict], ahora: datetime) -> list[dict]:
-    """Un caso = (combinación de pasadas, termómetro, instante) con los tres
-    modelos en un paso publicado, ya bajados a la cota del termómetro."""
+def casos(registros: list[dict], ahora: datetime,
+          modelos: tuple[str, ...] = MODELOS) -> list[dict]:
+    """Un caso = (combinación de pasadas, termómetro, instante) con todos los
+    `modelos` en un paso publicado, ya bajados a la cota del termómetro."""
     vistos, fuera = set(), []
     for reg in registros:
         gen = _dt(reg["generado_en"])
         pasadas = tuple(sorted(reg["pasadas"].items()))
         for codigo, p in reg["puntos"].items():
             mods = p["modelos"]
-            if not all(m in mods for m in MODELOS):
+            if not all(m in mods for m in modelos):
                 continue
-            comunes = set.intersection(*(set(mods[m]) for m in MODELOS))
+            comunes = set.intersection(*(set(mods[m]) for m in modelos))
             for valida in sorted(comunes):
                 t = _dt(valida)
                 # Lo futuro no tiene observación todavía, y lo que ya había
@@ -92,7 +108,7 @@ def casos(registros: list[dict], ahora: datetime) -> list[dict]:
                 if clave in vistos:
                     continue
                 temps = {m: publicado(mods[m][valida], p["altitud_m"])["temperatura"]
-                         for m in MODELOS}
+                         for m in modelos}
                 if any(v is None for v in temps.values()):
                     continue
                 vistos.add(clave)
@@ -118,18 +134,19 @@ def observaciones(codigos: set[str], desde: str, hasta: str) -> dict[str, dict[s
     return fuera
 
 
-def con_observacion(cs: list[dict], obs: dict) -> list[dict]:
+def con_observacion(cs: list[dict], obs: dict,
+                    modelos: tuple[str, ...] = MODELOS) -> list[dict]:
     fuera = []
     for c in cs:
         medido = obs.get(c["estacion"], {}).get(c["valida"][:16])
         if medido is None:
             continue
-        temps = [c[m] for m in MODELOS]
+        temps = [c[m] for m in modelos]
         c = {**c, "observado_c": medido,
              "cota_mediana": round(statistics.median(temps), 2),
              "media_simple": round(statistics.fmean(temps), 2),
              "acuerdo": acuerdo_temperatura(temps).nivel}
-        for v in VARIANTES:
+        for v in modelos + ("cota_mediana", "media_simple"):
             c[f"error_{v}"] = round(c[v] - medido, 2)
         fuera.append(c)
     return fuera
@@ -187,6 +204,35 @@ def resume(cs: list[dict]) -> dict:
     return r
 
 
+def resume_largo(cs: list[dict]) -> dict:
+    """Error de GFS, IFS y su mediana por plazo, hasta 348 h."""
+    if not cs:
+        return {"casos": 0, "error": "todavía no hay casos con observación"}
+    dias = sorted({c["valida"][:10] for c in cs})
+    r = {"casos": len(cs), "dias": len(dias), "desde": dias[0], "hasta": dias[-1],
+         "suficiente_para_decidir": len(dias) >= DIAS_PARA_DECIDIR,
+         "modelos": list(MODELOS_LARGO), "por_plazo": {}}
+    for a, b, nombre in PLAZOS_LARGO:
+        sub = [c for c in cs if a <= c["plazo_h"] < b]
+        if sub:
+            r["por_plazo"][nombre] = {v: _estadistica([c[f"error_{v}"] for c in sub])
+                                      for v in VARIANTES_LARGO}
+    return r
+
+
+def informe_largo(r: dict) -> str:
+    if not r.get("casos"):
+        return f"Horizonte largo (GFS + IFS): SIN RESULTADO: {r.get('error')}"
+    L = [f"Horizonte largo (GFS + IFS): {r['casos']} casos · {r['dias']} días"]
+    if not r["suficiente_para_decidir"]:
+        L.append(f"(SEÑAL, no decisión: hacen falta {DIAS_PARA_DECIDIR} días)")
+    L.append("MAE por plazo     " + "  ".join(f"{v[:8]:>8s}" for v in VARIANTES_LARGO))
+    for nombre, b in r["por_plazo"].items():
+        L.append(f"  {nombre:15s} " + "  ".join(f"{b[v]['mae']:8.2f}" for v in VARIANTES_LARGO)
+                 + f"   (n={b['cota_mediana']['n']})")
+    return "\n".join(L)
+
+
 def informe(r: dict) -> str:
     if not r.get("casos"):
         return f"SIN RESULTADO: {r.get('error')}"
@@ -227,17 +273,24 @@ def main() -> None:
     print(f"Archivo: {len(registros)} actualizaciones en {args.archivo}")
     ahora = datetime.now(timezone.utc)
     cs = casos(registros, ahora)
+    cl = casos(registros, ahora, MODELOS_LARGO)
     print(f"Casos con los tres modelos y ya pasados: {len(cs)}")
-    if not cs:
-        r = resume([])
+    print(f"Casos con GFS e IFS (horizonte largo): {len(cl)}")
+    if not cl:
+        r, rl = resume([]), resume_largo([])
     else:
-        desde = min(c["valida"] for c in cs)[:10]
+        # los casos de tres modelos son un subconjunto de los de GFS e IFS
+        desde = min(c["valida"] for c in cl)[:10]
         hasta = (ahora + timedelta(days=1)).date().isoformat()
         print(f"Observación XEMA de {desde} a {hasta}")
-        r = resume(con_observacion(cs, observaciones({c["estacion"] for c in cs},
-                                                     desde, hasta)))
+        obs = observaciones({c["estacion"] for c in cl}, desde, hasta)
+        r = resume(con_observacion(cs, obs))
+        rl = resume_largo(con_observacion(cl, obs, MODELOS_LARGO))
+    r["largo"] = rl
     print()
     print(informe(r))
+    print()
+    print(informe_largo(rl))
     r["generado_en"] = ahora.isoformat(timespec="seconds").replace("+00:00", "Z")
     escribe_json(args.salida, r, indent=1)
     print(f"\nResultado en {args.salida}")

@@ -8,7 +8,8 @@ from pathlib import Path
 
 from cota.estaciones import puntos_verificacion
 from cota.ingesta import puntos_objetivo
-from medicion.verificacion_consenso import casos, con_observacion, resume
+from medicion.verificacion_consenso import (MODELOS_LARGO, casos, con_observacion,
+                                           resume, resume_largo)
 from pipeline.archiva_verificacion import escribe
 
 AHORA = datetime(2026, 10, 15, 12, tzinfo=timezone.utc)
@@ -113,6 +114,28 @@ class Verificacion(unittest.TestCase):
     def test_sin_observacion_no_hay_caso(self):
         self.assertEqual(con_observacion(casos([registro(TRES)], AHORA), {}), [])
         self.assertEqual(resume([])["casos"], 0)
+
+
+class HorizonteLargo(unittest.TestCase):
+    """Días 4–14: sólo GFS e IFS. Se miden aparte, por plazo largo."""
+
+    def test_sin_icon_eu_hay_caso_de_dos_modelos_y_no_de_tres(self):
+        gen = "2026-10-08T06:00:00Z"            # publicado hace una semana
+        dos = {"gfs_0p25": {"2026-10-15T06:00:00Z": 1.0},
+               "ifs_oper_0p25": {"2026-10-15T06:00:00Z": 3.0}}
+        reg = registro(dos, generado=gen)
+        self.assertEqual(casos([reg], AHORA), [])
+        cl = casos([reg], AHORA, MODELOS_LARGO)
+        self.assertEqual(cl[0]["plazo_h"], 168.0)
+        vs = con_observacion(cl, {"Z1": {"2026-10-15T06:00": 1.0}}, MODELOS_LARGO)
+        self.assertEqual(vs[0]["cota_mediana"], 2.0)      # con dos, la media
+        r = resume_largo(vs)
+        self.assertEqual(r["por_plazo"]["168-240 h"]["cota_mediana"]["mae"], 1.0)
+        self.assertEqual(r["por_plazo"]["168-240 h"]["gfs_0p25"]["mae"], 0.0)
+        self.assertFalse(r["suficiente_para_decidir"])
+
+    def test_sin_casos_lo_dice(self):
+        self.assertEqual(resume_largo([])["casos"], 0)
 
 
 if __name__ == "__main__":

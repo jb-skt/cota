@@ -60,6 +60,10 @@ PANORAMA = RAIZ / "web" / "datos" / "panorama.json"
 ZONA = ZoneInfo("Europe/Madrid")
 
 DIAS = 3                      # hoy y los dos siguientes, de 00 a 23 h locales
+DIAS_LARGO = 14               # con los días 4–14 a paso de 6 h (ver `largo`)
+PASO_LARGO_H = 6
+DIA_TENDENCIA = 8             # desde el día 8 la web lo rotula «Tendencia»
+MIN_MIEMBROS_LARGO = 2        # con un solo modelo no se publica: no es consenso
 HUECO_MAX_H = 3               # más separación que esto no se interpola
 PASADA_VIEJA_H = 36           # una pasada más antigua no entra en el consenso
 
@@ -209,7 +213,119 @@ def consenso_hora(por_modelo: dict[str, dict]) -> dict:
         "congelacion": _r(_med(col("congelacion")), -1),
         "miembros": len(c["miembros"]),
         "acuerdo": c["acuerdo"]["nivel"],
+        "modelos": [MODELOS[m]["nombre"] for m in c["miembros"] if m in MODELOS],
+        "tMinModelos": _r(min(x for x in col("temperatura") if x is not None), 1)
+                       if t is not None else None,
+        "tMaxModelos": _r(max(x for x in col("temperatura") if x is not None), 1)
+                       if t is not None else None,
     }
+
+
+def ventana(pasos: dict[datetime, dict], a: datetime, b: datetime) -> tuple[float | None, float | None]:
+    """Precipitación media (mm/h) y racha máxima de un modelo en (a, b].
+
+    Sólo con pasos publicados: el valor de un paso cubre el intervalo desde el
+    paso anterior. Si los pasos no cubren la ventana entera (el IFS 06/18Z
+    acaba en 144 h, el ICON-EU en 120 h), no hay valor: no se estira.
+    """
+    total, cubierto, racha, precip_ok = 0.0, 0.0, None, True
+    previo = None
+    for t in sorted(pasos):
+        if previo is not None:
+            lo, hi = max(previo, a), min(t, b)
+            if hi > lo:
+                horas = (hi - lo).total_seconds() / 3600
+                cubierto += horas
+                p = pasos[t].get("precipitacion")
+                if p is None:
+                    precip_ok = False
+                else:
+                    total += p * horas
+                r = pasos[t].get("rachas")
+                if r is not None:
+                    racha = r if racha is None else max(racha, r)
+        previo = t
+    largo_h = (b - a).total_seconds() / 3600
+    if cubierto < largo_h - 1e-6:
+        return None, None
+    return (total / largo_h if precip_ok else None), racha
+
+
+def bloque(pasos: dict[datetime, dict], t: datetime) -> dict | None:
+    """Lo que dice un modelo en el bloque de 6 h que acaba en t: lo
+    instantáneo en t (paso publicado, sin interpolar) y la precipitación y la
+    racha de la ventana entera."""
+    if t not in pasos:
+        return None
+    vals = dict(pasos[t])
+    vals["precipitacion"], vals["rachas"] = ventana(
+        pasos, t - timedelta(hours=PASO_LARGO_H), t)
+    return vals
+
+
+SERIES_LARGO = ("temperatura", "tMinModelos", "tMaxModelos", "viento", "rachas",
+                "direccion", "precipitacion", "fase", "nieve", "nubosidad",
+                "nubosidadBaja", "visibilidad", "congelacion", "miembros",
+                "acuerdo", "modelos")
+
+
+def largo_punto(por_modelo: dict[str, dict], instantes: list[datetime]) -> dict:
+    """Series de 6 h de un punto (días 4–14). Precipitación y nieve, en total
+    del bloque (mm y cm en 6 h), no por hora."""
+    series = {k: [None] * len(instantes) for k in SERIES_LARGO}
+    for i, t in enumerate(instantes):
+        b = {m: v for m, pasos in por_modelo.items()
+             if (v := bloque(pasos, t)) is not None and v.get("temperatura") is not None}
+        if len(b) < MIN_MIEMBROS_LARGO:
+            continue
+        c = consenso_hora(b)
+        for k in SERIES_LARGO:
+            series[k][i] = c[k]
+        for k in ("precipitacion", "nieve"):
+            if c[k] is not None:
+                series[k][i] = round(c[k] * PASO_LARGO_H, 1)
+    return series
+
+
+def dias_punto(series: dict, dia_de: list[str], fechas: list[str]) -> dict:
+    """Resumen por día de las series de 6 h: lo que pinta la «Tendencia».
+
+    Un día sólo se resume si tiene sus cuatro bloques. Máxima y mínima salen
+    de cuatro valores cada 6 h: los extremos reales pueden ser más marcados.
+    """
+    fuera = {k: [] for k in ("tMax", "tMin", "tMinModelos", "tMaxModelos",
+                             "precipitacion", "nieve", "viento", "rachas",
+                             "nubosidad", "congelacion", "miembros", "acuerdo",
+                             "modelos")}
+    orden = {"coinciden": 0, "discrepan_algo": 1, "discrepan": 2}
+    for f in fechas:
+        idx = [i for i, d in enumerate(dia_de) if d == f]
+        t = [series["temperatura"][i] for i in idx]
+        if len(idx) < 4 or any(v is None for v in t):
+            for k in fuera:
+                fuera[k].append(None)
+            continue
+        col = lambda k: [series[k][i] for i in idx if series[k][i] is not None]
+        suma = lambda k: (round(sum(col(k)), 1)
+                          if len(col(k)) == len(idx) else None)
+        maximo = lambda k: max(col(k)) if col(k) else None
+        acuerdos = col("acuerdo")
+        fuera["tMax"].append(max(t))
+        fuera["tMin"].append(min(t))
+        fuera["tMinModelos"].append(min(col("tMinModelos")))
+        fuera["tMaxModelos"].append(max(col("tMaxModelos")))
+        fuera["precipitacion"].append(suma("precipitacion"))
+        fuera["nieve"].append(suma("nieve"))
+        fuera["viento"].append(maximo("viento"))
+        fuera["rachas"].append(maximo("rachas"))
+        fuera["nubosidad"].append(_r(statistics.fmean(col("nubosidad")), 0)
+                                  if col("nubosidad") else None)
+        fuera["congelacion"].append(_r(statistics.median(col("congelacion")), -1)
+                                    if col("congelacion") else None)
+        fuera["miembros"].append(min(col("miembros")))
+        fuera["acuerdo"].append(max(acuerdos, key=orden.get) if acuerdos else None)
+        fuera["modelos"].append(sorted({m for i in idx for m in series["modelos"][i]}))
+    return fuera
 
 
 SERIES = ("temperatura", "rocio", "viento", "rachas", "direccion", "precipitacion",
@@ -232,6 +348,23 @@ def main() -> None:
     utc0 = hoy.astimezone(timezone.utc)
     instantes = [utc0 + timedelta(hours=k) for k in range(24 * DIAS)]
     locales = [t.astimezone(ZONA) for t in instantes]
+
+    # Días 4–14: bloques de 6 h que acaban a las 00, 06, 12 y 18 UTC, que es
+    # donde los tres modelos tienen paso publicado. Cada bloque cuenta para el
+    # día local de su punto medio.
+    fechas_largo = [(hoy + timedelta(days=d)).date().isoformat()
+                    for d in range(DIAS, DIAS_LARGO)]
+    t6 = utc0.replace(hour=utc0.hour - utc0.hour % PASO_LARGO_H) + timedelta(hours=PASO_LARGO_H)
+    instantes6, dia_de = [], []
+    while True:
+        dia = (t6 - timedelta(hours=PASO_LARGO_H / 2)).astimezone(ZONA).date().isoformat()
+        if dia > fechas_largo[-1]:
+            break
+        if dia >= fechas_largo[0]:
+            instantes6.append(t6)
+            dia_de.append(dia)
+        t6 += timedelta(hours=PASO_LARGO_H)
+    ultimo_largo = -1
 
     pano = json.loads(PANORAMA.read_text())
     nombres = {s["id"]: s["nombre"] for s in pano["sectores"]}
@@ -264,12 +397,18 @@ def main() -> None:
             for k in SERIES:
                 series[k][i] = c[k]
 
+        largo = largo_punto(por_modelo, instantes6)
+        con_dato = [i for i, v in enumerate(largo["temperatura"]) if v is not None]
+        if con_dato:
+            ultimo_largo = max(ultimo_largo, con_dato[-1])
+
         nivel = nivel_de[p.exposicion]
         sec = sectores.setdefault(p.sector, {"nombre": nombres.get(p.sector, p.sector),
                                              "cotas": {}})
         sec["cotas"][nivel] = {
             "m": round(p.altitud_m), "ref": refs.get((p.sector, nivel), p.nombre),
             "lat": p.lat, "lon": p.lon, "series": series,
+            "largo": {"series": largo, "dias": dias_punto(largo, dia_de, fechas_largo)},
         }
 
     # Se corta donde ningún modelo llega: no se publican horas vacías.
@@ -277,6 +416,18 @@ def main() -> None:
     for sec in sectores.values():
         for c in sec["cotas"].values():
             c["series"] = {k: v[:n] for k, v in c["series"].items()}
+
+    # Igual en el tramo largo: se corta en el último bloque con consenso, y
+    # los días sin resumen completo al final no se publican.
+    n6 = ultimo_largo + 1
+    dias_con = [f for k, f in enumerate(fechas_largo)
+                if any(c["largo"]["dias"]["tMax"][k] is not None
+                       for sec in sectores.values() for c in sec["cotas"].values())]
+    nd = fechas_largo.index(dias_con[-1]) + 1 if dias_con else 0
+    for sec in sectores.values():
+        for c in sec["cotas"].values():
+            c["largo"]["series"] = {k: v[:n6] for k, v in c["largo"]["series"].items()}
+            c["largo"]["dias"] = {k: v[:nd] for k, v in c["largo"]["dias"].items()}
 
     citas = [FUENTES[PROVEEDOR[m]].cita for m in MODELOS if m in pasadas]
     salida = {
@@ -307,12 +458,45 @@ def main() -> None:
             "congelacion": "Isocero del modelo (GFS e ICON-EU), mediana, m.",
             "miembros": "Cuántos modelos entran en el consenso a esa hora.",
         },
+        "largo": {
+            "paso_h": PASO_LARGO_H,
+            "horas": [t.astimezone(ZONA).strftime("%Y-%m-%dT%H:%M") for t in instantes6[:n6]],
+            "horas_utc": [_iso(t) for t in instantes6[:n6]],
+            "dia": dia_de[:n6],
+            "dias": fechas_largo[:nd],
+            "tramo_dia": ["tendencia" if DIAS + 1 + k >= DIA_TENDENCIA else "6h"
+                          for k in range(nd)],
+            "min_miembros": MIN_MIEMBROS_LARGO,
+            "metodo": ("Días 4 a 14. Bloques de 6 h que acaban a las 00, 06, 12 y 18 UTC "
+                       "(la hora de `horas` es el final del bloque). Lo instantáneo "
+                       "(temperatura, viento, nubes, visibilidad, isocero) es el paso "
+                       "publicado de cada modelo, sin interpolar; precipitación y nieve "
+                       "son el total del bloque, y la racha la máxima. Mismo descenso a "
+                       "la cota y mediana que las horas. Un bloque con menos de "
+                       f"{MIN_MIEMBROS_LARGO} modelos no se publica. ICON-EU llega a 120 h; "
+                       "desde ahí sólo quedan GFS e IFS, y la mediana de dos modelos es su "
+                       "media, con errores correlacionados: por eso se rotula y se da el "
+                       "rango entre modelos. El IFS de las pasadas 06 y 18Z acaba en 144 h."),
+            "tendencia": (f"Desde el día {DIA_TENDENCIA}: resumen por día de los cuatro "
+                          "bloques. Máxima y mínima de cuatro valores cada 6 h (los "
+                          "extremos reales pueden ser más marcados). Sin precisión "
+                          "medida todavía: ver verificación."),
+            "variables": {
+                "precipitacion": "mm en el bloque de 6 h (en `dias`, en el día).",
+                "nieve": "cm en el bloque (estimación 10:1 como en las horas).",
+                "tMinModelos": "La temperatura más baja de los modelos que entran.",
+                "tMaxModelos": "La más alta: el rango es la discrepancia entre modelos.",
+                "miembros": "Cuántos modelos entran; `modelos`, cuáles.",
+            },
+        },
         "sectores": sectores,
     }
     escribe_json(DESTINO, salida, separators=(",", ":"))
     print(f"Guardado {DESTINO.relative_to(RAIZ)} · {len(sectores)} sectores · "
           f"{n} horas ({salida['horas'][0]} → {salida['horas'][-1]}) · "
           f"{DESTINO.stat().st_size / 1024:.0f} KB")
+    print(f"  tramo largo: {n6} bloques de {PASO_LARGO_H} h · {nd} días "
+          f"({', '.join(salida['largo']['dias'][:1] + salida['largo']['dias'][-1:])})")
     for m, r in pasadas.items():
         print(f"  {MODELOS[m]['nombre']:8s} pasada {r}")
 

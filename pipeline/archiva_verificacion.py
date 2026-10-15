@@ -10,7 +10,9 @@ modelos (D-11, D-12) y el sesgo del GFS (D-07) no se pueden medir nunca.
 Qué guarda. Por cada actualización, un fichero con las pasadas que entraron
 en el consenso y, para cada termómetro de la XEMA, los valores CRUDOS de cada
 modelo en cada paso publicado: temperatura a 2 m, orografía, perfil vertical,
-viento, rachas, precipitación… Lo crudo y no lo ya bajado de cota, a
+viento, rachas, precipitación… Todos los pasos ingeridos, también los del
+horizonte largo (hasta 348 h, a 6 h), para poder medir el error de los días
+4–14 antes de afirmar nada de ellos. Lo crudo y no lo ya bajado de cota, a
 propósito: así cualquier versión futura del descenso (D-15, una corrección de
 sesgo) se puede volver a medir sobre todo el archivo, no sólo desde el día en
 que se programe.

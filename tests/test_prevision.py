@@ -3,7 +3,8 @@ import math
 import unittest
 from datetime import datetime, timedelta, timezone
 
-from pipeline.export_prevision import a_hora, consenso_hora
+from pipeline.export_prevision import (a_hora, bloque, consenso_hora, dias_punto,
+                                       largo_punto, ventana)
 
 T0 = datetime(2026, 10, 15, 0, tzinfo=timezone.utc)
 H = lambda n: T0 + timedelta(hours=n)
@@ -79,6 +80,66 @@ class ConsensoDeUnaHora(unittest.TestCase):
         c = consenso_hora({"a": {"temperatura": 1.0}, "b": {"temperatura": 2.0},
                            "c": {"precipitacion": 0.0}})
         self.assertEqual(c["miembros"], 2)
+
+
+class TramoLargo(unittest.TestCase):
+    """Días 4–14: bloques de 6 h sólo con pasos publicados."""
+
+    def pasos(self, cada, hasta, mm_h=1.0, temp=0.0):
+        return {H(h): {"temperatura": temp + h / 100, "precipitacion": mm_h if h else None,
+                       "rachas": float(h)}
+                for h in range(0, hasta + 1, cada)}
+
+    def test_la_ventana_suma_pasos_de_tres_horas(self):
+        mm_h, racha = ventana(self.pasos(3, 24), H(6), H(12))
+        self.assertAlmostEqual(mm_h, 1.0)
+        self.assertEqual(racha, 12.0)
+
+    def test_la_ventana_acepta_un_paso_de_seis_horas(self):
+        pasos = {H(0): {"precipitacion": None}, H(6): {"precipitacion": 0.5, "rachas": 30.0}}
+        mm_h, racha = ventana(pasos, H(0), H(6))
+        self.assertAlmostEqual(mm_h, 0.5)
+        self.assertEqual(racha, 30.0)
+
+    def test_una_ventana_sin_cubrir_entera_no_tiene_valor(self):
+        # el IFS 06/18Z acaba en 144 h: el bloque 144–150 no se estira
+        self.assertEqual(ventana(self.pasos(6, 144), H(144), H(150)), (None, None))
+
+    def test_el_bloque_exige_paso_publicado_en_su_hora(self):
+        self.assertIsNone(bloque(self.pasos(6, 24), H(9)))
+        self.assertIsNotNone(bloque(self.pasos(6, 24), H(12)))
+
+    def test_precipitacion_y_nieve_en_total_del_bloque(self):
+        frio = self.pasos(6, 24, mm_h=2.0, temp=-5.0)
+        s = largo_punto({"gfs_0p25": frio, "ifs_oper_0p25": frio}, [H(12)])
+        self.assertEqual(s["precipitacion"], [12.0])
+        self.assertEqual(s["fase"], ["nieve"])
+        self.assertEqual(s["nieve"], [12.0])
+        self.assertEqual(s["modelos"], [["GFS", "IFS"]])
+
+    def test_con_un_solo_modelo_no_se_publica(self):
+        s = largo_punto({"gfs_0p25": self.pasos(6, 24),
+                         "ifs_oper_0p25": self.pasos(6, 6)}, [H(6), H(12)])
+        self.assertIsNotNone(s["temperatura"][0])
+        self.assertIsNone(s["temperatura"][1])
+        self.assertIsNone(s["miembros"][1])
+
+    def test_el_rango_entre_modelos_se_declara(self):
+        s = largo_punto({"a": self.pasos(6, 12, temp=-2.0),
+                         "b": self.pasos(6, 12, temp=3.0)}, [H(12)])
+        self.assertEqual((s["tMinModelos"][0], s["tMaxModelos"][0]), (-1.9, 3.1))
+        self.assertEqual(s["temperatura"][0], 0.6)    # dos modelos: la media
+
+    def test_el_dia_se_resume_solo_si_tiene_sus_cuatro_bloques(self):
+        pasos = self.pasos(6, 48)
+        instantes = [H(h) for h in range(6, 49, 6)]
+        s = largo_punto({"a": pasos, "b": pasos}, instantes)
+        dia_de = ["d1"] * 4 + ["d2"] * 3 + ["d3"]
+        d = dias_punto(s, dia_de, ["d1", "d2"])
+        self.assertEqual(d["tMax"][0], 0.2)       # redondeo del consenso
+        self.assertEqual(d["tMin"][0], 0.1)
+        self.assertEqual(d["precipitacion"][0], 24.0)
+        self.assertIsNone(d["tMax"][1])
 
 
 if __name__ == "__main__":

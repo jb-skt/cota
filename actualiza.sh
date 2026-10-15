@@ -14,8 +14,21 @@ cd "$(dirname "$0")"
 PY="${PYTHON:-python3}"
 [ -x .venv/bin/python ] && [ -z "${PYTHON:-}" ] && PY=.venv/bin/python
 
+# Pasos que se piden. Lo que publica cada modelo, comprobado en sus servidores
+# el 2026-10-15 (ver docs/MOTOR.md → «Horizonte»):
+#   GFS      todas las pasadas: cada hora hasta 120 h, cada 3 h hasta 384 h
+#   IFS      00/12Z: cada 3 h hasta 144 h, cada 6 h hasta 360 h
+#            06/18Z: cada 3 h hasta 144 h, y NADA más allá
+#   ICON-EU  cada hora hasta 78 h, cada 3 h hasta 120 h
+# Días 1–3 (hasta 78 h) como siempre: GFS cada hora, IFS e ICON-EU cada 3 h.
+# Días 4–14 a 6 h: es el paso más fino que tienen los tres en todo el tramo y
+# lo que pinta la web. 348 h cubre el día 14 aunque haya que tirar de la
+# pasada anterior. Un paso que el modelo no publica (el IFS 06/18Z pasado
+# 144 h) se salta sin error: no se inventa.
 horario=$(seq -s, 0 1 78)       # GFS publica cada hora
 tres_horas=$(seq -s, 0 3 78)    # IFS e ICON-EU, cada 3 h
+seis_horas=$(seq -s, 84 6 348)  # días 4–14
+seis_icon=$(seq -s, 84 6 120)   # ICON-EU acaba en 120 h
 
 # Los tres modelos se ingieren A LA VEZ: cada uno espera a su servidor
 # (NOAA, ECMWF, DWD) y en serie se sumaban los tiempos. La base SQLite está en
@@ -25,9 +38,9 @@ tres_horas=$(seq -s, 0 3 78)    # IFS e ICON-EU, cada 3 h
 # haya y lo dice (`miembros`). Si no hay NINGUNO reciente, export_prevision
 # se niega a publicar, y comprueba_publicacion exige al menos dos.
 mkdir -p registros
-"$PY" -m cota.ingesta --modelos gfs_0p25 --pasos "$horario" > registros/gfs.log 2>&1 & gfs=$!
-"$PY" -m cota.ingesta --modelos ifs_oper_0p25 --pasos "$tres_horas" > registros/ifs.log 2>&1 & ifs=$!
-"$PY" -m cota.ingesta --modelos icon_eu --minimo --pasos "$tres_horas" > registros/icon.log 2>&1 & icon=$!
+"$PY" -m cota.ingesta --modelos gfs_0p25 --pasos "$horario,$seis_horas" > registros/gfs.log 2>&1 & gfs=$!
+"$PY" -m cota.ingesta --modelos ifs_oper_0p25 --pasos "$tres_horas,$seis_horas" > registros/ifs.log 2>&1 & ifs=$!
+"$PY" -m cota.ingesta --modelos icon_eu --minimo --pasos "$tres_horas,$seis_icon" > registros/icon.log 2>&1 & icon=$!
 for m in gfs ifs icon; do
   wait "${!m}" || echo "::warning::$m no se ha podido ingerir"
   echo "── $m"; tail -n 4 "registros/$m.log"

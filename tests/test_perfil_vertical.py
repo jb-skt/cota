@@ -50,6 +50,44 @@ class _ClienteFalso:
         return True
 
 
+class EspejoDelIFS(unittest.TestCase):
+    """Primero el espejo oficial en AWS; si no tiene la pasada o no
+    contesta, el portal del ECMWF. Y si ninguno contesta, es un fallo."""
+
+    def conector(self, respuestas):
+        from cota.http import ProveedorNoDisponible
+
+        class Cliente(_ClienteFalso):
+            def existe(self, url):
+                r = next(v for k, v in respuestas.items() if url.startswith(k))
+                if r == "429":
+                    raise ProveedorNoDisponible(url)
+                return r
+        return ConectorIFS(Cliente())
+
+    def test_usa_el_espejo_si_tiene_la_pasada(self):
+        from cota.conectores.ecmwf_ifs import BASES
+        c = self.conector({BASES[0]: True, BASES[1]: True})
+        self.assertIn(BASES[0], c.detecta_ejecucion(RUN).nota)
+        self.assertTrue(c.url_grib(RUN, 3).startswith(BASES[0]))
+
+    def test_sin_la_pasada_en_el_espejo_va_al_portal(self):
+        from cota.conectores.ecmwf_ifs import BASES
+        for espejo in (False, "429"):
+            c = self.conector({BASES[0]: espejo, BASES[1]: True})
+            self.assertIsNotNone(c.detecta_ejecucion(RUN))
+            self.assertTrue(c.url_index(RUN, 0).startswith(BASES[1]))
+
+    def test_si_nadie_contesta_no_es_que_no_haya_pasada(self):
+        from cota.conectores.ecmwf_ifs import BASES
+        from cota.http import ProveedorNoDisponible
+        c = self.conector({BASES[0]: False, BASES[1]: "429"})
+        with self.assertRaises(ProveedorNoDisponible):
+            c.detecta_ejecucion(RUN)
+        self.assertIsNone(self.conector({BASES[0]: False, BASES[1]: False})
+                          .detecta_ejecucion(RUN))
+
+
 class IndiceDelIFS(unittest.TestCase):
     def setUp(self):
         self.c = ConectorIFS(_ClienteFalso())

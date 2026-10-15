@@ -10,6 +10,7 @@ import hashlib
 import json
 import os
 import ssl
+import threading
 import time
 import urllib.error
 import urllib.request
@@ -44,6 +45,15 @@ class Metricas:
     segundos: float = 0.0
     aciertos_cache: int = 0
     fallos: int = 0
+    # El IFS descarga los campos de un paso en varios hilos con el mismo
+    # cliente: sin cerrojo, dos `+=` a la vez pierden una suma.
+    _cerrojo: threading.Lock = field(default_factory=threading.Lock, repr=False,
+                                     compare=False)
+
+    def suma(self, **cuanto) -> None:
+        with self._cerrojo:
+            for k, v in cuanto.items():
+                setattr(self, k, getattr(self, k) + v)
 
     def resumen(self) -> dict:
         return {"peticiones": self.peticiones, "reintentos": self.reintentos,
@@ -81,7 +91,7 @@ class Cliente:
         """
         destino = self._ruta_cache(url, rango)
         if usar_cache and destino and destino.exists():
-            self.metricas.aciertos_cache += 1
+            self.metricas.suma(aciertos_cache=1)
             return destino.read_bytes()
 
         ultimo_error: Exception | None = None
@@ -95,9 +105,8 @@ class Cliente:
                 with urllib.request.urlopen(pet, timeout=self.timeout, context=CTX) as r:
                     datos = r.read()
                     declarada = r.headers.get("Content-Length")
-                self.metricas.peticiones += 1
-                self.metricas.bytes += len(datos)
-                self.metricas.segundos += time.time() - t0
+                self.metricas.suma(peticiones=1, bytes=len(datos),
+                                   segundos=time.time() - t0)
 
                 # Detección de fichero incompleto: si el servidor declaró un
                 # tamaño y no coincide, NO se acepta. Un GRIB truncado decodifica
@@ -118,20 +127,20 @@ class Cliente:
                 return datos
 
             except urllib.error.HTTPError as e:
-                self.metricas.segundos += time.time() - t0
+                self.metricas.suma(segundos=time.time() - t0)
                 ultimo_error = e
                 if e.code not in REINTENTABLES:
-                    self.metricas.fallos += 1
+                    self.metricas.suma(fallos=1)
                     raise
             except (urllib.error.URLError, DescargaIncompleta, TimeoutError, OSError) as e:
-                self.metricas.segundos += time.time() - t0
+                self.metricas.suma(segundos=time.time() - t0)
                 ultimo_error = e
 
             if intento < self.intentos - 1:
-                self.metricas.reintentos += 1
+                self.metricas.suma(reintentos=1)
                 time.sleep(self._espera(ultimo_error, intento))
 
-        self.metricas.fallos += 1
+        self.metricas.suma(fallos=1)
         raise ProveedorNoDisponible(
             f"{url}: agotados {self.intentos} intentos. Último error: {ultimo_error}")
 
@@ -179,14 +188,14 @@ class Cliente:
                     return False
                 ultimo = e
                 if e.code not in REINTENTABLES:
-                    self.metricas.fallos += 1
+                    self.metricas.suma(fallos=1)
                     raise
             except (urllib.error.URLError, TimeoutError, OSError) as e:
                 ultimo = e
             if intento < self.intentos - 1:
-                self.metricas.reintentos += 1
+                self.metricas.suma(reintentos=1)
                 time.sleep(self.espera_base * (2 ** intento))
-        self.metricas.fallos += 1
+        self.metricas.suma(fallos=1)
         raise ProveedorNoDisponible(
             f"{url}: no se puede saber si la pasada está publicada. "
             f"Agotados {self.intentos} intentos. Último error: {ultimo}")

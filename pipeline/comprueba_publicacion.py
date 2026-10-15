@@ -49,6 +49,23 @@ def fallos() -> list[str]:
         mal.append("la mayoría de las horas tiene menos de "
                    f"{MIN_MIEMBROS} modelos en el consenso")
 
+    # Días 4–14: lo publicado tiene que ser físico y de al menos dos modelos.
+    # Que el tramo sea corto o falte no impide publicar (el IFS de 06/18Z
+    # acaba en 144 h): la web enseña los días que haya.
+    largo = p.get("largo", {})
+    for sid, s in p["sectores"].items():
+        for nivel, c in s["cotas"].items():
+            serie = c.get("largo", {}).get("series", {})
+            for t, n in zip(serie.get("temperatura", []), serie.get("miembros", [])):
+                if t is None:
+                    continue
+                if not -40 <= t <= 40:
+                    mal.append(f"{sid}/{nivel}: tramo largo con {t} °C")
+                    break
+                if (n or 0) < largo.get("min_miembros", MIN_MIEMBROS):
+                    mal.append(f"{sid}/{nivel}: tramo largo con {n} modelo(s)")
+                    break
+
     for modelo, run in p["pasadas"].items():
         edad = ahora - datetime.fromisoformat(run.replace("Z", "+00:00"))
         if edad > timedelta(hours=36):
@@ -70,4 +87,5 @@ if __name__ == "__main__":
             print("  -", x)
         sys.exit(1)
     p = json.loads((DATOS / "prevision.json").read_text())
-    print(f"Se puede publicar · {len(p['horas'])} horas · pasadas {p['pasadas']}")
+    print(f"Se puede publicar · {len(p['horas'])} horas · "
+          f"{len(p.get('largo', {}).get('dias', []))} días más a 6 h · pasadas {p['pasadas']}")

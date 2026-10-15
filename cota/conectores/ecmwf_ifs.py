@@ -29,6 +29,7 @@ from __future__ import annotations
 
 import os
 import urllib.error
+from concurrent.futures import ThreadPoolExecutor
 import tempfile
 import json
 from datetime import datetime, timedelta, timezone
@@ -39,10 +40,25 @@ import eccodes
 from ..contrato import (Ejecucion, Prevision, ahora_utc,
                         kelvin_a_celsius, fraccion_a_porcentaje,
                         componentes_a_viento)
-from ..http import NO_PUBLICADO
+from ..http import NO_PUBLICADO, ProveedorNoDisponible
 from .base import Conector, celda_mas_cercana, intensidad_horaria
 
-BASE = "https://data.ecmwf.int/forecasts"
+# Dónde se descarga, por orden. Primero el espejo oficial en AWS: lo mantiene
+# el propio ECMWF con los mismos ficheros y la misma licencia (CC BY 4.0;
+# registry.opendata.aws/ecmwf-forecasts) y no tiene la cuota de
+# data.ecmwf.int, que da 429 en la hora punta (pasó el 2026-10-14 y el
+# 2026-10-15). Comprobado el 2026-10-15: mismo .index byte a byte y la
+# pasada 06Z apareció en el espejo 20 s después que en el portal. Si el
+# espejo no tiene la pasada o no contesta, se usa el portal.
+BASES = ("https://ecmwf-forecasts.s3.eu-central-1.amazonaws.com",
+         "https://data.ecmwf.int/forecasts")
+BASE = BASES[-1]
+
+# Campos de un paso que se piden a la vez. Cada campo es una petición de
+# rango (~700 KB); en serie, la red se pasa el tiempo esperando: 17 s por
+# paso en Actions el 2026-10-15. Sólo se paraleliza la DESCARGA: el GRIB se
+# decodifica en el hilo principal, como siempre.
+HILOS = 8
 
 # Gravedad normal, la constante que usa el ECMWF para pasar de geopotencial a
 # altura geopotencial. Es la definición, no una aproximación.
@@ -131,14 +147,15 @@ class ConectorIFS(Conector):
     pasadas_utc = (0, 6, 12, 18)
     retardo_publicacion_h = 7.5      # el IFS tarda más en publicarse que el GFS
 
-    def __init__(self, *args, **kw):
+    def __init__(self, *args, base: str | None = None, **kw):
         super().__init__(*args, **kw)
+        self.base = base or BASES[0]
         # orografía por pasada: campo constante, se pide una vez
         self._orog: dict[datetime, dict | None] = {}
 
     # ---------------------------------------------------------------- rutas
     def _dir(self, run_time: datetime) -> str:
-        return f"{BASE}/{run_time:%Y%m%d}/{run_time:%H}z/ifs/0p25/oper"
+        return f"{self.base}/{run_time:%Y%m%d}/{run_time:%H}z/ifs/0p25/oper"
 
     def _nombre(self, run_time: datetime, paso: int, ext: str) -> str:
         return f"{run_time:%Y%m%d%H}0000-{paso}h-oper-fc.{ext}"
@@ -151,13 +168,26 @@ class ConectorIFS(Conector):
 
     # ------------------------------------------------------------ metadatos
     def detecta_ejecucion(self, run_time: datetime) -> Ejecucion | None:
-        if not self.cliente.existe(self.url_index(run_time, 0)):
-            return None
-        return Ejecucion(
-            provider_id=self.provider_id, model_id=self.model_id,
-            run_time_utc=run_time, descubierta_en_utc=ahora_utc(),
-            resolucion_grados=self.resolucion_grados, estado="detectada",
-            nota="detectada por presencia del fichero .index del paso 0")
+        """Primer sitio de `BASES` que tiene la pasada. Si uno no contesta se
+        prueba el siguiente; sólo si ninguno contesta es un fallo."""
+        no_contesta: ProveedorNoDisponible | None = None
+        for base in BASES:
+            self.base = base
+            try:
+                if not self.cliente.existe(self.url_index(run_time, 0)):
+                    continue
+            except ProveedorNoDisponible as e:
+                no_contesta = e
+                continue
+            return Ejecucion(
+                provider_id=self.provider_id, model_id=self.model_id,
+                run_time_utc=run_time, descubierta_en_utc=ahora_utc(),
+                resolucion_grados=self.resolucion_grados, estado="detectada",
+                nota=f"detectada por presencia del fichero .index del paso 0 en {base}")
+        self.base = BASES[0]
+        if no_contesta is not None:
+            raise no_contesta
+        return None
 
     # -------------------------------------------------------------- índice
     def _lee_index(self, run_time: datetime, paso: int,
@@ -185,16 +215,24 @@ class ConectorIFS(Conector):
                 mapa[clave] = (int(e["_offset"]), int(e["_length"]))
         return mapa
 
-    def _campo(self, run_time: datetime, paso: int,
-               offset: int, length: int) -> dict | None:
-        """Un rango del GRIB = un campo. Si trae otra cosa, no se usa."""
+    def _bytes_campo(self, run_time: datetime, paso: int,
+                     offset: int, length: int) -> bytes | None:
+        """Los bytes de un campo; None si el servidor dice que no está."""
         try:
-            bruto = self.cliente.get(self.url_grib(run_time, paso),
-                                     rango=(offset, offset + length - 1))
+            return self.cliente.get(self.url_grib(run_time, paso),
+                                    rango=(offset, offset + length - 1))
         except urllib.error.HTTPError as e:
             if e.code in NO_PUBLICADO:
                 return None          # el campo no existe: se omite y ya
             raise
+
+    def _campo(self, run_time: datetime, paso: int,
+               offset: int, length: int, bruto: bytes | None = None) -> dict | None:
+        """Un rango del GRIB = un campo. Si trae otra cosa, no se usa."""
+        if bruto is None:
+            bruto = self._bytes_campo(run_time, paso, offset, length)
+        if bruto is None:
+            return None
         # ProveedorNoDisponible (429, 5xx agotados) NO se captura: una ingesta
         # a la que le faltan campos porque el servidor dejó de contestar tiene
         # que acabar como FALLIDA, no como completa con huecos. Tragárselo era
@@ -243,66 +281,77 @@ class ConectorIFS(Conector):
         # y lo único que no se podrá hacer es el descenso por altitud.
         orografia = self._orografia(run)
 
-        for paso in pasos_h:
-            try:
-                indice = self._lee_index(run, paso, set(PARAMS))
-            except Exception:
-                continue                       # paso no publicado: se omite
-            if not indice:
-                continue
-            url = self.url_grib(run, paso)
-            valid = run + timedelta(hours=paso)
-            campos: dict[tuple, dict] = {}
-            for clave, (off, length) in indice.items():
-                campo = self._campo(run, paso, off, length)
-                if campo is not None:
-                    campos[clave] = campo
-            if orografia is not None:
-                campos[OROGRAFIA] = orografia
+        hilos = ThreadPoolExecutor(max_workers=HILOS)
+        try:
+            for paso in pasos_h:
+                try:
+                    indice = self._lee_index(run, paso, set(PARAMS))
+                except Exception:
+                    continue                       # paso no publicado: se omite
+                if not indice:
+                    continue
+                url = self.url_grib(run, paso)
+                valid = run + timedelta(hours=paso)
+                # Los campos del paso se bajan a la vez y se decodifican aquí en
+                # orden. `result()` relanza lo que falle (un 429 agotado sigue
+                # dejando la ingesta como FALLIDA, igual que en serie).
+                pedidos = {clave: hilos.submit(self._bytes_campo, run, paso, off, length)
+                           for clave, (off, length) in indice.items()}
+                campos: dict[tuple, dict] = {}
+                for clave, pedido in pedidos.items():
+                    off, length = indice[clave]
+                    bruto = pedido.result()
+                    campo = None if bruto is None else self._campo(run, paso, off, length, bruto)
+                    if campo is not None:
+                        campos[clave] = campo
+                if orografia is not None:
+                    campos[OROGRAFIA] = orografia
 
-            for lat, lon in puntos:
-                datos = self._en_punto(campos, lat, lon)
-                ref = f"{url} [rango por .index]"
+                for lat, lon in puntos:
+                    datos = self._en_punto(campos, lat, lon)
+                    ref = f"{url} [rango por .index]"
 
-                def emite(variable: str, clave: tuple, valor: float,
-                          nota: str = "") -> None:
-                    celda = datos[clave][1]
-                    salida.append(self._prevision(
-                        ejecucion, valid, lat, lon, variable, valor,
-                        f"{ref}{nota} celda {celda[0]:.2f},{celda[1]:.2f}"))
+                    def emite(variable: str, clave: tuple, valor: float,
+                              nota: str = "") -> None:
+                        celda = datos[clave][1]
+                        salida.append(self._prevision(
+                            ejecucion, valid, lat, lon, variable, valor,
+                            f"{ref}{nota} celda {celda[0]:.2f},{celda[1]:.2f}"))
 
-                for clave, variable in PARAMS.items():
-                    if variable is None or clave not in datos:
-                        continue
-                    v, _, unidades = datos[clave]
-                    if variable in ALTURAS:
-                        emite(variable, clave, _altura_en_metros(v, unidades))
-                        continue
-                    conv = CONVERSION.get(variable, float)
-                    if variable == "precipitacion_acumulada":
-                        acumulados[(lat, lon)].append((paso, conv(v)))
-                        continue                     # se emite al desacumular
-                    emite(variable, clave, conv(v))
+                    for clave, variable in PARAMS.items():
+                        if variable is None or clave not in datos:
+                            continue
+                        v, _, unidades = datos[clave]
+                        if variable in ALTURAS:
+                            emite(variable, clave, _altura_en_metros(v, unidades))
+                            continue
+                        conv = CONVERSION.get(variable, float)
+                        if variable == "precipitacion_acumulada":
+                            acumulados[(lat, lon)].append((paso, conv(v)))
+                            continue                     # se emite al desacumular
+                        emite(variable, clave, conv(v))
 
-                # Orografía: misma para todos los pasos, con la nota de que
-                # procede del paso 0 y no de este, para no dar a entender que
-                # se descargó otra vez.
-                if OROGRAFIA in datos:
-                    v, celda, unidades = datos[OROGRAFIA]
-                    salida.append(self._prevision(
-                        ejecucion, valid, lat, lon, "altitud_modelo_m",
-                        _altura_en_metros(v, unidades),
-                        f"{self.url_grib(run, 0)} [z del paso 0h, campo "
-                        f"constante de la pasada; {unidades or 'sin unidades'}] "
-                        f"celda {celda[0]:.2f},{celda[1]:.2f}"))
+                    # Orografía: misma para todos los pasos, con la nota de que
+                    # procede del paso 0 y no de este, para no dar a entender que
+                    # se descargó otra vez.
+                    if OROGRAFIA in datos:
+                        v, celda, unidades = datos[OROGRAFIA]
+                        salida.append(self._prevision(
+                            ejecucion, valid, lat, lon, "altitud_modelo_m",
+                            _altura_en_metros(v, unidades),
+                            f"{self.url_grib(run, 0)} [z del paso 0h, campo "
+                            f"constante de la pasada; {unidades or 'sin unidades'}] "
+                            f"celda {celda[0]:.2f},{celda[1]:.2f}"))
 
-                cu, cv = ("10u", "sfc", None), ("10v", "sfc", None)
-                if cu in datos and cv in datos:
-                    vel, dirn = componentes_a_viento(datos[cu][0], datos[cv][0])
-                    salida.append(self._prevision(ejecucion, valid, lat, lon,
-                                                  "viento_velocidad_10m", vel, ref))
-                    salida.append(self._prevision(ejecucion, valid, lat, lon,
-                                                  "viento_direccion_10m", dirn, ref))
+                    cu, cv = ("10u", "sfc", None), ("10v", "sfc", None)
+                    if cu in datos and cv in datos:
+                        vel, dirn = componentes_a_viento(datos[cu][0], datos[cv][0])
+                        salida.append(self._prevision(ejecucion, valid, lat, lon,
+                                                      "viento_velocidad_10m", vel, ref))
+                        salida.append(self._prevision(ejecucion, valid, lat, lon,
+                                                      "viento_direccion_10m", dirn, ref))
+        finally:
+            hilos.shutdown(cancel_futures=True)
 
         # ---- precipitación: acumulada desde el inicio de la pasada.
         # Se convierte a intensidad por intervalo con la regla dura de no

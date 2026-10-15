@@ -78,7 +78,16 @@ FUENTES: dict[str, Fuente] = {
                "2026-10-14. No está documentado cuál es el umbral. La caché "
                "en disco del cliente HTTP es la única mitigación. "
                "NIVELES: el IFS abierto publica 1000, 925, 850, 700, 600, "
-               "500… NO publica 900 hPa, que es el que da el GFS."),
+               "500… NO publica 900 hPa, que es el que da el GFS. "
+               "ESPEJO: desde el 2026-10-15 se descarga primero de "
+               "https://ecmwf-forecasts.s3.eu-central-1.amazonaws.com, el "
+               "espejo que mantiene el propio ECMWF en AWS con los mismos "
+               "ficheros y la misma licencia («This ECMWF data is published "
+               "under a Creative Commons Attribution 4.0 International "
+               "license», registry.opendata.aws/ecmwf-forecasts). Sin la "
+               "cuota del portal; si no tiene la pasada, se usa el portal. "
+               "HORIZONTE: 00/12Z cada 3 h hasta 144 h y cada 6 h hasta "
+               "360 h; 06/18Z sólo hasta 144 h (comprobado el 2026-10-15)."),
         modelos=("ifs_oper_0p25",),
     ),
     "noaa": Fuente(
