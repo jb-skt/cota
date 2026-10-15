@@ -54,6 +54,11 @@
   <div class="tr-cuerpo">
     <section class="tr-mapa-caja" aria-label="Mapa de cimas y caras">
       <div class="tr-cimas" id="cimas" role="group" aria-label="Cimas del piloto"></div>
+      <div class="tr-vista" id="vista" role="group" aria-label="Vista del mapa">
+        <button type="button" data-vista="3d" aria-pressed="false">3D</button>
+        <button type="button" data-vista="2d" aria-pressed="true">2D</button>
+      </div>
+      <div class="tr-mapa3d" id="mapa3d" hidden></div>
       <div class="tr-mapa" id="mapa">
         <div class="tr-lienzo" id="lienzo">
           <img id="imgRelieve" alt="" draggable="false">
@@ -75,6 +80,7 @@
         <span><i style="background:#7C3AED"></i>≥ 40°</span>
         <span><i class="tr-itin"></i>Itinerario (camptocamp u OSM)</span>
         <label><input type="checkbox" id="optZonas"> Zonas de aludes cartografiadas (ICGC)</label>
+        <label class="tr-solo3d"><input type="checkbox" id="optOrto"> Ortofoto PNOA (IGN)</label>
       </div>
     </section>
 

@@ -15,6 +15,7 @@
 
 import { posicionSolar, cotaNieve } from './meteo.js';
 import { instanteDe } from './datos.js';
+import { Vista3D, hayWebGL } from './travesia3d.js';
 
 const $ = id => document.getElementById(id);
 const NS = 'http://www.w3.org/2000/svg';
@@ -26,7 +27,7 @@ const miles = n => Math.round(n).toLocaleString('es-ES');
 const hhmm = m => `${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')}`;
 const SOL_DESDE = 6 * 60, SOL_HASTA = 21 * 60, SOL_PASO = 15;
 
-const st = { tr: null, prev: null, cima: null, cara: null, dia: null, ruta: null, bpa: null,
+const st = { tr: null, prev: null, cima: null, cara: null, dia: null, ruta: null, bpa: null, v3d: null,
              vista: { s: 1, x: 0, y: 0 }, etiquetas: null, hover: 0 };
 
 /* -------------------------------------------------------------- arranque */
@@ -49,7 +50,33 @@ async function inicia() {
   await montaMapa();
   pintaCimas();
   pintaPie();
+  $('vista').onclick = e => { const b = e.target.closest('button'); if (b) ponVista(b.dataset.vista); };
+  ponVista(hayWebGL() ? '3d' : '2d');
   eligeCima(tr.cimas[0].nombre);
+}
+
+/** 3D (MapLibre, si hay WebGL) o el mapa 2D de siempre. */
+function ponVista(modo) {
+  const tres = modo === '3d';
+  $('mapa3d').hidden = !tres;
+  $('mapa').hidden = tres;
+  document.body.dataset.vista = modo;
+  for (const b of $('vista').children) b.setAttribute('aria-pressed', b.dataset.vista === modo);
+  if (tres && !st.v3d) {
+    st.v3d = new Vista3D($('mapa3d'), st.tr, {
+      alElegirCara: n => { const f = st.caras[n - 1]; st.ruta = null; eligeCima(f.cima.nombre, f.cara); },
+      alElegirRuta: k => eligeRuta(st.tr.itinerarios[k]),
+    });
+    st.v3d.listo.then(() => {
+      st.v3d.capa('pendientes', $('optPendientes').checked);
+      st.v3d.capa('zonas', $('optZonas').checked);
+      st.v3d.capa('orto', $('optOrto').checked);
+      if (st.ruta) st.v3d.muestraRuta(st.tr.itinerarios.indexOf(st.ruta), st.ruta);
+      else if (st.cara) st.v3d.muestraCara(st.cara);
+    }).catch(() => ponVista('2d'));
+  }
+  if (tres) st.v3d?.redimensiona();
+  else if (st.cima) encuadra([[st.cima.lat, st.cima.lon]], 230);
 }
 
 /* ------------------------------------------------------------------ mapa */
@@ -158,7 +185,11 @@ async function montaMapa() {
   $('zMas').onclick = () => zoom(st.vista.s * 1.4, ...centro());
   $('zMenos').onclick = () => zoom(st.vista.s / 1.4, ...centro());
   $('zTodo').onclick = () => encuadra(st.tr.cimas.flatMap(c => [[c.lat, c.lon]]), 160);
-  $('optPendientes').onchange = e => { mapa.dataset.pendientes = e.target.checked ? 'si' : 'no'; };
+  $('optPendientes').onchange = e => {
+    mapa.dataset.pendientes = e.target.checked ? 'si' : 'no';
+    st.v3d?.capa('pendientes', e.target.checked);
+  };
+  $('optOrto').onchange = e => st.v3d?.capa('orto', e.target.checked);
   // Zonas de aludes cartografiadas por el ICGC: se piden a su WMS en directo
   // (EPSG:4326 es la misma proyección que el mapa), sólo al encender la capa.
   $('optZonas').onchange = e => {
@@ -170,6 +201,7 @@ async function montaMapa() {
         `&width=${W()}&height=${H()}&format=image/png&transparent=true`;
     }
     mapa.dataset.zonas = e.target.checked ? 'si' : 'no';
+    st.v3d?.capa('zonas', e.target.checked);
   };
   new ResizeObserver(() => aplicaVista()).observe(mapa);
   encuadra(st.tr.cimas.map(c => [c.lat, c.lon]), 160);
@@ -217,6 +249,7 @@ function zoom(s, cx, cy) {
 /** Encuadra unos puntos (lat, lon) con un margen en píxeles del mapa. */
 function encuadra(puntos, margen) {
   const r = $('mapa').getBoundingClientRect();
+  if (!r.width) return;                    // oculto (vista 3D): nada que encuadrar
   const xy = puntos.map(([la, lo]) => aMapa(la, lo));
   const x0 = Math.min(...xy.map(p => p[0])) - margen, x1 = Math.max(...xy.map(p => p[0])) + margen;
   const y0 = Math.min(...xy.map(p => p[1])) - margen, y1 = Math.max(...xy.map(p => p[1])) + margen;
@@ -228,6 +261,7 @@ function encuadra(puntos, margen) {
 
 function aplicaVista() {
   const r = $('mapa').getBoundingClientRect();
+  if (!r.width) return;
   const { s } = st.vista;
   // No dejar que el mapa se salga del todo de la ventana.
   st.vista.x = Math.min(r.width * 0.5, Math.max(r.width * 0.5 - W() * s, st.vista.x));
@@ -293,6 +327,7 @@ function eligeCima(nombre, cara) {
   for (const g of document.querySelectorAll('#capaSVG .cima')) g.classList.toggle('is-sel', g.dataset.cima === nombre);
   if (cambia && !cara) encuadra([[c.lat, c.lon]], 230);
   pintaCaras();
+  st.v3d?.muestraCara(st.cara);
   pintaPanel();
 }
 
@@ -586,6 +621,10 @@ function ponPanel(html) {
 
 function eligeRuta(it) {
   st.ruta = it;
+  if (st.v3d) {
+    if (it) st.v3d.muestraRuta(st.tr.itinerarios.indexOf(it), it);
+    else { st.v3d.muestraRuta(null); if (st.cara) st.v3d.muestraCara(st.cara); }
+  }
   for (const p of document.querySelectorAll('#capaSVG .itin')) {
     p.classList.toggle('is-sel', it != null && p.dataset.ruta === String(st.tr.itinerarios.indexOf(it)));
   }

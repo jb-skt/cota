@@ -127,3 +127,22 @@
   flex: none; width: 34px; height: 34px; border-radius: 6px; display: grid; place-items: center;
   background: var(--c); color: #10243A; font: 700 18px var(--fuente-datos); border: 1px solid rgba(16,36,58,.25);
 }
+
+/* Vista 3D (MapLibre) */
+.tr-vista { display: inline-flex; gap: 2px; padding: 3px; border-radius: 9px; background: var(--linea); margin-bottom: 8px; }
+.tr-vista button { font: 600 12.5px var(--fuente-datos); border: 0; border-radius: 7px; padding: 5px 14px; background: none; color: var(--piedra); cursor: pointer; }
+.tr-vista button[aria-pressed="true"] { background: var(--carta); color: var(--marino); box-shadow: 0 1px 2px rgba(16,36,58,.15); }
+.tr-mapa3d { height: min(68vh, 640px); min-height: 360px; border-radius: 12px; border: 1px solid var(--linea); overflow: hidden; background: var(--hielo); }
+.tr-mapa3d[hidden], .tr-mapa[hidden] { display: none; }
+body:not([data-vista="3d"]) .tr-solo3d { display: none; }
+.tr3-cima { display: flex; flex-direction: column; align-items: center; pointer-events: none; }
+.tr3-cima span {
+  font: 600 12.5px var(--fuente-datos); color: var(--marino); white-space: nowrap;
+  background: rgba(255,255,255,.88); padding: 2px 7px; border-radius: 6px; box-shadow: 0 1px 3px rgba(16,36,58,.18);
+}
+.tr3-cima small { font-weight: 400; color: var(--acero); }
+.tr3-cima i { order: 2; width: 1.5px; height: 14px; background: var(--marino); }
+/* En móvil la tabla del tiempo no cabe: se desplaza dentro de su ficha en
+   vez de ensanchar la página. */
+.tr-cuerpo > * { min-width: 0; }
+.tr-tabla { display: block; overflow-x: auto; }

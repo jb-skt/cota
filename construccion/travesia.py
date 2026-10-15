@@ -29,6 +29,7 @@ import json
 import math
 from pathlib import Path
 
+import contourpy
 import numpy as np
 from PIL import Image
 
@@ -164,6 +165,29 @@ def punto_cota_cercano(lat, lon):
             if mejor is None or d < mejor[0]:
                 mejor = (d, sid, nivel, c["ref"])
     return {"sector": mejor[1], "nivel": mejor[2], "ref": mejor[3], "km": round(mejor[0], 1)}
+
+
+def contorno(t, m, py, px):
+    """Polígonos (GeoJSON, lon/lat) de una máscara de cara, para dibujarla
+    sobre el terreno en 3D. Contorno a media celda y un punto de cada tres."""
+    ys, xs = np.nonzero(m)
+    y0, y1, x0, x1 = ys.min() - 2, ys.max() + 3, xs.min() - 2, xs.max() + 3
+    sub = m[y0:y1, x0:x1].astype(float)
+    gen = contourpy.contour_generator(z=sub, fill_type=contourpy.FillType.OuterOffset)
+    puntos, cortes = gen.filled(0.5, 1.5)
+    poligonos = []
+    for pts, off in zip(puntos, cortes):
+        anillos = []
+        for a, b in zip(off[:-1], off[1:]):
+            anillo = pts[a:b]
+            if len(anillo) < 8:
+                continue
+            anillo = np.vstack([anillo[::3], anillo[:1]])
+            ll = [latlon(t, y0 + yy, x0 + xx, py, px) for xx, yy in anillo]
+            anillos.append([[round(lo, 5), round(la, 5)] for la, lo in ll])
+        if anillos:
+            poligonos.append(anillos)
+    return poligonos
 
 
 def media_circular(grados):
@@ -330,6 +354,8 @@ def main():
                 "pct_35_40": round(float(((ps >= 35) & (ps < 40)).mean() * 100)),
                 "pct_40": round(float((ps >= 40).mean() * 100)),
                 "muestras": muestras,
+                "centro": [round(v, 5) for v in latlon(t, float(yy[m].mean()), float(xx[m].mean()), py, px)],
+                "poligonos": contorno(t, m, py, px),
             })
             # Etiqueta en el mapa: 1 + índice global de cara.
             n_global = sum(len(c["caras"]) for c in cimas) + idx + 1

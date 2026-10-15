@@ -62,3 +62,25 @@ boletín oficial: Centre de Lauegi d'Aran (https://lauegi.report/) e ICGC
 - **Zonas de aludes cartografiadas (ICGC)**: capa `zonesallaus_color` del WMS
   del ICGC, pedida en directo al encenderla. Licencia de la capa por confirmar
   (la del ICGC suele ser CC BY 4.0).
+
+## Vista 3D (prototipo, 2026-10-15)
+
+`web/mundo/travesia3d.js`, con MapLibre GL 4.7.1 (cdnjs, sin clave). Es la
+vista por defecto si el navegador tiene WebGL; si no, queda el mapa 2D.
+
+- **Relieve propio**: `construccion/travesia_teselas.py` convierte el MDT05 en
+  teselas Terrarium (zooms 8–13, ~14 m/píxel en el 13; 90 teselas, 7 MB en
+  `web/datos/terreno/`). Ningún servicio de terceros para el terreno.
+- **Encima**: el mismo sombreado (paleta del libro) y pendientes que el 2D;
+  caras como polígonos (contornos de la máscara, `contourpy`) e itinerarios,
+  apoyados sobre el terreno. Opcionales y en directo: ortofoto PNOA (IGN,
+  CC BY 4.0) y zonas de aludes cartografiadas (ICGC).
+- **Cámara**: al elegir una cara se coloca delante de ella mirándola de
+  frente (rumbo = orientación de la cara + 180°, inclinación 64°), centrada en
+  el centro de la cara. Con una ruta, encuadra el trazado mirando la ladera
+  por la que sube (orientación media de sus puntos de sol + 180°).
+- Sin exageración vertical (1×): las pendientes se ven como son.
+- Pendiente de prototipo: sombras proyectadas dibujadas (el sol se calcula,
+  pero no se pinta sobre el 3D), rótulos de cimas que no sean del piloto.
+
+Rehacer: `python -m construccion.travesia_teselas` y `python -m construccion.travesia`.
