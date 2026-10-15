@@ -53,6 +53,41 @@ class GeneradoEn(unittest.TestCase):
         self.assertEqual(restos, [])
 
 
+class LaminasSinRayas(unittest.TestCase):
+    """Las rayas verticales del primer plano.
+
+    panorama.py arrancaba el horizonte de cada columna en el borde inferior de
+    la imagen, así que la primera fila de terreno se estiraba hasta abajo con
+    su propia orientación: cada columna, un tono. Estaba horneado en las
+    láminas y se veía en la portada. Medido: en 1.040 a 1.219 de 1.760
+    columnas había un tramo vertical de color constante de más de 60 px;
+    tras el arreglo, entre 7 y 39 en las láminas de día. La de noche se deja
+    fuera: en sombra el color es plano de verdad.
+    """
+
+    def _estiradas(self, ruta: Path, largo: int = 60, tol: float = 1.0) -> float:
+        import numpy as np
+        from PIL import Image
+        a = np.asarray(Image.open(ruta).convert("RGBA")).astype(float)
+        gris, op = a[..., :3].mean(axis=2), a[..., 3] > 200
+        quieto = (np.abs(np.diff(gris, axis=0)) <= tol) & op[1:] & op[:-1]
+        malas = 0
+        for x in range(quieto.shape[1]):
+            run = mx = 0
+            for v in quieto[:, x]:
+                run = run + 1 if v else 0
+                mx = max(mx, run)
+            malas += mx > largo
+        return malas / quieto.shape[1]
+
+    def test_ninguna_lamina_de_dia_tiene_columnas_estiradas(self):
+        laminas = json.loads((DATOS / "relieve" / "laminas.json").read_text())["laminas"]
+        de_dia = [l["fichero"] for l in laminas if not l["noche"]]
+        for f in (de_dia[0], de_dia[len(de_dia) // 2], de_dia[-1]):
+            with self.subTest(lamina=f):
+                self.assertLess(self._estiradas(DATOS / "relieve" / f), 0.05)
+
+
 class SoloLoQueCargaElNavegador(unittest.TestCase):
     """Tarea 1.9. `web/datos/` se publica entero en producción, así que lo que
     hay ahí es lo que cualquiera puede descargar."""

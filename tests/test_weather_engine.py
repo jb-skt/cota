@@ -485,6 +485,18 @@ class TestRegistroFuentes(unittest.TestCase):
             self.assertNotEqual(f.verificado_en, "—", f"{f.provider_id} sin fecha")
             self.assertGreater(len(f.evidencia), 40, f"{f.provider_id} sin evidencia")
 
+    def test_cada_fuente_de_modelo_tiene_cita_para_el_usuario(self):
+        """La cita es el texto que ve el usuario, no la descripción de la
+        obligación. La app llegó a pintar «Obligatoria por DOS vías
+        independientes» como cita del DWD."""
+        for f in registro.aprobadas():
+            if not f.modelos:
+                continue
+            with self.subTest(fuente=f.provider_id):
+                self.assertTrue(f.cita, f"{f.provider_id} sin cita")
+                for palabra in ("Obligatoria", "Citar", "Por determinar"):
+                    self.assertNotIn(palabra, f.cita)
+
     def test_meteocat_es_observacion_y_no_modelo(self):
         """La XEMA es el termómetro contra el que se valida, no un modelo.
         Confundirlas haría que apareciese como previsión en la API."""

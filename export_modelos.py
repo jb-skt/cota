@@ -250,8 +250,7 @@ def main() -> None:
     for m, run in pasadas.items():
         f = FUENTES[PROVEEDOR[m]]
         modelos[m] = {**MODELOS[m], "pasada": run,
-                      "atribucion": f.atribucion_requerida.split(".")[0],
-                      "licencia": f.licencia}
+                      "atribucion": f.cita, "licencia": f.licencia}
 
     salida = {
         "zona_horaria_presentacion": "Europe/Madrid",
@@ -276,6 +275,11 @@ def main() -> None:
                          "lluvia_desde_c": C.LLUVIA_DESDE_C},
         },
         "validacion": validacion(),
+        # CC BY 4.0 (ECMWF, DWD) y el DWD-Gesetz §7 piden decir que el dato se
+        # ha modificado. COTA lo modifica: lo baja de cota y lo combina.
+        "aviso_modificacion": ("Valores modificados por COTA: cada modelo se baja "
+                               "a la cota real con su perfil vertical y se combinan "
+                               "por mediana."),
         "avisos": [
             "El consenso de los tres modelos aún no está validado como conjunto: "
             "cada modelo descendido sí, la mediana de los tres todavía no, "

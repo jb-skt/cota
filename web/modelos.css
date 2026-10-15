@@ -198,3 +198,18 @@
   .mo-cargando span { animation: none; opacity: .7; }
   .mo-seg button, .mo-tabs button { transition: none; }
 }
+
+/* ------------------------------------------------- dentro de la landing
+   La landing (mundo/) maqueta sus capítulos a sangre con --gutter. La
+   comparativa entra como un capítulo más: mismo margen lateral, separada de
+   «Previsión» por una línea, y con un ancho máximo para que el texto no pase
+   de una medida legible en pantallas grandes. */
+.mu-modelos {
+  padding: 34px var(--gutter, 18px) 30px;
+  border-top: 1px solid var(--linea, #D8E3EB);
+  margin-top: 8px;
+  scroll-margin-top: 72px;
+}
+.mu-modelos .mo-cab, .mu-modelos .mo { padding-left: 0; padding-right: 0; max-width: 1240px; }
+.mu-modelos .mo-cab { padding-top: 0; }
+.mu-modelos .mo-titulo { font-size: clamp(30px, 3.4vw, 48px); }

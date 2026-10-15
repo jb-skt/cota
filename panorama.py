@@ -232,6 +232,16 @@ def main():
     inclin = np.zeros((alto_img, ANCHO), dtype=np.float32)
 
     cols = np.arange(ANCHO)
+    # Columnas en las que todavía no se ha pintado nada. El horizonte arranca
+    # en el borde inferior de la imagen, así que la PRIMERA fila de terreno de
+    # cada columna «descubría» todo lo que tenía debajo y lo rellenaba con su
+    # propia altitud, orientación y pendiente hasta el borde. Cada columna
+    # estiraba así su primera muestra, y como cada una tenía una orientación
+    # distinta salía sombreada distinta: eran las rayas verticales del primer
+    # plano, horneadas en las láminas. Delante del primer terreno muestreado
+    # no hay terreno, y no se inventa: queda vacío y la lámina se funde allí.
+    virgen = np.ones(ANCHO, dtype=bool)
+    GROSOR_FRENTE = 2                            # px que ocupa la primera fila
     for i in range(n_prof):                      # i=0 es lo más cercano
         horizonte_filas[i] = horizonte
         y = YS[i]
@@ -241,6 +251,9 @@ def main():
             rx = cols[ok]
             y0 = np.maximum(0, y[ok].astype(np.int32))
             y1 = np.minimum(alto_img, np.ceil(horizonte[ok]).astype(np.int32))
+            primera = virgen[ok]
+            y1 = np.where(primera, np.minimum(y1, y0 + GROSOR_FRENTE), y1)
+            virgen[ok] = False
             zz = Z[i][ok]
             az = azimut[i][ok]
             pe = pendiente[i][ok]

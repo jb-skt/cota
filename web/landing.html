@@ -11,6 +11,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@300;400;600&family=Instrument+Sans:wght@400;500;600;700&display=swap">
 <link rel="stylesheet" href="mundo/mundo.css">
+<link rel="stylesheet" href="modelos.css">
 </head>
 <body>
 
@@ -37,6 +38,7 @@
     <a href="#fichas">Sectores</a>
     <a href="#detalle">Pistas y remontes</a>
     <a href="#horaria">Previsión</a>
+    <a href="#modelos">Modelos</a>
   </nav>
 
   <div class="mu-cabecera__dcha">
@@ -157,6 +159,10 @@
 
   <section class="mu-detalle" id="detalle" aria-label="Detalle de la estación"></section>
   <section class="mu-horaria" id="horaria" aria-label="Previsión horaria"></section>
+  <!-- Qué dicen GFS, IFS e ICON-EU en cada cota, y qué dice el modelo COTA.
+       Datos del Weather Engine propio (datos/modelos.json), no de Open-Meteo:
+       ver export_modelos.py y COTA_MOUNTAIN_MODEL.md §5.8. -->
+  <section class="mu-modelos" id="modelos" aria-label="Qué dicen los modelos" data-cota-modelos></section>
   <p class="mu-credito" id="credito"></p>
 </main>
 
@@ -167,6 +173,7 @@
 
 <div class="mu-panel" id="panelSector" hidden role="dialog" aria-modal="false" aria-labelledby="panelTitulo"></div>
 
+<script src="modelos.js" defer></script>
 <script type="module" src="mundo/main.js"></script>
 </body>
 </html>

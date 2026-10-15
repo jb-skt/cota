@@ -374,6 +374,28 @@ def dibuja_casas(img, casas, noche):
 
 # ----------------------------------------------------------------- lámina
 
+def fundido_frente(mascara, alto_fundido=46):
+    """Alfa que disuelve el borde DELANTERO del terreno en bruma.
+
+    Delante de la primera fila del MDT no hay terreno (ver panorama.py: antes
+    se inventaba estirando cada columna hasta el borde, y salían rayas). Sin
+    este fundido quedaría un corte seco donde termina el modelo digital. Con
+    él, el primer plano se pierde en la niebla del valle, que es como se ve
+    una montaña de verdad desde lejos.
+
+    Para cada columna se mide la distancia, hacia arriba, desde su píxel de
+    terreno más bajo, y el alfa sube de 0 a 1 a lo largo de `alto_fundido`
+    píxeles. Se suaviza entre columnas para que el borde no sea dentado.
+    """
+    alto, _ = mascara.shape
+    filas = np.arange(alto)[:, None]
+    hay = mascara.any(axis=0)
+    frente = np.where(hay, alto - 1 - np.argmax(mascara[::-1], axis=0), 0)
+    frente = suaviza_x(frente[None, :].astype(np.float32), 8)[0]
+    d = frente[None, :] - filas
+    return np.clip(d / alto_fundido, 0.0, 1.0) ** 1.6
+
+
 def lamina(cotas, inclin, orient, prof, carto, hundido, mascara, velo,
            alt_sol, az_sol, arboles, casas):
     noche = alt_sol < -0.8
@@ -450,7 +472,7 @@ def main():
 
     proyecta = proyector(pano)
     print("Encuadrando sobre el dominio esquiable…")
-    velo = velo_dominio(pano, cotas)
+    velo = velo_dominio(pano, cotas) * fundido_frente(mascara)
     print(f"  {velo[mascara].mean()*100:.0f} % de opacidad media sobre el terreno")
     print("Sembrando bosque…")
     arboles = puntos_de_bosque(pano, cotas, proyecta)

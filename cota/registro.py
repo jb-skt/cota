@@ -35,12 +35,18 @@ class Fuente:
     evidencia: str
     notas: str = ""
     modelos: tuple[str, ...] = ()
+    # El TEXTO que se enseña al usuario como atribución. Es distinto de
+    # `atribucion_requerida`, que describe la obligación para quien desarrolla.
+    # Mezclarlos ya pasó: la app llegó a pintar «Obligatoria por DOS vías
+    # independientes» como cita del DWD.
+    cita: str = ""
 
 
 FUENTES: dict[str, Fuente] = {
     # ------------------------------------------------------------ APROBADAS
     "ecmwf": Fuente(
         provider_id="ecmwf",
+        cita="ECMWF · IFS (CC BY 4.0)",
         nombre="ECMWF Open Data (IFS)",
         organismo="European Centre for Medium-Range Weather Forecasts",
         url_base="https://data.ecmwf.int/forecasts",
@@ -77,6 +83,7 @@ FUENTES: dict[str, Fuente] = {
     ),
     "noaa": Fuente(
         provider_id="noaa",
+        cita="NOAA/NCEP · GFS",
         nombre="NOAA NCEP GFS (NOMADS)",
         organismo="National Oceanic and Atmospheric Administration, EE. UU.",
         url_base="https://nomads.ncep.noaa.gov",
@@ -107,6 +114,7 @@ FUENTES: dict[str, Fuente] = {
     # ----------------------------------------------------- NO VERIFICADAS
     "dwd": Fuente(
         provider_id="dwd",
+        cita="Deutscher Wetterdienst (DWD) · ICON-EU (CC BY 4.0)",
         nombre="DWD Open Data (ICON-EU)",
         organismo="Deutscher Wetterdienst",
         url_base="https://opendata.dwd.de/weather/nwp",
@@ -213,6 +221,7 @@ FUENTES: dict[str, Fuente] = {
     ),
     "meteocat": Fuente(
         provider_id="meteocat",
+        cita="Generalitat de Catalunya · Departament de Territori, Habitatge i Transició Ecològica (Meteocat, XEMA)",
         nombre="Meteocat XEMA (observación, red automática)",
         organismo="Servei Meteorològic de Catalunya · Generalitat de Catalunya",
         url_base="https://analisi.transparenciacatalunya.cat/resource/nzvn-apee.json",
@@ -267,6 +276,7 @@ FUENTES: dict[str, Fuente] = {
     ),
     "aemet": Fuente(
         provider_id="aemet",
+        cita="AEMET",
         nombre="AEMET OpenData",
         organismo="Agencia Estatal de Meteorología",
         url_base="https://opendata.aemet.es/opendata",

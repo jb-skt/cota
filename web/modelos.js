@@ -20,7 +20,7 @@ const ModelosPantalla = (() => {
   const TZ = 'Europe/Madrid';
   const st = {doc: null, error: null, cargando: false, sector: 'beret',
               cota: 'alta', variable: 'temperatura', i: null, tabla: false,
-              ancho: 0, obs: null};
+              ancho: 0, obs: null, raiz: null, cabecera: true};
 
   const ESTILO = {
     gfs_0p25:      {color: '#587083', dash: '7 4',      cap: 'butt',  forma: 'cuadrado', trazo: 'discontinua'},
@@ -77,6 +77,12 @@ const ModelosPantalla = (() => {
   function haceCuantoCorto(iso) {
     const h = Math.round((Date.now() - new Date(iso).getTime()) / 36e5);
     return h < 1 ? 'hace < 1 h' : h < 48 ? `hace ${h} h` : `hace ${Math.round(h / 24)} d`;
+  }
+  // «desde el viernes», pero «desde mañana» y «desde hoy»: el artículo va con
+  // el día de la semana, no con hoy ni mañana.
+  function conArticulo(iso) {
+    const d = dia(iso).toLowerCase();
+    return d === 'hoy' || d === 'mañana' ? d : `el ${d}`;
   }
   function haceCuanto(iso) {
     const h = Math.round((Date.now() - new Date(iso).getTime()) / 36e5);
@@ -179,7 +185,7 @@ const ModelosPantalla = (() => {
       // así que la primera empieza un paso antes. El total es aproximado:
       // suma medianas de modelos cuyos intervalos son de 3 y de 6 h.
       const ini = new Date(new Date(h[inicioP]).getTime() - st.doc.paso_h * 36e5).toISOString();
-      frases.push(`Precipitación desde el ${dia(ini).toLowerCase()} a las ${hora(ini)} hasta el ${dia(h[finP]).toLowerCase()} a las ${hora(h[finP])}: <b>≈ ${num(total, total < 10 ? 1 : 0)} mm</b>` +
+      frases.push(`Precipitación desde ${conArticulo(ini)} a las ${hora(ini)} hasta ${conArticulo(h[finP])} a las ${hora(h[finP])}: <b>≈ ${num(total, total < 10 ? 1 : 0)} mm</b>` +
         (nieve >= 0.2 ? `, de los que ${num(nieve, 1)} caen como nieve <span class="mo-est">≈ ${num(cm, 0)} cm, estimado</span>.` : `, en forma de lluvia o aguanieve a esta cota.`));
     } else {
       frases.push('Sin precipitación apreciable.');
@@ -533,7 +539,7 @@ const ModelosPantalla = (() => {
   /* ---------------------------------------------------------------- vista */
   function html() {
     if (!st.doc) {
-      carga().then(() => { if (state.screen === 'modelos') render(); });
+      carga().then(pinta);
       return `${cabecera()}<div class="mo">${st.error
         ? `<div class="mo-error" role="alert"><b>No se ha podido cargar la comparativa de modelos.</b><span>${esc(st.error)}. Los datos salen de <code>datos/modelos.json</code>, que genera <code>export_modelos.py</code>.</span></div>`
         : '<div class="mo-cargando" aria-busy="true"><span></span><span></span><span></span></div>'}</div>`;
@@ -541,7 +547,7 @@ const ModelosPantalla = (() => {
     const p = punto();
     if (!p) return `${cabecera()}<div class="mo"><div class="mo-error">No hay datos para ese punto.</div></div>`;
     const r = resumenVentana(p), v = st.variable;
-    return `${cabecera()}
+    return `${st.cabecera ? cabecera() : ''}
     <div class="mo">
       <div class="mo-selector" role="group" aria-label="Punto de la estación">
         <div class="mo-seg" role="radiogroup" aria-label="Sector">${SECTORES.map(([k, t]) => `<button role="radio" aria-checked="${st.sector === k}" class="${st.sector === k ? 'on' : ''}" onclick="ModelosPantalla.pon('sector','${k}')">${t}</button>`).join('')}</div>
@@ -569,7 +575,7 @@ const ModelosPantalla = (() => {
         <div class="mo-mods">${tarjetasModelos(p)}</div>
       </section>
       ${porQue()}
-      <footer class="mo-pie">Previsión generada ${haceCuanto(st.doc.generado_en)}. ${modelos().map(k => esc(st.doc.modelos[k].atribucion)).join(' · ')}.</footer>
+      <footer class="mo-pie"><b>Fuentes:</b> ${modelos().map(k => esc(st.doc.modelos[k].atribucion)).join(' · ')}. ${esc(st.doc.aviso_modificacion || '')} Previsión generada ${haceCuanto(st.doc.generado_en)}.</footer>
     </div>`;
   }
   function cabecera() {
@@ -622,7 +628,31 @@ const ModelosPantalla = (() => {
   }
   function pon(k, v) {
     st[k] = v;            // al cambiar de punto se conserva la hora elegida
-    render();
+    pinta();
   }
-  return {html, montar, pon, _st: st};
+
+  /* Componente autónomo: se monta en cualquier contenedor y se repinta solo.
+     No depende de la carcasa que lo aloje, así que vive igual en la landing
+     (mundo/) que en la app de index.html. */
+  function pinta() {
+    if (!st.raiz || !st.raiz.isConnected) return;
+    st.raiz.innerHTML = html();
+    requestAnimationFrame(montar);
+  }
+  function montarEn(el, opciones = {}) {
+    if (!el) return;
+    st.raiz = el;
+    st.cabecera = opciones.cabecera !== false;
+    st.ancho = 0;
+    pinta();
+  }
+  // Montaje automático donde la página lo pida con data-cota-modelos.
+  function autoMontaje() {
+    const el = document.querySelector('[data-cota-modelos]');
+    if (el) montarEn(el, {cabecera: el.dataset.cotaModelos !== 'sin-cabecera'});
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', autoMontaje);
+  else autoMontaje();
+
+  return {montarEn, pon, _st: st};
 })();
