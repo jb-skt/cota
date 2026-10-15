@@ -700,6 +700,13 @@ input, select, textarea { font-size: 16px; }
 .rt-bloque__cab .rt-estado { grid-area: estado; }
 .rt-bloque:not(.is-sel) .rt-bloque__cuerpo { display: none; }
 .rt-bloque__cuerpo { padding: 0 14px 14px 54px; }
+/* Mientras se calcula otro plan, el anterior sigue a la vista, atenuado; el
+   nuevo entra con un fundido corto. Sin movimiento reducido no hay fundido. */
+.rt-calculando #ruta-panel { opacity: .45; pointer-events: none; transition: opacity .15s ease-out; }
+.rt-espera { min-height: 640px; }
+.rt-aparece { animation: rt-aparece .22s ease-out; }
+@keyframes rt-aparece { from { opacity: .45; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .rt-aparece { animation: none; } .rt-calculando #ruta-panel { transition: none; } }
 .rt-porque { margin: 0 0 8px; font-size: 14px; line-height: 1.5; color: var(--piedra); max-width: 60ch; }
 .rt-pistas { list-style: none; margin: 0 0 10px; padding: 0; display: grid; gap: 6px; }
 .rt-pistas li { display: grid; grid-template-columns: 10px 1fr auto; grid-template-areas: "p n s" ". d d"; align-items: center; gap: 1px 8px; font-size: 13px; }

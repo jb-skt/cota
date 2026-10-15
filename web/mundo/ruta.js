@@ -924,9 +924,67 @@ function itemHtml(x, sel) {
   </li>`;
 }
 
-// El plan cuesta unas décimas de segundo: se recalcula sólo si cambia algo
-// que lo afecta, no cada vez que se repinta la página por otra cosa.
-let memoRuta = { clave: null, ruta: null };
+// El plan cuesta medio segundo o más. Se calcula en un Worker
+// (ruta_calculo.js) para no congelar la página ni el panorama, se guarda por
+// clave (sólo cambia si cambia algo que lo afecta) y, con el plan a la vista,
+// se adelantan las combinaciones vecinas: otro nivel, otro aparcamiento,
+// otro día. Sin Worker (o si falla) se calcula aquí, como antes.
+const planes = new Map();
+const MAX_PLANES = 30;
+const pedidos = new Map();          // clave → urgente
+const fallidas = new Set();
+let calculador = null;              // Worker; false si no se puede usar
+let versionDatos = null;
+let avisar = null;                  // repinta el plan cuando llega el suyo
+
+function guardaPlan(clave, ruta) {
+  planes.delete(clave);
+  planes.set(clave, ruta);
+  while (planes.size > MAX_PLANES) planes.delete(planes.keys().next().value);
+}
+
+const claveDe = (doc, fecha, iAhora, nivel, inicio, afluencia) =>
+  [doc.generado_en, fecha, iAhora, nivel, inicio, afluencia?.generado_en].join('|');
+
+function trabajador(doc, pano, sol) {
+  if (calculador === false || typeof Worker === 'undefined') return null;
+  if (!calculador) {
+    try {
+      calculador = new Worker(new URL('./ruta_calculo.js', import.meta.url), { type: 'module' });
+    } catch { calculador = false; return null; }
+    calculador.onmessage = ({ data }) => {
+      pedidos.delete(data.clave);
+      if (data.error) { fallidas.add(data.clave); console.warn('Plan del día:', data.error); }
+      else guardaPlan(data.clave, data.ruta);
+      avisar?.(data.clave);
+    };
+    // Navegador sin Workers de módulo, o un fallo al cargarlo: se vuelve al
+    // cálculo en la página.
+    calculador.onerror = () => { calculador.terminate(); calculador = false; pedidos.clear(); avisar?.(null); };
+  }
+  if (versionDatos !== doc.generado_en) {
+    versionDatos = doc.generado_en;
+    pedidos.clear();
+    calculador.postMessage({ tipo: 'datos', version: versionDatos, doc, pano, sol });
+  }
+  return calculador;
+}
+
+function pide(w, clave, op, urgente) {
+  if (planes.has(clave) || fallidas.has(clave)) return;
+  if (pedidos.has(clave) && (pedidos.get(clave) || !urgente)) return;
+  pedidos.set(clave, urgente);
+  w.postMessage({ tipo: 'calcula', version: versionDatos, clave, op, urgente });
+}
+
+/** Lo que probablemente se pulse después, en ese orden. */
+function adelanta(w, doc, dias, fecha, op) {
+  const pon = (f, nivel, inicio) => pide(w, claveDe(doc, f, op.iAhora, nivel, inicio, op.afluencia),
+    { fecha: f, iAhora: op.iAhora, nivel, inicio, afluencia: op.afluencia }, false);
+  for (const n of NIVELES_ESQUI) pon(fecha, n.id, op.inicio);
+  for (const e of ENTRADAS) pon(fecha, op.nivel, e.id);
+  for (const d of dias) pon(d.fecha, op.nivel, op.inicio);
+}
 
 const MOVILIDAD = {
   debutante: 'Debutante: pistas verdes y fáciles, sin salir del sector donde aparcas.',
@@ -949,7 +1007,9 @@ let despliegaAlPintar = false;
 let plegando = false;
 const sinMovimiento = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-function animaCuerpo(cuerpo, abre) {
+/** `ancla`: el botón pulsado. Si lo que se pliega queda por encima, la
+ *  página sube a la vez para que el botón no se mueva bajo el dedo. */
+function animaCuerpo(cuerpo, abre, ancla = null) {
   if (!cuerpo || sinMovimiento()) return Promise.resolve();
   const h = cuerpo.getBoundingClientRect().height;
   const cerrado = { height: '0px', paddingBottom: '0px', opacity: 0, transform: 'translateY(-6px)' };
@@ -958,13 +1018,32 @@ function animaCuerpo(cuerpo, abre) {
   const a = cuerpo.animate(abre ? [cerrado, abierto] : [abierto, cerrado], {
     duration: abre ? MOVIMIENTO_MS + 60 : MOVIMIENTO_MS,
     easing: abre ? 'cubic-bezier(.2, .7, .3, 1)' : 'cubic-bezier(.4, 0, 1, 1)',
+    // Plegado se queda plegado hasta el repintado: si volviera a su altura
+    // un instante, el anclaje de la vista mediría mal.
+    fill: abre ? 'none' : 'forwards',
   });
+  let siguiendo = !!ancla;
+  const top0 = ancla?.getBoundingClientRect().top;
+  const sigue = () => {
+    if (!siguiendo) return;
+    const d = ancla.getBoundingClientRect().top - top0;
+    if (Math.abs(d) >= 1) window.scrollBy({ top: d, behavior: 'instant' });
+    requestAnimationFrame(sigue);
+  };
+  if (ancla) requestAnimationFrame(sigue);
   // Con la pestaña oculta el navegador congela las animaciones: un tope de
   // tiempo las cancela para que nunca quede un tramo a medias ni el clic
   // bloqueado.
   const tope = new Promise(r => setTimeout(r, MOVIMIENTO_MS + 200));
   return Promise.race([a.finished.catch(() => {}), tope])
-    .then(() => { a.cancel(); cuerpo.style.overflow = ''; });
+    .then(() => {
+      siguiendo = false;
+      if (abre) { a.cancel(); cuerpo.style.overflow = ''; } else a.finish();
+      if (ancla) {   // el último paso, por si el tope cortó la animación
+        const d = ancla.getBoundingClientRect().top - top0;
+        if (Math.abs(d) >= 1) window.scrollBy({ top: d, behavior: 'instant' });
+      }
+    });
 }
 
 export function pintaRuta(cont, doc, pano, sol, normaliza, op) {
@@ -973,9 +1052,15 @@ export function pintaRuta(cont, doc, pano, sol, normaliza, op) {
   const dias = diasDisponibles(doc, op.iAhora);
   if (!dias.length) { cont.innerHTML = ''; return; }
   const fecha = dias.some(d => d.fecha === op.fecha) ? op.fecha : dias[0].fecha;
-  const clave = [doc.generado_en, fecha, op.iAhora, op.nivel, op.inicio, op.afluencia?.generado_en].join('|');
-  if (memoRuta.clave !== clave) memoRuta = { clave, ruta: calculaRuta(doc, pano, sol, normaliza, { ...op, fecha }) };
-  const ruta = memoRuta.ruta;
+  const clave = claveDe(doc, fecha, op.iAhora, op.nivel, op.inicio, op.afluencia);
+  const opCalculo = { fecha, iAhora: op.iAhora, nivel: op.nivel, inicio: op.inicio, afluencia: op.afluencia };
+  cont.dataset.clave = clave;
+  avisar = c => { if (c === null || c === cont.dataset.clave) op.alListo?.(); };
+  let ruta = planes.get(clave);
+  const w = ruta === undefined && !fallidas.has(clave) ? trabajador(doc, pano, sol) : null;
+  const calculando = ruta === undefined && !!w;
+  if (calculando) pide(w, clave, opCalculo, true);
+  else if (ruta === undefined) { ruta = calculaRuta(doc, pano, sol, normaliza, opCalculo); guardaPlan(clave, ruta); }
   const bloques = (ruta?.items || []).filter(x => x.tipo === 'etapa' && !x.traslado);
   // -1 = todos cerrados.
   const sel = Math.min(op.sel ?? 0, Math.max(0, bloques.length - 1));
@@ -984,18 +1069,49 @@ export function pintaRuta(cont, doc, pano, sol, normaliza, op) {
     ${lista.map(x => `<button type="button" data-${attr}="${x.id}" aria-pressed="${x.id === activo}">${esc(x.etq)}</button>`).join('')}</div>`;
   const r = ruta?.resumen;
 
-  cont.innerHTML = `
+  const cabecera = `
     <header class="mu-cap">
       <p class="mu-cap__kick"><span class="mu-natur mu-natur--est">Estimado</span> Tu plan del día · recomendación COTA</p>
-      <h2 class="mu-cap__tit">${esc(ruta?.titular || 'Sin plan para este día')}</h2>
+      <h2 class="mu-cap__tit">${calculando ? 'Calculando el plan…' : esc(ruta?.titular || 'Sin plan para este día')}</h2>
       <div class="pv-controles rt-controles">
         ${pestanasDia('ruta', dias, fecha)}
         <div class="rt-grupo"><span class="rt-grupo__etq">Aparco en</span>${seg('Aparco en', ENTRADAS, op.inicio, 'inicio')}</div>
         <div class="rt-grupo"><span class="rt-grupo__etq">Nivel</span>${seg('Nivel', NIVELES_ESQUI, op.nivel, 'nivel')}</div>
       </div>
       <p class="rt-movilidad">${esc(MOVILIDAD[op.nivel] || '')}${r ? ` · ${r.minEsqui} min bajando, el resto subiendo, en colas o comiendo.` : ''}</p>
-    </header>
-    <div role="tabpanel" id="ruta-panel" aria-labelledby="ruta-dia-${fecha}">
+    </header>`;
+
+  const controles = () => {
+    cont.querySelector('.rt-controles').onclick = e => {
+      const b = e.target.closest('button');
+      if (!b) return;
+      if (b.dataset.fecha) op.alCambiar({ fecha: b.dataset.fecha, sel: 0 });
+      else if (b.dataset.inicio) op.alCambiar({ inicio: b.dataset.inicio, sel: 0 });
+      else if (b.dataset.nivel) op.alCambiar({ nivel: b.dataset.nivel, sel: 0 });
+    };
+  };
+
+  // Mientras llega el plan nuevo, el anterior se queda donde está, atenuado:
+  // vaciar la sección haría saltar la página entera.
+  if (calculando) {
+    const panel = cont.querySelector('#ruta-panel');
+    if (panel && cont.querySelector('header.mu-cap')) {
+      cont.querySelector('header.mu-cap').outerHTML = cabecera;
+      panel.setAttribute('aria-busy', 'true');
+      panel.setAttribute('aria-labelledby', `ruta-dia-${fecha}`);
+    } else {
+      cont.innerHTML = `${cabecera}<div role="tabpanel" id="ruta-panel" aria-labelledby="ruta-dia-${fecha}" aria-busy="true"
+        class="rt-espera"><p class="pv-nota">Calculando el plan del día…</p></div>`;
+    }
+    cont.classList.add('rt-calculando');
+    controles();
+    return;
+  }
+  const vieneDeEspera = cont.classList.contains('rt-calculando');
+  cont.classList.remove('rt-calculando');
+
+  cont.innerHTML = `${cabecera}
+    <div role="tabpanel" id="ruta-panel" aria-labelledby="ruta-dia-${fecha}"${vieneDeEspera ? ' class="rt-aparece"' : ''}>
     ${bloques.length ? `<div class="rt-cuerpo">
       <ol class="rt-linea">${ruta.items.map(x => itemHtml(x, sel)).join('')}</ol>
       <div class="rt-mapa-wrap">${mapa(pano, sol, ruta, sel, op.lamina)}
@@ -1013,13 +1129,9 @@ export function pintaRuta(cont, doc, pano, sol, normaliza, op) {
       Las acumulaciones de viento fuera de pista son terreno de aludes: consulta el boletín.</p>
     </div>`;
 
-  cont.querySelector('.rt-controles').onclick = e => {
-    const b = e.target.closest('button');
-    if (!b) return;
-    if (b.dataset.fecha) op.alCambiar({ fecha: b.dataset.fecha, sel: 0 });
-    else if (b.dataset.inicio) op.alCambiar({ inicio: b.dataset.inicio, sel: 0 });
-    else if (b.dataset.nivel) op.alCambiar({ nivel: b.dataset.nivel, sel: 0 });
-  };
+  controles();
+  const wa = trabajador(doc, pano, sol);
+  if (wa) adelanta(wa, doc, dias, fecha, op);
   const linea = cont.querySelector('.rt-linea');
   if (despliegaAlPintar) {
     despliegaAlPintar = false;
@@ -1033,7 +1145,7 @@ export function pintaRuta(cont, doc, pano, sol, normaliza, op) {
     // Pulsar el tramo abierto lo cierra (-1: ninguno abierto), sea cual sea.
     const k = Number(cab.dataset.k);
     plegando = true;
-    animaCuerpo(linea.querySelector('.rt-bloque.is-sel .rt-bloque__cuerpo'), false).then(() => {
+    animaCuerpo(linea.querySelector('.rt-bloque.is-sel .rt-bloque__cuerpo'), false, cab).then(() => {
       plegando = false;
       despliegaAlPintar = k !== sel;
       op.alCambiar({ sel: k === sel ? -1 : k });

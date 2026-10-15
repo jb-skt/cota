@@ -152,8 +152,7 @@ const REPINTADOS = ['hoy', 'ruta', 'prevision', 'fichas', 'detalle', 'panelSecto
 // Atributos que describen el estado, no la identidad del control.
 const ATR_ESTADO = new Set(['data-sel', 'data-activo']);
 
-function anotaFoco() {
-  const a = document.activeElement;
+function anotaFoco(a = document.activeElement) {
   if (!a || a === document.body) return null;
   const cont = REPINTADOS.map($).find(c => c && c !== a && c.contains(a));
   if (!cont) return null;
@@ -171,10 +170,43 @@ function devuelveFoco(f) {
   if (el && !el.closest('[hidden]')) el.focus({ preventScroll: true });
 }
 
-function repinta() {
+// Último control pulsado con ratón o dedo. Safari no enfoca un botón al
+// pulsarlo, y sin él no habría a qué anclar la vista.
+let pulsado = null;
+document.addEventListener('pointerdown', e => { pulsado = e.target.closest?.('button, [role="tab"]') || null; }, true);
+
+/** El control que se acaba de usar, y dónde está en pantalla. Al repintar,
+ *  lo que queda por encima puede crecer o encoger (otro tramo del plan que
+ *  se cierra, un día con menos texto) y el botón pulsado saltaba; se
+ *  devuelve la página a donde estaba ese botón. */
+function anclaVista() {
+  const a = document.activeElement && document.activeElement !== document.body
+    ? document.activeElement : pulsado;
+  const f = a?.isConnected ? anotaFoco(a) : null;
+  return f && { ...f, top: a.getBoundingClientRect().top };
+}
+
+function devuelveVista(v) {
+  if (!v) return;
+  const el = v.cont.querySelector(v.sel) || v.cont.querySelectorAll(v.etq)[v.pos];
+  if (!el || el.closest('[hidden]')) return;
+  const d = el.getBoundingClientRect().top - v.top;
+  if (Math.abs(d) >= 1) window.scrollBy({ top: d, behavior: 'instant' });
+}
+
+const PINTORES = { hoy: () => pintaHoy(contextoBloques()), ruta: () => pintaPlan(contextoBloques()),
+                   prevision: () => pintaPrev(contextoBloques()) };
+
+/** Repinta la página, o sólo los bloques nombrados ('hoy', 'ruta',
+ *  'prevision') cuando lo pulsado no afecta a más: repintarlo todo en cada
+ *  clic costaba cientos de milisegundos y se notaba. */
+function repinta(...bloques) {
   const foco = anotaFoco();
-  pintaTodo();
+  const vista = anclaVista();
+  if (bloques.length && app.prevision) bloques.forEach(b => PINTORES[b]());
+  else pintaTodo();
   devuelveFoco(foco);
+  devuelveVista(vista);
   escribeURL();
 }
 
@@ -245,12 +277,29 @@ function pintaBloquesPrevision(iSel) {
   $('hoy').hidden = vacio;
   $('prevision').hidden = vacio;
   if (vacio) return;
-  const iAhora = indiceDeHora(doc, new Date());
+  const ctx = { doc, iAhora: indiceDeHora(doc, new Date()), iSel };
+  pintaHoy(ctx);
+  pintaPlan(ctx);
+  pintaPrev(ctx);
+}
+
+/** Lo mismo que calcula pintaTodo para estos bloques, para repintar uno solo. */
+function contextoBloques() {
+  const doc = app.prevision;
+  const activo = documentoActivo();
+  const iSel = activo && app.fuente === 'real' && !app.editor ? indiceActivo(activo) : -1;
+  return { doc, iAhora: indiceDeHora(doc, new Date()), iSel };
+}
+
+function pintaHoy({ doc, iAhora, iSel }) {
   pintaDia($('hoy'), doc, app.pano, normaliza, {
     fecha: app.dia, iAhora, iSel,
-    alElegirDia: f => { app.dia = f; repinta(); },
+    alElegirDia: f => { app.dia = f; repinta('hoy', 'ruta'); },
     alElegirHora: (k, sector) => { if (sector) app.pv.sector = sector; verHora(k); },
   });
+}
+
+function pintaPlan({ doc, iAhora }) {
   pintaRuta($('ruta'), doc, app.pano, app.pistasSol, normaliza, {
     fecha: app.dia, iAhora, ...app.ruta, lamina: laminaDeMediodia(),
     afluencia: doc.afluencia || null,   // colas medidas, cuando las haya
@@ -259,13 +308,18 @@ function pintaBloquesPrevision(iSel) {
       if (v.inicio) { app.ruta.inicio = v.inicio; guarda('cota.ruta.inicio', v.inicio); }
       if (v.nivel) { app.ruta.nivel = v.nivel; guarda('cota.ruta.nivel', v.nivel); }
       if (v.sel != null) app.ruta.sel = v.sel;
-      repinta();
+      if (v.fecha) repinta('hoy', 'ruta'); else repinta('ruta');
     },
+    // El plan se calcula aparte (ruta_calculo.js): cuando llega, sólo él.
+    alListo: () => repinta('ruta'),
     alVerHora: verHora,
   });
+}
+
+function pintaPrev({ doc, iAhora, iSel }) {
   pintaPrevision($('prevision'), doc, app.pano, normaliza, {
     ...app.pv, iAhora, iSel,
-    alCambiar: v => { Object.assign(app.pv, v); repinta(); },
+    alCambiar: v => { Object.assign(app.pv, v); repinta('prevision'); },
     alElegirHora: verHora,
   });
 }
