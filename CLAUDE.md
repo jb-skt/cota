@@ -84,6 +84,12 @@ meteorológico), `docs/COTA_MOUNTAIN_MODEL.md` (validaciones y su evidencia),
   `verificacion` y mide el consenso contra la observación
   (`verificacion/resultado.json` en esa rama). Con 30 días se deciden D-07,
   D-11 y D-12. Ver `docs/MOTOR.md` → «Verificación».
+- **Tasa de acierto** (`medicion/acierto.py`): temperatura ±2 °C, categoría
+  de viento y «precipita o no» en 3 h, por día; se publica en la web
+  (Modelos → «¿Acierta?», `web/datos/acierto.json`). Primer día (15-oct, 30
+  casos, seco y en calma): temperatura 73 %, viento 83 %, precipitación sin
+  medir. Referencia previa (sólo GFS, 637 casos): ±2 °C del 41 % crudo al
+  66 % con el descenso.
 
 ## Estructura
 
@@ -109,7 +115,7 @@ verificacion/        (ignorada en main) la rama `verificacion` montada con git w
 datos_cota/          base SQLite (no versionada), caché HTTP y evidencia *.json (versionada)
 datos_internos/      entradas de construcción versionadas que no se publican
 cache/               descargas regenerables (MDT, XEMA, OSM, Open-Meteo) — no versionado
-tests/               unittest de Python (174 pruebas)
+tests/               unittest de Python (199 pruebas)
 ver_mundo.js         prueba visual y funcional de la página con Playwright
 actualiza.sh         ingesta + exportación + comprobación (lo que corre el workflow)
 ```

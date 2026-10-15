@@ -45,8 +45,9 @@ sigue, por orden, y lo que espera una decisión.
    decide D-07, D-11 y D-12; antes es señal, no decisión. Siguiente dentro de
    este paso: el horizonte largo (GFS + IFS hasta 348 h) se mide aparte
    (`largo` en el resultado); hasta tener datos, la tendencia no tiene
-   precisión que afirmar. Y verificar también viento (la XEMA mide a 6 m en unas estaciones
-   y a 10 en otras: hay que normalizar) y precipitación.
+   precisión que afirmar. Viento y precipitación ya se verifican (tasa de
+   acierto, `medicion/acierto.py`, en la web desde el 15 de octubre); falta
+   el primer episodio con precipitación para que ese acierto diga algo.
 5. **Météo-France AROME (1,3 km)**: falta `METEOFRANCE_CLIENT_SECRET` en
    `.env` para OAuth2 (`cota/oauth.py` ya está). Es la vía para bajar del
    techo de 1,26 °C (D-08).

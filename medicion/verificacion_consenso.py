@@ -53,6 +53,8 @@ from pathlib import Path
 
 from cota.consenso import acuerdo_temperatura
 from cota.escritura import escribe_json
+from medicion.acierto import (anade_observacion, informe_acierto, resume_acierto,
+                              resumen_web)
 from medicion.obs_xema import ESTACIONES, a_tabla, descarga_estacion
 from medicion.validacion_descenso import _estadistica
 from pipeline.export_prevision import _dt, publicado
@@ -107,8 +109,8 @@ def casos(registros: list[dict], ahora: datetime,
                 clave = (pasadas, codigo, valida)
                 if clave in vistos:
                     continue
-                temps = {m: publicado(mods[m][valida], p["altitud_m"])["temperatura"]
-                         for m in modelos}
+                pub = {m: publicado(mods[m][valida], p["altitud_m"]) for m in modelos}
+                temps = {m: pub[m]["temperatura"] for m in modelos}
                 if any(v is None for v in temps.values()):
                     continue
                 vistos.add(clave)
@@ -117,21 +119,56 @@ def casos(registros: list[dict], ahora: datetime,
                     "estacion": codigo, "altitud_m": p["altitud_m"],
                     "plazo_h": round((t - gen).total_seconds() / 3600, 1),
                     **{m: round(v, 2) for m, v in temps.items()},
+                    **_viento_y_precip(mods, pub, valida, t, modelos),
                 })
     return fuera
 
 
-def observaciones(codigos: set[str], desde: str, hasta: str) -> dict[str, dict[str, float]]:
-    """{codigo: {'AAAA-MM-DDTHH:MM' UTC: temperatura}}. Sin caché: la ventana
-    acaba hoy y una caché del mismo día dejaría fuera lo último medido."""
+def _viento_y_precip(mods: dict, pub: dict, valida: str, t: datetime,
+                     modelos: tuple[str, ...]) -> dict:
+    """Viento y racha (km/h) y precipitación de las 3 h que acaban en `valida`,
+    por modelo y su mediana (lo que publica la web). La intensidad de un paso
+    es la media desde el paso anterior: sólo vale para (t − 3 h, t] si el
+    paso anterior del modelo está justo 3 h antes; si no, no hay dato."""
+    antes = (t - timedelta(hours=3)).strftime("%Y-%m-%dT%H:%M:%SZ")
+    fuera = {}
+    for m in modelos:
+        fuera[f"viento_{m}"] = pub[m]["viento"]
+        fuera[f"racha_{m}"] = pub[m]["rachas"]
+        pr = pub[m]["precipitacion"]
+        fuera[f"precip3h_{m}"] = (None if pr is None or antes not in mods[m]
+                                  else round(pr * 3, 2))
+    for var in ("viento", "racha", "precip3h"):
+        vals = [fuera[f"{var}_{m}"] for m in modelos]
+        fuera[f"{var}_cota_mediana"] = (None if any(v is None for v in vals)
+                                        else round(statistics.median(vals), 2))
+    return fuera
+
+
+# Temperatura, precipitación y viento (media y racha) a las tres alturas de
+# mástil que usa la XEMA: cada estación sólo publica la suya.
+VARIABLES_OBS = {"32": "temp_c", "35": "precip_mm",
+                 "30": "viento10_ms", "50": "racha10_ms",
+                 "48": "viento6_ms", "53": "racha6_ms",
+                 "46": "viento2_ms", "56": "racha2_ms"}
+
+
+def observaciones(codigos: set[str], desde: str, hasta: str) -> dict[str, dict[str, dict]]:
+    """{codigo: {'AAAA-MM-DDTHH:MM' UTC: {variable: valor}}}. Sin caché: la
+    ventana acaba hoy y una caché del mismo día dejaría fuera lo último medido."""
     fuera = {}
     for codigo in sorted(codigos):
-        tabla = a_tabla(descarga_estacion(codigo, desde, hasta, {"32": "temp_c"}))
-        fuera[codigo] = {t: r["temp_c"] for t, r in tabla.items() if "temp_c" in r}
+        fuera[codigo] = a_tabla(descarga_estacion(codigo, desde, hasta, VARIABLES_OBS))
+        n = lambda k: sum(k in r for r in fuera[codigo].values())
         print(f"  {codigo} {ESTACIONES[codigo]['nombre']:18s} "
-              f"{len(fuera[codigo]):5d} temperaturas")
+              f"{n('temp_c'):5d} temperaturas {n('precip_mm'):5d} precipitaciones")
         time.sleep(0.5)
     return fuera
+
+
+def temperaturas(tablas: dict[str, dict[str, dict]]) -> dict[str, dict[str, float]]:
+    return {codigo: {t: r["temp_c"] for t, r in tabla.items() if "temp_c" in r}
+            for codigo, tabla in tablas.items()}
 
 
 def con_observacion(cs: list[dict], obs: dict,
@@ -267,6 +304,8 @@ def main() -> None:
     ap = argparse.ArgumentParser(description="Verificación del consenso COTA")
     ap.add_argument("--archivo", type=Path, default=ARCHIVO)
     ap.add_argument("--salida", type=Path, default=SALIDA)
+    ap.add_argument("--web", type=Path, default=None,
+                    help="además, el resumen de acierto para la web (web/datos/acierto.json)")
     args = ap.parse_args()
 
     registros = lee_archivo(args.archivo)
@@ -283,16 +322,27 @@ def main() -> None:
         desde = min(c["valida"] for c in cl)[:10]
         hasta = (ahora + timedelta(days=1)).date().isoformat()
         print(f"Observación XEMA de {desde} a {hasta}")
-        obs = observaciones({c["estacion"] for c in cl}, desde, hasta)
-        r = resume(con_observacion(cs, obs))
+        tablas = observaciones({c["estacion"] for c in cl}, desde, hasta)
+        obs = temperaturas(tablas)
+        vs = con_observacion(cs, obs)
+        r = resume(vs)
+        if vs:
+            r["acierto"] = resume_acierto(anade_observacion(vs, tablas), MODELOS, PLAZOS)
         rl = resume_largo(con_observacion(cl, obs, MODELOS_LARGO))
     r["largo"] = rl
     print()
     print(informe(r))
+    if "acierto" in r:
+        print()
+        print(informe_acierto(r["acierto"]))
     print()
     print(informe_largo(rl))
     r["generado_en"] = ahora.isoformat(timespec="seconds").replace("+00:00", "Z")
     escribe_json(args.salida, r, indent=1)
+    if args.web:
+        escribe_json(args.web, {**resumen_web(r, DIAS_PARA_DECIDIR),
+                                "generado_en": r["generado_en"]}, indent=1)
+        print(f"Resumen para la web en {args.web}")
     print(f"\nResultado en {args.salida}")
 
 

@@ -84,6 +84,7 @@ jobs:
           fi
           python -m pipeline.archiva_verificacion
           python -m medicion.verificacion_consenso --salida verificacion/resultado.json \
+            --web web/datos/acierto.json \
             || echo "::warning::La verificación contra la XEMA ha fallado; el archivo se guarda igual."
           git -C verificacion add -A
           if ! git -C verificacion diff --cached --quiet; then

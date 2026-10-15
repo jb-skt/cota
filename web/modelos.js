@@ -114,6 +114,14 @@ const ModelosPantalla = (() => {
       if (!r.ok) throw new Error(`HTTP ${r.status}`);
       st.doc = await r.json();
       st.error = null;
+      // El seguimiento es aparte y opcional: si falta, se dice, pero la
+      // comparativa se enseña igual.
+      try {
+        const a = await fetch('datos/acierto.json', {cache: 'no-cache'});
+        st.acierto = a.ok ? await a.json() : null;
+      } catch (e) {
+        st.acierto = null;
+      }
     } catch (e) {
       st.error = e.message;
     } finally {
@@ -502,9 +510,51 @@ const ModelosPantalla = (() => {
         <li><b>Te dice cuánto se fía.</b> Si los modelos discrepan, lo verás aquí. Esconder el desacuerdo sería dar más seguridad de la que hay.</li>
       </ol>
       <div class="mo-datos">${datos.join('')}</div>
+      ${seguimiento()}
       <details class="mo-avisos"><summary>Lo que todavía no sabemos</summary><ul>${(st.doc.avisos || []).map(t => `<li>${esc(t)}</li>`).join('')}</ul></details>
     </section>`;
   }
+
+  /* Tasa de acierto medida contra la XEMA (medicion/acierto.py). Acertar es una
+     convención de COTA y se dice cuál; con pocos días es una señal, no un
+     resultado, y también se dice. */
+  function seguimiento() {
+    const a = st.acierto;
+    const cab = `<h4 class="mo-h4" id="mo-acierto-t">¿Acierta? Lo previsto frente a lo medido</h4>`;
+    if (!a || !a.casos) {
+      return `<section class="mo-acierto" aria-labelledby="mo-acierto-t">${cab}
+        <p class="mo-sub">Sin datos de seguimiento todavía: cada actualización guarda lo que dijo COTA y, cuando pasa la hora, se compara con las estaciones de la XEMA.</p></section>`;
+    }
+    const c = a.cota, t = c.temperatura, v = c.viento, pr = c.precipitacion;
+    const mejor = a.mejor_modelo_solo;
+    const nombreMod = k => st.doc.modelos[k]?.nombre || k;
+    const pct = x => x == null ? '—' : `${ent(x)} %`;
+    const obsViento = Object.entries(a.viento_observado_por_categoria || {})
+      .map(([k, n]) => `${n} ${VIENTO_CAT[k] || k}`).join(', ');
+    const llovio = pr.con_precipitacion + pr.fallos;
+    const datoPrecip = llovio === 0
+      ? `<div class="mo-dato"><b>—</b><span>Precipitación: aún sin medir</span><small>En ${ent(pr.n)} tramos de 3 h no ha llovido ni nevado${pr.falsas_alarmas ? `, y COTA anunció precipitación en ${ent(pr.falsas_alarmas)} (falsas alarmas)` : ' y COTA tampoco lo anunció'}. Acertar «seco» no demuestra nada: falta un episodio con precipitación.</small></div>`
+      : `<div class="mo-dato"><b>${pct(pr.acierto_pct)}</b><span>de los tramos de 3 h acierta si precipita o no</span><small>Detectó ${ent(pr.con_precipitacion)} de ${ent(llovio)} tramos con precipitación (${pct(pr.deteccion_pct)}) · ${ent(pr.falsas_alarmas)} falsas alarmas</small></div>`;
+    const dias = (a.por_dia || []).slice(-7).reverse().map(d => `<tr><th scope="row">${dia(d.dia + 'T12:00:00Z')}</th>
+      <td>${pct(d.temperatura_2c_pct)}</td><td>${pct(d.viento_pct)}</td><td>${d.hubo_precipitacion ? pct(d.precipitacion_pct) : d.falsas_alarmas ? `seco · ${ent(d.falsas_alarmas)} falsa${d.falsas_alarmas === 1 ? '' : 's'} alarma${d.falsas_alarmas === 1 ? '' : 's'}` : 'seco'}</td><td>${ent(d.n)}</td></tr>`).join('');
+    return `<section class="mo-acierto" aria-labelledby="mo-acierto-t">
+      <div class="mo-kick">Seguimiento · ${ent(a.dias)} ${a.dias === 1 ? 'día' : 'días'} de ${ent(a.dias_para_decidir)}</div>
+      ${cab}
+      <p class="mo-sub">${a.suficiente_para_decidir ? '' : `<b>Es una señal, no un resultado:</b> con menos de ${ent(a.dias_para_decidir)} días un solo episodio decide el promedio. `}${ent(a.casos)} comparaciones en ${ent(a.estaciones)} estaciones de la XEMA, ${a.desde === a.hasta ? `el ${fDiaMes.format(new Date(a.desde + 'T12:00:00Z'))}` : `del ${fDiaMes.format(new Date(a.desde + 'T12:00:00Z'))} al ${fDiaMes.format(new Date(a.hasta + 'T12:00:00Z'))}`}.</p>
+      <div class="mo-datos">
+        <div class="mo-dato"><b>${pct(t.acierto_2c_pct)}</b><span>de las veces la temperatura cae a 2 °C o menos de la real</span><small>A 1 °C o menos: ${pct(t.acierto_1c_pct)} · error medio ${num(t.mae_c, 1)} °C. El mejor modelo solo (${esc(nombreMod(mejor.modelo))}): ${pct(mejor.acierto_2c_pct)}</small></div>
+        <div class="mo-dato"><b>${pct(v.acierto_categoria_pct)}</b><span>acierta el viento «en cristiano» (calma, flojo, notable…)</span><small>A una categoría o menos: ${pct(v.a_una_categoria_pct)} · «¿se puede esquiar?»: ${pct(v.acierto_esquiable_pct)}${obsViento ? `. Medido: ${esc(obsViento)}` : ''}</small></div>
+        ${datoPrecip}
+      </div>
+      <div class="mo-tabla-env"><table class="mo-tabla"><caption>Acierto de COTA por día${(a.por_dia || []).length > 7 ? ' (últimos 7)' : ''}</caption>
+        <thead><tr><th scope="col">Día</th><th scope="col">Temperatura ±2 °C</th><th scope="col">Viento</th><th scope="col">Precipitación</th><th scope="col">Casos</th></tr></thead>
+        <tbody>${dias}</tbody></table></div>
+      <p class="mo-pie">Qué es acertar (convención de COTA, no norma externa): temperatura, ${esc(a.criterio.temperatura)}; viento, ${esc(a.criterio.viento)}; precipitación, ${esc(a.criterio.precipitacion)}. ${esc(a.fuente)} Calculado ${haceCuanto(a.generado_en)}.</p>
+    </section>`;
+  }
+  const fDiaMes = new Intl.DateTimeFormat('es-ES', {day: 'numeric', month: 'long', timeZone: 'UTC'});
+  const VIENTO_CAT = {calma: 'calma', flojo: 'flojo', moderado: 'notable', fuerte: 'fuerte',
+                      muyfuerte: 'ventisca', temporal: 'temporal'};
 
   function tabla(p) {
     const v = st.variable, c = p.series.cota, H = st.doc.horas, ms = modelos();

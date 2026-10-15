@@ -112,6 +112,20 @@ ICON-EU. Para poder medir el consenso hace falta guardar lo previsto, así que:
   plazo, por termómetro y por nivel de acuerdo entre modelos. Aparte
   (`largo` en el resultado), GFS, IFS y su mediana por plazo hasta 348 h: es
   lo que dirá cuánto vale la tendencia. Hasta tener 30 días, nada que afirmar.
+- **Tasa de acierto** (`medicion/acierto.py`, desde el 2026-10-15): además
+  del MAE, de cada cien veces cuántas acierta COTA. Acertar es convención
+  propia y se declara: temperatura a ≤ 2 °C (y ≤ 1 °C); viento en la misma
+  categoría «en cristiano» que la web (y la misma respuesta a «¿se puede
+  esquiar?»); precipitación, «precipita o no» en 3 h con ≥ 0,2 mm. Observado:
+  anemómetro llevado a 10 m con el perfil logarítmico de `medicion/modelos.py`
+  y suma de las seis medias horas del pluviómetro. La previsión de 3 h sólo
+  cuenta si el modelo tiene el paso anterior justo 3 h antes. Se publican
+  también las cuentas (detección, falsas alarmas) y el reparto de lo
+  observado, porque en días secos o en calma el porcentaje sale alto sin
+  decir nada. Serie por día en `acierto.por_dia`.
+- La web lo enseña en «Modelos → ¿Acierta?» desde `web/datos/acierto.json`
+  (lo escribe `verificacion_consenso --web` en el workflow, antes de
+  desplegar). Con menos de 30 días se rotula «señal, no resultado».
 - El workflow monta la rama `verificacion` en `verificacion/` con
   `git worktree`, añade el archivo y el resultado, y la sube. Es lo único que
   escribe en el repositorio (`contents: write`), y nunca en `main`.

@@ -1,0 +1,70 @@
+{
+ "casos": 30,
+ "dias": 1,
+ "desde": "2026-10-15",
+ "hasta": "2026-10-15",
+ "dias_para_decidir": 30,
+ "suficiente_para_decidir": false,
+ "estaciones": 6,
+ "criterio": {
+  "temperatura": "|error| ≤ 2 °C (y ≤ 1 °C)",
+  "viento": "misma categoría «en cristiano» que la web; y misma respuesta a «¿se puede esquiar?»",
+  "precipitacion": "coincide «precipita o no» en 3 h (≥ 0,2 mm)",
+  "nota": "Convención de COTA, no norma externa. Con pocos días o un mes seco, el acierto de viento y precipitación sale alto sin decir mucho: mirar las cuentas y el reparto de lo observado."
+ },
+ "cota": {
+  "temperatura": {
+   "n": 30,
+   "acierto_2c_pct": 73.3,
+   "acierto_1c_pct": 33.3,
+   "mae_c": 1.48
+  },
+  "viento": {
+   "n": 30,
+   "acierto_categoria_pct": 83.3,
+   "a_una_categoria_pct": 100.0,
+   "acierto_esquiable_pct": 100.0
+  },
+  "precipitacion": {
+   "n": 29,
+   "acierto_pct": 100.0,
+   "con_precipitacion": 0,
+   "fallos": 0,
+   "falsas_alarmas": 0,
+   "secos_acertados": 29,
+   "deteccion_pct": null,
+   "falsa_alarma_pct": null
+  }
+ },
+ "mejor_modelo_solo": {
+  "modelo": "ifs_oper_0p25",
+  "n": 30,
+  "acierto_2c_pct": 76.7,
+  "acierto_1c_pct": 33.3,
+  "mae_c": 1.44
+ },
+ "modelos_temperatura_2c_pct": {
+  "gfs_0p25": 53.3,
+  "ifs_oper_0p25": 76.7,
+  "icon_eu": 70.0,
+  "cota_mediana": 73.3,
+  "media_simple": 73.3
+ },
+ "viento_observado_por_categoria": {
+  "calma": 23,
+  "flojo": 7
+ },
+ "por_dia": [
+  {
+   "dia": "2026-10-15",
+   "n": 30,
+   "temperatura_2c_pct": 73.3,
+   "viento_pct": 83.3,
+   "precipitacion_pct": 100.0,
+   "hubo_precipitacion": false,
+   "falsas_alarmas": 0
+  }
+ ],
+ "fuente": "Previsión archivada en cada actualización frente a los termómetros, anemómetros y pluviómetros de la XEMA (Meteocat).",
+ "generado_en": "2026-10-15T19:15:55Z"
+}
