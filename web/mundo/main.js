@@ -117,7 +117,7 @@ function leeURL() {
   app.ruta.inicio = vale('aparco', ENTRADAS.map(e => e.id)) ?? app.ruta.inicio;
   app.ruta.nivel = vale('nivel', NIVELES_ESQUI.map(n => n.id)) ?? app.ruta.nivel;
   const etapa = Number(q.get('etapa'));
-  if (Number.isInteger(etapa) && etapa > 0) app.ruta.sel = etapa;
+  if (Number.isInteger(etapa) && (etapa > 0 || etapa === -1)) app.ruta.sel = etapa;  // -1: todos cerrados
 }
 
 function escribeURL() {

@@ -948,6 +948,7 @@ export function pintaRuta(cont, doc, pano, sol, normaliza, op) {
   if (memoRuta.clave !== clave) memoRuta = { clave, ruta: calculaRuta(doc, pano, sol, normaliza, { ...op, fecha }) };
   const ruta = memoRuta.ruta;
   const bloques = (ruta?.items || []).filter(x => x.tipo === 'etapa' && !x.traslado);
+  // -1 = todos cerrados.
   const sel = Math.min(op.sel ?? 0, Math.max(0, bloques.length - 1));
 
   const seg = (grupo, lista, activo, attr) => `<div class="pv-seg" role="group" aria-label="${grupo}">
@@ -995,6 +996,7 @@ export function pintaRuta(cont, doc, pano, sol, normaliza, op) {
     const ver = e.target.closest('.rt-ver');
     if (ver) { op.alVerHora(Number(ver.dataset.i)); return; }
     const cab = e.target.closest('.rt-bloque__cab');
-    if (cab) op.alCambiar({ sel: Number(cab.dataset.k) });
+    // Pulsar el tramo abierto lo cierra (-1: ninguno abierto), sea cual sea.
+    if (cab) op.alCambiar({ sel: Number(cab.dataset.k) === sel ? -1 : Number(cab.dataset.k) });
   };
 }
