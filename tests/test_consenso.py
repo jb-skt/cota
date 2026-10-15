@@ -2,7 +2,7 @@
 
 Lo que fijan, con su porqué:
 - que el consenso use la MEDIANA: está medido que la media deja que el modelo
-  que falla arrastre al que acierta (COTA_MOUNTAIN_MODEL.md §5.5);
+  que falla arrastre al que acierta (docs/COTA_MOUNTAIN_MODEL.md §5.5);
 - que el desacuerdo se publique, con umbrales atados al error medido;
 - que la fase de la precipitación respete el umbral MEDIDO de +1,5 °C;
 - que la intensidad sea de verdad mm/h y no mm por intervalo, que es el error

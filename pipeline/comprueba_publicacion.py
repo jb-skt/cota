@@ -14,7 +14,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
-DATOS = Path(__file__).resolve().parent / "web" / "datos"
+DATOS = Path(__file__).resolve().parent.parent / "web" / "datos"
 MIN_HORAS = 36          # la web enseña hoy y mañana como mínimo
 MIN_MIEMBROS = 2        # un consenso de un solo modelo no es un consenso
 

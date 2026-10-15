@@ -9,10 +9,10 @@ Licencia IGN/CNIG: uso libre con atribucion (CC BY 4.0 equivalente),
 "(c) Instituto Geografico Nacional de Espana".
 
 Descarga por trozos para no pedir un raster gigante de una vez, cachea cada
-trozo en dem_cache/ (no se vuelve a pedir si ya existe) y monta un mosaico
-unico en dem_cache/mosaico.npz junto con su georreferenciacion.
+trozo en cache/dem/ (no se vuelve a pedir si ya existe) y monta un mosaico
+unico en cache/dem/mosaico.npz junto con su georreferenciacion.
 
-Uso: .venv/bin/python dem_descarga.py
+Uso: .venv/bin/python -m construccion.dem_descarga
 """
 import ssl
 import time
@@ -24,14 +24,14 @@ from pathlib import Path
 import certifi
 import numpy as np
 from PIL import Image
-from escritura import escribe_bytes
+from cota.escritura import escribe_bytes
 
 # El almacen de certificados del sistema no valida la cadena del IGN en este
 # equipo; con el paquete certifi si valida.
 CTX = ssl.create_default_context(cafile=certifi.where())
 
-RAIZ = Path(__file__).parent
-CACHE = RAIZ / "dem_cache"
+RAIZ = Path(__file__).resolve().parent.parent
+CACHE = RAIZ / "cache" / "dem"
 WCS = "https://servicios.idee.es/wcs-inspire/mdt"
 COBERTURA = "Elevacion4258_5"
 PASO_DEG = 0.000045  # resolucion nominal del MDT05 en grados

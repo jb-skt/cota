@@ -14,8 +14,8 @@ Fuentes:
   https://historical-forecast-api.open-meteo.com — CC BY 4.0.
 
 Uso:
-  .venv/bin/python modelos.py                      # ventana por defecto
-  .venv/bin/python modelos.py 2026-01-01 2026-03-31
+  .venv/bin/python -m medicion.modelos                      # ventana por defecto
+  .venv/bin/python -m medicion.modelos 2026-01-01 2026-03-31
 """
 import json
 import math
@@ -29,10 +29,10 @@ from pathlib import Path
 
 import certifi
 import numpy as np
-from escritura import escribe_json
+from cota.escritura import escribe_json
 
-RAIZ = Path(__file__).parent
-CACHE = RAIZ / "modelos_cache"
+RAIZ = Path(__file__).resolve().parent.parent
+CACHE = RAIZ / "cache" / "modelos"
 CTX = ssl.create_default_context(cafile=certifi.where())
 API = "https://historical-forecast-api.open-meteo.com/v1/forecast"
 
@@ -263,14 +263,14 @@ def main():
     desde = sys.argv[1] if len(sys.argv) > 2 else "2026-01-01"
     hasta = sys.argv[2] if len(sys.argv) > 2 else "2026-03-31"
     sys.path.insert(0, str(RAIZ))
-    from obs_xema import ESTACIONES
+    from medicion.obs_xema import ESTACIONES
 
     print(f"Puntuando {len(MODELOS)} modelos contra observación real, {desde} a {hasta}\n")
 
     acumulado = {}   # variable -> modelo -> lista de (rmse, n)
     pares_global = {}
     for codigo, info in ESTACIONES.items():
-        fichero = RAIZ / "obs_cache" / f"{codigo}_{desde[:4]}-01-01_{desde[:4]}-04-01.json"
+        fichero = RAIZ / "cache" / "obs" / f"{codigo}_{desde[:4]}-01-01_{desde[:4]}-04-01.json"
         if not fichero.exists():
             continue
         obs = json.loads(fichero.read_text())["datos"]

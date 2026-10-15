@@ -36,8 +36,8 @@ Tres preguntas, y las tres se contestan sólo con observación:
    el número es una COTA SUPERIOR del error irreducible, no su valor exacto.
 
 Uso:
-  .venv/bin/python inversion_termica.py                    # cinco inviernos
-  .venv/bin/python inversion_termica.py --inviernos 2024 2025
+  .venv/bin/python -m medicion.inversion_termica                    # cinco inviernos
+  .venv/bin/python -m medicion.inversion_termica --inviernos 2024 2025
 """
 from __future__ import annotations
 
@@ -56,11 +56,11 @@ import urllib.request
 
 import certifi
 
-from obs_xema import BASE, PAGINA, ESTACIONES
-from escritura import escribe_json
+from medicion.obs_xema import BASE, PAGINA, ESTACIONES
+from cota.escritura import escribe_json
 
-RAIZ = Path(__file__).resolve().parent
-CACHE = RAIZ / "obs_cache"
+RAIZ = Path(__file__).resolve().parent.parent
+CACHE = RAIZ / "cache" / "obs"
 SALIDA = RAIZ / "datos_cota" / "inversion_termica.json"
 
 CTX = ssl.create_default_context(cafile=certifi.where())

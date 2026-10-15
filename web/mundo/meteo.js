@@ -92,7 +92,7 @@ export function baseNube(tempC, rocioC, altitudM) {
  *  la estación a +1,5 °C o más, ni por debajo del isocero observado. El
  *  cambio de fase ocurre a unos cientos de metros del isocero, no a mil.
  *  Así que la constante no está confirmada, pero tampoco desmentida, y su
- *  orden de magnitud es el correcto. Ver COTA_MOUNTAIN_MODEL.md §5.6. */
+ *  orden de magnitud es el correcto. Ver docs/COTA_MOUNTAIN_MODEL.md §5.6. */
 export function cotaNieve(nivelCongelacionM) {
   if (nivelCongelacionM == null) return null;
   return Math.round(nivelCongelacionM - 200);

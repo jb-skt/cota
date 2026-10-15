@@ -35,7 +35,7 @@ METODO = "descenso_altitud_perfil_vertical"
 #       en vez de estimada. Ver `validacion_descenso.py`.
 # 1.2 · el suelo del gradiente sube de 1,6 a 2,0 °C/km al medir cuatro
 #       temporadas de invierno, que es la estación del producto. Ver
-#       `inversion_termica.py` y COTA_MOUNTAIN_MODEL.md §5.
+#       `inversion_termica.py` y docs/COTA_MOUNTAIN_MODEL.md §5.
 VERSION = "1.2"
 
 # Gradiente de reserva cuando no hay perfil. Es el estándar de atmósfera

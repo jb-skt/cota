@@ -19,8 +19,8 @@ Se valida contra la irradiancia solar REAL medida en la estación XEMA de
 Bonaigua (Z1, 2.262 m): ver `validar()`.
 
 Uso:
-  .venv/bin/python solar.py                 # validación contra Bonaigua
-  .venv/bin/python solar.py --exportar      # datos_internos/solar_zonas.json
+  .venv/bin/python -m construccion.solar                 # validación contra Bonaigua
+  .venv/bin/python -m construccion.solar --exportar      # datos_internos/solar_zonas.json
 """
 import json
 import math
@@ -29,10 +29,10 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 import numpy as np
-from escritura import ahora_utc_iso, escribe_json
+from cota.escritura import ahora_utc_iso, escribe_json
 
-RAIZ = Path(__file__).parent
-MOSAICO = RAIZ / "dem_cache" / "mosaico.npz"
+RAIZ = Path(__file__).resolve().parent.parent
+MOSAICO = RAIZ / "cache" / "dem" / "mosaico.npz"
 DIR_DATOS = RAIZ / "web" / "datos"
 
 CONSTANTE_SOLAR = 1361.0  # W/m2
@@ -276,7 +276,7 @@ Z1 = {"nombre": "Bonaigua (XEMA Z1)", "lat": 42.6469, "lon": 0.9849, "alt": 2262
 
 def _carga_obs_z1():
     import glob
-    ficheros = sorted(glob.glob(str(RAIZ / "obs_cache" / "Z1_*.json")))
+    ficheros = sorted(glob.glob(str(RAIZ / "cache" / "obs" / "Z1_*.json")))
     if not ficheros:
         return None
     return json.loads(Path(ficheros[-1]).read_text())["datos"]
@@ -285,7 +285,7 @@ def _carga_obs_z1():
 def validar():
     datos = _carga_obs_z1()
     if not datos:
-        print("No hay observaciones de Z1 en obs_cache/. Ejecuta antes obs_xema.py")
+        print("No hay observaciones de Z1 en cache/obs/. Ejecuta antes obs_xema.py")
         return
     terreno = Terreno()
     zona = ZonaSolar(terreno, Z1["nombre"], Z1["lat"], Z1["lon"])

@@ -33,7 +33,11 @@ for m in gfs ifs icon; do
   echo "── $m"; tail -n 4 "registros/$m.log"
 done
 
-"$PY" export_prevision.py
-"$PY" export_modelos.py
-"$PY" nieve.py --exportar
-"$PY" comprueba_publicacion.py
+# La caché HTTP guarda cada GRIB descargado (~700 MB por actualización). Sólo
+# sirve para reintentar sin volver a bajar: lo de hace más de dos días sobra.
+find datos_cota/cache_http -type f -mtime +2 -delete 2>/dev/null || true
+
+"$PY" -m pipeline.export_prevision
+"$PY" -m pipeline.export_modelos
+"$PY" -m pipeline.nieve --exportar
+"$PY" -m pipeline.comprueba_publicacion

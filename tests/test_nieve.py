@@ -9,9 +9,7 @@ from __future__ import annotations
 import unittest
 from pathlib import Path
 
-import nieve
-
-
+from pipeline import nieve
 class FusionHoraria(unittest.TestCase):
     def test_sin_temperatura_positiva_no_hay_aporte_termico(self):
         f = nieve.fusion_horaria(-5.0, 0.0, 6)

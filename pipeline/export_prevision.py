@@ -33,7 +33,7 @@ Lo que falta en un modelo no se rellena con otro: cuenta con los que lo
 tengan, y `miembros` dice cuántos son.
 
 Uso:
-  .venv/bin/python export_prevision.py
+  .venv/bin/python -m pipeline.export_prevision
 """
 from __future__ import annotations
 
@@ -50,10 +50,10 @@ from cota import consenso as C
 from cota.descenso import gradiente_local, temperatura_en_cota
 from cota.estaciones import catalogo
 from cota.registro import FUENTES
-from escritura import escribe_json
-from export_modelos import MODELOS, PROVEEDOR, PERFIL, ultimas_pasadas
+from cota.escritura import escribe_json
+from pipeline.export_modelos import MODELOS, PROVEEDOR, PERFIL, ultimas_pasadas
 
-RAIZ = Path(__file__).resolve().parent
+RAIZ = Path(__file__).resolve().parent.parent
 BD = RAIZ / "datos_cota" / "cota.sqlite"
 DESTINO = RAIZ / "web" / "datos" / "prevision.json"
 PANORAMA = RAIZ / "web" / "datos" / "panorama.json"

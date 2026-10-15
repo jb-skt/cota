@@ -85,8 +85,8 @@ llega a 0 abajo y a 1 arriba; ésta llega a 0 pero no a 1, y por eso no sirve
 para fijar la constante.
 
 Uso:
-  .venv/bin/python validacion_cota_nieve.py
-  .venv/bin/python validacion_cota_nieve.py --inviernos 2023 2024 2025
+  .venv/bin/python -m medicion.validacion_cota_nieve
+  .venv/bin/python -m medicion.validacion_cota_nieve --inviernos 2023 2024 2025
 """
 from __future__ import annotations
 
@@ -98,12 +98,12 @@ from collections import defaultdict
 from datetime import datetime, timedelta
 from pathlib import Path
 
-from inversion_termica import _consulta, _tramos, DIAS_POR_CONSULTA, recta, ventana
-from obs_xema import ESTACIONES
-from escritura import escribe_json
+from medicion.inversion_termica import _consulta, _tramos, DIAS_POR_CONSULTA, recta, ventana
+from medicion.obs_xema import ESTACIONES
+from cota.escritura import escribe_json
 
-RAIZ = Path(__file__).resolve().parent
-CACHE = RAIZ / "obs_cache"
+RAIZ = Path(__file__).resolve().parent.parent
+CACHE = RAIZ / "cache" / "obs"
 SALIDA = RAIZ / "datos_cota" / "validacion_cota_nieve.json"
 
 VAR = {"32": "temp", "35": "precip", "38": "nieve"}
@@ -169,7 +169,7 @@ def _consulta_varias(codigos: list[str], desde: str, hasta: str) -> list[dict]:
 
     import certifi as _certifi
 
-    from obs_xema import BASE, PAGINA
+    from medicion.obs_xema import BASE, PAGINA
     ctx = _ssl.create_default_context(cafile=_certifi.where())
     q = {
         "$select": "codi_estacio,codi_variable,data_lectura,valor_lectura",

@@ -29,7 +29,7 @@ Es la única forma de que Beret quede a la izquierda y Bonaiguala a la derecha
 con geografía real, porque en longitud pura el orden sería Baqueira, Beret,
 Bonaigua, Baciver. Se documenta como lo que es: una rotación, no un invento.
 
-Uso: .venv/bin/python panorama.py
+Uso: .venv/bin/python -m construccion.panorama
 """
 import json
 import math
@@ -39,12 +39,12 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 import numpy as np
-from escritura import ahora_utc_iso, escribe_json, guarda_imagen
+from cota.escritura import ahora_utc_iso, escribe_json, guarda_imagen
 
-RAIZ = Path(__file__).parent
+RAIZ = Path(__file__).resolve().parent.parent
 DIR_DATOS = RAIZ / "web" / "datos"
 DIR_INTERNOS = RAIZ / "datos_internos"   # entradas de construcción, no se publican
-MOSAICO = RAIZ / "dem_cache" / "mosaico.npz"
+MOSAICO = RAIZ / "cache" / "dem" / "mosaico.npz"
 
 # ---------------------------------------------------------------- proyección
 LAT0, LON0 = 42.70, 0.96          # origen local
@@ -344,7 +344,7 @@ def main():
     orient_r = orient[np.ix_(fy, fx)]
     inclin_r = inclin[np.ix_(fy, fx)]
 
-    campos = RAIZ / "dem_cache" / "panorama_campos.npz"
+    campos = RAIZ / "cache" / "dem" / "panorama_campos.npz"
     np.savez_compressed(campos, cotas=cotas, orient=orient, inclin=inclin,
                         prof=prof, ancho=ANCHO, alto=alto_img)
     print(f"Campos a resolución completa: {campos.name} "

@@ -12,7 +12,7 @@ re-ejecutar con conexion -- probar tambien espejos como
 maps.mail.ru/osm/tools/overpass/api/interpreter si overpass-api.de da "too
 busy"). Elevacion: API de Open-Meteo (MDT Copernicus).
 
-Uso: python3 export_mapa.py
+Uso: .venv/bin/python -m construccion.export_mapa
 """
 import base64
 import io
@@ -26,10 +26,9 @@ import ssl
 import zlib
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).parent))
-from escritura import escribe_json
+from cota.escritura import escribe_json
 
-RAIZ = Path(__file__).parent
+RAIZ = Path(__file__).resolve().parent.parent
 # Sectores y su punto central, usados para repartir pistas y remontes. Antes se
 # importaban de baqueira_prevision.py, el script de previsión de la app vieja,
 # que ya no existe.
@@ -39,8 +38,8 @@ SECTORES = {
     "Bonaigua": {"lat": 42.6738, "lon": 0.9806, "cotas": [2000, 2200, 2450]},
 }
 
-CACHE_REMONTES = RAIZ / "osm_remontes_raw.json"
-CACHE_PISTAS = RAIZ / "osm_pistas_raw.json"
+CACHE_REMONTES = RAIZ / "datos_internos" / "osm_remontes_raw.json"
+CACHE_PISTAS = RAIZ / "datos_internos" / "osm_pistas_raw.json"
 
 # Origen de la proyeccion local: aproximadamente el centro del dominio.
 LAT0 = 42.70
@@ -94,7 +93,7 @@ def asignar_sector(lat_mid, lon_mid):
     return mejor
 
 
-CACHE_ELEV = RAIZ / "elev_cache.json"
+CACHE_ELEV = RAIZ / "cache" / "elev.json"
 
 
 def _cargar_cache_elev():

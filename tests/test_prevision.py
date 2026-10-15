@@ -3,7 +3,7 @@ import math
 import unittest
 from datetime import datetime, timedelta, timezone
 
-from export_prevision import a_hora, consenso_hora
+from pipeline.export_prevision import a_hora, consenso_hora
 
 T0 = datetime(2026, 10, 15, 0, tzinfo=timezone.utc)
 H = lambda n: T0 + timedelta(hours=n)

@@ -10,14 +10,14 @@ Fuente: OpenStreetMap (ODbL), relación "Estació d'Esquí Baqueira-Beret".
 Salida: datos_internos/pistas.geojson y datos_internos/remontes.geojson
 (entradas de panorama.py; no se publican)
 
-Uso: .venv/bin/python pistas_geojson.py
+Uso: .venv/bin/python -m construccion.pistas_geojson
 """
 import json
 import math
 from pathlib import Path
-from escritura import escribe_json
+from cota.escritura import escribe_json
 
-RAIZ = Path(__file__).parent
+RAIZ = Path(__file__).resolve().parent.parent
 DIR_DATOS = RAIZ / "web" / "datos"
 
 # Mismo filtro que en export_mapa.py: OSM trae alguna vía suelta lejos de la
@@ -36,7 +36,7 @@ def dentro(lat, lon):
 
 
 def convierte(fichero, tipo):
-    elementos = json.loads((RAIZ / fichero).read_text())["elements"]
+    elementos = json.loads((RAIZ / "datos_internos" / fichero).read_text())["elements"]
     rasgos, descartados = [], 0
     for e in elementos:
         geom = e.get("geometry") or []

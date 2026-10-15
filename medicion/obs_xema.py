@@ -13,8 +13,8 @@ Licencia: datos abiertos de la Generalitat de Catalunya, atribución a Meteocat.
 Histórico disponible: desde 2009 en Bonaigua (Z1), resolución semihoraria.
 
 Uso:
-  .venv/bin/python obs_xema.py                      # ventana por defecto
-  .venv/bin/python obs_xema.py 2026-01-01 2026-03-01
+  .venv/bin/python -m medicion.obs_xema                      # ventana por defecto
+  .venv/bin/python -m medicion.obs_xema 2026-01-01 2026-03-01
 """
 import json
 import ssl
@@ -26,10 +26,10 @@ import urllib.request
 from pathlib import Path
 
 import certifi
-from escritura import escribe_json
+from cota.escritura import escribe_json
 
-RAIZ = Path(__file__).parent
-CACHE = RAIZ / "obs_cache"
+RAIZ = Path(__file__).resolve().parent.parent
+CACHE = RAIZ / "cache" / "obs"
 BASE = "https://analisi.transparenciacatalunya.cat/resource/nzvn-apee.json"
 CTX = ssl.create_default_context(cafile=certifi.where())
 

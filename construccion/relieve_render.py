@@ -24,7 +24,7 @@ a lo largo del invierno, así que la altura solar de la lámina elegida puede
 diferir unos grados de la real. El azimut, que es lo que manda en qué ladera
 queda en sombra, se respeta por construcción. Queda documentado en el JSON.
 
-Uso: .venv/bin/python relieve_render.py
+Uso: .venv/bin/python -m construccion.relieve_render
 """
 import json
 import math
@@ -33,13 +33,13 @@ from pathlib import Path
 
 import numpy as np
 from PIL import Image, ImageDraw
-from escritura import ahora_utc_iso, escribe_json, guarda_imagen
+from cota.escritura import ahora_utc_iso, escribe_json, guarda_imagen
 
-RAIZ = Path(__file__).parent
+RAIZ = Path(__file__).resolve().parent.parent
 DIR_DATOS = RAIZ / "web" / "datos"
 DIR_INTERNOS = RAIZ / "datos_internos"   # no se publica: ver datos_internos/LEEME.md
 DIR_LAMINAS = DIR_DATOS / "relieve"
-CAMPOS = RAIZ / "dem_cache" / "panorama_campos.npz"
+CAMPOS = RAIZ / "cache" / "dem" / "panorama_campos.npz"
 
 LAT, LON = 42.70, 0.96
 FECHA_REF = datetime(2027, 2, 1)     # mitad de temporada

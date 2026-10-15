@@ -1,0 +1,87 @@
+# Motor COTA · cómo funciona
+
+El motor meteorológico propio (`cota/`). Toda la meteorología de la web sale
+de aquí; no se usa ningún reempaquetador (Open-Meteo sólo queda como contraste
+en `medicion/comparativa_pipelines.py`).
+
+## Flujo
+
+```
+cota.ingesta           GFS · IFS · ICON-EU  →  datos_cota/cota.sqlite
+pipeline.export_prevision   → web/datos/prevision.json   (lo que pinta la web)
+pipeline.export_modelos     → web/datos/modelos.json     (sección «Modelos»)
+pipeline.nieve --exportar   → web/datos/nieve_zonas.json (estado estimado)
+pipeline.comprueba_publicacion   → si algo no cuadra, no se publica
+```
+
+Todo eso lo hace `./actualiza.sh`, y lo ejecuta solo el workflow
+`.github/workflows/prevision.yml` tres veces al día (05:10, 11:40 y 17:10 UTC),
+que además despliega en Vercel. Cada ejecución arranca con la base vacía: sólo
+hacen falta las últimas pasadas.
+
+## Modelos y licencias
+
+| Modelo | Organismo | Rejilla | Pasos que se ingieren | Licencia |
+|---|---|---|---|---|
+| GFS 0,25° | NOAA/NCEP (NOMADS, filtro GRIB) | ~28 km | cada hora, 0–78 h | Dominio público |
+| IFS 0,25° | ECMWF Open Data (rangos por `.index`) | ~28 km | cada 3 h, 0–78 h | CC BY 4.0 |
+| ICON-EU | DWD (un fichero bz2 por campo) | ~7 km | cada 3 h, 0–78 h; sólo pasadas 00/06/12/18 | CC BY 4.0 |
+
+`cota/registro.py` es la puerta de licencias: la ingesta se niega a usar una
+fuente que no esté APROBADA. SnowSure está RECHAZADA (no se usa nunca).
+Meteocat (XEMA) está aprobada para validación; AEMET no sirve para esto.
+Météo-France (AROME) está pendiente: falta el `client_secret` de OAuth2.
+
+Variables por modelo: temperatura 2 m, punto de rocío, viento, rachas (IFS:
+`10fg`), dirección, precipitación (acumulada → intensidad), nubosidad total;
+GFS e ICON-EU además nubosidad baja/media/alta, visibilidad e isocero; y el
+perfil vertical (925/900/850/700 hPa) y la orografía de cada modelo.
+
+## De los modelos a la previsión (`pipeline/export_prevision.py`)
+
+1. **Descenso a la cota real** de cada uno de los 12 puntos (4 sectores × 3
+   cotas, estaciones de remonte reales con altitud del MDT05) con el perfil
+   vertical del propio modelo (`cota/descenso.py`). Validado contra la XEMA:
+   ver `docs/COTA_MOUNTAIN_MODEL.md` §5.1.
+2. **Eje horario**: GFS publica cada hora; IFS e ICON-EU cada 3 h y entre medias
+   se interpola (lineal; dirección por componentes; visibilidad en escala
+   logarítmica). Precipitación y rachas valen para todo su intervalo. Nunca se
+   rellena un hueco de más de 3 h.
+3. **Consenso COTA** por mediana (`cota/consenso.py`). Visibilidad: mediana en
+   escala logarítmica (200 m y 20 km dan 2 km, no 10). Fase de la
+   precipitación con la temperatura EN LA COTA: lluvia ≥ +1,5 °C (medido),
+   nieve ≤ +0,5 °C (convención). Nieve en cm: 10:1.
+4. `prevision.json` lleva `horas` (reloj de Madrid) y `horas_utc`, la pasada
+   de cada modelo, `miembros` (cuántos modelos entran a cada hora) y la
+   explicación de cada variable.
+
+## Costes de una actualización
+
+GFS ~0,7 MB (2 min), IFS ~235 MB (2–10 min; el ECMWF da 429 en la hora punta
+tras publicar la 00Z), ICON-EU ~450 MB (2 min en paralelo). En GitHub Actions
+la actualización completa tarda ~11 min. La caché HTTP
+(`datos_cota/cache_http/`) guarda cada descarga; `actualiza.sh` borra lo de
+más de dos días.
+
+## Robustez
+
+- Si la última pasada de un modelo falla, la ingesta prueba con la anterior.
+- Un 429 espera `Retry-After` o 10–40 s antes de reintentar.
+- Un modelo caído no tumba la actualización: el consenso sale con los demás.
+- `comprueba_publicacion` exige: previsión que empieza hoy, ≥ 36 h, 4
+  sectores, temperaturas plausibles, mediana de ≥ 2 modelos y pasadas de
+  menos de 36 h. Si no, no se publica y la web conserva la última buena.
+
+## Trampas conocidas
+
+- eccodes necesita un fichero real en disco, no `BytesIO`.
+- Longitudes: módulo 360 en GFS/IFS; el sentido de barrido en latitud se LEE del GRIB.
+- NOMADS manda dos mensajes de precipitación por paso: se usa el total desde
+  la pasada (`startStep == 0`). TCDC llega instantánea y promediada: manda la instantánea.
+- GFS e ICON-EU publican la nubosidad en %; el IFS en fracción.
+- ICON-EU: `hzerocl` = 0 significa «no definido». Las pasadas 03/09/15/21Z no
+  llegan a 72 h. El directorio de cada hora se sobrescribe: comprobar la fecha.
+- IFS: `z` es geopotencial (÷ g); no hay 900 hPa (se usa 925); la orografía sólo
+  está en el paso 0.
+- A 0,25° toda Baqueira cae en una o dos celdas: los 12 puntos de GFS/IFS se
+  diferencian por el descenso, no por la celda.

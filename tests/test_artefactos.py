@@ -18,7 +18,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-import escritura
+from cota import escritura
 
 RAIZ = Path(__file__).resolve().parent.parent
 DATOS = RAIZ / "web" / "datos"
@@ -198,7 +198,7 @@ class NadieEscribeDirecto(unittest.TestCase):
     # Escrituras que NO pasan por `escritura.py`, con su motivo. Son todas
     # temporales del propio sistema o el propio módulo de escritura.
     PERMITIDAS = {
-        "escritura.py": "es el módulo de escritura atómica",
+        "cota/escritura.py": "es el módulo de escritura atómica",
         "cota/http.py": "ya escribe en temporal y hace os.replace",
         "cota/conectores/noaa_gfs.py": "temporal para eccodes, se borra al salir",
         "cota/conectores/ecmwf_ifs.py": "temporal para eccodes, se borra al salir",
@@ -241,7 +241,8 @@ class NadieEscribeDirecto(unittest.TestCase):
 
     def test_ningun_script_escribe_sin_pasar_por_escritura(self):
         culpables = []
-        for p in sorted(list(RAIZ.glob("*.py")) + list((RAIZ / "cota").rglob("*.py"))):
+        carpetas = ("cota", "pipeline", "construccion", "medicion")
+        for p in sorted(f for c in carpetas for f in (RAIZ / c).rglob("*.py")):
             rel = str(p.relative_to(RAIZ))
             if rel in self.PERMITIDAS:
                 continue

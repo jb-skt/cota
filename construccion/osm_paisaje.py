@@ -6,9 +6,9 @@ mapa de estación y no un modelo de terreno pelado: bosque y edificios.
   datos_internos/edificios.json  centroides de edificio, agrupados por núcleo
 
 Overpass se cae a menudo; se prueban varios espejos. Lo descargado se
-cachea en osm_cache/ para no volver a pedirlo.
+cachea en cache/osm/ para no volver a pedirlo.
 
-Uso: .venv/bin/python osm_paisaje.py
+Uso: .venv/bin/python -m construccion.osm_paisaje
 """
 import json
 import ssl
@@ -19,12 +19,12 @@ import urllib.request
 from pathlib import Path
 
 import certifi
-from escritura import escribe_json
+from cota.escritura import escribe_json
 
-RAIZ = Path(__file__).parent
+RAIZ = Path(__file__).resolve().parent.parent
 DIR_DATOS = RAIZ / "web" / "datos"
 DIR_INTERNOS = RAIZ / "datos_internos"   # no se publica: ver datos_internos/LEEME.md
-CACHE = RAIZ / "osm_cache"
+CACHE = RAIZ / "cache" / "osm"
 CTX = ssl.create_default_context(cafile=certifi.where())
 
 BBOX = (42.62, 0.90, 42.78, 1.06)   # sur, oeste, norte, este

@@ -32,8 +32,8 @@ script de medición, y no tiene sentido ampliar la interfaz del conector para
 un experimento.
 
 Uso:
-  .venv/bin/python mezcla_modelos.py
-  .venv/bin/python mezcla_modelos.py --pasadas 00,12 --pasos 0,3,6,9,12,15,18
+  .venv/bin/python -m medicion.mezcla_modelos
+  .venv/bin/python -m medicion.mezcla_modelos --pasadas 00,12 --pasos 0,3,6,9,12,15,18
 """
 from __future__ import annotations
 
@@ -48,11 +48,11 @@ from cota.conectores.dwd_icon_eu import NIVELES, ConectorICONEU, _altura_en_metr
 from cota.contrato import kelvin_a_celsius
 from cota.descenso import gradiente_local, temperatura_en_cota
 from cota.http import Cliente
-from obs_xema import ESTACIONES
-from validacion_descenso import _estadistica, observaciones, previsiones_gfs
-from escritura import escribe_json
+from medicion.obs_xema import ESTACIONES
+from medicion.validacion_descenso import _estadistica, observaciones, previsiones_gfs
+from cota.escritura import escribe_json
 
-RAIZ = Path(__file__).resolve().parent
+RAIZ = Path(__file__).resolve().parent.parent
 SALIDA = RAIZ / "datos_cota" / "mezcla_modelos.json"
 CACHE_HTTP = RAIZ / "datos_cota" / "cache_http"
 

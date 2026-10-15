@@ -66,8 +66,8 @@ estación entera por el camino. Elegirlos bien es decisión de producto (D-14),
 no de este fichero.
 
 Uso:
-  .venv/bin/python nieve.py              # calibración y validación
-  .venv/bin/python nieve.py --exportar   # web/datos/nieve_zonas.json
+  .venv/bin/python -m pipeline.nieve              # calibración y validación
+  .venv/bin/python -m pipeline.nieve --exportar   # web/datos/nieve_zonas.json
 """
 import json
 import math
@@ -76,9 +76,9 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 import numpy as np
-from escritura import escribe_json
+from cota.escritura import escribe_json
 
-RAIZ = Path(__file__).parent
+RAIZ = Path(__file__).resolve().parent.parent
 DIR_DATOS = RAIZ / "web" / "datos"
 
 # FACTORES DE FUSIÓN · fijados, no ajustados en cada ejecución.
@@ -212,7 +212,7 @@ def estado_nieve(historial):
 # =========================================================================
 def _carga_obs(codigo="Z1"):
     import glob
-    f = sorted(glob.glob(str(RAIZ / "obs_cache" / f"{codigo}_*-01-01_*.json")))
+    f = sorted(glob.glob(str(RAIZ / "cache" / "obs" / f"{codigo}_*-01-01_*.json")))
     if not f:
         return None
     return json.loads(Path(f[-1]).read_text())["datos"]
@@ -315,7 +315,7 @@ def calibrar(verbose=True):
     """
     obs = _carga_obs()
     if not obs:
-        print("No hay observaciones en obs_cache/. Ejecuta antes obs_xema.py")
+        print("No hay observaciones en cache/obs/. Ejecuta antes obs_xema.py")
         return None
     dias = _series_diarias(obs)
 
@@ -542,7 +542,7 @@ def calibrar_multiestacion(codigos=ESTACIONES_NIEVE, verbose=True):
     """
     series = _carga_varias(codigos)
     if len(series) < 2:
-        print("Hacen falta al menos dos estaciones en obs_cache/")
+        print("Hacen falta al menos dos estaciones en cache/obs/")
         return None
 
     por_estacion = {c: _casos_de(_series_diarias(d)) for c, d in series.items()}
@@ -716,7 +716,7 @@ def exportar():
 
 def _radiacion_zona(z, cuando_utc):
     """Radiación en la ladera de la zona a esa hora, con su horizonte real."""
-    import solar as S
+    from construccion import solar as S
     alt, az = S.posicion_solar(cuando_utc, z["lat"], z["lon"])
     h = S.Terreno.horizonte_en(z["horizonte_grados"], az)
     ci = S.coseno_incidencia(alt, az, z["pendiente_grados"], z["orientacion_grados"])

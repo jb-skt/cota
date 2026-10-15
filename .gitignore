@@ -9,13 +9,9 @@ __pycache__/
 *.key
 
 # --- cachés de descarga (se regeneran solas) --------------------------------
-dem_cache/
-obs_cache/
-modelos_cache/
-osm_cache/
-webcam_cache/
-elev_cache.json
+cache/
 datos_cota/cache_http/
+registros/
 
 # --- base de datos del Weather Engine ---------------------------------------
 # Se reconstruye ejecutando la ingesta; versionarla sería versionar previsiones

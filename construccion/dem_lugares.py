@@ -8,15 +8,15 @@ parajes) y via las estaciones de remonte ya cacheadas en osm_remontes_raw.json
 Elevacion: muestreada del mosaico MDT05 descargado por dem_descarga.py, NO del
 valor `ele` de OSM, para que coincida con el relieve que se renderiza.
 
-Uso: .venv/bin/python dem_lugares.py
+Uso: .venv/bin/python -m construccion.dem_lugares
 """
 import json
 from pathlib import Path
 
 import numpy as np
-from escritura import escribe_json
+from cota.escritura import escribe_json
 
-RAIZ = Path(__file__).parent
+RAIZ = Path(__file__).resolve().parent.parent
 DIR_DATOS = RAIZ / "web" / "datos"
 
 # Cimas y parajes con coordenadas verificadas en OpenStreetMap (Nominatim,
@@ -41,7 +41,7 @@ ETIQUETA_COTA = {
 
 class Dem:
     def __init__(self):
-        d = np.load(RAIZ / "dem_cache" / "mosaico.npz")
+        d = np.load(RAIZ / "cache" / "dem" / "mosaico.npz")
         self.z = d["elev"]
         self.lat_max = float(d["lat_max"]); self.lat_min = float(d["lat_min"])
         self.lon_min = float(d["lon_min"]); self.lon_max = float(d["lon_max"])

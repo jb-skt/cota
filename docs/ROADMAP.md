@@ -1,0 +1,73 @@
+# COTA · hoja de ruta
+
+Actualizada el 15 de octubre de 2026. Lo hecho está en git; aquí va lo que
+sigue, por orden, y lo que espera una decisión.
+
+## Hecho (resumen)
+
+- **Web**: una sola página (`web/index.html`) con el mini mundo, «El día en la
+  estación», «Tu plan del día», previsión por cota, sectores, «Modelos» y
+  pistas y remontes. Publicada en Vercel.
+- **Motor COTA**: GFS + IFS + ICON-EU, descenso por perfil vertical, consenso
+  por mediana, eje horario. Es la única fuente meteorológica de la web.
+- **Automatización**: GitHub Actions 3 veces al día → comprobación → Vercel.
+- **Plan del día**: simulación subida a subida por toda la estación con sol
+  por ladera, viento, repeticiones, tiempos de remonte, colas estimadas y
+  bajada, movilidad por nivel y cuatro aparcamientos (1500, Orri, Beret,
+  Bonaigua).
+- **Validaciones** (evidencia en `datos_cota/*.json`, explicación en
+  `docs/COTA_MOUNTAIN_MODEL.md`): descenso, inversión térmica, techo del
+  método, Open-Meteo contra COTA, mezcla de modelos, cota de nieve (negativa),
+  modelo de nieve (negativo).
+
+## Siguientes pasos, por orden
+
+1. **Validar en temporada lo que hoy es convención.** El plan del día y el
+   estado de la nieve usan umbrales sin validar (sol acumulado, viento que
+   barre, «excepcional», velocidades de bajada, tiempos de remonte). En cuanto
+   haya nieve: contrastar con observación (XEMA), con el parte y con lo que
+   digan esquiadores. Ajustar en `web/mundo/ruta.js` (constantes arriba).
+2. **Parte oficial de Baqueira** (apertura de pistas y remontes). Sin él el
+   plan supone todo abierto. Hay que pedir acceso a la estación o confirmar
+   que sus condiciones permiten leer el parte (D-05).
+3. **Afluencia real.** El módulo `web/mundo/afluencia.js` está listo para
+   colas medidas por remonte y hora en `prevision.json → afluencia`. Falta la
+   fuente: webcams públicas de la estación, tornos o el parte.
+4. **Validar el consenso de los tres modelos** contra la XEMA acumulando
+   pasadas (el DWD no guarda histórico de ICON-EU). Decide D-11 y D-12.
+5. **Météo-France AROME (1,3 km)**: falta `METEOFRANCE_CLIENT_SECRET` en
+   `.env` para OAuth2 (`cota/oauth.py` ya está). Es la vía para bajar del
+   techo de 1,26 °C (D-08).
+6. **Mapa con zoom y desplazamiento** sobre el panorama (requisito de Javier
+   del 2026-10-11; el visor 3D de MapLibre se retiró).
+7. **Segunda estación** (Formigal-Panticosa o Grandvalira): descriptor de
+   estación, MDT de su ámbito, OSM, proyección del panorama.
+8. **Pendientes del libro de marca**: los 61 iconos SVG del libro (hoy son
+   propios), escala tipográfica por tokens, proporción cromática.
+9. **Higiene**: correr
+   `ver_mundo.js` en CI; dominio propio en Vercel; el buscador de la cabecera
+   no hace nada (o se conecta a varias estaciones o se quita).
+10. **Ideas de Javier aún sin empezar**: reportes de usuarios por zona (tipo
+    Waze), sombras/estado de nieve por zona con más detalle, alertas
+    personales con avisos reales.
+
+## Decisiones pendientes (de Javier)
+
+| # | Decisión | Contexto |
+|---|---|---|
+| D-04 | ¿Contorno blanco en las pistas? | El libro pide gris de bajo contraste en el mini mundo; hoy el filete blanco sólo sale con la capa de dificultad |
+| D-05 | ¿Se negocia el parte oficial con Baqueira? | Sin él no hay apertura real |
+| D-07 | ¿Se corrige el sesgo frío del GFS (−0,9 °C)? | Medido con 637 casos de octubre: hace falta una temporada para fijarlo |
+| D-08 | ¿Se busca bajar de 1,26 °C de error? | Exige AROME u observación local, no más código |
+| D-09 | ¿Observación por debajo de 1.400 m? | No hay estación abierta entre 1.029 y 1.691 m: la inversión de valle no se puede medir |
+| D-11 / D-12 | ¿Pesos medidos en la mezcla? ¿ICON-EU como principal? | La media simple GFS+ICON empeora; ICON-EU solo fue mejor en 5 de 6 estaciones |
+| D-13 | ¿Sensor de tipo de precipitación? | La XEMA no permite medir la cota de nieve |
+| D-14 | Factores de fusión del modelo de nieve | r ≈ 0,39 con cualquiera: congelados en 0,150 / 0,00050 |
+| D-15 | ¿Gradiente sólo con niveles por encima del terreno del modelo? | Hipótesis sin medir |
+
+## Riesgos
+
+- **Overpass (OSM) se cae a menudo**: las entradas de OSM están versionadas en `datos_internos/`.
+- **Rate limit del ECMWF** en la hora punta: horarios elegidos fuera de ella y reintento con la pasada anterior.
+- **Minutos de GitHub Actions**: ~1.000 al mes de 2.000 gratuitos (repo privado).
+- **La calidad visual puede tapar que un dato es estimado**: todo lo que no es dato va rotulado «ESTIMADO» o «Previsión».

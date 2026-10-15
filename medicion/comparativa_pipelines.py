@@ -37,7 +37,7 @@ Nota de licencia: Open-Meteo está registrado como SOLO_DESARROLLO en
 se sustituye es exactamente uso de desarrollo.
 
 Uso:
-  .venv/bin/python comparativa_pipelines.py
+  .venv/bin/python -m medicion.comparativa_pipelines
 """
 from __future__ import annotations
 
@@ -54,14 +54,14 @@ from pathlib import Path
 import certifi
 
 from cota.descenso import gradiente_local, temperatura_en_cota
-from obs_xema import ESTACIONES
-from escritura import escribe_json
-from validacion_descenso import (PASOS, _estadistica, observaciones,
+from medicion.obs_xema import ESTACIONES
+from cota.escritura import escribe_json
+from medicion.validacion_descenso import (PASOS, _estadistica, observaciones,
                                  previsiones_gfs)
 
-RAIZ = Path(__file__).resolve().parent
+RAIZ = Path(__file__).resolve().parent.parent
 SALIDA = RAIZ / "datos_cota" / "comparativa_pipelines.json"
-CACHE = RAIZ / "obs_cache"
+CACHE = RAIZ / "cache" / "obs"
 CTX = ssl.create_default_context(cafile=certifi.where())
 
 API = "https://api.open-meteo.com/v1/forecast"

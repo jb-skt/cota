@@ -17,11 +17,11 @@ Reutiliza el modelo de `solar.py`, validado contra la irradiancia medida en
 Bonaigua (Z1). El horizonte va cada 10° (36 direcciones) en vez de cada 5°:
 para decidir «sol o sombra» a escala de hora sobra, y el fichero pesa la mitad.
 
-Entrada:  datos_internos/pistas.geojson, web/datos/panorama.json, dem_cache/
+Entrada:  datos_internos/pistas.geojson, web/datos/panorama.json, cache/dem/
 Salida:   web/datos/pistas_sol.json
 
 Uso:
-  .venv/bin/python rutas_sol.py
+  .venv/bin/python -m construccion.rutas_sol
 """
 from __future__ import annotations
 
@@ -30,10 +30,10 @@ import math
 from collections import defaultdict
 from pathlib import Path
 
-from escritura import ahora_utc_iso, escribe_json
-from solar import Terreno
+from cota.escritura import ahora_utc_iso, escribe_json
+from construccion.solar import Terreno
 
-RAIZ = Path(__file__).resolve().parent
+RAIZ = Path(__file__).resolve().parent.parent
 PISTAS = RAIZ / "datos_internos" / "pistas.geojson"
 REMONTES = RAIZ / "datos_internos" / "remontes.geojson"
 BOSQUE = RAIZ / "datos_internos" / "bosque.json"
@@ -218,7 +218,10 @@ def main() -> None:
                    [sector_rem[r] for t in ts for r in t["sale"] + t["llega"]]
         if not sectores:
             continue
-        sector = max(set(sectores), key=sectores.count)
+        # El más frecuente; en empate, el primero en orden alfabético. Con
+        # max(set(...)) el empate lo decidía el orden del set, que cambia de
+        # una ejecución a otra, y el plan del día también.
+        sector = sorted(set(sectores), key=lambda x: (-sectores.count(x), x))[0]
 
         # Ladera: media vectorial de la orientación en cada vértice, pesada
         # por la pendiente. Una pista que atraviesa en diagonal sigue bajando

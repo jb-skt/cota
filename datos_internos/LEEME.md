@@ -7,20 +7,21 @@ motivo, y exponían interioridades del modelo.
 
 | fichero | lo genera | lo consume |
 |---|---|---|
-| `pesos_modelos.json` | `modelos.py` | `comparativa_pipelines.py` (medición) |
-| `pistas.geojson`, `remontes.geojson` | `pistas_geojson.py` | `panorama.py` |
-| `lugares.geojson` | `dem_lugares.py` | `panorama.py`, `solar.py` |
-| `geometria.json` | `export_mapa.py` | `dem_lugares.py` |
-| `solar_zonas.json` | `solar.py --exportar` | `nieve.py` |
-| `bosque.json` | `osm_paisaje.py` | `relieve_render.py` |
-| `edificios.json` | `osm_paisaje.py` | `relieve_render.py` |
+| `pesos_modelos.json` | `medicion/modelos.py` | `medicion/comparativa_pipelines.py` |
+| `osm_pistas_raw.json`, `osm_remontes_raw.json` | `construccion/export_mapa.py` (Overpass) | `construccion/pistas_geojson.py`, `construccion/export_mapa.py` |
+| `pistas.geojson`, `remontes.geojson` | `construccion/pistas_geojson.py` | `construccion/panorama.py`, `construccion/rutas_sol.py` |
+| `lugares.geojson` | `construccion/dem_lugares.py` | `construccion/panorama.py`, `construccion/solar.py` |
+| `geometria.json` | `construccion/export_mapa.py` | `construccion/dem_lugares.py` |
+| `solar_zonas.json` | `construccion/solar.py --exportar` | `pipeline/nieve.py` |
+| `bosque.json` | `construccion/osm_paisaje.py` | `construccion/relieve_render.py`, `construccion/rutas_sol.py` |
+| `edificios.json` | `construccion/osm_paisaje.py` | `construccion/relieve_render.py` |
 
 **Se versionan a propósito.** `bosque.json` y `edificios.json` salen de
 Overpass, que ya ha fallado varias veces (riesgo R-01), y su caché no está en
-el repositorio. `pesos_modelos.json` necesita `modelos_cache/`, que tampoco.
+el repositorio. `pesos_modelos.json` necesita `cache/modelos/`, que tampoco.
 Sin estos ficheros en git, un clon nuevo no podría hornear las láminas ni
 reconstruir el panorama.
 
 `bosque.json` y `edificios.json` no llevan `generado_en`: regenerarlos exige
 red, y estampar la hora de hoy sobre un fichero de hace días sería falso.
-Lo llevarán la próxima vez que `osm_paisaje.py` los rehaga.
+Lo llevarán la próxima vez que `construccion/osm_paisaje.py` los rehaga.

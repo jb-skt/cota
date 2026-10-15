@@ -5,7 +5,7 @@ Tres pasos, y cada uno tiene detrás una medición o una regla declarada:
 1. **Cada modelo se baja a la cota real** con su propio perfil vertical
    (`descenso.py`). Es la parte validada: contra 637 observaciones de la XEMA
    el error baja un 41 %, y con el mismo GFS de partida gana al descenso de
-   Open-Meteo en 421 casos de 637 (COTA_MOUNTAIN_MODEL.md §5.1 y §5.4).
+   Open-Meteo en 421 casos de 637 (docs/COTA_MOUNTAIN_MODEL.md §5.1 y §5.4).
 
 2. **Consenso por mediana** de los modelos descendidos. No por media: está
    medido que la media simple de GFS e ICON-EU es PEOR que ICON-EU solo,
@@ -47,7 +47,7 @@ PRECIP_MIN_MM_H = 0.1
 # Fase de la precipitación según la temperatura del aire EN LA COTA.
 #   · El techo de +1,5 °C está MEDIDO: con la estación a +1,5 °C o más no se
 #     acumuló nieve en ninguna variante probada (validacion_cota_nieve.py,
-#     COTA_MOUNTAIN_MODEL.md §5.6).
+#     docs/COTA_MOUNTAIN_MODEL.md §5.6).
 #   · El suelo de +0,5 °C es CONVENCIÓN operativa, no medición: la XEMA no
 #     tiene sensor de tipo de precipitación y no permite fijarlo.
 NIEVE_HASTA_C = 0.5

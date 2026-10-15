@@ -16,7 +16,7 @@ evidencia versionados (datos_cota/*.json), no se escriben a mano: si la
 validación cambia, la app cambia.
 
 Uso:
-  .venv/bin/python export_modelos.py
+  .venv/bin/python -m pipeline.export_modelos
 """
 from __future__ import annotations
 
@@ -31,9 +31,9 @@ from cota.descenso import (gradiente_local, incertidumbre_total,
                            temperatura_en_cota)
 from cota.estaciones import catalogo
 from cota.registro import FUENTES
-from escritura import escribe_json
+from cota.escritura import escribe_json
 
-RAIZ = Path(__file__).resolve().parent
+RAIZ = Path(__file__).resolve().parent.parent
 BD = RAIZ / "datos_cota" / "cota.sqlite"
 DESTINO = RAIZ / "web" / "datos" / "modelos.json"
 EVIDENCIA = RAIZ / "datos_cota"

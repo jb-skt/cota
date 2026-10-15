@@ -42,8 +42,8 @@ que el modelo deduce de sus niveles de presión. Es la comprobación directa de
 la hipótesis central, sin pasar por el traslado.
 
 Uso:
-  .venv/bin/python validacion_descenso.py                 # ventana por defecto
-  .venv/bin/python validacion_descenso.py --dias 9 --pasos 0,3,24
+  .venv/bin/python -m medicion.validacion_descenso                 # ventana por defecto
+  .venv/bin/python -m medicion.validacion_descenso --dias 9 --pasos 0,3,24
 """
 from __future__ import annotations
 
@@ -60,12 +60,12 @@ from cota.contrato import Ejecucion, ahora_utc
 from cota.descenso import (gradiente_local, incertidumbre_total,
                            temperatura_en_cota)
 from cota.http import Cliente
-from obs_xema import ESTACIONES, a_tabla, descarga_estacion
-from escritura import escribe_json
+from medicion.obs_xema import ESTACIONES, a_tabla, descarga_estacion
+from cota.escritura import escribe_json
 
-RAIZ = Path(__file__).resolve().parent
+RAIZ = Path(__file__).resolve().parent.parent
 CACHE_HTTP = RAIZ / "datos_cota" / "cache_http"
-CACHE_OBS = RAIZ / "obs_cache"
+CACHE_OBS = RAIZ / "cache" / "obs"
 SALIDA = RAIZ / "datos_cota" / "validacion_descenso.json"
 
 # Horas de modelo que se piden de cada pasada. 0 y 3 son análisis y muy corto
