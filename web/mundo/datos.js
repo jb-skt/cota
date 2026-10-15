@@ -72,11 +72,16 @@ const ZONA = 'Europe/Madrid';
 
 /** Reloj de pared de un instante en una zona, como milisegundos «UTC
  *  ingenuos». Sirve para restar horas sin que intervenga la zona local. */
+// Crear un Intl.DateTimeFormat es caro (milisegundos): uno por zona y ya.
+const FORMATOS = new Map();
 function paredMs(instante, zona) {
-  const p = Object.fromEntries(new Intl.DateTimeFormat('en-US', {
-    timeZone: zona, hourCycle: 'h23', year: 'numeric', month: '2-digit',
-    day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit',
-  }).formatToParts(instante).map(x => [x.type, x.value]));
+  if (!FORMATOS.has(zona)) {
+    FORMATOS.set(zona, new Intl.DateTimeFormat('en-US', {
+      timeZone: zona, hourCycle: 'h23', year: 'numeric', month: '2-digit',
+      day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit',
+    }));
+  }
+  const p = Object.fromEntries(FORMATOS.get(zona).formatToParts(instante).map(x => [x.type, x.value]));
   return Date.UTC(+p.year, +p.month - 1, +p.day, +p.hour % 24, +p.minute, +p.second);
 }
 

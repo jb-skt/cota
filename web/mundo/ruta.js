@@ -24,6 +24,7 @@
 import { posicionSolar } from './meteo.js';
 import { instanteDe } from './datos.js';
 import { partes, valoraCota, diasDisponibles, NIVELES, DIA_ESQUI } from './prevision.js';
+import { espera } from './afluencia.js';
 
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c =>
   ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -35,30 +36,43 @@ const RAD = Math.PI / 180;
 export const ORDEN = ['beret', 'baciver', 'baqueira', 'bonaigua'];
 const NOMBRE_SECTOR = { beret: 'Beret', baciver: 'Baciver', baqueira: 'Baqueira', bonaigua: 'Bonaigua' };
 
-// Dónde se aparca y qué remonte se coge al llegar.
+// Dónde se aparca y qué remonte se coge al llegar. Orri es el aparcamiento
+// entre Baqueira y Beret, en la base común de Jorge Jordana y Jesús Serra.
 export const ENTRADAS = [
-  { id: 'baqueira', etq: 'Baqueira 1500', remonte: 'TC Baqueira I' },
-  { id: 'beret', etq: 'Beret 1850', remonte: 'TSD Dera Reina' },
-  { id: 'bonaigua', etq: 'Bonaigua', remonte: 'TSD Bonaigua' },
+  { id: 'baqueira', etq: 'Baqueira 1500', remonte: 'TC Baqueira I', sector: 'baqueira' },
+  { id: 'orri', etq: 'Orri', remonte: 'TSD Jorge Jordana', sector: 'baqueira' },
+  { id: 'beret', etq: 'Beret 1850', remonte: 'TSD Dera Reina', sector: 'beret' },
+  { id: 'bonaigua', etq: 'Bonaigua', remonte: 'TSD Bonaigua', sector: 'bonaigua' },
 ];
 
-/* Cada nivel esquía unas pistas y se mueve de una manera:
- *   · el debutante no sale de su sector y no le importa repetir,
- *   · el intermedio cambia de sector cuando compensa, y a las tres horas en
- *     el mismo remonte empieza a apetecerle otro,
+/* Cada nivel esquía unas pistas, baja a un ritmo y se mueve de una manera:
+ *   · el debutante no sale del sector donde aparca,
+ *   · el intermedio cambia de sector cuando compensa,
  *   · el experto va a todas partes: le compensa pisar los cuatro sectores.
- * `hora` es lo que cuesta, en puntos de nota, una hora de desplazamiento;
- * `sector`, lo que cuesta además cruzar a un sector vecino; `quieto`, lo que
- * resta cada hora de más en el mismo remonte a partir de `desde`; `explora`,
- * el premio por cada sector nuevo que se pisa en el día. */
+ * `velocidad`: media de bajada con paradas, en m/s, en pistas de su nivel
+ * (8, 15 y 22 km/h); `explora`: premio por cada sector nuevo del día;
+ * `vuelve`: lo que cuesta volver a un sector ya visitado (evita el zigzag). */
 export const NIVELES_ESQUI = [
   { id: 'debutante', etq: 'Debutante', dif: ['novice', 'easy'],
-    mov: { hora: 3, sector: Infinity, quieto: 0, desde: 9, vertMin: 4, explora: 0 } },
+    velocidad: 2.2, explora: 0, vuelve: 0, sinSalir: true },
   { id: 'intermedio', etq: 'Intermedio', dif: ['novice', 'easy', 'intermediate'],
-    mov: { hora: 1.5, sector: 0.3, quieto: 0.2, desde: 3, vertMin: 100, explora: 0.3 } },
+    velocidad: 4.2, explora: 10, vuelve: 15, sinSalir: false },
   { id: 'experto', etq: 'Experto', dif: ['easy', 'intermediate', 'advanced', 'expert', 'freeride'],
-    mov: { hora: 1, sector: 0, quieto: 0.25, desde: 3, vertMin: 100, explora: 0.7 } },
+    velocidad: 6, explora: 25, vuelve: 10, sinSalir: false },
 ];
+// Una pista más difícil se baja más despacio, también para quien sabe.
+const RITMO_DIF = { novice: 1, easy: 1, intermediate: 0.85, advanced: 0.75, expert: 0.65, freeride: 0.6 };
+
+/* Repetir: nadie baja diez veces la misma pista. Como mucho tres veces la
+ * misma pista o el mismo remonte en el día, salvo que las condiciones sean
+ * excepcionales (nieve en su punto o polvo, y buen tiempo): entonces cinco. */
+const REPITE = 3;
+const REPITE_EXCEPCIONAL = 5;
+const EXCEPCIONAL = 2.95;              // sólo «en su punto» o polvo, con buen tiempo
+
+// Horario: primera subida a las 9:00, última a las 16:30, remontes cerrados
+// a las 17:00. Es el horario habitual de temporada, no el oficial del día.
+const ABRE = 9 * 60, ULTIMA_SUBIDA = 16 * 60 + 30, CIERRA = 17 * 60;
 
 const CARAS = ['norte', 'este', 'sur', 'oeste'];
 const cara = ori => CARAS[Math.floor((((ori % 360) + 360 + 45) % 360) / 90)];
@@ -122,15 +136,20 @@ function solDirecto(m, fecha, nubosidad) {
  *  con cielo despejado: es una propiedad del terreno y de la fecha. */
 function horasDeSol(p, fecha) {
   const m = p.muestras[0];
+  const seis = instanteDe(`${fecha}T06:00`).getTime();
   let entra = null, sale = null;
   for (let min = 6 * 60; min <= 20 * 60; min += 10) {
-    const t = instanteDe(`${fecha}T${String(Math.floor(min / 60)).padStart(2, '0')}:${String(min % 60).padStart(2, '0')}`);
+    const t = new Date(seis + (min - 360) * 60000);
     if (solDirecto(m, t, 0) > 50) { if (entra == null) entra = min; sale = min; }
   }
   return { entra, sale };
 }
 
-const hhmm = min => (min == null ? '—' : `${Math.floor(min / 60)}:${String(Math.round(min % 60)).padStart(2, '0')}`);
+const hhmm = min => {
+  if (min == null) return '—';
+  const m = Math.round(min);
+  return `${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')}`;
+};
 
 /* ---------------------------------------------------- tiempo en la pista */
 
@@ -230,10 +249,25 @@ function estadoNieve(reg, p, energia, t) {
 
 /* ------------------------------------------------------------- el grafo */
 
-// Tiempos aproximados. Un telesilla sube ~1 m de desnivel por segundo con
-// la subida y la bajada del asiento; se baja a ~18 km/h contando paradas.
-const minSubida = r => 2 + Math.max(0, r.z_cima - r.z_base) / 70;
-const minBajada = t => 1 + (t.largo_m || 0) / 300;
+/* Tiempo de subida: longitud del cable entre velocidad de línea del tipo
+ * de remonte, más medio minuto de embarque y desembarque. Velocidades
+ * habituales: desembragable (TSD) y telecabina 5 m/s, telesilla fijo (TS)
+ * 2,3 m/s, telesquí 3 m/s, cinta 0,6 m/s. Sin cola: la cola va aparte
+ * (afluencia.js). */
+function velocidadLinea(r) {
+  if (r.tipo === 'gondola') return 5;
+  if (r.tipo === 'chair_lift') return /^TSD/.test(r.nombre) ? 5 : 2.3;
+  if (r.tipo === 'magic_carpet') return 0.6;
+  if (r.tipo === 'rope_tow') return 2;
+  return 3;                                   // telesquís
+}
+export function minSubida(r) {
+  const largo = Math.hypot(metros(r.base, r.cima), r.z_cima - r.z_base);
+  return 0.5 + largo / velocidadLinea(r) / 60;
+}
+// Bajada por un tramo a la velocidad del nivel y según su dificultad.
+const minTramo = (t, velocidad) => (t.largo_m || 0) / (velocidad * (RITMO_DIF[t.dif] ?? 0.9)) / 60 + 0.2;
+const minBajada = t => minTramo(t, 4.2);       // para los desplazamientos
 
 const metros = (a, b) => Math.hypot((a[0] - b[0]) * 111320, (a[1] - b[1]) * 111320 * Math.cos(42.7 * RAD));
 
@@ -246,6 +280,9 @@ function grafoDe(sol) {
     if (a.id === b.id) continue;
     if (metros(a.base, b.base) <= 200 && Math.abs(a.z_base - b.z_base) <= 40) (andando.get(`b${a.id}`) || andando.set(`b${a.id}`, []).get(`b${a.id}`)).push(`b${b.id}`);
     if (metros(a.base, b.cima) <= 200 && Math.abs(a.z_base - b.z_cima) <= 40) (andando.get(`b${a.id}`) || andando.set(`b${a.id}`, []).get(`b${a.id}`)).push(`c${b.id}`);
+    // y de la llegada de uno a la base de otro: la TC Baqueira I sube del
+    // aparcamiento a la cota 1500, donde salen la TC II y el TSD Bosque.
+    if (metros(a.cima, b.base) <= 200 && Math.abs(a.z_cima - b.z_base) <= 40) (andando.get(`c${a.id}`) || andando.set(`c${a.id}`, []).get(`c${a.id}`)).push(`b${b.id}`);
   }
   const salen = new Map();
   for (const t of sol.tramos) for (const r of t.sale) {
@@ -275,6 +312,7 @@ function caminos(g, origen, permitido) {
       for (const o of g.andando.get(n) || []) vecinos.push([o, 3]);
     } else if (n[0] === 'c') {
       for (const t of g.salen.get(id) || []) if (permitido(g.tramo[t])) vecinos.push([`t${t}`, 0]);
+      for (const o of g.andando.get(n) || []) vecinos.push([o, 3]);
       // En telecabina también se baja: es como baja el debutante de 1800 a 1500.
       if (g.remonte[id].tipo === 'gondola') vecinos.push([`b${id}`, minSubida(g.remonte[id])]);
     } else {
@@ -297,20 +335,6 @@ function reconstruye(prev, destino) {
   return nodos;
 }
 
-/** Vueltas en un remonte: subir y bajar por pistas que vuelven a su base. */
-function vueltas(g, r, permitido, max = 10) {
-  const fuera = [];
-  const visita = (t, camino, prof) => {
-    if (fuera.length >= max || prof > 5) return;
-    const tr = g.tramo[t];
-    const c = [...camino, t];
-    if (tr.llega.includes(r)) fuera.push(c);
-    for (const o of tr.sigue) if (!c.includes(o) && permitido(g.tramo[o])) visita(o, c, prof + 1);
-  };
-  for (const t of g.salen.get(r) || []) if (permitido(g.tramo[t])) visita(t, [], 0);
-  return fuera;
-}
-
 /** Del camino de nodos a instrucciones: «sube en X», «baja por A → B». */
 function pasosDe(g, nodos) {
   const pasos = [];
@@ -323,6 +347,7 @@ function pasosDe(g, nodos) {
       else if (ant) pasos.push({ tipo: 'anda', r: g.remonte[id] });
     } else if (n[0] === 'b') {
       if (ant === `c${id}`) pasos.push({ tipo: 'bajaEn', r: g.remonte[id] });
+      else if (ant && ant[0] !== 't') pasos.push({ tipo: 'anda', r: g.remonte[id] });
     } else if (n[0] === 't') {
       const t = g.tramo[id];
       const nombre = t.nombre || 'enlace';
@@ -338,12 +363,53 @@ function pasosDe(g, nodos) {
 
 /* ------------------------------------------------------------ el cálculo */
 
+/** Bajadas desde la llegada de un remonte: caminos por tramos que el nivel
+ *  permite hasta la base de algún remonte. Siempre cuesta abajo (un tramo no
+ *  empieza más de 20 m por encima de donde acabó el anterior) y de cuatro
+ *  tramos como mucho: así se baja de verdad, no se dan vueltas por la meseta
+ *  de Beret enlazando siete pistas. Por cada base de llegada, las tres más
+ *  cortas con distinto recorrido. */
+function bajadas(g, r, permitido, velocidad) {
+  const todas = [];
+  const visita = (t, camino) => {
+    const tr = g.tramo[t];
+    const c = [...camino, t];
+    for (const b of tr.llega) todas.push({ tramos: c, fin: b });
+    if (c.length >= 4) return;
+    for (const o of tr.sigue) {
+      const sig = g.tramo[o];
+      if (!c.includes(o) && permitido(sig) && sig.z_alta <= tr.z_alta + 5 && sig.z_baja < tr.z_baja + 20) visita(o, c);
+    }
+  };
+  for (const t of g.salen.get(r) || []) if (permitido(g.tramo[t])) visita(t, []);
+  const vistas = new Set(), porFin = new Map();
+  for (const b of todas) {
+    const nombres = b.tramos.map(t => g.tramo[t].nombre).filter(Boolean);
+    const clave = `${b.fin}|${nombres.join('>')}`;
+    if (vistas.has(clave)) continue;
+    vistas.add(clave);
+    b.min = b.tramos.reduce((a, t) => a + minTramo(g.tramo[t], velocidad), 0);
+    b.nombres = nombres;
+    if (!porFin.has(b.fin)) porFin.set(b.fin, []);
+    porFin.get(b.fin).push(b);
+  }
+  return [...porFin.values()].flatMap(l => l.sort((a, c) => a.min - c.min).slice(0, 3));
+}
+
+const gemelos = (a, b) => a.id === b.id || (metros(a.base, b.base) <= 250 && metros(a.cima, b.cima) <= 250);
+
 /**
- * Plan del día.
- * @returns {{ regimen, items, titular, nivel, grafo }} o null si no hay día.
- *  items: { tipo: 'inicio'|'bloque'|'paso'|'comida'|'fin', … }
+ * Plan del día, subida a subida.
+ *
+ * Búsqueda en haz: se exploran a la vez muchas secuencias de «subir en este
+ * remonte y bajar por aquí», y en cada ventana de 15 minutos se quedan las
+ * mejores. Cada bajada suma la nota de sus pistas a esa hora por los minutos
+ * que se pasan en ellas; subir y hacer cola no suman. Así gana el plan que
+ * más tiempo pasa en buena nieve, no el que más remontes coge.
+ *
+ * @returns {{ regimen, items, titular, nivel }} o null si no hay día.
  */
-export function calculaRuta(doc, pano, sol, normaliza, { fecha, iAhora, nivel, inicio }) {
+export function calculaRuta(doc, pano, sol, normaliza, { fecha, iAhora, nivel, inicio, afluencia }) {
   const nv = NIVELES_ESQUI.find(n => n.id === nivel) || NIVELES_ESQUI[1];
   const g = grafoDe(sol);
   const conector = t => !t.dif || t.dif === 'desconocida';
@@ -351,7 +417,7 @@ export function calculaRuta(doc, pano, sol, normaliza, { fecha, iAhora, nivel, i
   const pistas = sol.pistas.filter(p => nv.dif.includes(p.dificultad));
   const entrada = ENTRADAS.find(e => e.id === inicio) || ENTRADAS[0];
   const parking = sol.remontes.find(r => r.nombre === entrada.remonte) ||
-    sol.remontes.filter(r => r.sector === entrada.id).sort((a, b) => a.z_base - b.z_base)[0];
+    sol.remontes.filter(r => r.sector === entrada.sector).sort((a, b) => a.z_base - b.z_base)[0];
 
   const indices = [];
   for (let i = 0; i < doc.horas.length; i++) {
@@ -361,9 +427,9 @@ export function calculaRuta(doc, pano, sol, normaliza, { fecha, iAhora, nivel, i
   if (!indices.length || !parking) return null;
   const reg = regimen(doc, fecha, normaliza);
 
-  // Nota de cada pista a cada hora de esquí. Desde las 7 se acumula el sol.
+  // Nota de cada pista a cada hora. Desde las 7 se acumula el sol.
   const energia = new Map(pistas.map(p => [p, 0]));
-  const porHora = [];                  // [{ i, hora, pista: Map(p -> {...}) }]
+  const porHora = new Map();          // hora -> { i, hora, pista: Map(p -> {...}) }
   for (const i of indices) {
     const hora = partes(doc.horas[i]).hora;
     const est = normaliza(doc, i);
@@ -375,7 +441,7 @@ export function calculaRuta(doc, pano, sol, normaliza, { fecha, iAhora, nivel, i
       const nub = cercana(sec, p.z_alta).nubosidad;
       const w = p.muestras.reduce((a, m) => a + solDirecto(m, t, nub), 0) / p.muestras.length;
       energia.set(p, energia.get(p) + w / 1000);
-      if (hora < DIA_ESQUI.desde || hora >= DIA_ESQUI.hasta || i < iAhora) continue;
+      if (hora < DIA_ESQUI.desde || hora >= DIA_ESQUI.hasta) continue;
       const temp = temperaturaA(sec, (p.z_alta + p.z_baja) / 2);
       const e = estadoNieve(reg, p, energia.get(p), temp);
       const tiempo = tiempoEnPista(sec, p);
@@ -385,237 +451,260 @@ export function calculaRuta(doc, pano, sol, normaliza, { fecha, iAhora, nivel, i
       if (tiempo.nivel > 0 && (p.bosque ?? 0) >= 0.3) nota += 0.4;
       pista.set(p, { nota, estado: e, sol: w, tiempo, temp });
     }
-    if (hora >= DIA_ESQUI.desde && hora < DIA_ESQUI.hasta && i >= iAhora) porHora.push({ i, hora, pista });
+    if (hora >= DIA_ESQUI.desde && hora < DIA_ESQUI.hasta) porHora.set(hora, { i, hora, pista });
   }
-  if (!porHora.length) return null;
+  if (!porHora.size) return null;
+  const ultimaHora = Math.max(...porHora.keys());
+  const horaDe = min => porHora.get(Math.min(ultimaHora, Math.floor(min / 60))) || porHora.get(ultimaHora);
 
-  // Zonas: remontes con vueltas posibles para este nivel. El debutante no
-  // sale del sector donde aparca. Dos remontes en paralelo (misma base y
-  // misma llegada: TC Baqueira II y TSD Bosque, los dos TQ Tuc de la Llança)
-  // son UNA zona: saltar de uno a otro no es cambiar de sitio.
-  const candidatos = sol.remontes
-    .filter(r => r.z_cima - r.z_base >= nv.mov.vertMin &&
-                 (nv.mov.sector !== Infinity || r.sector === entrada.id))
-    .map(r => ({ r, vueltas: vueltas(g, r.id, permitido).filter(v => v.some(t => {
-      const p = g.pistaDe.get(t);
-      return p && nv.dif.includes(p.dificultad);
-    })) }))
-    .filter(z => z.vueltas.length);
-  const zonas = [];
-  for (const z of candidatos) {
-    const gemela = zonas.find(o => metros(o.r.base, z.r.base) <= 250 && metros(o.r.cima, z.r.cima) <= 250);
-    if (gemela) { gemela.gemelos.push(z.r); gemela.vueltas.push(...z.vueltas); }
-    else zonas.push({ ...z, gemelos: [z.r] });
+  // Empieza a las 9, o ahora si el día ya ha empezado.
+  const ahora = partes(doc.horas[Math.min(iAhora, doc.horas.length - 1)]);
+  let t0 = ABRE;
+  if (ahora.fecha === fecha) t0 = Math.max(ABRE, ahora.hora * 60);
+  if (t0 > ULTIMA_SUBIDA - 30) return null;
+
+  // Remontes que se pueden usar y sus bajadas para este nivel.
+  const usable = r => !(nv.sinSalir && r.sector !== entrada.sector) &&
+    r.tipo !== 'rope_tow' && (r.tipo !== 'magic_carpet' || nv.id === 'debutante');
+  const desde = new Map();
+  for (const r of sol.remontes) {
+    if (!usable(r)) continue;
+    let b = bajadas(g, r.id, permitido, nv.velocidad);
+    if (nv.sinSalir) b = b.filter(x => g.remonte[x.fin].sector === entrada.sector);
+    if (b.length) desde.set(r.id, b);
   }
-  if (!zonas.length) return { regimen: reg, items: [], titular: 'No hay pistas de este nivel con datos.', nivel: nv, grafo: g };
 
-  // Nota de una vuelta a una hora: media de sus pistas pesada por longitud.
-  const notaVuelta = (h, v) => {
-    let s = 0, w = 0;
-    for (const t of v) {
-      const p = g.pistaDe.get(t);
-      const x = p && h.pista.get(p);
-      if (!x) continue;
-      const l = g.tramo[t].largo_m || 1;
-      s += x.nota * l; w += l;
-    }
-    return w ? s / w : -Infinity;
-  };
-  const mejor = zonas.map(z => porHora.map(h => Math.max(...z.vueltas.map(v => notaVuelta(h, v)))));
-  const nota = (k, j) => mejor[j][k];
-
-  // Desplazamientos: de la llegada de un remonte a la base de otro.
+  // Volver al coche desde la base de un remonte (subiendo lo que haga falta).
   const memo = new Map();
   const ruta = o => {
     if (!memo.has(o)) memo.set(o, caminos(g, o, permitido));
     return memo.get(o);
   };
-  const minutos = (o, d) => ruta(o).dist.get(d);
-  const dist = (a, b) => Math.abs(ORDEN.indexOf(a) - ORDEN.indexOf(b));
-  // De una zona a otra: el mejor camino entre cualquiera de sus remontes.
-  const entre = (A, B) => {
-    let mejorM = null;
-    for (const a of A.gemelos) for (const b of B.gemelos) {
-      const m = minutos(`c${a.id}`, `b${b.id}`);
-      if (m != null && (mejorM == null || m < mejorM.m)) mejorM = { m, a, b };
-    }
-    return mejorM;
-  };
-  const costes = zonas.map((A, i) => zonas.map((B, j) => {
-    if (i === j) return 0;
-    const s = dist(A.r.sector, B.r.sector) * nv.mov.sector;
-    if (!Number.isFinite(s)) return Infinity;
-    // Sin camino en OSM: se estima, y el plan lo dice.
-    const m = entre(A, B)?.m ?? 25 + 20 * dist(A.r.sector, B.r.sector);
-    return m / 60 * nv.mov.hora + s;
-  }));
-  const minZ = (o, zona, nodo) => Math.min(...zona.gemelos.map(r => minutos(o, `${nodo}${r.id}`) ?? Infinity));
-  const llegada = j => { const m = minZ(`b${parking.id}`, zonas[j], 'b'); return Number.isFinite(m) ? m : 40; };
-  const vuelta = j => {
-    const m = Math.min(...zonas[j].gemelos.map(r => minutos(`c${r.id}`, `b${parking.id}`) ?? Infinity));
-    return Number.isFinite(m) ? m : 40;
-  };
+  const vuelta = base => (base === parking.id ? 0 : ruta(`b${base}`).dist.get(`b${parking.id}`) ?? null);
 
-  // Programación dinámica. Estado: (zona, horas seguidas en ella hasta 3,
-  // sectores ya pisados). Lo último es lo que permite premiar al experto por
-  // recorrer la estación en vez de quedarse en el mismo rincón.
-  const H = porHora.length, Z = zonas.length, C = 4, M = 1 << ORDEN.length;
-  const bit = j => 1 << Math.max(0, ORDEN.indexOf(zonas[j].r.sector));
-  const quieto = c => (c >= nv.mov.desde ? nv.mov.quieto : 0);
-  const vacio = () => ({ v: -Infinity, de: null });
-  const nuevo = () => Array.from({ length: Z }, () => Array.from({ length: C }, () => Array.from({ length: M }, vacio)));
-  const primera = nuevo();
-  for (let j = 0; j < Z; j++) primera[j][1][bit(j)] = { v: nota(0, j) - llegada(j) / 60 * 0.5, de: null };
-  const rastro = [primera];
-  for (let k = 1; k < H; k++) {
-    const ant = rastro[k - 1], act = nuevo();
-    // lo mejor de cada (zona, sectores) en la hora anterior, sea cual sea c
-    const mejorAnt = ant.map(f => Array.from({ length: M }, (_, m) =>
-      f.reduce((b, col, c) => (col[m].v > b.v ? { v: col[m].v, c } : b), { v: -Infinity, c: 1 })));
-    for (let j = 0; j < Z; j++) {
-      const nk = nota(k, j);
-      if (nk === -Infinity) continue;
-      for (let m = 0; m < M; m++) {
-        // quedarse
-        for (let c = 2; c < C; c++) {
-          for (const c2 of (c === C - 1 ? [C - 2, C - 1] : [c - 1])) {
-            const v = ant[j][c2][m].v - quieto(c) + nk;
-            if (v > act[j][c][m].v) act[j][c][m] = { v, de: [j, c2, m] };
-          }
+  const puntos = (d, h) => {
+    d.memo ||= new Map();
+    if (d.memo.has(h.hora)) return d.memo.get(h.hora);
+    let pts = 0, nombradas = 0, excepcional = true;
+    for (const t of d.tramos) {
+      const tr = g.tramo[t], m = minTramo(tr, nv.velocidad);
+      const p = g.pistaDe.get(t), x = p && h.pista.get(p);
+      if (x) {
+        pts += x.nota * m; nombradas++;
+        if (x.nota < EXCEPCIONAL || x.tiempo.nivel > 0) excepcional = false;
+      } else pts += 0.8 * m;              // enlace: ni bueno ni malo
+    }
+    const x = { pts, excepcional: nombradas > 0 && excepcional };
+    d.memo.set(h.hora, x);
+    return x;
+  };
+  const bit = r => 1 << Math.max(0, ORDEN.indexOf(r.sector));
+
+  // Búsqueda en haz
+  const ANCHO = 40, VENTANA = 15;
+  const ventanas = new Map();
+  let actual = -1;
+  const pon = s => {
+    // nunca en la ventana que se está procesando: se perdería
+    const w = Math.max(Math.floor(s.t / VENTANA), actual + 1);
+    if (!ventanas.has(w)) ventanas.set(w, []);
+    ventanas.get(w).push(s);
+  };
+  // Los pasos se guardan como lista enlazada (cada estado apunta a su
+  // padre): copiar el recorrido entero en cada hijo hacía la búsqueda lenta.
+  pon({ t: t0, en: parking.id, sector: parking.sector, pts: 0, usoR: {}, usoP: {}, sect: bit(parking), comido: t0 >= 12 * 60 + 30, pasos: null });
+  const finales = [];
+  for (let w = Math.floor(t0 / VENTANA); w <= Math.floor((CIERRA + 120) / VENTANA); w++) {
+    const lista = ventanas.get(w);
+    if (!lista) continue;
+    actual = w;
+    // la mejor por (sitio, sectores, comida): variedad sin duplicados
+    const mejor = new Map();
+    for (const s of lista) {
+      const k = `${s.en}|${s.sect}|${s.comido}`;
+      if (!mejor.has(k) || mejor.get(k).pts < s.pts) mejor.set(k, s);
+    }
+    const haz = [...mejor.values()].sort((a, b) => b.pts - a.pts).slice(0, ANCHO);
+    for (const s of haz) {
+      // Comer: a partir de la 13:15, una hora, donde se esté.
+      if (!s.comido && s.t >= 13 * 60 + 15 && s.t <= 14 * 60 + 30) {
+        pon({ ...s, t: s.t + 60, comido: true, pasos: { p: { tipo: 'comida', t: s.t }, ant: s.pasos } });
+        continue;
+      }
+      let hijos = 0;
+      const opciones = [{ r: g.remonte[s.en], anda: 0 },
+        ...(g.andando.get(`b${s.en}`) || []).filter(n => n[0] === 'b')
+          .map(n => ({ r: g.remonte[Number(n.slice(1))], anda: 3 }))];
+      for (const { r, anda } of opciones) {
+        let bs = desde.get(r.id);
+        // Remonte de transporte: sin pistas desde su llegada, pero a pie se
+        // llega a otras bases. Se sube y se anda: no suma, pero mueve.
+        if (!bs && usable(r)) {
+          bs = (g.andando.get(`c${r.id}`) || []).filter(n => n[0] === 'b')
+            .map(n => ({ tramos: [], fin: Number(n.slice(1)), min: 3, nombres: [], anda: true }));
         }
-        // llegar desde otra zona
-        for (let i = 0; i < Z; i++) {
-          if (i === j || !Number.isFinite(costes[i][j]) || mejorAnt[i][m].v === -Infinity) continue;
-          const m2 = m | bit(j);
-          const premio = m2 !== m ? nv.mov.explora : 0;
-          const v = mejorAnt[i][m].v - costes[i][j] + premio + nk;
-          if (v > act[j][1][m2].v) act[j][1][m2] = { v, de: [i, mejorAnt[i][m].c, m] };
+        if (!bs?.length) continue;
+        const sale = s.t + anda;
+        if (sale > ULTIMA_SUBIDA) continue;
+        const cola = espera(r, sale, fecha, afluencia);
+        const sube = minSubida(r);
+        const arriba = sale + cola.min + sube;
+        const h = horaDe(arriba);
+        for (const d of bs) {
+          const llega = arriba + d.min;
+          const v = vuelta(d.fin);
+          if (v == null && d.fin !== parking.id) continue;
+          if (llega + (v || 0) > CIERRA + 20) continue;
+          const { pts, excepcional } = puntos(d, h);
+          const lim = excepcional ? REPITE_EXCEPCIONAL : REPITE;
+          if ((s.usoR[r.id] || 0) >= lim) continue;
+          if (d.nombres.some(n => (s.usoP[n] || 0) >= lim)) continue;
+          const usoP = { ...s.usoP };
+          for (const n of new Set(d.nombres)) usoP[n] = (usoP[n] || 0) + 1;
+          const sect = s.sect | bit(g.remonte[d.fin]) | bit(r);
+          const sectorAhora = g.remonte[d.fin].sector;
+          const premio = (sect !== s.sect ? nv.explora : 0) -
+            (sectorAhora !== s.sector && s.sector && (s.sect & bit(g.remonte[d.fin])) ? nv.vuelve : 0);
+          let pasos = s.pasos;
+          if (anda) pasos = { p: { tipo: 'anda', t: s.t, r, min: anda }, ant: pasos };
+          pasos = { p: { tipo: 'sube', t: sale, r, cola, min: sube }, ant: pasos };
+          pasos = { p: { tipo: 'baja', t: arriba, r, d, min: d.min, h: h.hora }, ant: pasos };
+          pon({ t: llega, en: d.fin, sector: sectorAhora, pts: s.pts + pts + premio, usoR: { ...s.usoR, [r.id]: (s.usoR[r.id] || 0) + 1 },
+                usoP, sect, comido: s.comido, pasos });
+          hijos++;
         }
       }
+      if (!hijos) finales.push(s);
     }
-    rastro.push(act);
   }
-  let fin = null, finV = -Infinity;
-  rastro[H - 1].forEach((f, j) => f.forEach((col, c) => col.forEach((x, m) => {
-    const v = x.v - vuelta(j) / 60 * 0.5;
-    if (v > finV) { finV = v; fin = [j, c, m]; }
-  })));
-  const camino = [];
-  for (let k = H - 1, st = fin; k >= 0 && st; k--) { camino.unshift(st[0]); st = rastro[k][st[0]][st[1]][st[2]].de; }
+  // Fin del día: se paga el camino de vuelta al coche.
+  const cierre = s => s.pts - 1.5 * (vuelta(s.en) ?? 60);
+  const elegido = finales.sort((a, b) => cierre(b) - cierre(a))[0];
+  if (!elegido) return { regimen: reg, items: [], titular: 'No hay pistas de este nivel con datos.', nivel: nv };
+  const recorrido = [];
+  for (let n = elegido.pasos; n; n = n.ant) recorrido.unshift(n.p);
+  elegido.pasos = recorrido;
 
-  // La pausa para comer va en la peor hora del mediodía del plan.
-  let comida = null;
-  const cand = porHora.map((h, k) => ({ h, k })).filter(x => x.h.hora >= 12 && x.h.hora <= 14);
-  if (cand.length && H >= 5) {
-    const n = x => nota(x.k, camino[x.k]);
-    const ref = cand.find(x => x.h.hora === 13) || cand[0];
-    const peor = cand.reduce((m, x) => (n(x) < n(m) - 0.05 ? x : m), ref);
-    comida = { k: peor.k, peor: cand.some(x => n(x) > n(peor) + 0.05) };
+  // Del recorrido a la página: tramos por remonte, comida y vuelta.
+  const items = [{ tipo: 'inicio', hora: hhmm(t0), entrada, parking }];
+  let bloque = null;
+  const bloques = [];
+  for (const p of elegido.pasos) {
+    if (p.tipo === 'comida') { items.push({ tipo: 'comida', desde: hhmm(p.t), hasta: hhmm(p.t + 60) }); bloque = null; continue; }
+    if (p.tipo === 'anda') { bloque = null; items.push({ tipo: 'anda', t: p.t, r: p.r, min: p.min }); continue; }
+    if (p.tipo === 'sube') {
+      if (!bloque || !gemelos(bloque.remonte, p.r)) {
+        bloque = { tipo: 'bloque', remonte: p.r, vueltas: [] };
+        bloques.push(bloque);
+        items.push(bloque);
+      }
+      bloque.vueltas.push({ sube: p });
+      continue;
+    }
+    bloque.vueltas.at(-1).baja = p;
+  }
+  const v = vuelta(elegido.en);
+  const vueltaPasos = elegido.en === parking.id ? { pasos: [] }
+    : v == null ? { aprox: true, pasos: [] }
+    : { min: v, pasos: pasosDe(g, reconstruye(ruta(`b${elegido.en}`).prev, `b${parking.id}`)) };
+  items.push({ tipo: 'fin', hora: hhmm(elegido.t), entrada, parking, ...vueltaPasos });
+
+  // Los bloques que no tienen ninguna pista con nombre de tu nivel son
+  // traslados (subir en la telecabina de 1500, cruzar por un enlace).
+  for (const b of bloques) {
+    completaBloque(b, g, porHora, fecha, reg);
+    if (!b.pistas.length) b.traslado = true;
   }
 
-  // Plan: llegada, tramos, pasos entre remontes, comida y vuelta al coche.
-  const pasoEntre = (o, d) => {
-    const r = ruta(o);
-    if (!r.dist.has(d)) return { aprox: true, pasos: [] };
-    return { min: r.dist.get(d), pasos: pasosDe(g, reconstruye(r.prev, d)) };
-  };
-  const items = [];
-  // Llegada a la primera zona: al remonte gemelo más a mano
-  const z0 = zonas[camino[0]];
-  const primero = z0.gemelos.reduce((m, r) => ((minutos(`b${parking.id}`, `b${r.id}`) ?? Infinity) <
-    (minutos(`b${parking.id}`, `b${m.id}`) ?? Infinity) ? r : m), z0.gemelos[0]);
-  items.push({ tipo: 'inicio', hora: porHora[0].hora, entrada, parking, destino: primero,
-               ...(z0.gemelos.some(r => r.id === parking.id) ? { pasos: [] } : pasoEntre(`b${parking.id}`, `b${primero.id}`)) });
-  let bloque = null, anterior = null;
-  camino.forEach((j, k) => {
-    const h = porHora[k];
-    if (k === comida?.k) {
-      bloque = null;
-      items.push({ tipo: 'comida', desde: h.hora, hasta: h.hora + 1, i: h.i, peor: comida.peor });
-      return;
+  // Etapas: lo que se hace seguido en un mismo sector. Diecisiete subidas
+  // sueltas no se leen; «Beret, de 9:05 a 11:20, cinco subidas» sí.
+  const etapas = [], final = [items[0]];
+  let etapa = null;
+  for (const x of items.slice(1, -1)) {
+    if (x.tipo === 'comida') { final.push(x); etapa = null; continue; }
+    const sector = x.tipo === 'bloque' && !x.traslado ? x.sector : null;
+    if (!etapa || (sector && etapa.sector && sector !== etapa.sector)) {
+      etapa = { tipo: 'etapa', sector, filas: [] };
+      etapas.push(etapa);
+      final.push(etapa);
     }
-    if (bloque && bloque.j === j) { bloque.horas.push(k); return; }
-    if (anterior && anterior.j !== j) {
-      const e = entre(zonas[anterior.j], zonas[j]);
-      const a = e?.a || zonas[anterior.j].r, b = e?.b || zonas[j].r;
-      items.push({ tipo: 'paso', hora: h.hora, desde: a, hacia: b,
-                   cruza: a.sector !== b.sector, ...pasoEntre(`c${a.id}`, `b${b.id}`) });
-    }
-    bloque = { tipo: 'bloque', j, horas: [k] };
-    anterior = bloque;
-    items.push(bloque);
+    if (sector && !etapa.sector) etapa.sector = sector;
+    etapa.filas.push(x);
+  }
+  final.push(items.at(-1));
+  let n = 0, anterior = null;
+  etapas.forEach((e, k) => {
+    completaEtapa(e, porHora, fecha);
+    // Una sola subida en un sector, entre dos de otros, es un paso: el
+    // TSD Jorge Jordana para cruzar de Beret a Bonaigua, por ejemplo.
+    const entre = k > 0 && k < etapas.length - 1 && etapas[k - 1].sector !== e.sector && etapas[k + 1].sector !== e.sector;
+    if (!e.pistas.length || (e.subidas === 1 && entre)) e.traslado = true;
   });
-  const zf = zonas[camino.at(-1)];
-  const ultimo = zf.gemelos.reduce((m, r) => ((minutos(`c${r.id}`, `b${parking.id}`) ?? Infinity) <
-    (minutos(`c${m.id}`, `b${parking.id}`) ?? Infinity) ? r : m), zf.gemelos[0]);
-  items.push({ tipo: 'fin', hora: DIA_ESQUI.hasta, entrada, parking, desde: ultimo,
-               ...(zf.gemelos.some(r => r.id === parking.id) ? { pasos: [] } : pasoEntre(`c${ultimo.id}`, `b${parking.id}`)) });
-
-  const bloques = items.filter(x => x.tipo === 'bloque');
-  bloques.forEach((b, n) => completaBloque(b, n, zonas[b.j], porHora, g, fecha, reg, bloques[n - 1]));
-  return { regimen: reg, items, titular: titular(bloques, reg), nivel: nv, grafo: g };
+  for (const e of etapas) {
+    if (e.traslado) continue;
+    e.n = n++;
+    e.porque = porQue(e, reg, anterior);
+    anterior = e;
+  }
+  const subidas = elegido.pasos.filter(p => p.tipo === 'sube').length;
+  const distintas = new Set(elegido.pasos.filter(p => p.tipo === 'baja').flatMap(p => p.d.nombres)).size;
+  return { regimen: reg, items: final, nivel: nv,
+           titular: titular(etapas.filter(e => !e.traslado), reg, subidas, distintas),
+           resumen: { subidas, distintas, minEsqui: Math.round(elegido.pasos.filter(p => p.tipo === 'baja').reduce((a, p) => a + p.min, 0)) } };
 }
 
 // «Dossau» y «Dossau BIS»: la misma bajada para quien elige por dónde ir.
 const raiz = n => n.toLowerCase().replace(/[-\s]*(bis|enlace|variante)\b.*$/, '').replace(/\s*\d+$/, '').trim();
 
-function completaBloque(b, n, zona, porHora, g, fecha, reg, anterior) {
-  const r = zona.r;
-  b.n = n;
-  b.remonte = r;
-  b.gemelos = zona.gemelos;
-  b.nombre = zona.gemelos.map(x => x.nombre).join(' / ');
+function completaBloque(b, g, porHora, fecha, reg) {
+  const r = b.remonte;
   b.sector = r.sector;
-  b.desde = porHora[b.horas[0]].hora;
-  b.hasta = porHora[b.horas.at(-1)].hora + 1;
-  b.i = porHora[b.horas[0]].i;
-  // Las vueltas que más suman en el bloque, sin repetir bajada
-  const suma = new Map();
-  for (const k of b.horas) {
-    for (const v of zona.vueltas) {
-      let s = 0, w = 0;
-      for (const t of v) {
-        const p = g.pistaDe.get(t), x = p && porHora[k].pista.get(p);
-        if (!x) continue;
-        const l = g.tramo[t].largo_m || 1;
-        s += x.nota * l; w += l;
-      }
-      if (w) suma.set(v, (suma.get(v) || 0) + s / w);
+  b.desde = b.vueltas[0].sube.t;
+  const ult = b.vueltas.at(-1).baja;
+  b.hasta = ult ? ult.t + ult.min : b.desde;
+  b.i = porHora.get(Math.floor(b.desde / 60))?.i ?? [...porHora.values()][0].i;
+  const pistas = [], estados = [], tiempos = [];
+  let alSol = 0, cuenta = 0;
+  for (const v of b.vueltas) {
+    if (!v.baja) continue;
+    const h = porHora.get(v.baja.h);
+    v.baja.pistas = [];
+    for (const t of v.baja.d.tramos) {
+      const tr = g.tramo[t];
+      const p = g.pistaDe.get(t), x = p && h?.pista.get(p);
+      const nombre = tr.nombre || 'enlace';
+      if (v.baja.pistas.at(-1)?.nombre !== nombre) v.baja.pistas.push({ nombre, dif: tr.dif, estado: x?.estado });
+      if (!x) continue;
+      if (!pistas.includes(p)) pistas.push(p);
+      estados.push(x.estado); tiempos.push(x.tiempo);
+      alSol += x.sol > 50 ? 1 : 0; cuenta++;
     }
   }
-  const vistas = new Set();
-  b.vueltas = [...suma.entries()].sort((a, c) => c[1] - a[1]).map(([v]) => v)
-    .filter(v => {
-      const clave = v.map(t => raiz(g.tramo[t].nombre || '')).filter(Boolean).join('>');
-      if (vistas.has(clave)) return false;
-      vistas.add(clave);
-      return true;
-    }).slice(0, 2);
-  b.pasosVueltas = b.vueltas.map(v => {
-    const sale = zona.gemelos.find(x => g.tramo[v[0]].sale.includes(x.id)) || r;
-    return [{ tipo: 'sube', r: sale }, ...pasosDe(g, v.map(t => `t${t}`))];
-  });
-  // Pistas del bloque, con su estado y horas de sol
-  const pistas = [];
-  for (const v of b.vueltas) for (const t of v) {
-    const p = g.pistaDe.get(t);
-    if (p && !pistas.includes(p) && porHora[b.horas[0]].pista.has(p)) pistas.push(p);
-  }
-  b.pistas = pistas.slice(0, 4).map(p => ({ ...p, horasSol: horasDeSol(p, fecha) }));
-  const estados = [], tiempos = [];
-  let alSol = 0, cuenta = 0;
-  for (const k of b.horas) for (const p of pistas) {
-    const x = porHora[k].pista.get(p);
-    if (!x) continue;
-    estados.push(x.estado); tiempos.push(x.tiempo);
-    alSol += x.sol > 50 ? 1 : 0; cuenta++;
-  }
+  b.pistas = pistas.filter((p, k) => pistas.findIndex(q => raiz(q.nombre) === raiz(p.nombre)) === k)
+    .slice(0, 4).map(p => ({ ...p, horasSol: horasDeSol(p, fecha) }));
   b.estado = moda(estados) || 'blanda';
   b.alSol = cuenta ? alSol / cuenta : 0;
   b.tiempo = tiempos.reduce((m, t) => (t.nivel > m.nivel ? t : m), { nivel: 0, motivo: null });
-  b.cara = cara(circular(pistas.map(p => p.orientacion)));
+  b.cara = pistas.length ? cara(circular(pistas.map(p => p.orientacion))) : '';
   b.bosque = pistas.length ? pistas.reduce((a, p) => a + (p.bosque || 0), 0) / pistas.length : 0;
-  b.porque = porQue(b, reg, anterior);
+}
+
+function completaEtapa(e, porHora, fecha) {
+  const bs = e.filas.filter(x => x.tipo === 'bloque');
+  const con = bs.filter(b => !b.traslado);
+  e.desde = Math.min(...e.filas.map(x => (x.tipo === 'bloque' ? x.desde : x.t)));
+  e.hasta = Math.max(...bs.map(b => b.hasta), e.desde);
+  e.i = porHora.get(Math.floor(e.desde / 60))?.i ?? [...porHora.values()][0].i;
+  e.remontes = [...new Map(con.map(b => [b.remonte.id, b.remonte])).values()];
+  e.remonte = e.remontes[0];
+  e.subidas = bs.reduce((a, b) => a + b.vueltas.length, 0);
+  const vistas = new Set();
+  e.pistas = con.flatMap(b => b.pistas).filter(p => (vistas.has(p.nombre) ? false : (vistas.add(p.nombre), true))).slice(0, 5);
+  e.estado = moda(con.map(b => b.estado)) || 'blanda';
+  e.alSol = con.length ? con.reduce((a, b) => a + b.alSol, 0) / con.length : 0;
+  e.tiempo = con.reduce((m, b) => (b.tiempo.nivel > m.nivel ? b.tiempo : m), { nivel: 0, motivo: null });
+  e.cara = e.pistas.length ? cara(circular(e.pistas.map(p => p.orientacion))) : '';
+  e.bosque = e.pistas.length ? e.pistas.reduce((a, p) => a + (p.bosque || 0), 0) / e.pistas.length : 0;
 }
 
 const circular = l => {
@@ -634,8 +723,8 @@ function moda(l) {
 const cap = s => s[0].toUpperCase() + s.slice(1);
 
 function porQue(b, reg, anterior) {
-  if (anterior && anterior.j === b.j) {
-    return 'Después de comer, este remonte sigue siendo la mejor opción.' +
+  if (anterior && anterior.sector === b.sector) {
+    return `Después de comer, ${NOMBRE_SECTOR[b.sector]} sigue siendo lo mejor: otros remontes y otras bajadas.` +
       (b.tiempo.nivel > 0 && b.tiempo.motivo ? ` Ojo: ${b.tiempo.motivo}.` : '');
   }
   const sol = b.alSol >= 0.5;
@@ -680,7 +769,7 @@ function porQue(b, reg, anterior) {
   return t;
 }
 
-function titular(bloques, reg) {
+function titular(bloques, reg, subidas, distintas) {
   if (!bloques.length) return '';
   const vientos = Object.values(reg.viento).filter(v => v.transporte && v.de != null);
   let regTxt;
@@ -695,22 +784,33 @@ function titular(bloques, reg) {
   }
   const sectores = [];
   for (const b of bloques) if (sectores.at(-1) !== b.sector) sectores.push(b.sector);
-  const cambios = bloques.filter((b, k) => k && b.j !== bloques[k - 1].j).length;
-  const recorrido = sectores.length === 1
-    ? `Todo el día en ${NOMBRE_SECTOR[sectores[0]]}${cambios ? `, cambiando de remonte ${cambios === 1 ? 'una vez' : `${cambios} veces`}` : ''}.`
-    : `Recorrido: ${sectores.map(s => NOMBRE_SECTOR[s]).join(' → ')}.`;
-  return `${regTxt} ${recorrido}`;
+  const recorrido = sectores.length === 1 ? `Todo el día en ${NOMBRE_SECTOR[sectores[0]]}` : sectores.map(s => NOMBRE_SECTOR[s]).join(' → ');
+  return `${regTxt} ${recorrido}: ${subidas} subidas y ${distintas} pistas distintas.`;
 }
 
 /* --------------------------------------------------------------- pintado */
 
 const DIF = { novice: 'verde', easy: 'verde', intermediate: 'azul', advanced: 'roja', expert: 'negra', freeride: 'itinerario' };
 const DIF_TXT = { novice: 'debutantes', easy: 'fácil', intermediate: 'media', advanced: 'difícil', expert: 'muy difícil', freeride: 'itinerario' };
+const minutos = m => `${Math.max(1, Math.round(m))} min`;
+
+const pistaHtml = x => `<span class="rt-pp"><i class="mu-dif__p mu-dif__t--${DIF[x.dif] || 'sin'}" aria-hidden="true"></i>${esc(x.nombre)}</span>`;
+const sinEnlaces = l => (l.some(x => x.nombre !== 'enlace') ? l.filter(x => x.nombre !== 'enlace') : l);
 
 function textoPasos(pasos) {
   return pasos.map(p => (p.tipo === 'sube' ? `sube en <b>${esc(p.r.nombre)}</b>`
     : p.tipo === 'bajaEn' ? `baja en <b>${esc(p.r.nombre)}</b>`
-    : `baja por ${(p.pistas.some(x => x.nombre !== 'enlace') ? p.pistas.filter(x => x.nombre !== 'enlace') : p.pistas).map(x => `<span class="rt-pp"><i class="mu-dif__p mu-dif__t--${DIF[x.dif] || 'sin'}" aria-hidden="true"></i>${esc(x.nombre)}</span>`).join(' → ')}`)).join(' · ');
+    : `baja por ${sinEnlaces(p.pistas).map(pistaHtml).join(' → ')}`)).join(' · ');
+}
+
+const colaTxt = c => (c.min ? ` + cola ~${c.min} min${c.medida ? '' : ' (estimada)'}` : '');
+
+/** Una subida y su bajada, con sus tiempos. */
+function vueltaHtml(v) {
+  const s = v.sube, b = v.baja;
+  return `<li><span class="rt-hora">${hhmm(s.t)}</span>
+    <span>sube en <b>${esc(s.r.nombre)}</b> <small>${minutos(s.min)}${colaTxt(s.cola)}</small>${b ? ` ·
+      baja por ${sinEnlaces(b.pistas).map(pistaHtml).join(' → ')} <small>${minutos(b.min)}</small>` : ''}</span></li>`;
 }
 
 function mapa(pano, sol, ruta, sel, lamina) {
@@ -724,25 +824,27 @@ function mapa(pano, sol, ruta, sel, lamina) {
   const puntos = [];
   const traza = (ls, clase) => ls.map(l => { puntos.push(...l); return `<path class="${clase}" d="${d(l)}"/>`; }).join('');
 
-  const bloques = ruta.items.filter(x => x.tipo === 'bloque');
-  const capas = bloques.map((b, k) => {
-    const tramos = [...new Set(b.vueltas.flat())];
-    return `<g class="rt-capa${sel === k ? ' is-sel' : ''}">
-      ${b.gemelos.map(r => traza(lineasRem(r), 'rt-remonte')).join('')}
-      ${traza(tramos.flatMap(lineasTramo), 'rt-pista')}</g>`;
+  const etapas = ruta.items.filter(x => x.tipo === 'etapa');
+  const capas = etapas.map(e => {
+    const bs = e.filas.filter(x => x.tipo === 'bloque');
+    const lineas = bs.map(b => {
+      const tramos = [...new Set(b.vueltas.flatMap(v => v.baja?.d.tramos || []))];
+      const paso = b.traslado || e.traslado;
+      return traza(lineasRem(b.remonte), paso ? 'rt-paso-remonte' : 'rt-remonte') +
+             traza(tramos.flatMap(lineasTramo), paso ? 'rt-paso' : 'rt-pista');
+    }).join('');
+    return `<g class="rt-capa${e.n === sel ? ' is-sel' : ''}">${lineas}</g>`;
   }).join('');
-  const pasos = ruta.items.filter(x => ['inicio', 'paso', 'fin'].includes(x.tipo)).map(x =>
-    (x.pasos || []).map(p => (p.tipo !== 'baja'
-      ? traza(lineasRem(p.r), 'rt-paso-remonte')
-      : traza(p.tramos.flatMap(lineasTramo), 'rt-paso'))).join('')).join('');
+  const fin = ruta.items.find(x => x.tipo === 'fin');
+  const vuelta = (fin?.pasos || []).map(p => (p.tipo === 'baja'
+    ? traza(p.tramos.flatMap(lineasTramo), 'rt-paso') : traza(lineasRem(p.r), 'rt-paso-remonte'))).join('');
 
   const anclas = [];
-  const marcas = bloques.map((b, k) => {
-    let a = cimaRem(b.remonte);
-    const prev = anclas.at(-1);
-    if (a && prev && Math.hypot(a[0] - prev[0], a[1] - prev[1]) < 30) a = [prev[0] + 40, prev[1]];
+  const marcas = etapas.filter(e => !e.traslado).map(e => {
+    let a = cimaRem(e.remonte);
+    for (const prev of anclas) if (a && prev && Math.hypot(a[0] - prev[0], a[1] - prev[1]) < 30) a = [a[0] + 38, a[1]];
     anclas.push(a);
-    return a ? `<g class="rt-marca${sel === k ? ' is-sel' : ''}" transform="translate(${a[0]} ${a[1]})"><circle r="17"/><text dy="6">${k + 1}</text></g>` : '';
+    return a ? `<g class="rt-marca${sel === e.n ? ' is-sel' : ''}" transform="translate(${a[0]} ${a[1]})"><circle r="17"/><text dy="6">${e.n + 1}</text></g>` : '';
   }).join('');
   const p0 = baseRem(ruta.items[0].parking);
   const parking = p0 ? `<g class="rt-parking" transform="translate(${p0[0]} ${p0[1]})"><rect x="-15" y="-15" width="30" height="30" rx="6"/><text dy="6">P</text></g>` : '';
@@ -761,75 +863,78 @@ function mapa(pano, sol, ruta, sel, lamina) {
   return `<div class="rt-mapa" style="aspect-ratio:${w.toFixed(0)} / ${h.toFixed(0)}">
     <svg viewBox="${vx.toFixed(0)} ${vy.toFixed(0)} ${w.toFixed(0)} ${h.toFixed(0)}" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
       ${lamina ? `<image href="${lamina}" x="0" y="0" width="${W}" height="${H}" preserveAspectRatio="none"/>` : ''}
-      <g class="rt-fondo">${fondo}</g>${pasos}${capas}${parking}${marcas}
+      <g class="rt-fondo">${fondo}</g>${vuelta}${capas}${parking}${marcas}
     </svg>
   </div>`;
 }
 
-const minTxt = m => (m ? ` <small>· ~${Math.max(5, Math.round(m / 5) * 5)} min</small>` : '');
+/** Filas de una etapa: cada subida con su bajada, los traslados y los
+ *  tramos a pie, con su hora. */
+function filasHtml(e) {
+  return e.filas.map(x => {
+    if (x.tipo === 'anda') {
+      return `<li class="rt-fila--paso"><span class="rt-hora">${hhmm(x.t)}</span><span>a pie hasta <b>${esc(x.r.nombre)}</b> <small>${minutos(x.min)}</small></span></li>`;
+    }
+    if (x.traslado) {
+      return x.vueltas.map(v => `<li class="rt-fila--paso"><span class="rt-hora">${hhmm(v.sube.t)}</span><span>traslado: sube en <b>${esc(v.sube.r.nombre)}</b> <small>${minutos(v.sube.min)}${colaTxt(v.sube.cola)}</small>${v.baja?.pistas.length ? ` · ${sinEnlaces(v.baja.pistas).map(pistaHtml).join(' → ')} <small>${minutos(v.baja.min)}</small>` : ''}</span></li>`).join('');
+    }
+    return x.vueltas.map(vueltaHtml).join('');
+  }).join('');
+}
 
 function itemHtml(x, sel) {
   if (x.tipo === 'comida') {
-    return `<li class="rt-nota-linea"><span class="rt-hora">${x.desde}–${x.hasta} h</span>
-      <span>Pausa para comer${x.peor ? ': es la hora en que peor está la nieve de tu plan' : ''}.</span></li>`;
+    return `<li class="rt-nota-linea"><span class="rt-hora">${x.desde}</span><span>Pausa para comer, hasta las ${x.hasta}.</span></li>`;
   }
   if (x.tipo === 'inicio') {
-    const subida = x.aprox ? `ve hasta <b>${esc(x.destino.nombre)}</b> (enlace sin detalle en OpenStreetMap)`
-      : x.pasos.length ? textoPasos(x.pasos) : `empieza directamente en <b>${esc(x.destino.nombre)}</b>`;
-    return `<li class="rt-nota-linea rt-nota-linea--p"><span class="rt-hora">${x.hora}:00</span>
-      <span><b>Aparca en ${esc(x.entrada.etq)}</b> · ${subida}${minTxt(x.min)}</span></li>`;
+    return `<li class="rt-nota-linea rt-nota-linea--p"><span class="rt-hora">${x.hora}</span>
+      <span><b>Aparca en ${esc(x.entrada.etq)}</b> · el primer remonte es <b>${esc(x.parking.nombre)}</b></span></li>`;
   }
   if (x.tipo === 'fin') {
     const bajada = x.aprox ? `baja hasta ${esc(x.entrada.etq)} (enlace sin detalle en OpenStreetMap)`
-      : x.pasos.length ? textoPasos(x.pasos) : 'ya estás al lado';
-    return `<li class="rt-nota-linea rt-nota-linea--p"><span class="rt-hora">~${x.hora}:00</span>
-      <span><b>Vuelta a ${esc(x.entrada.etq)}</b> · ${bajada}${minTxt(x.min)}</span></li>`;
+      : x.pasos.length ? textoPasos(x.pasos.filter(p => p.tipo !== 'anda')) : 'ya estás al lado';
+    return `<li class="rt-nota-linea rt-nota-linea--p"><span class="rt-hora">${x.hora}</span>
+      <span><b>Vuelta a ${esc(x.entrada.etq)}</b> · ${bajada}${x.min ? ` <small>~${minutos(x.min)}</small>` : ''}</span></li>`;
   }
-  if (x.tipo === 'paso') {
-    return `<li class="rt-paso-linea"><span class="rt-hora">${x.hora}:00</span>
-      <span><b>${x.cruza ? `Paso a ${NOMBRE_SECTOR[x.hacia.sector]}` : 'Cambio de remonte'}</b> hacia ${esc(x.hacia.nombre)} ·
-      ${x.aprox ? 'enlace sin detalle en OpenStreetMap' : textoPasos(x.pasos)}${minTxt(x.min)}</span></li>`;
-  }
-  const b = x;
-  const e = ESTADOS[b.estado] || ESTADOS.blanda;
-  const simbolo = NIVELES[e.clase === 'buena' ? 0 : e.clase === 'mala' ? 2 : 1].simbolo;
-  const vueltas = b.pasosVueltas.map((p, k) =>
-    `<li>${k ? '<small>o</small> ' : ''}${textoPasos(p)}</li>`).join('');
-  const pistas = b.pistas.map(p => `<li>
+  const e = x;
+  if (e.traslado) return `<li class="rt-traslado"><ul class="rt-vueltas">${filasHtml(e)}</ul></li>`;
+  const est = ESTADOS[e.estado] || ESTADOS.blanda;
+  const simbolo = NIVELES[est.clase === 'buena' ? 0 : est.clase === 'mala' ? 2 : 1].simbolo;
+  const pistas = e.pistas.map(p => `<li>
       <i class="mu-dif__p mu-dif__t--${DIF[p.dificultad] || 'sin'}" aria-hidden="true"></i>
       <span class="rt-pista__n">${esc(p.nombre)}</span>
       <span class="rt-pista__d">${esc(DIF_TXT[p.dificultad] || '')} · ${p.z_alta}→${p.z_baja} m · cara ${cara(p.orientacion)}${p.bosque >= 0.3 ? ' · bosque' : ''}</span>
       <span class="rt-pista__s" title="Horas de sol directo en la salida de la pista con cielo despejado">☀ ${hhmm(p.horasSol.entra)}–${hhmm(p.horasSol.sale)}</span>
     </li>`).join('');
-  return `<li class="rt-bloque${b.n === sel ? ' is-sel' : ''}">
-    <button type="button" class="rt-bloque__cab" data-k="${b.n}" aria-expanded="${b.n === sel}">
-      <span class="rt-num" aria-hidden="true">${b.n + 1}</span>
-      <span class="rt-hora">${b.desde}–${b.hasta} h</span>
-      <span class="rt-donde">${esc(b.nombre)} <small>${esc(NOMBRE_SECTOR[b.sector] || '')} · cara ${esc(b.cara)}</small></span>
-      <span class="rt-estado rt-estado--${e.clase}"><i aria-hidden="true">${simbolo}</i>${esc(e.etq)}</span>
+  return `<li class="rt-bloque${e.n === sel ? ' is-sel' : ''}">
+    <button type="button" class="rt-bloque__cab" data-k="${e.n}" aria-expanded="${e.n === sel}">
+      <span class="rt-num" aria-hidden="true">${e.n + 1}</span>
+      <span class="rt-hora">${hhmm(e.desde)}–${hhmm(e.hasta)}</span>
+      <span class="rt-donde">${esc(NOMBRE_SECTOR[e.sector] || '')} <small>${e.subidas} ${e.subidas === 1 ? 'subida' : 'subidas'} · ${esc(e.remontes.map(r => r.nombre).join(', '))}</small></span>
+      <span class="rt-estado rt-estado--${est.clase}"><i aria-hidden="true">${simbolo}</i>${esc(est.etq)}</span>
     </button>
     <div class="rt-bloque__cuerpo">
-      <p class="rt-porque">${esc(b.porque)}</p>
-      <p class="rt-sub">Vueltas</p>
-      <ul class="rt-vueltas">${vueltas}</ul>
+      <p class="rt-porque">${esc(e.porque)}</p>
+      <ul class="rt-vueltas">${filasHtml(e)}</ul>
+      <p class="rt-sub">Las pistas de esta etapa</p>
       <ul class="rt-pistas">${pistas}</ul>
-      <button type="button" class="rt-ver" data-i="${b.i}">Ver la montaña a las ${b.desde} h</button>
+      <button type="button" class="rt-ver" data-i="${e.i}">Ver la montaña a las ${Math.floor(e.desde / 60)} h</button>
     </div>
   </li>`;
 }
 
-// El plan cuesta ~0,3 s: se recalcula sólo si cambia algo que lo afecta,
-// no cada vez que se repinta la página por otra cosa.
+// El plan cuesta unas décimas de segundo: se recalcula sólo si cambia algo
+// que lo afecta, no cada vez que se repinta la página por otra cosa.
 let memoRuta = { clave: null, ruta: null };
 
 const MOVILIDAD = {
-  debutante: 'Debutante: te quedas en el sector donde aparcas, en pistas verdes y fáciles.',
-  intermedio: 'Intermedio: hasta azules, y cambias de sector cuando compensa.',
-  experto: 'Experto: todas las pistas, y te mueves por toda la estación.',
+  debutante: 'Debutante: pistas verdes y fáciles, sin salir del sector donde aparcas.',
+  intermedio: 'Intermedio: hasta azules; cambias de sector cuando compensa.',
+  experto: 'Experto: todas las pistas, por toda la estación.',
 };
 
 /**
- * opciones: { fecha, iAhora, nivel, inicio, sel, lamina,
+ * opciones: { fecha, iAhora, nivel, inicio, sel, lamina, afluencia,
  *             alCambiar({fecha?, nivel?, inicio?, sel?}), alVerHora(i) }
  */
 export function pintaRuta(cont, doc, pano, sol, normaliza, op) {
@@ -838,14 +943,15 @@ export function pintaRuta(cont, doc, pano, sol, normaliza, op) {
   const dias = diasDisponibles(doc, op.iAhora);
   if (!dias.length) { cont.innerHTML = ''; return; }
   const fecha = dias.some(d => d.fecha === op.fecha) ? op.fecha : dias[0].fecha;
-  const clave = [doc.generado_en, fecha, op.iAhora, op.nivel, op.inicio].join('|');
+  const clave = [doc.generado_en, fecha, op.iAhora, op.nivel, op.inicio, op.afluencia?.generado_en].join('|');
   if (memoRuta.clave !== clave) memoRuta = { clave, ruta: calculaRuta(doc, pano, sol, normaliza, { ...op, fecha }) };
   const ruta = memoRuta.ruta;
-  const bloques = (ruta?.items || []).filter(x => x.tipo === 'bloque');
+  const bloques = (ruta?.items || []).filter(x => x.tipo === 'etapa' && !x.traslado);
   const sel = Math.min(op.sel ?? 0, Math.max(0, bloques.length - 1));
 
   const seg = (grupo, lista, activo, attr) => `<div class="pv-seg" role="group" aria-label="${grupo}">
     ${lista.map(x => `<button type="button" data-${attr}="${x.id}" aria-pressed="${x.id === activo}">${esc(x.etq)}</button>`).join('')}</div>`;
+  const r = ruta?.resumen;
 
   cont.innerHTML = `
     <header class="mu-cap">
@@ -858,20 +964,23 @@ export function pintaRuta(cont, doc, pano, sol, normaliza, op) {
         <div class="rt-grupo"><span class="rt-grupo__etq">Aparco en</span>${seg('Aparco en', ENTRADAS, op.inicio, 'inicio')}</div>
         <div class="rt-grupo"><span class="rt-grupo__etq">Nivel</span>${seg('Nivel', NIVELES_ESQUI, op.nivel, 'nivel')}</div>
       </div>
-      <p class="rt-movilidad">${esc(MOVILIDAD[op.nivel] || '')}</p>
+      <p class="rt-movilidad">${esc(MOVILIDAD[op.nivel] || '')}${r ? ` · ${r.minEsqui} min bajando, el resto subiendo, en colas o comiendo.` : ''}</p>
     </header>
     ${bloques.length ? `<div class="rt-cuerpo">
       <ol class="rt-linea">${ruta.items.map(x => itemHtml(x, sel)).join('')}</ol>
       <div class="rt-mapa-wrap">${mapa(pano, sol, ruta, sel, op.lamina)}
-        <p class="rt-mapa__nota">Tu plan sobre la montaña: P es donde aparcas; cada número, un tramo del día con
-          su remonte y sus bajadas; en discontinua, los desplazamientos de un remonte a otro.</p></div>
+        <p class="rt-mapa__nota">Tu plan sobre la montaña: P es donde aparcas; cada número, una etapa del día con
+          sus remontes y bajadas; en discontinua, los traslados y la vuelta al coche.</p></div>
     </div>` : '<p class="pv-nota">No hay pistas de este nivel con datos para este día.</p>'}
     <p class="pv-nota">Criterio COTA, sin validar contra observación. El estado de la nieve se estima con el sol que
       recibe cada ladera (relieve real del MDT05, con la sombra de los picos), la temperatura a su altitud y el viento:
       tras una nevada, rachas de ${TRANSPORTE_RACHA} km/h o más barren las caras expuestas por encima de
-      ${EXPUESTA_DESDE_M.toLocaleString('es-ES')} m y acumulan la nieve detrás. Las conexiones entre pistas salen de
-      OpenStreetMap y los tiempos son aproximados. Supone la estación innivada y todo abierto: no es el parte de la
-      estación. Las acumulaciones de viento fuera de pista son terreno de aludes: consulta el boletín antes de salir de las pistas.</p>`;
+      ${EXPUESTA_DESDE_M.toLocaleString('es-ES')} m y acumulan la nieve detrás. Nadie repite más de ${REPITE} veces la
+      misma pista o el mismo remonte salvo con condiciones excepcionales. Tiempos: subida por la longitud y el tipo de
+      remonte; bajada a ${NIVELES_ESQUI.map(n => `${Math.round(n.velocidad * 3.6)} km/h`).join(', ')} de media según el nivel;
+      colas ${op.afluencia ? 'medidas' : 'estimadas (todavía no se mide la afluencia)'}. Horario supuesto de 9:00 a 16:30.
+      Las conexiones salen de OpenStreetMap. Supone la estación innivada y todo abierto: no es el parte de la estación.
+      Las acumulaciones de viento fuera de pista son terreno de aludes: consulta el boletín.</p>`;
 
   cont.querySelector('.rt-controles').onclick = e => {
     const b = e.target.closest('button');

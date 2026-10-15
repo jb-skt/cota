@@ -155,6 +155,7 @@ function pintaBloquesPrevision(iSel) {
   });
   pintaRuta($('ruta'), doc, app.pano, app.pistasSol, normaliza, {
     fecha: app.dia, iAhora, ...app.ruta, lamina: laminaDeMediodia(),
+    afluencia: doc.afluencia || null,   // colas medidas, cuando las haya
     alCambiar: v => {
       if (v.fecha) app.dia = v.fecha;
       if (v.inicio) { app.ruta.inicio = v.inicio; guarda('cota.ruta.inicio', v.inicio); }

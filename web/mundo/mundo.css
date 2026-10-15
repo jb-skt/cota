@@ -669,6 +669,11 @@ input, select, textarea { font-size: 16px; }
 .rt-sub { margin: 0 0 4px; font-size: 9.5px; letter-spacing: 1.2px; text-transform: uppercase; font-weight: 800; color: var(--acero); }
 .rt-vueltas { list-style: none; margin: 0 0 12px; padding: 0; display: grid; gap: 4px; font-size: 13px; line-height: 1.55; color: var(--piedra); }
 .rt-vueltas small { color: var(--acero); margin-right: 2px; }
+.rt-vueltas > li { display: grid; grid-template-columns: 44px 1fr; gap: 8px; align-items: baseline; }
+.rt-vueltas .rt-hora { font-size: 12px; color: var(--acero); font-variant-numeric: tabular-nums; }
+.rt-fila--paso { color: var(--acero); font-size: 12.5px; }
+.rt-traslado { border-left: 3px dashed var(--marino); margin-left: 27px; padding: 4px 12px; }
+.rt-traslado .rt-vueltas { margin: 0; }
 
 .rt-mapa-wrap { min-width: 0; }
 .rt-mapa-wrap > .rt-mapa { position: relative; width: 100%; border-radius: 12px; overflow: hidden; background: #0E3A63; }

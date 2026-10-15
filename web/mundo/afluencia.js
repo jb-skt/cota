@@ -1,0 +1,54 @@
+/* COTA · colas en los remontes.
+ *
+ * Cuánto se espera en cada remonte a cada hora. HOY NO SE MIDE: no hay
+ * fuente de afluencia conectada, así que se usa una estimación declarada,
+ * pensada para no engañar (minutos pequeños, siempre rotulados como
+ * «estimada») y para que el plan del día tenga en cuenta lo evidente: el
+ * primer remonte desde el aparcamiento se llena a primera hora, el fin de
+ * semana hay más gente y los núcleos (Baqueira 1800) cargan a media mañana.
+ *
+ * PREPARADO PARA MEDIRLO. Cuando haya una fuente (webcams, tornos, el
+ * parte de la estación), el exportador la mete en prevision.json, en el
+ * campo `afluencia`, y manda ella. Formato:
+ *
+ *   "afluencia": {
+ *     "generado_en": "2027-01-10T09:40:00Z",
+ *     "fuente": "webcams | tornos | parte de la estación | …",
+ *     "remontes": { "TSD Dossau": { "09": 4, "10": 7, … }, … },   // min de cola
+ *     "sectores": { "beret": 0.6, "baqueira": 0.9, … }            // carga 0..1
+ *   }
+ *
+ * Los minutos por remonte y hora sustituyen a la estimación; la carga por
+ * sector, si no hay dato del remonte, la escala (0 = vacío, 1 = a tope).
+ */
+
+import { partes } from './prevision.js';
+
+// Remontes que salen de un aparcamiento: los primeros que coge todo el mundo.
+const DE_ACCESO = new Set(['TC Baqueira I', 'TC Baqueira II', 'TSD Bosque', 'TSD Dera Reina',
+  'TSD Clot de Os', 'TSD Bonaigua', 'TSD Jorge Jordana', 'TSD Jesús Serra']);
+// El núcleo de Baqueira 1800: donde coinciden los que suben de 1500 y los de Orri.
+const NUCLEO = new Set(['TSD Mirador', 'TSD Pla de Baqueira', 'TSD Era Cabana', 'TSD Jorge Jordana']);
+
+/**
+ * Minutos de cola en un remonte.
+ * @param r       remonte (de pistas_sol.json)
+ * @param minuto  minuto del día (0–1439), hora local de la estación
+ * @param fecha   «2027-01-10»
+ * @param medida  contenido de afluencia.json, o null
+ * @returns {{ min: number, medida: boolean }}
+ */
+export function espera(r, minuto, fecha, medida) {
+  const hh = String(Math.floor(minuto / 60)).padStart(2, '0');
+  const dato = medida?.remontes?.[r.nombre]?.[hh];
+  if (dato != null) return { min: dato, medida: true };
+
+  let min = 1;
+  if (DE_ACCESO.has(r.nombre) && minuto < 10 * 60 + 30) min += 4;
+  if (NUCLEO.has(r.nombre) && minuto >= 10 * 60 + 30 && minuto < 12 * 60 + 30) min += 2;
+  const p = partes(`${fecha}T00:00`);
+  if (p.corto === 'sáb' || p.corto === 'dom') min *= 2;
+  const carga = medida?.sectores?.[r.sector];
+  if (carga != null) min *= 0.5 + carga;
+  return { min: Math.round(min), medida: false };
+}
