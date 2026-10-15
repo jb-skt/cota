@@ -52,8 +52,8 @@ No hay paso de compilación: el frontend son módulos ES que el navegador carga 
 .venv/bin/python -m pipeline.comprueba_publicacion
 ```
 
-El workflow `.github/workflows/prevision.yml` hace eso a las 05:10, 11:40 y
-17:10 UTC y publica en Vercel si la comprobación pasa. Detalle del motor en
+El workflow `.github/workflows/prevision.yml` hace eso a las 05:10, 11:40,
+17:10 y 23:10 UTC (una por pasada de los modelos) y publica en Vercel si la comprobación pasa. Detalle del motor en
 `docs/MOTOR.md`.
 
 **Relieve y geometría** (sólo si cambian el terreno, OSM o la proyección):

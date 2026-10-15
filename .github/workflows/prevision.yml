@@ -1,12 +1,14 @@
 # COTA · actualización automática de la previsión y publicación en Vercel.
 #
-# Tres veces al día: 05:10, 11:40 y 17:10 UTC (07:10, 13:40 y 19:10 en
-# Baqueira en horario de verano; una hora menos en invierno). Son horas en
+# Cuatro veces al día: 05:10, 11:40, 17:10 y 23:10 UTC (07:10, 13:40, 19:10 y
+# 01:10 en Baqueira en horario de verano; una hora menos en invierno), una por
+# cada pasada de los modelos (00, 06, 12 y 18Z). Más no aporta: los modelos
+# sólo publican cuatro pasadas al día y la quinta repetiría datos. Son horas en
 # que ya están publicadas las pasadas nuevas (GFS e ICON-EU salen ~3,5–4 h
 # después de su hora; el IFS abierto, ~7,5 h) y FUERA de la hora punta de
 # descargas: el 2026-10-15 a las 08:00 UTC el ECMWF devolvía 429 a todo.
 # Cada ejecución arranca con la base vacía: sólo hacen falta las últimas
-# pasadas, no el histórico. ~10 min por ejecución → ~900 min al mes, dentro
+# pasadas, no el histórico. ~10–11 min por ejecución → ~1.300 min al mes, dentro
 # de los 2.000 gratuitos de GitHub Actions para repositorios privados.
 #
 # Si la ingesta o la comprobación fallan, NO se despliega y la web se queda
@@ -22,6 +24,7 @@ on:
     - cron: "10 5 * * *"      # UTC
     - cron: "40 11 * * *"
     - cron: "10 17 * * *"
+    - cron: "10 23 * * *"     # pasada 18Z de GFS e ICON-EU (e IFS 12Z)
   workflow_dispatch: {}
 
 concurrency:

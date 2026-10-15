@@ -22,7 +22,8 @@ medicion.verificacion_consenso    → verificacion/resultado.json             (r
 ```
 
 Todo lo primero lo hace `./actualiza.sh`, y lo ejecuta solo el workflow
-`.github/workflows/prevision.yml` tres veces al día (05:10, 11:40 y 17:10 UTC),
+`.github/workflows/prevision.yml` cuatro veces al día (05:10, 11:40, 17:10 y 23:10 UTC,
+una por pasada de los modelos),
 que además despliega en Vercel. Cada ejecución arranca con la base vacía: sólo
 hacen falta las últimas pasadas.
 

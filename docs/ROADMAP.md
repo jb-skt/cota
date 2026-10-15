@@ -10,7 +10,7 @@ sigue, por orden, y lo que espera una decisión.
   pistas y remontes. Publicada en Vercel.
 - **Motor COTA**: GFS + IFS + ICON-EU, descenso por perfil vertical, consenso
   por mediana, eje horario. Es la única fuente meteorológica de la web.
-- **Automatización**: GitHub Actions 3 veces al día → comprobación → Vercel.
+- **Automatización**: GitHub Actions 4 veces al día (una por pasada) → comprobación → Vercel.
 - **Plan del día**: simulación subida a subida por toda la estación con sol
   por ladera, viento, repeticiones, tiempos de remonte, colas estimadas y
   bajada, movilidad por nivel y cuatro aparcamientos (1500, Orri, Beret,
@@ -75,5 +75,5 @@ sigue, por orden, y lo que espera una decisión.
 
 - **Overpass (OSM) se cae a menudo**: las entradas de OSM están versionadas en `datos_internos/`.
 - **Rate limit del ECMWF** en la hora punta: horarios elegidos fuera de ella y reintento con la pasada anterior.
-- **Minutos de GitHub Actions**: ~1.000 al mes de 2.000 gratuitos (repo privado).
+- **Minutos de GitHub Actions**: ~1.300 al mes de 2.000 gratuitos (4 ejecuciones diarias) (repo privado).
 - **La calidad visual puede tapar que un dato es estimado**: todo lo que no es dato va rotulado «ESTIMADO» o «Previsión».

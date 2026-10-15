@@ -19,7 +19,7 @@ Antes de hacer nada, lee en este orden:
 
 Comprueba también el estado real antes de proponer nada:
 `git log --oneline -15`, `gh run list --workflow prevision.yml --repo jb-skt/cota --limit 5`
-(la previsión se actualiza y se publica sola 3 veces al día) y que los tests
+(la previsión se actualiza y se publica sola 4 veces al día) y que los tests
 pasan (`.venv/bin/python -m unittest discover -s tests -t .`).
 
 La web publicada es https://web-six-tan-25.vercel.app.

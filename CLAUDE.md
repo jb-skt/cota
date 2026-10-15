@@ -66,7 +66,7 @@ meteorológico), `docs/COTA_MOUNTAIN_MODEL.md` (validaciones y su evidencia),
   bajados a la cota real con su perfil vertical, consenso por mediana. Ver
   `docs/MOTOR.md`.
 - **Automático**: `.github/workflows/prevision.yml` corre `./actualiza.sh` a
-  las 05:10, 11:40 y 17:10 UTC y despliega en Vercel (secreto `VERCEL_TOKEN`).
+  las 05:10, 11:40, 17:10 y 23:10 UTC y despliega en Vercel (secreto `VERCEL_TOKEN`).
   Si la comprobación falla no publica.
 - **Plan del día** (`web/mundo/ruta.js`): búsqueda en haz subida a subida
   sobre el grafo pistas–remontes de OSM (`construccion/rutas_sol.py` →
