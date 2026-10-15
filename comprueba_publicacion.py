@@ -1,0 +1,73 @@
+#!/usr/bin/env python3
+"""Última comprobación antes de publicar la previsión en la web.
+
+Publicar sin mirar es la forma de que una pasada rota o a medias acabe en
+pantalla. Esto comprueba lo mínimo que tiene que ser verdad para que la web
+diga algo útil, y si no lo es sale con error: el workflow no despliega y la
+web se queda con la última versión buena, que enseña de qué hora es.
+"""
+from __future__ import annotations
+
+import json
+import sys
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+from zoneinfo import ZoneInfo
+
+DATOS = Path(__file__).resolve().parent / "web" / "datos"
+MIN_HORAS = 36          # la web enseña hoy y mañana como mínimo
+MIN_MIEMBROS = 2        # un consenso de un solo modelo no es un consenso
+
+
+def fallos() -> list[str]:
+    mal: list[str] = []
+    p = json.loads((DATOS / "prevision.json").read_text())
+    ahora = datetime.now(timezone.utc)
+    hoy = ahora.astimezone(ZoneInfo(p["zona_horaria"])).strftime("%Y-%m-%d")
+
+    if not p["horas"] or not p["horas"][0].startswith(hoy):
+        mal.append(f"la previsión no empieza hoy ({hoy}): {p['horas'][:1]}")
+    if len(p["horas"]) < MIN_HORAS:
+        mal.append(f"sólo {len(p['horas'])} horas (mínimo {MIN_HORAS})")
+    if len(p["sectores"]) != 4:
+        mal.append(f"{len(p['sectores'])} sectores en vez de 4")
+
+    for sid, s in p["sectores"].items():
+        for nivel in ("alta", "media", "baja"):
+            serie = s["cotas"].get(nivel, {}).get("series", {})
+            t = serie.get("temperatura", [])
+            vacias = sum(v is None for v in t)
+            if not t or vacias > len(t) * 0.1:
+                mal.append(f"{sid}/{nivel}: {vacias} horas sin temperatura")
+            fuera = [v for v in t if v is not None and not -40 <= v <= 40]
+            if fuera:
+                mal.append(f"{sid}/{nivel}: temperaturas imposibles {fuera[:3]}")
+
+    miembros = [m for s in p["sectores"].values() for c in s["cotas"].values()
+                for m in c["series"]["miembros"] if m is not None]
+    if miembros and sorted(miembros)[len(miembros) // 2] < MIN_MIEMBROS:
+        mal.append("la mayoría de las horas tiene menos de "
+                   f"{MIN_MIEMBROS} modelos en el consenso")
+
+    for modelo, run in p["pasadas"].items():
+        edad = ahora - datetime.fromisoformat(run.replace("Z", "+00:00"))
+        if edad > timedelta(hours=36):
+            mal.append(f"pasada de {modelo} de hace {edad}")
+
+    for f in ("modelos.json", "nieve_zonas.json"):
+        try:
+            json.loads((DATOS / f).read_text())
+        except (OSError, ValueError) as e:
+            mal.append(f"{f} ilegible: {e}")
+    return mal
+
+
+if __name__ == "__main__":
+    m = fallos()
+    if m:
+        print("NO SE PUBLICA:")
+        for x in m:
+            print("  -", x)
+        sys.exit(1)
+    p = json.loads((DATOS / "prevision.json").read_text())
+    print(f"Se puede publicar · {len(p['horas'])} horas · pasadas {p['pasadas']}")

@@ -42,6 +42,13 @@ python3 -m venv .venv && .venv/bin/pip install numpy pillow certifi eccodes
 .venv/bin/python nieve.py --exportar # estado estimado de la nieve
 ```
 
+Todo lo de la previsión lo hace un solo script, `./actualiza.sh`, y se
+ejecuta solo: el workflow `.github/workflows/prevision.yml` lo lanza cuatro
+veces al día (04:50, 10:50, 16:50 y 22:50 UTC), comprueba el resultado
+(`comprueba_publicacion.py`) y publica en Vercel. Si algo falla no publica, y
+la web se queda con la última versión buena. Necesita el secreto
+`VERCEL_TOKEN` en el repositorio.
+
 `dem_descarga.py` y `pistas_geojson.py` sólo hacen falta la primera vez.
 `panorama.py` hay que repetirlo si se cambian los parámetros de proyección; la
 ingesta y los tres exportadores, cada vez que se quiera previsión fresca.

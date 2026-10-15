@@ -1,0 +1,68 @@
+# COTA · actualización automática de la previsión y publicación en Vercel.
+#
+# Cuatro veces al día, a la hora en que ya están publicadas las pasadas
+# nuevas de los modelos (GFS e ICON-EU salen ~3,5–4 h después de su hora;
+# el IFS abierto, ~7,5 h). Cada ejecución arranca con la base vacía: sólo
+# hacen falta las últimas pasadas, no el histórico.
+#
+# Si la ingesta o la comprobación fallan, NO se despliega y la web se queda
+# con la última versión buena, que enseña en pantalla de qué hora es.
+#
+# Necesita un secreto del repositorio: VERCEL_TOKEN (Vercel → Account
+# Settings → Tokens). Los dos identificadores de abajo no son secretos: son
+# los de web/.vercel/project.json.
+name: Previsión COTA
+
+on:
+  schedule:
+    - cron: "50 4,10,16,22 * * *"     # UTC
+  workflow_dispatch: {}
+
+concurrency:
+  group: prevision
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  actualiza:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      VERCEL_ORG_ID: team_qdQh9ibnjOCtaxLhsIJQZbKp
+      VERCEL_PROJECT_ID: prj_tRUthrUIo5HjDfPKMXYBvE31V4hG
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+
+      - name: Dependencias
+        run: pip install -r requirements.txt
+
+      - name: Pruebas
+        run: python -m unittest discover -s tests -t .
+
+      - name: Ingesta, exportación y comprobación
+        env:
+          PYTHON: python
+        run: ./actualiza.sh
+
+      - name: Publicar en Vercel
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+        run: |
+          if [ -z "$VERCEL_TOKEN" ]; then
+            echo "::error::Falta el secreto VERCEL_TOKEN: la previsión está generada pero no se puede publicar."
+            exit 1
+          fi
+          # Se despliega una copia de web/ FUERA del repositorio. Desde dentro,
+          # Vercel adjunta el autor del commit y bloquea el despliegue si no es
+          # miembro del equipo (pasó el 2026-10-15).
+          sitio="$RUNNER_TEMP/sitio"
+          rm -rf "$sitio" && cp -r web "$sitio"
+          cd "$sitio"
+          npx --yes vercel@64.2.0 deploy --prod --yes --token "$VERCEL_TOKEN"
