@@ -938,6 +938,35 @@ const MOVILIDAD = {
  * opciones: { fecha, iAhora, nivel, inicio, sel, lamina, afluencia,
  *             alCambiar({fecha?, nivel?, inicio?, sel?}), alVerHora(i) }
  */
+// Abrir y cerrar un tramo se mueve, poco y deprisa: el libro de marca pide
+// que el tiempo se mueva y la interfaz no compita. Sólo al pulsar (un
+// repintado por otra causa no anima nada) y nunca con movimiento reducido.
+// El plan se repinta entero al cambiar de tramo, así que no basta una
+// transición CSS: se pliega el abierto antes de repintar y se despliega el
+// nuevo después.
+const MOVIMIENTO_MS = 220;
+let despliegaAlPintar = false;
+let plegando = false;
+const sinMovimiento = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+function animaCuerpo(cuerpo, abre) {
+  if (!cuerpo || sinMovimiento()) return Promise.resolve();
+  const h = cuerpo.getBoundingClientRect().height;
+  const cerrado = { height: '0px', paddingBottom: '0px', opacity: 0, transform: 'translateY(-6px)' };
+  const abierto = { height: `${h}px`, opacity: 1, transform: 'none' };
+  cuerpo.style.overflow = 'hidden';
+  const a = cuerpo.animate(abre ? [cerrado, abierto] : [abierto, cerrado], {
+    duration: abre ? MOVIMIENTO_MS + 60 : MOVIMIENTO_MS,
+    easing: abre ? 'cubic-bezier(.2, .7, .3, 1)' : 'cubic-bezier(.4, 0, 1, 1)',
+  });
+  // Con la pestaña oculta el navegador congela las animaciones: un tope de
+  // tiempo las cancela para que nunca quede un tramo a medias ni el clic
+  // bloqueado.
+  const tope = new Promise(r => setTimeout(r, MOVIMIENTO_MS + 200));
+  return Promise.race([a.finished.catch(() => {}), tope])
+    .then(() => { a.cancel(); cuerpo.style.overflow = ''; });
+}
+
 export function pintaRuta(cont, doc, pano, sol, normaliza, op) {
   if (!doc || !sol?.tramos) { cont.innerHTML = ''; cont.hidden = true; return; }
   cont.hidden = false;
@@ -992,11 +1021,22 @@ export function pintaRuta(cont, doc, pano, sol, normaliza, op) {
     else if (b.dataset.nivel) op.alCambiar({ nivel: b.dataset.nivel, sel: 0 });
   };
   const linea = cont.querySelector('.rt-linea');
+  if (despliegaAlPintar) {
+    despliegaAlPintar = false;
+    animaCuerpo(linea?.querySelector('.rt-bloque.is-sel .rt-bloque__cuerpo'), true);
+  }
   if (linea) linea.onclick = e => {
     const ver = e.target.closest('.rt-ver');
     if (ver) { op.alVerHora(Number(ver.dataset.i)); return; }
     const cab = e.target.closest('.rt-bloque__cab');
+    if (!cab || plegando) return;
     // Pulsar el tramo abierto lo cierra (-1: ninguno abierto), sea cual sea.
-    if (cab) op.alCambiar({ sel: Number(cab.dataset.k) === sel ? -1 : Number(cab.dataset.k) });
+    const k = Number(cab.dataset.k);
+    plegando = true;
+    animaCuerpo(linea.querySelector('.rt-bloque.is-sel .rt-bloque__cuerpo'), false).then(() => {
+      plegando = false;
+      despliegaAlPintar = k !== sel;
+      op.alCambiar({ sel: k === sel ? -1 : k });
+    });
   };
 }
