@@ -77,11 +77,15 @@ def descargar_trozo(lat0, lat1, lon0, lon1, destino):
     return False
 
 
-def main():
+def main(lat_min=LAT_MIN, lat_max=LAT_MAX, lon_min=LON_MIN, lon_max=LON_MAX,
+         salida="mosaico.npz"):
+    """Por defecto, el area de la estacion. La travesia (construccion/
+    travesia.py) pide otra mas grande con su propio mosaico; los trozos
+    comparten cache porque la rejilla de 0.04 grados cae en los mismos sitios."""
     CACHE.mkdir(exist_ok=True)
-    lats = rejilla(LAT_MIN, LAT_MAX, TROZO)
-    lons = rejilla(LON_MIN, LON_MAX, TROZO)
-    print(f"Area {LAT_MIN}-{LAT_MAX} lat / {LON_MIN}-{LON_MAX} lon "
+    lats = rejilla(lat_min, lat_max, TROZO)
+    lons = rejilla(lon_min, lon_max, TROZO)
+    print(f"Area {lat_min}-{lat_max} lat / {lon_min}-{lon_max} lon "
           f"-> {len(lats)-1} x {len(lons)-1} trozos de {TROZO} grados")
 
     filas = []
@@ -118,7 +122,7 @@ def main():
     mosaico[mosaico < -1000] = np.nan
 
     np.savez_compressed(
-        CACHE / "mosaico.npz",
+        CACHE / salida,
         elev=mosaico.astype(np.float32),
         lat_max=lat_max_real, lat_min=lat_min_real,
         lon_min=lon_min_real, lon_max=lon_max_real,
@@ -128,7 +132,7 @@ def main():
     print(f"\nMosaico {ancho_px} x {alto_px} px "
           f"({np.nanmin(mosaico):.0f}-{np.nanmax(mosaico):.0f} m), "
           f"paso {paso_lat*111320:.1f} m lat / {paso_lon*111320*np.cos(np.radians(42.7)):.1f} m lon")
-    print(f"Guardado {CACHE/'mosaico.npz'} ({(CACHE/'mosaico.npz').stat().st_size/1e6:.1f} MB)")
+    print(f"Guardado {CACHE/salida} ({(CACHE/salida).stat().st_size/1e6:.1f} MB)")
 
 
 if __name__ == "__main__":

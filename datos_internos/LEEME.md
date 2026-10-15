@@ -15,6 +15,7 @@ motivo, y exponían interioridades del modelo.
 | `solar_zonas.json` | `construccion/solar.py --exportar` | `pipeline/nieve.py` |
 | `bosque.json` | `construccion/osm_paisaje.py` | `construccion/relieve_render.py`, `construccion/rutas_sol.py` |
 | `edificios.json` | `construccion/osm_paisaje.py` | `construccion/relieve_render.py` |
+| `travesia_osm.json` | consulta Overpass del 2026-10-15 (cimas e itinerarios de travesía) | `construccion/travesia.py` |
 
 **Se versionan a propósito.** `bosque.json` y `edificios.json` salen de
 Overpass, que ya ha fallado varias veces (riesgo R-01), y su caché no está en

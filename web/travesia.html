@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#10243A">
+<meta name="color-scheme" content="light">
+<!-- Piloto: no está enlazada desde la web ni debe salir en buscadores. -->
+<meta name="robots" content="noindex, nofollow">
+<title>COTA · Travesía (piloto)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@300;400;600&family=Instrument+Sans:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="mundo/mundo.css">
+<link rel="stylesheet" href="mundo/travesia.css">
+</head>
+<body>
+
+<header class="mu-cabecera">
+  <a class="mu-marca" href="./" aria-label="COTA, volver a la estación">
+    <svg viewBox="0 0 40 32" aria-hidden="true">
+      <g fill="none" stroke="currentColor" stroke-width="2.1"
+         stroke-linecap="round" stroke-linejoin="round">
+        <path d="M1.6 28.5 L13.5 6.5 L24.5 22.5 L30.5 13 L38.4 28.5"/>
+        <path d="M6.8 28.5 L13.5 13.6 L20.2 23.4"/>
+        <path d="M10.4 28.5 L13.5 20.2 L16.8 25.4"/>
+        <path d="M26.2 28.5 L30.5 20.6 L34.6 28.5"/>
+        <path d="M29 28.5 L30.5 25.4 L32.2 28.5"/>
+      </g>
+    </svg>
+    <span>COTA</span>
+    <small>Travesía · piloto</small>
+  </a>
+</header>
+
+<main class="tr">
+  <section class="tr-cab">
+    <p class="mu-eyebrow">Esquí de travesía · piloto, no público</p>
+    <h1>Elige cima y cara</h1>
+    <p class="tr-sub">Cuándo da el sol en cada cara, qué tiempo se espera arriba y abajo, cuánta
+      pendiente tiene y si hay un itinerario conocido. Sobre el relieve real (IGN MDT05).</p>
+  </section>
+
+  <aside class="tr-aviso" role="note">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2 20h20L12 3Z M12 10v4 M12 17.2v.1" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    <div>
+      <b>COTA no evalúa el riesgo de aludes ni recomienda rutas.</b>
+      Antes de salir, el boletín oficial de peligro de aludes:
+      <a href="https://lauegi.report/" target="_blank" rel="noopener">Centre de Lauegi d’Aran</a> (Arán) ·
+      <a href="https://bpa.icgc.cat/" target="_blank" rel="noopener">ICGC</a> (Pirineo catalán).
+    </div>
+  </aside>
+
+  <div class="tr-cuerpo">
+    <section class="tr-mapa-caja" aria-label="Mapa de cimas y caras">
+      <div class="tr-cimas" id="cimas" role="group" aria-label="Cimas del piloto"></div>
+      <div class="tr-mapa" id="mapa">
+        <div class="tr-lienzo" id="lienzo">
+          <img id="imgRelieve" alt="" draggable="false">
+          <img id="imgPendientes" alt="" draggable="false">
+          <canvas id="capaCaras"></canvas>
+          <svg id="capaSVG" aria-hidden="true"></svg>
+        </div>
+        <div class="tr-zoom">
+          <button type="button" id="zMas" aria-label="Acercar">+</button>
+          <button type="button" id="zMenos" aria-label="Alejar">−</button>
+          <button type="button" id="zTodo" aria-label="Ver todas las cimas">⤢</button>
+        </div>
+      </div>
+      <div class="tr-leyenda">
+        <label><input type="checkbox" id="optPendientes" checked> Pendientes</label>
+        <span><i style="background:#F59E0B"></i>30–35°</span>
+        <span><i style="background:#EF4444"></i>35–40°</span>
+        <span><i style="background:#7C3AED"></i>≥ 40°</span>
+        <span><i class="tr-itin"></i>Itinerario de OSM</span>
+      </div>
+    </section>
+
+    <section class="tr-panel" id="panel" aria-live="polite"></section>
+  </div>
+
+  <footer class="tr-pie" id="pie"></footer>
+</main>
+
+<script type="module" src="mundo/travesia.js"></script>
+</body>
+</html>
