@@ -464,8 +464,11 @@ def main():
         return [[[round(a, 1), round(b, 1)] for a, b in simplifica(s, tol)]
                 for s in salida], x, y, z
 
+    # "osm": posición del elemento en el GeoJSON. Es lo que permite a
+    # rutas_sol.py unir el grafo de remontes y pistas con las líneas que se
+    # dibujan aquí, sin emparejar por nombre (hay 80 pistas sin nombre).
     sal_remontes = []
-    for f in remontes:
+    for k_osm, f in enumerate(remontes):
         c = f["geometry"]["coordinates"]
         segs, x, y, z = partes(c, 0.8)
         largo = math.hypot(x[-1] - x[0], y[-1] - y[0])
@@ -475,6 +478,7 @@ def main():
         lat_m = float(np.mean([p[1] for p in c]))
         i_base = int(np.nanargmin(z)); i_cima = int(np.nanargmax(z))
         sal_remontes.append({
+            "osm": k_osm,
             "nombre": f["properties"]["nombre"],
             "tipo": f["properties"].get("subtipo", ""),
             "sector": sector_de(lon_m, lat_m),
@@ -489,7 +493,7 @@ def main():
     print(f"Remontes proyectados: {len(sal_remontes)} de {len(remontes)}")
 
     sal_pistas = []
-    for f in pistas:
+    for k_osm, f in enumerate(pistas):
         c = f["geometry"]["coordinates"]
         segs, x, y, z = partes(c, 1.4)
         segs = [s for s in segs if len(s) > 1]
@@ -497,7 +501,7 @@ def main():
             continue
         lon_m = float(np.mean([p[0] for p in c]))
         lat_m = float(np.mean([p[1] for p in c]))
-        sal_pistas.append({"nombre": f["properties"]["nombre"],
+        sal_pistas.append({"osm": k_osm, "nombre": f["properties"]["nombre"],
                            "dificultad": f["properties"]["dificultad"],
                            "sector": sector_de(lon_m, lat_m), "l": segs})
     print(f"Pistas proyectadas: {len(sal_pistas)} de {len(pistas)}")

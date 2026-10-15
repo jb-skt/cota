@@ -35,11 +35,12 @@ from solar import Terreno
 
 RAIZ = Path(__file__).resolve().parent
 PISTAS = RAIZ / "datos_internos" / "pistas.geojson"
+REMONTES = RAIZ / "datos_internos" / "remontes.geojson"
+BOSQUE = RAIZ / "datos_internos" / "bosque.json"
 PANORAMA = RAIZ / "web" / "datos" / "panorama.json"
 DESTINO = RAIZ / "web" / "datos" / "pistas_sol.json"
 
 N_AZIMUTES = 36
-REMONTE_MAX_M = 700          # más lejos que esto, la pista no tiene remonte propio
 
 
 def _m(lat1, lon1, lat2, lon2) -> float:
@@ -56,40 +57,153 @@ def _lineas(geom) -> list[list[tuple[float, float]]]:
     return []
 
 
+def _densifica(linea, paso_m=25.0):
+    """Puntos cada ~25 m a lo largo de la línea: para ver dónde se tocan dos
+    pistas no basta con sus vértices, que en OSM pueden estar a 200 m."""
+    fuera = []
+    for (lon1, lat1), (lon2, lat2) in zip(linea, linea[1:]):
+        n = max(1, int(_m(lat1, lon1, lat2, lon2) / paso_m))
+        for k in range(n):
+            f = k / n
+            fuera.append((lat1 + (lat2 - lat1) * f, lon1 + (lon2 - lon1) * f))
+    fuera.append((linea[-1][1], linea[-1][0]))
+    return fuera
+
+
+def _dentro(lat, lon, anillo) -> bool:
+    dentro = False
+    j = len(anillo) - 1
+    for i in range(len(anillo)):
+        xi, yi = anillo[i]; xj, yj = anillo[j]
+        if (yi > lat) != (yj > lat) and lon < (xj - xi) * (lat - yi) / (yj - yi + 1e-12) + xi:
+            dentro = not dentro
+        j = i
+    return dentro
+
+
+# Umbrales del grafo. Una pista «sale» de un remonte si empieza cerca de su
+# llegada y no por encima de ella; «llega» si termina cerca de su base; y una
+# pista «sigue» en otra si su final (o su arranque) toca la otra en un punto
+# desde el que se puede seguir bajando.
+SALE_M = 250
+LLEGA_M = 250
+TOCA_M = 60
+ENLACE_M = 450
+
+
+def grafo(terreno, pano):
+    import numpy as np
+    feats = json.loads(PISTAS.read_text())["features"]
+    rfeats = json.loads(REMONTES.read_text())["features"]
+    pano_pista = defaultdict(list)
+    for i, p in enumerate(pano["pistas"]):
+        pano_pista[p.get("osm")].append(i)
+    pano_rem = {r.get("osm"): i for i, r in enumerate(pano["remontes"])}
+
+    remontes = []
+    for k, f in enumerate(rfeats):
+        c = f["geometry"]["coordinates"]
+        zs = [terreno.altura(lat, lon) for lon, lat in c]
+        if any(z is None for z in zs):
+            continue
+        ib, ic = zs.index(min(zs)), zs.index(max(zs))
+        i_pano = pano_rem.get(k)
+        remontes.append({
+            "id": len(remontes), "osm": k, "nombre": f["properties"].get("nombre") or "Remonte",
+            "tipo": f["properties"].get("subtipo", ""),
+            "pano": i_pano,
+            "sector": pano["remontes"][i_pano]["sector"] if i_pano is not None else None,
+            "base": [round(c[ib][1], 5), round(c[ib][0], 5)], "z_base": round(zs[ib]),
+            "cima": [round(c[ic][1], 5), round(c[ic][0], 5)], "z_cima": round(zs[ic]),
+        })
+    # Remontes que no salen en el panorama (cintas, alguno fuera de encuadre):
+    # sector del remonte dibujado más cercano.
+    con = [r for r in remontes if r["sector"]]
+    for r in remontes:
+        if not r["sector"]:
+            r["sector"] = min(con, key=lambda q: _m(*r["base"], *q["base"]))["sector"]
+
+    tramos, puntos = [], []          # puntos: (lat, lon, z, id tramo)
+    for k, f in enumerate(feats):
+        for linea in _lineas(f["geometry"]):
+            pts = [(lat, lon, terreno.altura(lat, lon)) for lat, lon in _densifica(linea)]
+            pts = [p for p in pts if p[2] is not None]
+            if len(pts) < 2:
+                continue
+            arriba = max(pts, key=lambda p: p[2]); abajo = min(pts, key=lambda p: p[2])
+            largo = sum(_m(a[0], a[1], b[0], b[1]) for a, b in zip(pts, pts[1:]))
+            t = {"id": len(tramos), "osm": k, "nombre": f["properties"].get("nombre") or None,
+                 "dif": f["properties"].get("dificultad") or None,
+                 "pano": pano_pista.get(k, []), "z_alta": round(arriba[2]),
+                 "z_baja": round(abajo[2]), "largo_m": round(largo),
+                 "_arriba": arriba, "_abajo": abajo}
+            tramos.append(t)
+            puntos += [(p[0], p[1], p[2], t["id"]) for p in pts]
+
+    P = np.array([(p[0], p[1], p[2]) for p in puntos])
+    ids = np.array([p[3] for p in puntos])
+    cos = math.cos(math.radians(42.7))
+
+    def cerca(lat, lon, radio):
+        d = np.hypot((P[:, 0] - lat) * 111320.0, (P[:, 1] - lon) * 111320.0 * cos)
+        return d <= radio
+
+    for t in tramos:
+        a, b = t["_arriba"], t["_abajo"]
+        t["sale"] = sorted({r["id"] for r in remontes
+                            if _m(a[0], a[1], *r["cima"]) <= SALE_M and a[2] <= r["z_cima"] + 40})
+        t["llega"] = sorted({r["id"] for r in remontes
+                             if _m(b[0], b[1], *r["base"]) <= LLEGA_M and abs(b[2] - r["z_base"]) <= 80})
+        sigue = set()
+        # Su final toca otra pista: se sigue por ella (unión o empalme)
+        m = cerca(b[0], b[1], TOCA_M) & (ids != t["id"]) & (P[:, 2] <= b[2] + 20)
+        sigue |= set(ids[m].tolist())
+        t["sigue"] = sigue
+    # Una pista que arranca en mitad de otra es una salida de esa otra
+    for t in tramos:
+        a = t["_arriba"]
+        m = cerca(a[0], a[1], TOCA_M) & (ids != t["id"]) & (P[:, 2] >= a[2] - 20)
+        for o in set(ids[m].tolist()):
+            tramos[o]["sigue"].add(t["id"])
+    # Remontes a cuya base no llega ninguna pista en OSM (TQ Baciver, TQ
+    # Saumet…): se enlazan con la pista más cercana que pase por encima de la
+    # base, a menos de ENLACE_M. Se marca como aproximado: el plan lo dice.
+    for r in remontes:
+        if any(r["id"] in t["llega"] for t in tramos):
+            continue
+        d = np.hypot((P[:, 0] - r["base"][0]) * 111320.0, (P[:, 1] - r["base"][1]) * 111320.0 * cos)
+        ok = (d <= ENLACE_M) & (P[:, 2] >= r["z_base"] - 10)
+        if ok.any():
+            j = int(np.argmin(np.where(ok, d, np.inf)))
+            t = tramos[int(ids[j])]
+            t["llega"] = sorted(set(t["llega"]) | {r["id"]})
+            r["enlace_aproximado"] = True
+    for t in tramos:
+        # Sólo se sigue hacia algo que baja: evita ciclos entre pistas paralelas
+        t["sigue"] = sorted(o for o in t["sigue"] if tramos[o]["z_baja"] < t["z_baja"] + 5 and o != t["id"])
+        del t["_arriba"], t["_abajo"]
+    return remontes, tramos
+
+
 def main() -> None:
     terreno = Terreno()
     pano = json.loads(PANORAMA.read_text())
+    remontes, tramos = grafo(terreno, pano)
+    bosque = [an for an in json.loads(BOSQUE.read_text())["poligonos"] if len(an) > 2]
+    feats = json.loads(PISTAS.read_text())["features"]
 
-    # El sector y los índices del panorama se toman del propio panorama: es
-    # el reparto que ya enseña la app, y así la ruta resalta exactamente las
-    # mismas líneas que se ven en la montaña.
-    en_pano: dict[tuple[str, str], dict] = {}
-    for i, p in enumerate(pano["pistas"]):
-        if not p.get("nombre"):
-            continue
-        k = (p["nombre"], p.get("dificultad") or "")
-        e = en_pano.setdefault(k, {"sector": p["sector"], "idx": []})
-        e["idx"].append(i)
-
-    tramos: dict[tuple[str, str], list] = defaultdict(list)
-    for f in json.loads(PISTAS.read_text())["features"]:
-        pr = f["properties"]
-        k = (pr.get("nombre") or "", pr.get("dificultad") or "")
-        if k in en_pano:
-            tramos[k] += _lineas(f["geometry"])
-
-    remontes = []
-    for i, r in enumerate(pano["remontes"]):
-        if r.get("cima_ll") and r.get("base_ll"):
-            remontes.append({"i": i, "nombre": r["nombre"], "sector": r["sector"],
-                             "tipo": r.get("tipo"),
-                             "base": [r["base_ll"][1], r["base_ll"][0], r["base"][2]],
-                             "cima": [r["cima_ll"][1], r["cima_ll"][0], r["cima"][2]]})
+    # Pistas con nombre: lo que se recomienda. Una pista puede estar partida
+    # en varios tramos de OSM; aquí se agrupan por nombre y dificultad.
+    grupos: dict[tuple[str, str], list] = defaultdict(list)
+    for t in tramos:
+        if t["nombre"]:
+            grupos[(t["nombre"], t["dif"] or "")].append(t)
+    sector_rem = {r["id"]: r["sector"] for r in remontes}
 
     salida = []
-    for (nombre, dif), lineas in sorted(tramos.items()):
-        puntos = []
-        largo = 0.0
+    for (nombre, dif), ts in sorted(grupos.items()):
+        lineas = [l for t in ts for l in _lineas(feats[t["osm"]]["geometry"])]
+        puntos, largo = [], 0.0
         for linea in lineas:
             for a, b in zip(linea, linea[1:]):
                 largo += _m(a[1], a[0], b[1], b[0])
@@ -99,6 +213,12 @@ def main() -> None:
                     puntos.append((lat, lon, z))
         if len(puntos) < 2 or largo < 80:
             continue
+        idx = sorted({i for t in ts for i in t["pano"]})
+        sectores = [pano["pistas"][i]["sector"] for i in idx] + \
+                   [sector_rem[r] for t in ts for r in t["sale"] + t["llega"]]
+        if not sectores:
+            continue
+        sector = max(set(sectores), key=sectores.count)
 
         # Ladera: media vectorial de la orientación en cada vértice, pesada
         # por la pendiente. Una pista que atraviesa en diagonal sigue bajando
@@ -110,7 +230,10 @@ def main() -> None:
             sy += math.cos(math.radians(ori)) * pend
             sp += pend
         orientacion = (math.degrees(math.atan2(sx, sy)) + 360) % 360
-        pendiente = sp / len(puntos)
+
+        # Bosque: qué parte de la pista va entre árboles. Resguarda del viento
+        # y da relieve a la luz cuando hay niebla o luz plana.
+        en_bosque = sum(any(_dentro(lat, lon, an) for an in bosque) for lat, lon, _ in puntos)
 
         por_z = sorted(puntos, key=lambda p: p[2])
         muestras = []
@@ -120,31 +243,27 @@ def main() -> None:
             muestras.append({"lat": round(p[0], 5), "lon": round(p[1], 5),
                              "z": round(p[2]), "pend": round(pend, 1),
                              "ori": round(ori), "hz": [round(h) for h in hz]})
-
-        arriba = por_z[-1]
-        rem = None
-        if remontes:
-            r = min(remontes, key=lambda r: _m(arriba[0], arriba[1], r["cima"][0], r["cima"][1])
-                    + abs(arriba[2] - r["cima"][2]) * 0.5)
-            if _m(arriba[0], arriba[1], r["cima"][0], r["cima"][1]) <= REMONTE_MAX_M:
-                rem = r["i"]
-
-        info = en_pano[(nombre, dif)]
         salida.append({
-            "nombre": nombre, "dificultad": dif or None, "sector": info["sector"],
-            "idx": info["idx"], "z_alta": round(arriba[2]), "z_baja": round(por_z[0][2]),
+            "nombre": nombre, "dificultad": dif or None, "sector": sector,
+            "idx": idx, "tramos": [t["id"] for t in ts],
+            "z_alta": round(por_z[-1][2]), "z_baja": round(por_z[0][2]),
             "largo_m": round(largo), "orientacion": round(orientacion),
-            "pendiente": round(pendiente, 1), "remonte": rem, "muestras": muestras,
+            "pendiente": round(sp / len(puntos), 1),
+            "bosque": round(en_bosque / len(puntos), 2),
+            "remonte": next((r for t in ts for r in t["sale"]), None),
+            "muestras": muestras,
         })
 
     doc = {
         "generado_en": ahora_utc_iso(),
         "metodo": ("Ladera y horizonte sobre el MDT05 del IGN con el modelo de "
                    "solar.py (validado contra la irradiancia medida en Bonaigua). "
-                   f"Horizonte cada {360 // N_AZIMUTES}°."),
+                   f"Horizonte cada {360 // N_AZIMUTES}°. Grafo de pistas y remontes "
+                   f"por proximidad sobre OpenStreetMap: sale ≤ {SALE_M} m de la "
+                   f"llegada, llega ≤ {LLEGA_M} m de la base, empalme ≤ {TOCA_M} m."),
         "n_azimutes": N_AZIMUTES,
-        "remontes": [{"i": r["i"], "nombre": r["nombre"], "sector": r["sector"],
-                      "z_base": r["base"][2], "z_cima": r["cima"][2]} for r in remontes],
+        "remontes": remontes,
+        "tramos": tramos,
         "pistas": salida,
     }
     escribe_json(DESTINO, doc, separators=(",", ":"))
@@ -152,7 +271,8 @@ def main() -> None:
     for p in salida:
         por_sector[p["sector"]] += 1
     print(f"Guardado {DESTINO.relative_to(RAIZ)} · {len(salida)} pistas "
-          f"{dict(por_sector)} · {DESTINO.stat().st_size / 1024:.0f} KB")
+          f"{dict(por_sector)} · {len(remontes)} remontes · {len(tramos)} tramos · "
+          f"{DESTINO.stat().st_size / 1024:.0f} KB")
 
 
 if __name__ == "__main__":

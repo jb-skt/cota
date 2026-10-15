@@ -295,7 +295,7 @@ cota/                  motor COTA: conectores, ingesta, descenso, consenso
 export_prevision.py    consenso COTA por hora en las 12 cotas -> prevision.json
 export_modelos.py      qué dice cada modelo y qué dice COTA -> modelos.json
 panorama.py            proyección del relieve y la geometría -> panorama.json + PNG
-rutas_sol.py           ladera, horizonte y remonte de cada pista -> pistas_sol.json
+rutas_sol.py           ladera y horizonte de cada pista y grafo pistas-remontes -> pistas_sol.json
 nieve.py / solar.py    modelo de nieve y de sol/sombra
 ver_mundo.js           pruebas visuales y funcionales
 
@@ -305,7 +305,7 @@ web/mundo/
   datos.js             adquisición: previsión, escenarios, operativa
   meteo.js             normalización, derivaciones y reglas de coherencia
   prevision.js         el día en la estación y la previsión por cota
-  ruta.js              la ruta recomendada del día (sol por ladera + tiempo)
+  ruta.js              el plan del día por toda la estación (sol, viento, grafo)
   panorama.js          SVG del terreno y lectura del ráster de superficie
   cielo.js             motor visual por capas
   ui.js                fichas, resúmenes, panel y pistas

@@ -618,11 +618,10 @@ input, select, textarea { font-size: 16px; }
   background: var(--marino); color: #fff; font-weight: 800; font-size: 13px;
 }
 .rt-bloque.is-sel .rt-num { background: var(--senal); }
-.rt-hora { grid-area: hora; font-weight: 800; font-size: 13.5px; font-variant-numeric: tabular-nums; }
-.rt-donde { grid-area: donde; font-weight: 700; font-size: 14px; }
+.rt-hora { font-weight: 800; font-size: 13.5px; font-variant-numeric: tabular-nums; }
+.rt-donde { font-weight: 700; font-size: 14px; }
 .rt-donde small { font-weight: 500; color: var(--acero); font-size: 12px; margin-left: 4px; }
-.rt-estado {
-  grid-area: estado; justify-self: start; display: inline-flex; align-items: center; gap: 6px;
+.rt-estado { justify-self: start; display: inline-flex; align-items: center; gap: 6px;
   font-size: 11.5px; font-weight: 700; padding: 3px 8px 3px 4px; border-radius: 6px;
 }
 .rt-estado i {
@@ -632,10 +631,12 @@ input, select, textarea { font-size: 16px; }
 .rt-estado--buena { background: #DFF3E6; color: #11693A; } .rt-estado--buena i { background: #22C55E; }
 .rt-estado--regular { background: #FCEBCB; color: #8A5A08; } .rt-estado--regular i { background: #F59E0B; border-radius: 4px; }
 .rt-estado--mala { background: #F9D9D9; color: #9B2226; } .rt-estado--mala i { background: #EF4444; border-radius: 3px; }
+.rt-bloque__cab .rt-hora { grid-area: hora; }
+.rt-bloque__cab .rt-donde { grid-area: donde; }
+.rt-bloque__cab .rt-estado { grid-area: estado; }
 .rt-bloque:not(.is-sel) .rt-bloque__cuerpo { display: none; }
 .rt-bloque__cuerpo { padding: 0 14px 14px 54px; }
 .rt-porque { margin: 0 0 8px; font-size: 14px; line-height: 1.5; color: var(--piedra); max-width: 60ch; }
-.rt-sube { margin: 0 0 8px; font-size: 12.5px; color: var(--piedra); }
 .rt-pistas { list-style: none; margin: 0 0 10px; padding: 0; display: grid; gap: 6px; }
 .rt-pistas li { display: grid; grid-template-columns: 10px 1fr auto; grid-template-areas: "p n s" ". d d"; align-items: center; gap: 1px 8px; font-size: 13px; }
 .rt-pistas .mu-dif__p { grid-area: p; }
@@ -651,11 +652,23 @@ input, select, textarea { font-size: 16px; }
   .rt-bloque__cab:hover { background: #EAF2FE; }
   .rt-ver:hover { border-color: var(--senal); }
 }
-.rt-comida {
-  display: flex; gap: 12px; align-items: center; padding: 8px 14px 8px 54px; font-size: 12.5px; color: var(--acero);
+/* líneas del plan que no son tramos: aparcar, pasar de un remonte a otro,
+   comer, volver al coche */
+.rt-nota-linea, .rt-paso-linea {
+  display: grid; grid-template-columns: 54px 1fr; gap: 10px; align-items: baseline;
+  padding: 9px 14px; font-size: 13px; line-height: 1.55; color: var(--piedra);
   border: 1px dashed #C4D2DD; border-radius: 12px;
 }
-.rt-comida .rt-hora { color: var(--piedra); }
+.rt-nota-linea--p { border-style: solid; background: var(--papel); }
+.rt-paso-linea { border: 0; border-left: 3px dashed var(--marino); border-radius: 0; margin-left: 27px; padding: 6px 12px; grid-template-columns: 46px 1fr; }
+.rt-nota-linea small, .rt-paso-linea small { color: var(--acero); }
+.rt-nota-linea .rt-hora, .rt-paso-linea .rt-hora { color: var(--marino); font-size: 12.5px; }
+.rt-pp { display: inline-flex; align-items: center; gap: 4px; font-weight: 600; color: var(--marino); }
+.rt-pp .mu-dif__p { width: 8px; height: 8px; }
+.rt-movilidad { margin: 10px 0 0; font-size: 13px; color: var(--acero); }
+.rt-sub { margin: 0 0 4px; font-size: 9.5px; letter-spacing: 1.2px; text-transform: uppercase; font-weight: 800; color: var(--acero); }
+.rt-vueltas { list-style: none; margin: 0 0 12px; padding: 0; display: grid; gap: 4px; font-size: 13px; line-height: 1.55; color: var(--piedra); }
+.rt-vueltas small { color: var(--acero); margin-right: 2px; }
 
 .rt-mapa-wrap { min-width: 0; }
 .rt-mapa-wrap > .rt-mapa { position: relative; width: 100%; border-radius: 12px; overflow: hidden; background: #0E3A63; }
@@ -671,8 +684,11 @@ input, select, textarea { font-size: 16px; }
   paint-order: stroke; filter: drop-shadow(0 0 1.5px #fff) drop-shadow(0 0 1.5px #fff); }
 .rt-capa.is-sel .rt-pista { stroke-width: 7; }
 .rt-remonte { fill: none; stroke: var(--marino); stroke-width: 3.5; stroke-linecap: round; }
-.rt-enlace { fill: none; stroke: var(--marino); stroke-width: 3; stroke-dasharray: 10 8; stroke-linecap: round;
+.rt-paso, .rt-paso-remonte { fill: none; stroke: var(--marino); stroke-width: 3; stroke-dasharray: 9 7; stroke-linecap: round;
   filter: drop-shadow(0 0 1.5px #fff); }
+.rt-paso-remonte { stroke-width: 2.5; }
+.rt-parking rect { fill: #fff; stroke: var(--marino); stroke-width: 3; }
+.rt-parking text { fill: var(--marino); font: 800 18px var(--fuente-datos); text-anchor: middle; }
 .rt-marca circle { fill: var(--marino); stroke: #fff; stroke-width: 3.5; }
 .rt-marca.is-sel circle { fill: var(--senal); }
 .rt-marca text { fill: #fff; font: 800 19px var(--fuente-datos); text-anchor: middle; }

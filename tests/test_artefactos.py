@@ -272,4 +272,34 @@ class PistasConSol(unittest.TestCase):
                 self.assertEqual(len(p["muestras"]), 3)
                 for m in p["muestras"]:
                     self.assertEqual(len(m["hz"]), doc["n_azimutes"])
-                self.assertTrue(p["idx"], "sin línea en el panorama: no se podría dibujar")
+                self.assertTrue(p["tramos"], "sin tramos: no entra en el grafo de la ruta")
+
+    def test_el_grafo_conecta_casi_toda_la_estacion(self):
+        """Desde Baqueira 1500 se tiene que poder llegar, subiendo y bajando, a
+        la gran mayoría de los remontes. Si un cambio de umbrales o de OSM lo
+        rompe, la ruta del día dejaría de poder cambiar de sector."""
+        import json
+        from collections import deque
+        doc = json.loads((DATOS / "pistas_sol.json").read_text())
+        T = {t["id"]: t for t in doc["tramos"]}
+        sale = {}
+        for t in doc["tramos"]:
+            for r in t["sale"]:
+                sale.setdefault(r, []).append(t["id"])
+        def bases(r):
+            vis, fuera, q = set(), set(), deque(sale.get(r, []))
+            while q:
+                t = q.popleft()
+                if t in vis:
+                    continue
+                vis.add(t)
+                fuera |= set(T[t]["llega"])
+                q.extend(T[t]["sigue"])
+            return fuera
+        r0 = next(r["id"] for r in doc["remontes"] if r["nombre"] == "TC Baqueira I")
+        vis, q = {r0}, deque([r0])
+        while q:
+            for x in bases(q.popleft()):
+                if x not in vis:
+                    vis.add(x); q.append(x)
+        self.assertGreaterEqual(len(vis), 30, f"sólo {len(vis)} remontes alcanzables")
