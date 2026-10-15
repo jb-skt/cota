@@ -33,8 +33,14 @@ sigue, por orden, y lo que espera una decisión.
 3. **Afluencia real.** El módulo `web/mundo/afluencia.js` está listo para
    colas medidas por remonte y hora en `prevision.json → afluencia`. Falta la
    fuente: webcams públicas de la estación, tornos o el parte.
-4. **Validar el consenso de los tres modelos** contra la XEMA acumulando
-   pasadas (el DWD no guarda histórico de ICON-EU). Decide D-11 y D-12.
+4. **Validar el consenso de los tres modelos** contra la XEMA. **En marcha
+   desde el 15 de octubre**: cada actualización archiva lo que dice cada
+   modelo en los 7 termómetros de la XEMA (rama `verificacion`) y mide el
+   consenso contra la observación (`medicion/verificacion_consenso.py`,
+   `verificacion/resultado.json` en esa rama). Con 30 días de archivo se
+   decide D-07, D-11 y D-12; antes es señal, no decisión. Siguiente dentro de
+   este paso: verificar también viento (la XEMA mide a 6 m en unas estaciones
+   y a 10 en otras: hay que normalizar) y precipitación.
 5. **Météo-France AROME (1,3 km)**: falta `METEOFRANCE_CLIENT_SECRET` en
    `.env` para OAuth2 (`cota/oauth.py` ya está). Es la vía para bajar del
    techo de 1,26 °C (D-08).
@@ -63,7 +69,7 @@ sigue, por orden, y lo que espera una decisión.
 | D-11 / D-12 | ¿Pesos medidos en la mezcla? ¿ICON-EU como principal? | La media simple GFS+ICON empeora; ICON-EU solo fue mejor en 5 de 6 estaciones |
 | D-13 | ¿Sensor de tipo de precipitación? | La XEMA no permite medir la cota de nieve |
 | D-14 | Factores de fusión del modelo de nieve | r ≈ 0,39 con cualquiera: congelados en 0,150 / 0,00050 |
-| D-15 | ¿Gradiente sólo con niveles por encima del terreno del modelo? | Hipótesis sin medir |
+| D-15 | ¿Gradiente sólo con niveles por encima del terreno del modelo? | Hoy no se puede medir: de 925/900/850/700 hPa sólo 700 queda por encima del terreno de los tres modelos (1.760–2.306 m). Exige ingerir 600 o 500 hPa (~coste de dos campos más por paso) |
 
 ## Riesgos
 

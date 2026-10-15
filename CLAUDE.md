@@ -74,6 +74,11 @@ meteorológico), `docs/COTA_MOUNTAIN_MODEL.md` (validaciones y su evidencia),
   viento, tiempos y colas (`web/mundo/afluencia.js`, estimadas; preparado para
   medidas en `prevision.json → afluencia`).
 - Sin parte oficial: apertura de pistas y remontes = «sin datos».
+- **Verificación automática** (desde el 2026-10-15): cada actualización
+  archiva lo que dice cada modelo en los 7 termómetros de la XEMA en la rama
+  `verificacion` y mide el consenso contra la observación
+  (`verificacion/resultado.json` en esa rama). Con 30 días se deciden D-07,
+  D-11 y D-12. Ver `docs/MOTOR.md` → «Verificación».
 
 ## Estructura
 
@@ -87,16 +92,19 @@ web/                 lo que se publica (Vercel despliega esta carpeta)
 cota/                motor: conectores, ingesta, descenso, consenso, registro de
                      licencias, almacén SQLite, escritura atómica
 pipeline/            lo diario: export_prevision, export_modelos, nieve,
-                     comprueba_publicacion   (ejecutar con python -m pipeline.x)
+                     comprueba_publicacion, archiva_verificacion
+                     (ejecutar con python -m pipeline.x)
 construccion/        relieve, geometría, sol y grafo: dem_descarga, export_mapa,
                      pistas_geojson, dem_lugares, osm_paisaje, panorama,
                      relieve_render, solar, rutas_sol   (se rehace si cambia el terreno)
 medicion/            validaciones contra la XEMA: obs_xema, validacion_descenso,
-                     inversion_termica, mezcla_modelos, comparativa_pipelines, …
+                     inversion_termica, mezcla_modelos, comparativa_pipelines,
+                     verificacion_consenso (sobre el archivo propio), …
+verificacion/        (ignorada en main) la rama `verificacion` montada con git worktree
 datos_cota/          base SQLite (no versionada), caché HTTP y evidencia *.json (versionada)
 datos_internos/      entradas de construcción versionadas que no se publican
 cache/               descargas regenerables (MDT, XEMA, OSM, Open-Meteo) — no versionado
-tests/               unittest de Python (163 pruebas)
+tests/               unittest de Python (174 pruebas)
 ver_mundo.js         prueba visual y funcional de la página con Playwright
 actualiza.sh         ingesta + exportación + comprobación (lo que corre el workflow)
 ```
@@ -140,6 +148,9 @@ permisos rotos).
 - Inversión térmica: frecuente en invierno (13,8 % de diciembre en valle).
 - Cota de nieve: la XEMA NO permite medirla (resultado negativo documentado).
   `cotaNieve = isocero − 200 m` sigue siendo convención.
+- D-15 (gradiente sólo con niveles sobre el terreno) no se puede medir hoy:
+  de 925/900/850/700 hPa sólo 700 queda por encima del terreno de los tres
+  modelos. Haría falta ingerir 600/500 hPa.
 - Modelo de nieve (fusión): r ≈ 0,39 con cualquier juego de factores; el
   estado de nieve es estimación sin validar.
 

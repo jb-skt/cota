@@ -130,6 +130,24 @@ def catalogo() -> dict[str, Estacion]:
     return {e.id: e for e in (baqueira, FORMIGAL, GRANDVALIRA)}
 
 
+def puntos_verificacion() -> tuple[Punto, ...]:
+    """Termómetros de la XEMA del entorno, como puntos de previsión.
+
+    No son una estación de esquí y no salen en `catalogo()`: están para que
+    cada ingesta guarde también lo que dice cada modelo JUSTO donde hay
+    observación, y la previsión publicada se pueda verificar después
+    (`pipeline/archiva_verificacion.py`). No encarecen la descarga: caen
+    dentro del recorte del GFS y el IFS e ICON-EU bajan el campo entero.
+    Altitud: la del catálogo de la XEMA, la misma de todas las validaciones.
+    """
+    from medicion.obs_xema import ESTACIONES       # tardío: medicion → cota
+    return tuple(
+        Punto(f"xema-{codigo}", f"XEMA {codigo} · {e['nombre']}",
+              e["lat"], e["lon"], float(e["alt"]), "verificacion", "media",
+              "catálogo XEMA (Meteocat)", "catálogo XEMA (Meteocat)")
+        for codigo, e in ESTACIONES.items() if e["estado"] != "desmantelada")
+
+
 def puntos_de(estacion_id: str) -> tuple[Punto, ...]:
     return catalogo()[estacion_id].puntos
 

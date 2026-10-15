@@ -50,7 +50,15 @@ datos_cota/*.sqlite-shm
 # 1.2 y del riesgo R-1.2, que se cumplió.
 !datos_cota/validacion_nieve.json
 
+# Y la verificación del consenso con el archivo propio: la copia de evidencia
+# que respalda lo que diga la documentación (el detalle está en la rama
+# `verificacion`).
+!datos_cota/verificacion_consenso.json
+
 # --- salidas de verificación -------------------------------------------------
+# El archivo de verificación vive en la rama `verificacion` (el workflow la
+# monta aquí con git worktree). En main no entra: crece tres veces al día.
+verificacion/
 capturas/
 
 # --- material intermedio de versiones anteriores ----------------------------

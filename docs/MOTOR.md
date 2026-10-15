@@ -14,7 +14,14 @@ pipeline.nieve --exportar   → web/datos/nieve_zonas.json (estado estimado)
 pipeline.comprueba_publicacion   → si algo no cuadra, no se publica
 ```
 
-Todo eso lo hace `./actualiza.sh`, y lo ejecuta solo el workflow
+Y en el workflow, después (no bloquea la publicación):
+
+```
+pipeline.archiva_verificacion     → verificacion/archivo/AAAA/MM/*.json.gz  (rama `verificacion`)
+medicion.verificacion_consenso    → verificacion/resultado.json             (rama `verificacion`)
+```
+
+Todo lo primero lo hace `./actualiza.sh`, y lo ejecuta solo el workflow
 `.github/workflows/prevision.yml` tres veces al día (05:10, 11:40 y 17:10 UTC),
 que además despliega en Vercel. Cada ejecución arranca con la base vacía: sólo
 hacen falta las últimas pasadas.
@@ -54,6 +61,35 @@ perfil vertical (925/900/850/700 hPa) y la orografía de cada modelo.
 4. `prevision.json` lleva `horas` (reloj de Madrid) y `horas_utc`, la pasada
    de cada modelo, `miembros` (cuántos modelos entran a cada hora) y la
    explicación de cada variable.
+
+## Verificación: el archivo propio
+
+La base se tira al acabar cada ejecución, y el DWD no guarda histórico de
+ICON-EU. Para poder medir el consenso hace falta guardar lo previsto, así que:
+
+- La ingesta completa (sin `--estaciones`) incluye los **7 termómetros
+  operativos de la XEMA** como puntos (`cota.estaciones.puntos_verificacion`).
+  No cuesta descarga: caen dentro del recorte del GFS, y el IFS e ICON-EU
+  bajan el campo entero.
+- `pipeline.archiva_verificacion` guarda, por actualización, los valores
+  **crudos** de cada modelo en esos puntos (temperatura, orografía, perfil,
+  viento, precipitación…) y las pasadas usadas. Crudos a propósito: cualquier
+  versión futura del descenso se puede volver a medir sobre todo el archivo.
+  ~10–20 KB comprimidos por actualización. gzip determinista: repetir no
+  genera commit.
+- `medicion.verificacion_consenso` baja la observación de la XEMA y compara
+  cada modelo, la mediana COTA y la media simple en los mismos casos, por
+  plazo, por termómetro y por nivel de acuerdo entre modelos.
+- El workflow monta la rama `verificacion` en `verificacion/` con
+  `git worktree`, añade el archivo y el resultado, y la sube. Es lo único que
+  escribe en el repositorio (`contents: write`), y nunca en `main`.
+
+Consultarlo en local:
+
+```bash
+git fetch origin verificacion && git worktree add verificacion origin/verificacion
+.venv/bin/python -m medicion.verificacion_consenso            # → datos_cota/verificacion_consenso.json
+```
 
 ## Costes de una actualización
 

@@ -35,7 +35,7 @@ from pathlib import Path
 from .almacen import Almacen
 from .conectores import DISPONIBLES
 from .contrato import a_iso, ahora_utc
-from .estaciones import catalogo
+from .estaciones import catalogo, puntos_verificacion
 from .http import Cliente
 from .registro import FUENTES, exige_aprobada
 
@@ -45,13 +45,19 @@ CACHE = RAIZ / "datos_cota" / "cache_http"
 
 
 def puntos_objetivo(estaciones: list[str] | None = None) -> list[tuple[float, float]]:
-    """Coordenadas únicas de todos los puntos de las estaciones pedidas."""
+    """Coordenadas únicas de todos los puntos de las estaciones pedidas.
+
+    Sin estaciones pedidas (lo que hace `actualiza.sh`) entran también los
+    termómetros de la XEMA: sin ellos la previsión no se podría verificar.
+    """
     cat = catalogo()
     ids = estaciones or list(cat)
+    puntos = [p for eid in ids for p in cat[eid].puntos]
+    if not estaciones:
+        puntos += puntos_verificacion()
     vistos: dict[tuple[float, float], None] = {}
-    for eid in ids:
-        for p in cat[eid].puntos:
-            vistos[(round(p.lat, 5), round(p.lon, 5))] = None
+    for p in puntos:
+        vistos[(round(p.lat, 5), round(p.lon, 5))] = None
     return list(vistos)
 
 

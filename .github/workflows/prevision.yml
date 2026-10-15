@@ -28,8 +28,10 @@ concurrency:
   group: prevision
   cancel-in-progress: false
 
+# contents: write SÓLO para subir el archivo de verificación a su propia rama
+# (`verificacion`). Nada de este workflow escribe en `main`.
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   actualiza:
@@ -56,6 +58,33 @@ jobs:
         env:
           PYTHON: python
         run: ./actualiza.sh
+
+      # Lo que dijo cada modelo en los termómetros de la XEMA se guarda en la
+      # rama `verificacion`: sin esto la base se tira al acabar y nunca se
+      # acumulan pasadas para verificar el consenso (D-07, D-11, D-12). No
+      # bloquea la publicación: si falla, la web sale igual y queda el aviso.
+      - name: Archivo de verificación
+        continue-on-error: true
+        env:
+          PYTHON: python
+        run: |
+          git config user.name "COTA automático"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if git fetch --depth=1 origin verificacion 2>/dev/null; then
+            git worktree add --detach verificacion FETCH_HEAD
+          else
+            git worktree add --detach verificacion
+            git -C verificacion checkout -q --orphan verificacion-nueva
+            git -C verificacion rm -rfq .
+          fi
+          python -m pipeline.archiva_verificacion
+          python -m medicion.verificacion_consenso --salida verificacion/resultado.json \
+            || echo "::warning::La verificación contra la XEMA ha fallado; el archivo se guarda igual."
+          git -C verificacion add -A
+          if ! git -C verificacion diff --cached --quiet; then
+            git -C verificacion commit -qm "Archivo de verificación $(date -u +%Y-%m-%dT%H%MZ)"
+            git -C verificacion push -q origin HEAD:refs/heads/verificacion
+          fi
 
       - name: Registros de la ingesta
         if: always()

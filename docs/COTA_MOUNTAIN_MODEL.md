@@ -805,6 +805,12 @@ el gradiente del perfil salga más inclinado que el observado (−5,51 frente a
 encima de la orografía del modelo (850/775/700 en ICON-EU, que los publica) y
 repitiendo la validación. Sin medir, no se toca.
 
+**Comprobado el 2026-10-15: hoy no se puede medir.** Con los niveles que se
+ingieren, por encima de la orografía de los tres modelos en Baqueira
+(GFS 1.865–1.952 m, IFS 1.939–2.105, ICON-EU 1.760–2.306) sólo queda
+**700 hPa** (~3.050–3.240 m); 850 hPa está a ~1.490–1.630 m. Con un solo nivel
+no hay gradiente. Para probar la hipótesis hay que ingerir 600 o 500 hPa.
+
 ## 6. Lo que NO hace, deliberadamente
 
 - **No descende precipitación ni nubosidad.** Un gradiente térmico está
@@ -867,7 +873,13 @@ repitiendo la validación. Sin medir, no se toca.
   simple de GFS e ICON-EU empeora respecto a ICON-EU solo, porque sus errores
   correlacionan 0,76. Ajustar pesos exige acumular pasadas de ICON-EU: el DWD
   no guarda histórico, así que esto no se puede adelantar, sólo esperar. Con
-  28 casos cualquier peso sería sobreajuste.
+  28 casos cualquier peso sería sobreajuste. **Desde el 2026-10-15 la espera
+  es automática**: hasta entonces cada actualización tiraba la base al acabar
+  y no se acumulaba nada. Ahora cada una archiva los valores crudos de los
+  tres modelos en los termómetros de la XEMA (rama `verificacion`) y
+  `medicion/verificacion_consenso.py` mide cada modelo, la mediana COTA y la
+  media simple en los mismos casos, por plazo y por acuerdo entre modelos.
+  Por debajo de 30 días el resultado va rotulado como señal.
 - ~~El perfil del IFS está implementado pero NO verificado.~~ **VERIFICADO el
   2026-10-14**, en cuanto cedió el 429 del ECMWF. Pasada 06Z, paso 0, los tres
   puntos que había que comprobar:
