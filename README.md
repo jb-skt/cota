@@ -43,8 +43,8 @@ python3 -m venv .venv && .venv/bin/pip install numpy pillow certifi eccodes
 ```
 
 Todo lo de la previsión lo hace un solo script, `./actualiza.sh`, y se
-ejecuta solo: el workflow `.github/workflows/prevision.yml` lo lanza cuatro
-veces al día (04:50, 10:50, 16:50 y 22:50 UTC), comprueba el resultado
+ejecuta solo: el workflow `.github/workflows/prevision.yml` lo lanza tres
+veces al día (05:10, 11:40 y 17:10 UTC), comprueba el resultado
 (`comprueba_publicacion.py`) y publica en Vercel. Si algo falla no publica, y
 la web se queda con la última versión buena. Necesita el secreto
 `VERCEL_TOKEN` en el repositorio.

@@ -1,9 +1,13 @@
 # COTA · actualización automática de la previsión y publicación en Vercel.
 #
-# Cuatro veces al día, a la hora en que ya están publicadas las pasadas
-# nuevas de los modelos (GFS e ICON-EU salen ~3,5–4 h después de su hora;
-# el IFS abierto, ~7,5 h). Cada ejecución arranca con la base vacía: sólo
-# hacen falta las últimas pasadas, no el histórico.
+# Tres veces al día: 05:10, 11:40 y 17:10 UTC (07:10, 13:40 y 19:10 en
+# Baqueira en horario de verano; una hora menos en invierno). Son horas en
+# que ya están publicadas las pasadas nuevas (GFS e ICON-EU salen ~3,5–4 h
+# después de su hora; el IFS abierto, ~7,5 h) y FUERA de la hora punta de
+# descargas: el 2026-10-15 a las 08:00 UTC el ECMWF devolvía 429 a todo.
+# Cada ejecución arranca con la base vacía: sólo hacen falta las últimas
+# pasadas, no el histórico. ~10 min por ejecución → ~900 min al mes, dentro
+# de los 2.000 gratuitos de GitHub Actions para repositorios privados.
 #
 # Si la ingesta o la comprobación fallan, NO se despliega y la web se queda
 # con la última versión buena, que enseña en pantalla de qué hora es.
@@ -15,7 +19,9 @@ name: Previsión COTA
 
 on:
   schedule:
-    - cron: "50 4,10,16,22 * * *"     # UTC
+    - cron: "10 5 * * *"      # UTC
+    - cron: "40 11 * * *"
+    - cron: "10 17 * * *"
   workflow_dispatch: {}
 
 concurrency:
@@ -50,6 +56,14 @@ jobs:
         env:
           PYTHON: python
         run: ./actualiza.sh
+
+      - name: Registros de la ingesta
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: registros
+          path: registros/
+          retention-days: 7
 
       - name: Publicar en Vercel
         env:

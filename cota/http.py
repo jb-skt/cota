@@ -129,11 +129,26 @@ class Cliente:
 
             if intento < self.intentos - 1:
                 self.metricas.reintentos += 1
-                time.sleep(self.espera_base * (2 ** intento))
+                time.sleep(self._espera(ultimo_error, intento))
 
         self.metricas.fallos += 1
         raise ProveedorNoDisponible(
             f"{url}: agotados {self.intentos} intentos. Último error: {ultimo_error}")
+
+    def _espera(self, error: Exception | None, intento: int) -> float:
+        """Cuánto esperar antes del siguiente intento.
+
+        Un 429 es el servidor pidiendo que se baje el ritmo, no un fallo de
+        red: reintentar a los 2, 4 y 8 s no le da tiempo a nada (el ECMWF
+        siguió devolviendo 429 durante nueve minutos el 2026-10-15). Se
+        respeta `Retry-After` si llega, y si no se espera bastante más.
+        """
+        if isinstance(error, urllib.error.HTTPError) and error.code == 429:
+            try:
+                return min(120.0, float(error.headers.get("Retry-After", "")))
+            except (TypeError, ValueError):
+                return self.espera_base * 5 * (2 ** intento)
+        return self.espera_base * (2 ** intento)
 
     def existe(self, url: str) -> bool:
         """HEAD para detectar si una ejecución ya está publicada.

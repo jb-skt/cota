@@ -17,12 +17,21 @@ PY="${PYTHON:-python3}"
 horario=$(seq -s, 0 1 78)       # GFS publica cada hora
 tres_horas=$(seq -s, 0 3 78)    # IFS e ICON-EU, cada 3 h
 
+# Los tres modelos se ingieren A LA VEZ: cada uno espera a su servidor
+# (NOAA, ECMWF, DWD) y en serie se sumaban los tiempos. La base SQLite está en
+# modo WAL y aguanta tres escritores.
+#
 # Un modelo caído no tumba la actualización: el consenso sale con los que
 # haya y lo dice (`miembros`). Si no hay NINGUNO reciente, export_prevision
-# se niega a publicar.
-"$PY" -m cota.ingesta --modelos gfs_0p25 --pasos "$horario" || echo "::warning::GFS no se ha podido ingerir"
-"$PY" -m cota.ingesta --modelos ifs_oper_0p25 --pasos "$tres_horas" || echo "::warning::IFS no se ha podido ingerir"
-"$PY" -m cota.ingesta --modelos icon_eu --minimo --pasos "$tres_horas" || echo "::warning::ICON-EU no se ha podido ingerir"
+# se niega a publicar, y comprueba_publicacion exige al menos dos.
+mkdir -p registros
+"$PY" -m cota.ingesta --modelos gfs_0p25 --pasos "$horario" > registros/gfs.log 2>&1 & gfs=$!
+"$PY" -m cota.ingesta --modelos ifs_oper_0p25 --pasos "$tres_horas" > registros/ifs.log 2>&1 & ifs=$!
+"$PY" -m cota.ingesta --modelos icon_eu --minimo --pasos "$tres_horas" > registros/icon.log 2>&1 & icon=$!
+for m in gfs ifs icon; do
+  wait "${!m}" || echo "::warning::$m no se ha podido ingerir"
+  echo "── $m"; tail -n 4 "registros/$m.log"
+done
 
 "$PY" export_prevision.py
 "$PY" export_modelos.py

@@ -181,6 +181,36 @@ class ConectorICONEU(Conector):
         mensajes = self._decodifica(datos)
         return mensajes[0] if len(mensajes) == 1 else None
 
+    def _precarga(self, run: datetime, pasos_h: Sequence[int],
+                  hilos: int = 8) -> None:
+        """Descarga en paralelo todos los ficheros de la pasada a la caché.
+
+        Son ~18 ficheros de ~1 MB por paso y el servidor del DWD los sirve de
+        uno en uno: desde un servidor en EE. UU. (GitHub Actions) la descarga
+        secuencial tardaba 13 minutos. Aquí sólo se llena la caché; los
+        errores se ignoran a propósito, porque la pasada normal vuelve a
+        pedir cada fichero y es ella la que decide qué es un fallo.
+        """
+        from concurrent.futures import ThreadPoolExecutor
+        if not self.cliente.cache_dir:
+            return
+        urls = [self._fichero_orografia(run)]
+        for paso in pasos_h:
+            for variable in list(self._superficie) + list(VIENTO) + [PRECIPITACION]:
+                urls.append(self._fichero_superficie(run, paso, variable))
+            for nivel in NIVELES:
+                for variable in ("t", "fi"):
+                    urls.append(self._fichero_nivel(run, paso, variable, nivel))
+
+        def uno(url):
+            try:
+                self.cliente.get(url)
+            except Exception:
+                pass
+
+        with ThreadPoolExecutor(max_workers=hilos) as pool:
+            list(pool.map(uno, urls))
+
     def _orografia(self, run_time: datetime) -> dict | None:
         """Campo invariante: una vez por pasada, no por paso."""
         if run_time not in self._orog:
@@ -194,6 +224,7 @@ class ConectorICONEU(Conector):
             return []
         run = ejecucion.run_time_utc
         salida: list[Prevision] = []
+        self._precarga(run, pasos_h)
         orografia = self._orografia(run)
         acumulados: dict[tuple[float, float], list] = {}
 

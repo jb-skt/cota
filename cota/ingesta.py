@@ -111,12 +111,47 @@ def ingiere(model_id: str, pasos_h: list[int], estaciones: list[str] | None = No
             almacen.cerrar()
         return informe
 
+    # Si la última pasada falla al descargarse (pasó el 2026-10-15: el ECMWF
+    # devolvía 429 en la hora punta de la 00Z), se intenta UNA vez con la
+    # pasada anterior. Es mejor una previsión de hace seis horas, que la app
+    # fecha, que ninguna. Nunca se mezclan dos pasadas en una ejecución.
+    intentadas = 0
+    while ejecucion is not None and intentadas < 2:
+        intentadas += 1
+        if _descarga(conector, ejecucion, almacen, cliente, informe, pasos_h,
+                     estaciones, rehacer, verbose, t0):
+            break
+        anteriores = [t for t in conector.pasadas_candidatas(cuantas=6)
+                      if t < ejecucion.run_time_utc]
+        ejecucion = None
+        for t in anteriores[:2]:
+            try:
+                ejecucion = conector.detecta_ejecucion(t)
+            except Exception:
+                ejecucion = None
+            if ejecucion is not None:
+                if verbose:
+                    print(f"  {model_id}: se intenta la pasada anterior, "
+                          f"{a_iso(t)}")
+                informe["respaldo"] = a_iso(t)
+                break
+
+    informe["segundos"] = round(time.time() - t0, 2)
+    informe["red"] = cliente.metricas.resumen()
+    if propio:
+        almacen.cerrar()
+    return informe
+
+
+def _descarga(conector, ejecucion, almacen, cliente, informe, pasos_h,
+              estaciones, rehacer, verbose, t0) -> bool:
+    """Descarga y guarda una pasada. True si queda completa."""
+    model_id = informe["model_id"]
     run_id = almacen.registra_ejecucion(ejecucion)
     informe["run_id"] = run_id
     trabajo = almacen.abre_trabajo(run_id)
     if verbose:
         print(f"  {model_id}: pasada {a_iso(ejecucion.run_time_utc)}  pasos {pasos_h}")
-
     try:
         almacen.marca_estado(run_id, "descargando")
         if rehacer:
@@ -130,9 +165,10 @@ def ingiere(model_id: str, pasos_h: list[int], estaciones: list[str] | None = No
         almacen.marca_estado(run_id, "completa",
                              f"{len(previsiones)} previsiones normalizadas")
         informe.update(estado="completa", filas_nuevas=nuevas,
-                       filas_totales=len(previsiones))
+                       filas_totales=len(previsiones), error=None)
         almacen.cierra_trabajo(trabajo, "completa", nuevas,
                                cliente.metricas.bytes, time.time() - t0)
+        return True
     except Exception as e:
         almacen.marca_estado(run_id, "fallida", str(e)[:400])
         almacen.cierra_trabajo(trabajo, "fallida", 0, cliente.metricas.bytes,
@@ -140,12 +176,7 @@ def ingiere(model_id: str, pasos_h: list[int], estaciones: list[str] | None = No
         informe.update(estado="fallida", error=str(e))
         if verbose:
             print(f"  {model_id}: FALLO — {e}")
-
-    informe["segundos"] = round(time.time() - t0, 2)
-    informe["red"] = cliente.metricas.resumen()
-    if propio:
-        almacen.cerrar()
-    return informe
+        return False
 
 
 def main() -> None:

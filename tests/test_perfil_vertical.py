@@ -332,3 +332,61 @@ class ConectorDelDWD(unittest.TestCase):
         from cota.conectores import DISPONIBLES
         self.assertIn("icon_eu", DISPONIBLES)
         self.assertEqual(DISPONIBLES["icon_eu"].provider_id, "dwd")
+
+
+class RespaldoALaPasadaAnterior(unittest.TestCase):
+    """Si la última pasada falla al descargarse, se intenta la anterior: una
+    previsión de hace seis horas, fechada, vale más que ninguna."""
+
+    def test_cae_a_la_anterior_y_queda_completa(self):
+        import tempfile
+        from datetime import datetime, timezone
+        from unittest import mock
+        from cota import ingesta
+        from cota.almacen import Almacen
+        from cota.contrato import Ejecucion
+        from cota.http import Cliente, ProveedorNoDisponible
+
+        r12 = datetime(2026, 10, 15, 12, tzinfo=timezone.utc)
+        r06 = datetime(2026, 10, 15, 6, tzinfo=timezone.utc)
+        pedidas = []
+
+        def ej(t):
+            return Ejecucion(provider_id="noaa", model_id="gfs_0p25",
+                             run_time_utc=t, descubierta_en_utc=t,
+                             resolucion_grados=0.25)
+
+        class Falso:
+            provider_id = "noaa"
+            model_id = "gfs_0p25"
+
+            def __init__(self, cliente):
+                pass
+
+            def ultima_disponible(self, cuantas=4):
+                return ej(r12)
+
+            def pasadas_candidatas(self, cuantas=4):
+                return [r12, r06]
+
+            def detecta_ejecucion(self, t):
+                return ej(t)
+
+            def descarga_y_normaliza(self, e, puntos, pasos):
+                pedidas.append(e.run_time_utc)
+                if e.run_time_utc == r12:
+                    raise ProveedorNoDisponible("429 Too Many Requests")
+                return []
+
+        with tempfile.TemporaryDirectory() as tmp:
+            a = Almacen(Path(tmp) / "p.sqlite")
+            try:
+                with mock.patch.dict(ingesta.DISPONIBLES, {"gfs_0p25": Falso}):
+                    inf = ingesta.ingiere("gfs_0p25", [0], estaciones=["baqueira-beret"],
+                                          almacen=a, cliente=Cliente(cache_dir=None),
+                                          verbose=False)
+            finally:
+                a.cerrar()
+        self.assertEqual(pedidas, [r12, r06])
+        self.assertEqual(inf["estado"], "completa")
+        self.assertEqual(inf["respaldo"], "2026-10-15T06:00:00Z")

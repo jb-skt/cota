@@ -68,3 +68,5 @@ web/data.json
 # desplegarse.
 .*.parcial
 
+.vercel
+registros/
