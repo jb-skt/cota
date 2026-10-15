@@ -143,6 +143,25 @@ permisos rotos).
 - Modelo de nieve (fusión): r ≈ 0,39 con cualquier juego de factores; el
   estado de nieve es estimación sin validar.
 
+## Ahorro de tokens (cómo trabajar aquí)
+
+- **Datos generados: nunca enteros.** `web/datos/*.json` pesa 80–200 KB cada uno
+  (panorama, pistas_sol, prevision, modelos). Están bloqueados para lectura en
+  `.claude/settings.json`; se inspeccionan con un `python -c` que imprima sólo
+  las claves o los valores que hacen falta.
+- **Documentos y código grandes, por trozos.** `docs/COTA_MOUNTAIN_MODEL.md`
+  (45 KB), `web/mundo/ruta.js` (51 KB), `web/modelos.js` (41 KB): primero
+  `grep -n` del apartado o la función, después leer sólo esas líneas.
+- **Salidas cortas.** Tests con `| tail -3`; `ver_mundo.js` con
+  `| grep -E "Fallos|mal "`; logs de GitHub filtrados con `grep`.
+- **Capturas a media escala** (`scale: 0.5`) salvo que haga falta leer texto
+  pequeño, y una sola por comprobación.
+- **Probar la lógica en Node antes que en el navegador**: copiar `web/mundo/*.js`
+  a una carpeta temporal con `package.json` `{"type":"module"}` y ejecutar un
+  script de prueba es mucho más barato que capturas.
+- **Esperas sin sondeo**: `gh run watch` o un bucle `until` en segundo plano,
+  no consultas repetidas.
+
 ## Trampas conocidas
 
 - Horas de `prevision.json`: `horas` en reloj de Madrid, `horas_utc` en UTC. En

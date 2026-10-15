@@ -1,0 +1,14 @@
+{
+  "permissions": {
+    "deny": [
+      "Read(./.env)",
+      "Read(./web/datos/**)",
+      "Read(./datos_internos/**/*.json)",
+      "Read(./datos_internos/**/*.geojson)",
+      "Read(./datos_cota/**)",
+      "Read(./cache/**)",
+      "Read(./node_modules/**)",
+      "Read(./.venv/**)"
+    ]
+  }
+}
