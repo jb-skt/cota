@@ -219,21 +219,40 @@ input, select, textarea { font-size: 16px; }
 
 /* Resúmenes por sector, repartidos sobre el cielo */
 .mu-resumenes { position: absolute; left: 0; right: 0; top: clamp(86px, 9.4vw, 136px); height: 0; }
+/* Componente del libro: «etiqueta de mapa + métrica» (web-float: blanco
+   casi opaco, filete blanco, radio 6; métrica en azul señal). */
 .mu-res {
   position: absolute; transform: translateX(-50%);
-  display: flex; align-items: flex-start; gap: 9px;
-  color: #fff; pointer-events: auto; white-space: nowrap;
-  transition: transform .18s;
+  pointer-events: auto; white-space: nowrap; transition: transform .18s;
 }
-.mu-res__icono { flex: none; filter: drop-shadow(0 2px 6px rgba(5,22,40,.5)); }
+.mu-res__caja {
+  position: relative; z-index: 1;
+  background: #FFFFFFdd; border: 1px solid #fff; border-radius: 6px;
+  padding: 7px 10px 8px; min-width: 148px; color: var(--texto);
+}
+.mu-res__cab { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .mu-res__nom {
-  font-size: clamp(11px, 1.05vw, 14px); font-weight: 850; letter-spacing: 2.4px;
-  text-transform: uppercase; margin-bottom: 4px; text-shadow: 0 1px 8px rgba(5,22,40,.6);
+  font-size: 11px; font-weight: 600; letter-spacing: .12em;
+  text-transform: uppercase; color: var(--acero);
 }
-.mu-res dl { margin: 0; display: grid; grid-template-columns: auto auto; gap: 2px 7px; align-items: baseline; }
-.mu-res dt { font-size: 10.5px; font-weight: 700; color: #AFC9DE; }
-.mu-res dd { margin: 0; font-size: 10.5px; font-weight: 600; text-shadow: 0 1px 6px rgba(5,22,40,.55); }
-.mu-res[data-sel="si"] .mu-res__nom { color: var(--senal); }
+.mu-res__met { display: flex; align-items: center; gap: 8px; margin: 4px 0 3px; color: var(--marino); }
+.mu-res__met b { font-size: 22px; font-weight: 500; line-height: 1; color: var(--senal); }
+.mu-res__met span { font-size: 11px; color: var(--acero); }
+.mu-res__cond { font-size: 12px; font-weight: 600; }
+.mu-res__det { font-size: 11px; color: var(--acero); }
+/* Seleccionado: filete en azul señal y el nombre en marino (no es estado
+   operativo, es la selección; además el panel lo nombra). */
+.mu-res[data-sel="si"] .mu-res__caja { border-color: var(--senal); box-shadow: 0 0 0 1px var(--senal); }
+.mu-res[data-sel="si"] .mu-res__nom { color: var(--marino); }
+.mu-res__palito {
+  position: absolute; left: 50%; top: 100%; width: 1px; margin-left: -.5px;
+  background: #fff; transform-origin: top center;
+}
+.mu-res__palito::after {
+  content: ''; position: absolute; left: -2px; bottom: -2.5px;
+  width: 5px; height: 5px; border-radius: 50%; background: #fff;
+}
+.mu-natur--sim { background: #FFF0D6; color: #A06715; }   /* píldora «Simulado» del libro */
 
 .mu-escena__nota {
   position: absolute; left: var(--gutter); bottom: 10px; margin: 0;

@@ -114,24 +114,84 @@ function coloca(sectores, pano, ancho) {
   return Object.fromEntries(pos.map(p => [p.id, p.x]));
 }
 
+/* Iconos lineales del libro de marca (§05 Iconografía: trazo 1,65 y
+ * currentColor), copiados tal cual. El libro no tiene luna: de noche se
+ * sigue usando el icono propio de arriba hasta que el libro la incluya. */
+const LINEAL = {
+  despejado: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.9 4.9l1.5 1.5m11.2 11.2 1.5 1.5M2 12h2m16 0h2M4.9 19.1l1.5-1.5M17.6 6.4l1.5-1.5"/>',
+  poco: '<path d="M4 7V4m4 3H5m-1.8-3.8 1.9 1.9"/><path d="M8.5 11a4 4 0 0 1 6-4.5"/><path d="M8 20h10a4 4 0 0 0 .3-8 5.9 5.9 0 0 0-11.4.9A3.6 3.6 0 0 0 8 20Z"/>',
+  nuboso: '<path d="M6 19h12a4 4 0 0 0 .2-8 6.5 6.5 0 0 0-12.7 1A3.5 3.5 0 0 0 6 19Z"/>',
+  cubierto: '<path d="M4 18h15a3 3 0 0 0 .3-6 6 6 0 0 0-10.9-3.6 5 5 0 0 0-4.4 9.6Z"/><path d="M7 6.5a6 6 0 0 1 9-1"/>',
+  niebla: '<path d="M5 11h14a3.4 3.4 0 0 0-1-6.5 6 6 0 0 0-10.5.4A3.5 3.5 0 0 0 5 11ZM3 15h18M5 19h14M8 23h8"/>',
+  nieve: '<path d="M12 2v20M4 7l16 10M4 17 20 7M9 4l3 3 3-3M9 20l3-3 3 3M3.7 10 8 9l-1-4M20.3 14 16 15l1 4M3.7 14 8 15l-1 4M20.3 10 16 9l1-4"/>',
+  lluvia: '<path d="M5 15h14a4 4 0 0 0 .2-8 5.8 5.8 0 0 0-11-1A4.5 4.5 0 0 0 5 15Z"/><path d="m8 18-1 3m6-3-1 3m6-3-1 3"/>',
+};
+LINEAL.intervalos = LINEAL.poco;
+
+function iconoLineal(id, tam) {
+  const f = LINEAL[id];
+  if (!f) return icono(id, tam);
+  return `<svg class="ico" width="${tam}" height="${tam}" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+    stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${f}</svg>`;
+}
+
+/* Componente «etiqueta de mapa + métrica» del libro (web-float y la
+ * etiqueta del mapa móvil): caja clara con el nombre del sector, la
+ * naturaleza del dato, la temperatura y la altitud de la cota alta, y un
+ * palito hasta el punto exacto de esa cota sobre el relieve. */
 export function pintaResumenes(cont, pano, estado, luz, sel) {
   const xs = coloca(pano.sectores, pano, cont.clientWidth);
+  const demo = estado.origen === 'demo';
+  const natur = demo
+    ? '<span class="mu-natur mu-natur--sim">Simulado</span>'
+    : '<span class="mu-natur mu-natur--prev">Previsto</span>';
   cont.innerHTML = pano.sectores.map(s => {
     const sec = estado.sectores[s.id];
     if (!sec) return '';
-    const fila = (nivel, etq) => {
-      const c = sec.cotas[nivel];
-      return `<dt>${etq}</dt><dd>${esc(fraseCota(c, luz.esNoche))}</dd>`;
-    };
+    const a = sec.cotas.alta;
+    // signo menos tipográfico, como en la métrica del libro (−6°)
+    const temp = a.temperatura == null ? '—' : `${Math.round(a.temperatura)}°`.replace('-', '−');
     return `<div class="mu-res" data-sector="${s.id}" data-sel="${sel === s.id ? 'si' : 'no'}"
       style="left:${xs[s.id].toFixed(2)}%">
-      <span class="mu-res__icono">${icono(iconoSector(sec, luz.esNoche), 38)}</span>
-      <div>
-        <div class="mu-res__nom">${esc(s.nombre)}</div>
-        <dl>${fila('alta', 'Alta:')}${fila('media', 'Media:')}${fila('baja', 'Base:')}</dl>
+      <div class="mu-res__caja">
+        <div class="mu-res__cab"><span class="mu-res__nom">${esc(s.nombre)}</span>${natur}</div>
+        <div class="mu-res__met">${iconoLineal(iconoSector(sec, luz.esNoche), 22)}
+          <b>${temp}</b><span>${a.m.toLocaleString('es-ES')} m</span></div>
+        <div class="mu-res__cond">${esc(sec.titular)}</div>
+        <div class="mu-res__det">${esc(a.viento_cat.texto)} · visib. ${esc(a.visibilidadCat.texto.toLowerCase())}</div>
       </div>
+      <i class="mu-res__palito" aria-hidden="true" hidden></i>
     </div>`;
   }).join('');
+  ponPalitos(cont, pano);
+}
+
+/** Cada palito sale del pie de la caja y acaba en la cota alta del sector
+ *  (la que da la temperatura). Si la caja ya tapa ese punto, no hay palito. */
+export function ponPalitos(cont, pano, intentos = 3) {
+  const W = cont.clientWidth;
+  // Recién cargada la página la capa aún puede no tener ancho: se reintenta
+  // en los fotogramas siguientes (en el móvil va oculta y se deja estar).
+  if (!W) { if (intentos > 0) requestAnimationFrame(() => ponPalitos(cont, pano, intentos - 1)); return; }
+  // Por debajo de 1.000 px la escena se recorre de lado y deja de medir lo
+  // que la capa de encima: el palito apuntaría a otro sitio.
+  const ajustada = document.getElementById('escenaWrap')?.dataset.modo !== 'recorrer';
+  const H = W * pano.alto / pano.ancho;            // la escena guarda la proporción del panorama
+  const top = cont.offsetTop;
+  for (const el of cont.children) {
+    const s = pano.sectores.find(x => x.id === el.dataset.sector);
+    const p = s?.cotas?.alta?.p;
+    const palito = el.querySelector('.mu-res__palito');
+    if (!p || !palito) continue;
+    const bx = parseFloat(el.style.left) / 100 * W;
+    const by = el.querySelector('.mu-res__caja').offsetHeight;
+    const dx = p[0] / pano.ancho * W - bx;
+    const dy = p[1] / pano.alto * H - top - by;
+    palito.hidden = !ajustada || dy < 8;
+    if (palito.hidden) continue;
+    palito.style.height = `${Math.hypot(dx, dy).toFixed(1)}px`;
+    palito.style.transform = `rotate(${(-Math.atan2(dx, dy) * 180 / Math.PI).toFixed(2)}deg)`;
+  }
 }
 
 /* ---------------------------------------------------------------- fichas */
