@@ -23,8 +23,8 @@ PY="${PYTHON:-python3}"
 # Días 1–3 (hasta 78 h) como siempre: GFS cada hora, IFS e ICON-EU cada 3 h.
 # Días 4–14 a 6 h: es el paso más fino que tienen los tres en todo el tramo y
 # lo que pinta la web. 348 h cubre el día 14 aunque haya que tirar de la
-# pasada anterior. Un paso que el modelo no publica (el IFS 06/18Z pasado
-# 144 h) se salta sin error: no se inventa.
+# pasada anterior. Del IFS sólo se toman las pasadas 00/12Z (las otras acaban
+# en 144 h). Un paso que el modelo no publica se salta sin error: no se inventa.
 horario=$(seq -s, 0 1 78)       # GFS publica cada hora
 tres_horas=$(seq -s, 0 3 78)    # IFS e ICON-EU, cada 3 h
 seis_horas=$(seq -s, 84 6 348)  # días 4–14
@@ -46,7 +46,7 @@ for m in gfs ifs icon; do
   echo "── $m"; tail -n 4 "registros/$m.log"
 done
 
-# La caché HTTP guarda cada GRIB descargado (~700 MB por actualización). Sólo
+# La caché HTTP guarda cada GRIB descargado (~1,2 GB por actualización). Sólo
 # sirve para reintentar sin volver a bajar: lo de hace más de dos días sobra.
 find datos_cota/cache_http -type f -mtime +2 -delete 2>/dev/null || true
 

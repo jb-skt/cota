@@ -10,6 +10,10 @@ sigue, por orden, y lo que espera una decisión.
   pistas y remontes. Publicada en Vercel.
 - **Motor COTA**: GFS + IFS + ICON-EU, descenso por perfil vertical, consenso
   por mediana, eje horario. Es la única fuente meteorológica de la web.
+- **Horizonte de 14 días** (2026-10-15): días 1–3 hora a hora; días 4–7 en
+  bloques de 6 h; días 8–14 «Tendencia» por día. IFS desde el espejo oficial
+  del ECMWF en Google Cloud, en paralelo y sólo de 00/12Z. El plan del día
+  sigue en 3 días.
 - **Automatización**: GitHub Actions 4 veces al día (una por pasada) → comprobación → Vercel.
 - **Plan del día**: simulación subida a subida por toda la estación con sol
   por ladera, viento, repeticiones, tiempos de remonte, colas estimadas y
@@ -39,7 +43,9 @@ sigue, por orden, y lo que espera una decisión.
    consenso contra la observación (`medicion/verificacion_consenso.py`,
    `verificacion/resultado.json` en esa rama). Con 30 días de archivo se
    decide D-07, D-11 y D-12; antes es señal, no decisión. Siguiente dentro de
-   este paso: verificar también viento (la XEMA mide a 6 m en unas estaciones
+   este paso: el horizonte largo (GFS + IFS hasta 348 h) se mide aparte
+   (`largo` en el resultado); hasta tener datos, la tendencia no tiene
+   precisión que afirmar. Y verificar también viento (la XEMA mide a 6 m en unas estaciones
    y a 10 en otras: hay que normalizar) y precipitación.
 5. **Météo-France AROME (1,3 km)**: falta `METEOFRANCE_CLIENT_SECRET` en
    `.env` para OAuth2 (`cota/oauth.py` ya está). Es la vía para bajar del

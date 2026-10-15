@@ -118,7 +118,7 @@ export function vientoEnCristiano(kmh, rachaKmh) {
   return { id: 'temporal', texto: 'Temporal de viento', esquiable: false };
 }
 
-function estadoCielo(nubTotal) {
+export function estadoCielo(nubTotal) {
   if (nubTotal == null) return { id: 'desconocido', texto: 'Sin dato' };
   if (nubTotal < 12) return { id: 'despejado', texto: 'Despejado' };
   if (nubTotal < 38) return { id: 'poco', texto: 'Poco nuboso' };

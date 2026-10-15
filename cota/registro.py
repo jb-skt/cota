@@ -90,7 +90,8 @@ FUENTES: dict[str, Fuente] = {
                "Orden: Google, portal, AWS (AWS daba 503 «Slow Down» incluso "
                "en serie el 2026-10-15). "
                "HORIZONTE: 00/12Z cada 3 h hasta 144 h y cada 6 h hasta "
-               "360 h; 06/18Z sólo hasta 144 h (comprobado el 2026-10-15)."),
+               "360 h; 06/18Z sólo hasta 144 h (comprobado el 2026-10-15). "
+               "Por eso COTA sólo ingiere las 00/12Z."),
         modelos=("ifs_oper_0p25",),
     ),
     "noaa": Fuente(

@@ -31,9 +31,27 @@ hacen falta las últimas pasadas.
 
 | Modelo | Organismo | Rejilla | Pasos que se ingieren | Licencia |
 |---|---|---|---|---|
-| GFS 0,25° | NOAA/NCEP (NOMADS, filtro GRIB) | ~28 km | cada hora, 0–78 h | Dominio público |
-| IFS 0,25° | ECMWF Open Data (rangos por `.index`) | ~28 km | cada 3 h, 0–78 h | CC BY 4.0 |
-| ICON-EU | DWD (un fichero bz2 por campo) | ~7 km | cada 3 h, 0–78 h; sólo pasadas 00/06/12/18 | CC BY 4.0 |
+| GFS 0,25° | NOAA/NCEP (NOMADS, filtro GRIB) | ~28 km | cada hora 0–78 h; cada 6 h 84–348 h | Dominio público |
+| IFS 0,25° | ECMWF Open Data (rangos por `.index`; réplica de Google Cloud primero) | ~28 km | cada 3 h 0–78 h; cada 6 h 84–348 h; sólo pasadas 00/12Z | CC BY 4.0 |
+| ICON-EU | DWD (un fichero bz2 por campo) | ~7 km | cada 3 h 0–78 h; cada 6 h 84–120 h; sólo pasadas 00/06/12/18 | CC BY 4.0 |
+
+### Horizonte: lo que publica cada modelo
+
+Comprobado en los servidores el 2026-10-15 (listados de NOMADS, de
+data.ecmwf.int y de opendata.dwd.de) y en la documentación del ECMWF:
+
+| Modelo | Pasadas | Paso publicado | Hasta |
+|---|---|---|---|
+| GFS | 00/06/12/18Z | 1 h hasta 120 h, 3 h después | 384 h |
+| IFS | 00/12Z | 3 h hasta 144 h, 6 h después | 360 h |
+| IFS | 06/18Z | 3 h | **144 h** |
+| ICON-EU | 00/06/12/18Z | 1 h hasta 78 h, 3 h después | 120 h |
+
+Consecuencias: desde 120 h sólo quedan GFS e IFS. Del IFS sólo se ingieren
+las pasadas 00/12Z (decisión de Javier, 2026-10-15): con las de 06/18Z, desde
+144 h quedaría sólo el GFS, y con un modelo no se publica. El precio: en las
+actualizaciones de 05:10 y 17:10 UTC el IFS tiene hasta 6 h más que los otros. El ICON-EU es horario hasta 78 h y COTA lo baja cada 3 h: posible
+mejora aparte.
 
 `cota/registro.py` es la puerta de licencias: la ingesta se niega a usar una
 fuente que no esté APROBADA. SnowSure está RECHAZADA (no se usa nunca).
@@ -61,7 +79,18 @@ perfil vertical (925/900/850/700 hPa) y la orografía de cada modelo.
    nieve ≤ +0,5 °C (convención). Nieve en cm: 10:1.
 4. `prevision.json` lleva `horas` (reloj de Madrid) y `horas_utc`, la pasada
    de cada modelo, `miembros` (cuántos modelos entran a cada hora) y la
-   explicación de cada variable.
+   explicación de cada variable. Son los días 1–3, hora a hora: lo que usan
+   el panorama, el día en la estación y el plan del día.
+5. **Días 4–14** (`largo`): bloques de 6 h que acaban a las 00/06/12/18 UTC,
+   donde los tres modelos tienen paso publicado. Sin interpolar: lo
+   instantáneo es el paso del modelo; precipitación y nieve, el total del
+   bloque; la racha, la máxima. Mismo descenso y misma mediana. Un bloque con
+   menos de 2 modelos no se publica. Cada dato lleva `miembros`, `modelos` y
+   el rango entre modelos (`tMinModelos`/`tMaxModelos`): desde 120 h la
+   mediana es la media de GFS e IFS, cuyos errores van juntos (§5.5 de
+   COTA_MOUNTAIN_MODEL). `largo.dias` resume cada día (máx/mín de cuatro
+   valores, totales, viento máximo); desde el día 8 la web lo rotula
+   «Tendencia». Sin precisión medida todavía: ver «Verificación».
 
 ## Verificación: el archivo propio
 
@@ -80,7 +109,9 @@ ICON-EU. Para poder medir el consenso hace falta guardar lo previsto, así que:
   genera commit.
 - `medicion.verificacion_consenso` baja la observación de la XEMA y compara
   cada modelo, la mediana COTA y la media simple en los mismos casos, por
-  plazo, por termómetro y por nivel de acuerdo entre modelos.
+  plazo, por termómetro y por nivel de acuerdo entre modelos. Aparte
+  (`largo` en el resultado), GFS, IFS y su mediana por plazo hasta 348 h: es
+  lo que dirá cuánto vale la tendencia. Hasta tener 30 días, nada que afirmar.
 - El workflow monta la rama `verificacion` en `verificacion/` con
   `git worktree`, añade el archivo y el resultado, y la sube. Es lo único que
   escribe en el repositorio (`contents: write`), y nunca en `main`.
@@ -94,9 +125,19 @@ git fetch origin verificacion && git worktree add verificacion origin/verificaci
 
 ## Costes de una actualización
 
-GFS ~0,7 MB (2 min), IFS ~235 MB (2–10 min; el ECMWF da 429 en la hora punta
-tras publicar la 00Z), ICON-EU ~450 MB (2 min en paralelo). En GitHub Actions
-la actualización completa tarda ~11 min. La caché HTTP
+Medido en GitHub Actions el 2026-10-15 con el horizonte de 14 días (los tres
+modelos a la vez):
+
+| Modelo | Pasos | Descarga | Tiempo |
+|---|---|---|---|
+| GFS | 79 + 45 | 1,1 MB | ~2,8 min |
+| IFS 00/12Z | 27 + 45 | 619 MB | ~1 min |
+| ICON-EU | 27 + 7 | 573 MB | ~2,7–4 min |
+
+La actualización completa (`actualiza.sh`) tarda ~3 min: antes eran ~8, con
+el IFS bajando en serie del portal (235 MB en 463 s). El IFS sale ahora de la
+réplica de Google Cloud con los 13 campos de cada paso a la vez; AWS daba 503
+«Slow Down» y el portal, 429 en la hora punta. La caché HTTP
 (`datos_cota/cache_http/`) guarda cada descarga; `actualiza.sh` borra lo de
 más de dos días.
 

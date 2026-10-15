@@ -147,7 +147,11 @@ class ConectorIFS(Conector):
     provider_id = "ecmwf"
     model_id = "ifs_oper_0p25"
     resolucion_grados = 0.25
-    pasadas_utc = (0, 6, 12, 18)
+    # Sólo 00 y 12Z: las de 06 y 18Z acaban en 144 h y la previsión llega a
+    # 14 días. Decidido por Javier el 2026-10-15: mejor un IFS hasta 6 h más
+    # viejo en dos de las cuatro actualizaciones que mezclar dos pasadas o
+    # que el horizonte salte entre 6 y 14 días a lo largo del día.
+    pasadas_utc = (0, 12)
     retardo_publicacion_h = 7.5      # el IFS tarda más en publicarse que el GFS
 
     def __init__(self, *args, base: str | None = None, **kw):

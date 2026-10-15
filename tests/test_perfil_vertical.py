@@ -88,6 +88,13 @@ class EspejoDelIFS(unittest.TestCase):
                           .detecta_ejecucion(RUN))
 
 
+    def test_solo_las_pasadas_que_llegan_a_360_h(self):
+        # Las de 06/18Z acaban en 144 h: con ellas no hay días 7–14.
+        c = ConectorIFS(_ClienteFalso())
+        self.assertEqual(c.pasadas_utc, (0, 12))
+        ahora = datetime(2026, 10, 15, 17, 10, tzinfo=UTC)
+        self.assertEqual([t.hour for t in c.pasadas_candidatas(ahora, cuantas=2)], [0, 12])
+
     def test_un_campo_que_falla_en_una_replica_se_pide_a_otra(self):
         from cota.conectores.ecmwf_ifs import BASES
         from cota.http import ProveedorNoDisponible

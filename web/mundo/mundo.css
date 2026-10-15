@@ -581,6 +581,22 @@ input, select, textarea { font-size: 16px; }
 .pv-tabla td.is-sel .pv-hora { background: var(--senal); color: #fff; }
 @media (hover: hover) and (pointer: fine) { .pv-hora:hover { background: #E2ECF2; } }
 .pv-tabla td svg { display: block; margin: 0 auto; }
+/* Días 4–14: bloques de 6 h y, desde el día 8, la tendencia. El fondo de
+   papel separa la tendencia sin color nuevo: es la misma naturaleza de dato
+   (Previsto); lo que cambia es el detalle, y eso lo dice el rótulo. */
+.pv-largo { margin-top: 26px; }
+.pv-largo__tit { margin: 0 0 8px; font-size: 11px; letter-spacing: 1.8px; text-transform: uppercase; font-weight: 800; color: var(--acero); }
+.pv-tabla col.pv-col-tend { width: 76px; }
+.pv-tabla td.pv-tend { background: var(--papel); }
+.pv-tabla td.pv-tend.pv-corte, .pv-dias-fila th.pv-tend.pv-corte, .pv-tramos-fila th.pv-corte { box-shadow: inset 2px 0 0 #B7C8D6; }
+.pv-dias-fila th[scope="col"].pv-tend { padding: 8px 4px; font-size: 11px; font-weight: 800; color: var(--marino); text-align: center; }
+.pv-tramos-fila th { background: var(--carta); border-bottom: 1px solid var(--linea); }
+.pv-tramos-fila th[scope="colgroup"] { text-align: left; padding: 7px 10px 6px; font-size: 10px; font-weight: 800; letter-spacing: 1.2px; text-transform: uppercase; color: var(--acero); }
+.pv-tramos-fila th[scope="colgroup"] span { position: sticky; left: 128px; }
+.pv-tramos-fila th:first-child { position: sticky; left: 0; z-index: 3; }
+.pv-t { font-weight: 700; color: var(--marino); }
+.pv-tabla td small.pv-margen { margin-top: 3px; font-size: 9.5px; }
+.pv-tabla td .ico { color: var(--acero); }
 .pv-td-curva { padding: 0 !important; text-align: left !important; }
 .pv-curva { display: block; overflow: visible; }
 .pv-curva__linea { fill: none; stroke: var(--senal); stroke-width: 2; stroke-linejoin: round; }

@@ -62,6 +62,11 @@ meteorológico), `docs/COTA_MOUNTAIN_MODEL.md` (validaciones y su evidencia),
 - **Una sola página** (`web/index.html`): mini mundo (panorama del relieve
   real con el tiempo dibujado encima), «El día en la estación», «Tu plan del
   día», previsión por cota, sectores, «Modelos», pistas y remontes.
+- **Horizonte de 14 días**: días 1–3 hora a hora (`horas`/`series`, lo que
+  usan el panorama y el plan); días 4–14 en `prevision.json → largo` (bloques
+  de 6 h; desde el día 8, «Tendencia» por día). Nunca con un solo modelo. El
+  IFS se toma sólo de 00/12Z (las de 06/18Z acaban en 144 h) y se baja de la
+  réplica de Google Cloud (ver `docs/MOTOR.md` → «Horizonte» y «Costes»).
 - **Toda la meteorología sale del motor COTA** (`cota/`): GFS + IFS + ICON-EU,
   bajados a la cota real con su perfil vertical, consenso por mediana. Ver
   `docs/MOTOR.md`.

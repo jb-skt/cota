@@ -142,5 +142,44 @@ class TramoLargo(unittest.TestCase):
         self.assertIsNone(d["tMax"][1])
 
 
+class ComprobacionAntesDePublicar(unittest.TestCase):
+    """A las 17:10 UTC todas las pasadas son de 06Z o más tarde: de 00 a 07 h
+    de hoy no hay previsión, y eso no debe impedir publicar."""
+
+    def doc(self, vacias_al_principio):
+        import json
+        horas_utc = [(datetime(2026, 10, 14, 22, tzinfo=timezone.utc) + timedelta(hours=k))
+                     .isoformat().replace("+00:00", "Z") for k in range(72)]
+        t = [None] * vacias_al_principio + [1.0] * (72 - vacias_al_principio)
+        cota = {"series": {"temperatura": t, "miembros": [3] * 72}}
+        return json.dumps({
+            "zona_horaria": "Europe/Madrid",
+            "horas": [f"2026-10-15T{k % 24:02d}:00" for k in range(72)],
+            "horas_utc": horas_utc,
+            "pasadas": {"GFS": "2026-10-15T12:00:00Z"},
+            "sectores": {s: {"cotas": {n: cota for n in ("alta", "media", "baja")}}
+                         for s in ("a", "b", "c", "d")}})
+
+    def comprueba(self, vacias):
+        import tempfile
+        from pathlib import Path
+        import pipeline.comprueba_publicacion as C
+        with tempfile.TemporaryDirectory() as d:
+            (Path(d) / "prevision.json").write_text(self.doc(vacias))
+            for f in ("modelos.json", "nieve_zonas.json"):
+                (Path(d) / f).write_text("{}")
+            original, C.DATOS = C.DATOS, Path(d)
+            try:
+                return C.fallos(datetime(2026, 10, 15, 17, 10, tzinfo=timezone.utc))
+            finally:
+                C.DATOS = original
+
+    def test_las_horas_ya_pasadas_sin_dato_no_bloquean(self):
+        self.assertEqual(self.comprueba(8), [])
+
+    def test_un_hueco_en_lo_que_queda_si_bloquea(self):
+        self.assertTrue(any("sin temperatura" in m for m in self.comprueba(30)))
+
+
 if __name__ == "__main__":
     unittest.main()

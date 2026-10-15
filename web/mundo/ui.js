@@ -128,7 +128,7 @@ const LINEAL = {
 };
 LINEAL.intervalos = LINEAL.poco;
 
-function iconoLineal(id, tam) {
+export function iconoLineal(id, tam) {
   const f = LINEAL[id];
   if (!f) return icono(id, tam);
   return `<svg class="ico" width="${tam}" height="${tam}" viewBox="0 0 24 24" fill="none" stroke="currentColor"

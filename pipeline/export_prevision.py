@@ -225,8 +225,8 @@ def ventana(pasos: dict[datetime, dict], a: datetime, b: datetime) -> tuple[floa
     """Precipitación media (mm/h) y racha máxima de un modelo en (a, b].
 
     Sólo con pasos publicados: el valor de un paso cubre el intervalo desde el
-    paso anterior. Si los pasos no cubren la ventana entera (el IFS 06/18Z
-    acaba en 144 h, el ICON-EU en 120 h), no hay valor: no se estira.
+    paso anterior. Si los pasos no cubren la ventana entera (el ICON-EU
+    acaba en 120 h), no hay valor: no se estira.
     """
     total, cubierto, racha, precip_ok = 0.0, 0.0, None, True
     previo = None
@@ -466,6 +466,8 @@ def main() -> None:
             "dias": fechas_largo[:nd],
             "tramo_dia": ["tendencia" if DIAS + 1 + k >= DIA_TENDENCIA else "6h"
                           for k in range(nd)],
+            "dia_tendencia": DIA_TENDENCIA,
+            "primer_dia": DIAS + 1,
             "min_miembros": MIN_MIEMBROS_LARGO,
             "metodo": ("Días 4 a 14. Bloques de 6 h que acaban a las 00, 06, 12 y 18 UTC "
                        "(la hora de `horas` es el final del bloque). Lo instantáneo "
@@ -476,7 +478,8 @@ def main() -> None:
                        f"{MIN_MIEMBROS_LARGO} modelos no se publica. ICON-EU llega a 120 h; "
                        "desde ahí sólo quedan GFS e IFS, y la mediana de dos modelos es su "
                        "media, con errores correlacionados: por eso se rotula y se da el "
-                       "rango entre modelos. El IFS de las pasadas 06 y 18Z acaba en 144 h."),
+                       "rango entre modelos. Del IFS sólo se usan las pasadas 00 y 12Z, las "
+                       "que llegan a 360 h."),
             "tendencia": (f"Desde el día {DIA_TENDENCIA}: resumen por día de los cuatro "
                           "bloques. Máxima y mínima de cuatro valores cada 6 h (los "
                           "extremos reales pueden ser más marcados). Sin precisión "

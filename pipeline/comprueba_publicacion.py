@@ -19,10 +19,10 @@ MIN_HORAS = 36          # la web enseña hoy y mañana como mínimo
 MIN_MIEMBROS = 2        # un consenso de un solo modelo no es un consenso
 
 
-def fallos() -> list[str]:
+def fallos(ahora: datetime | None = None) -> list[str]:
     mal: list[str] = []
     p = json.loads((DATOS / "prevision.json").read_text())
-    ahora = datetime.now(timezone.utc)
+    ahora = ahora or datetime.now(timezone.utc)
     hoy = ahora.astimezone(ZoneInfo(p["zona_horaria"])).strftime("%Y-%m-%d")
 
     if not p["horas"] or not p["horas"][0].startswith(hoy):
@@ -32,10 +32,17 @@ def fallos() -> list[str]:
     if len(p["sectores"]) != 4:
         mal.append(f"{len(p['sectores'])} sectores en vez de 4")
 
+    # Los huecos se cuentan desde la hora en curso. Las horas de hoy que ya
+    # han pasado pueden quedar antes de la primera pasada (a las 17:10 UTC
+    # todas son de 06Z o más tarde, y de 00 a 07 h no hay previsión): eso no
+    # es una previsión rota, y contarlo impedía publicar.
+    corte = (ahora - timedelta(hours=1)).isoformat(timespec="seconds").replace("+00:00", "Z")
+    desde = next((k for k, h in enumerate(p.get("horas_utc", [])) if h >= corte), 0)
+
     for sid, s in p["sectores"].items():
         for nivel in ("alta", "media", "baja"):
             serie = s["cotas"].get(nivel, {}).get("series", {})
-            t = serie.get("temperatura", [])
+            t = serie.get("temperatura", [])[desde:]
             vacias = sum(v is None for v in t)
             if not t or vacias > len(t) * 0.1:
                 mal.append(f"{sid}/{nivel}: {vacias} horas sin temperatura")
@@ -50,7 +57,7 @@ def fallos() -> list[str]:
                    f"{MIN_MIEMBROS} modelos en el consenso")
 
     # Días 4–14: lo publicado tiene que ser físico y de al menos dos modelos.
-    # Que el tramo sea corto o falte no impide publicar (el IFS de 06/18Z
+    # Que el tramo sea corto o falte no impide publicar (si cae el IFS, desde
     # acaba en 144 h): la web enseña los días que haya.
     largo = p.get("largo", {})
     for sid, s in p["sectores"].items():
