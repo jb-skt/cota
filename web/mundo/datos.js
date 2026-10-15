@@ -27,6 +27,17 @@ async function json(ruta) {
   return r.json();
 }
 
+/** Vuelve a pedir la previsión y la nieve. La previsión se regenera sola
+ *  cuatro veces al día (actualiza.sh en GitHub Actions): una pestaña abierta
+ *  desde por la mañana no debe seguir enseñando la pasada de la noche. */
+export async function recargaPrevision() {
+  const [prevision, nieve] = await Promise.all([
+    json('../datos/prevision.json'),
+    json('../datos/nieve_zonas.json').catch(() => null),
+  ]);
+  return { prevision, nieve };
+}
+
 /** Carga el paquete completo: geometría, previsión, nieve modelada y
  *  operativa. Si falla la meteorología se conserva el relieve y se dice que
  *  no hay datos, nunca se sustituye en silencio por demo. */

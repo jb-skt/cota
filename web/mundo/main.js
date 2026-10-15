@@ -5,7 +5,7 @@
  * repinta mapa y fichas desde el mismo objeto.
  */
 
-import { cargar, indiceDeHora, instanteDe, escenarios, operativaReal, operativaDemo,
+import { cargar, recargaPrevision, indiceDeHora, instanteDe, escenarios, operativaReal, operativaDemo,
          documentoDemo, PRESETS, PERILLAS_DEFECTO } from './datos.js';
 import { normaliza, luzDe } from './meteo.js';
 import { construyeSVG, construyeZonas, Superficie } from './panorama.js';
@@ -417,6 +417,24 @@ async function inicia() {
 
   // refresco de la hora real cada 10 min
   setInterval(() => { if (app.fuente === 'real') repinta(); }, 600000);
+
+  // Y de los DATOS cada 30 min, o al volver a la pestaña si hace más de eso.
+  // Sólo se repinta si ha llegado una previsión más nueva.
+  let pedidaEn = Date.now();
+  const refresca = async () => {
+    pedidaEn = Date.now();
+    try {
+      const { prevision, nieve } = await recargaPrevision();
+      if (prevision.generado_en === app.prevision?.generado_en) return;
+      app.prevision = prevision;
+      if (nieve) app.nieve = nieve;
+      repinta();
+    } catch { /* sin red: se queda lo que había, que dice de qué hora es */ }
+  };
+  setInterval(refresca, 30 * 60000);
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden && Date.now() - pedidaEn > 30 * 60000) refresca();
+  });
 }
 
 inicia();
