@@ -43,9 +43,13 @@ C2C = RAIZ / "datos_internos" / "travesia_c2c.json"
 PREVISION = RAIZ / "web" / "datos" / "prevision.json"
 DATOS = RAIZ / "web" / "datos"
 
-# Cimas del piloto, elegidas por COTA entre las de OSM (más de 2.600 m, a
-# menos de ~11 km de Baqueira y con caras variadas). Javier las valida.
-CIMAS = ["Montardo", "Tuc de Marimanha", "Tuc de Bonabé", "Pui de la Bonaigua", "Pic de Saboredo"]
+# Las cinco primeras cimas del piloto, elegidas a mano entre las de OSM.
+CIMAS_BASE = ["Montardo", "Tuc de Marimanha", "Tuc de Bonabé", "Pui de la Bonaigua", "Pic de Saboredo"]
+# Las demás salen solas: picos de OSM con algún itinerario conocido (OSM o
+# camptocamp) cuyo trazado pasa a menos de CERCA_M de la cima.
+CERCA_M = 300
+ANTECIMA_M = 600        # un pico más bajo a menos de esto de otro elegido es su antecima
+CAJA_CIMAS = (42.60, 42.76, 0.85, 1.07)   # lat/lon con margen de RADIO_MAX al relieve
 
 DESNIVEL_MAX = 800      # m por debajo de la cima
 RADIO_MAX = 2500        # m desde la cima
@@ -66,6 +70,35 @@ def pendiente_y_orientacion(z, my, mx):
     pend = np.degrees(np.arctan(np.hypot(gx, gy)))
     ori = (np.degrees(np.arctan2(-gx, gy)) % 360)   # 0 = norte, 90 = este
     return pend, ori
+
+
+def _m(a, b):
+    return math.hypot((a[0] - b[0]) * 111320, (a[1] - b[1]) * 111320 * math.cos(math.radians(a[0])))
+
+
+def elige_cimas(picos, rutas):
+    """Las cimas base más los picos con itinerario conocido hasta la cima.
+    Fuera las agujas (no son objetivo de esquí) y las antecimas."""
+    def ele(p):
+        try:
+            return float(str(p["ele"]).replace(",", "."))
+        except (TypeError, ValueError):
+            return None
+    cand = []
+    for p in picos.values():
+        e = ele(p)
+        if e is None or p["nombre"].lower().startswith(("agull", "agulh")):
+            continue
+        if not (CAJA_CIMAS[0] <= p["lat"] <= CAJA_CIMAS[1] and CAJA_CIMAS[2] <= p["lon"] <= CAJA_CIMAS[3]):
+            continue
+        if p["nombre"] in CIMAS_BASE or any(
+                min(_m((p["lat"], p["lon"]), q) for q in pts) < CERCA_M for pts in rutas):
+            cand.append((e, p["nombre"], (p["lat"], p["lon"])))
+    elegidas = []
+    for e, nombre, pos in sorted(cand, reverse=True):          # de la más alta a la más baja
+        if nombre in CIMAS_BASE or all(_m(pos, q) > ANTECIMA_M for _, _, q in elegidas):
+            elegidas.append((e, nombre, pos))
+    return [n for _, n, _ in elegidas]
 
 
 def suaviza(z, veces=2):
@@ -300,13 +333,26 @@ def main():
 
     # Primero todas las montañas; donde dos cimas del piloto se reparten la
     # misma ladera, se la queda la más cercana.
+    trazados = [[q for l in it["lineas"] for q in l] for it in osm["itinerarios"]]
+    if C2C.exists():
+        trazados += [[q for l in r["lineas"] for q in l] for r in json.loads(C2C.read_text())["rutas"] if r["lineas"]]
+    CIMAS = elige_cimas(picos, [p for p in trazados if p])
+    print(f"{len(CIMAS)} cimas: {', '.join(CIMAS)}")
     centros = {n: cima_en_rejilla(t, z, py, px, picos[n]["lat"], picos[n]["lon"]) for n in CIMAS}
     montanas = {n: montana(z, *centros[n], my, mx) for n in CIMAS}
-    distancia = {n: np.hypot((yy - cy) * my, (xx - cx) * mx) for n, (cy, cx) in centros.items()}
+    # Ladera compartida: para la cima más cercana. Sólo se miden las celdas
+    # comunes (con decenas de cimas, un mapa de distancias entero por cima
+    # no cabe en memoria).
     for n in CIMAS:
         for otra in CIMAS:
-            if otra != n:
-                montanas[n] &= ~(montanas[otra] & (distancia[otra] < distancia[n]))
+            if otra == n:
+                continue
+            ys, xs = np.nonzero(montanas[n] & montanas[otra])
+            if not len(ys):
+                continue
+            (cy, cx), (oy, ox) = centros[n], centros[otra]
+            quita = np.hypot((ys - oy) * my, (xs - ox) * mx) < np.hypot((ys - cy) * my, (xs - cx) * mx)
+            montanas[n][ys[quita], xs[quita]] = False
 
     zonas = zonas_bpa()
     cimas = []
@@ -343,7 +389,7 @@ def main():
                 pe, orr = t.pendiente_orientacion(la, lo)
                 muestras.append({"lat": round(la, 5), "lon": round(lo, 5), "z": round(float(z[y, x])),
                                  "pend": round(pe, 1), "ori": round(orr),
-                                 "horizonte": [round(a, 1) for a in t.horizonte(la, lo)]})
+                                 "horizonte": [round(a) for a in t.horizonte(la, lo)]})
             caras.append({
                 "id": f"{nombre}|{cara}", "cara": cara,
                 "area_ha": round(n * my * mx / 1e4),
@@ -441,6 +487,9 @@ def main():
                     "Zonas y boletín de aludes: ICGC (consulta en directo; licencia de la capa por confirmar)"],
         "cimas": cimas,
         "itinerarios": itinerarios,
+        # Pueblos, para ubicarse (OSM, place=town|village|hamlet).
+        "pueblos": [{k: p[k] for k in ("nombre", "tipo", "lat", "lon")} for p in osm.get("pueblos", [])
+                    if t.lat_min <= p["lat"] <= t.lat_max and t.lon_min <= p["lon"] <= t.lon_max],
     })
     print(f"Mapa {zm.shape[1]} x {zm.shape[0]} px")
 

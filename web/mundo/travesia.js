@@ -52,7 +52,7 @@ async function inicia() {
   pintaPie();
   $('vista').onclick = e => { const b = e.target.closest('button'); if (b) ponVista(b.dataset.vista); };
   ponVista(hayWebGL() ? '3d' : '2d');
-  eligeCima(tr.cimas[0].nombre);
+  eligeCima('Montardo');
 }
 
 /** 3D (MapLibre, si hay WebGL) o el mapa 2D de siempre. */
@@ -66,6 +66,7 @@ function ponVista(modo) {
     st.v3d = new Vista3D($('mapa3d'), st.tr, {
       alElegirCara: n => { const f = st.caras[n - 1]; st.ruta = null; eligeCima(f.cima.nombre, f.cara); },
       alElegirRuta: k => eligeRuta(st.tr.itinerarios[k]),
+      alElegirCima: nombre => eligeCima(nombre),
     });
     st.v3d.listo.then(() => {
       st.v3d.capa('pendientes', $('optPendientes').checked);
@@ -120,6 +121,11 @@ async function montaMapa() {
       html += `<polyline class="itin" data-ruta="${k}" points="${l.map(([la, lo]) => aMapa(la, lo).map(v => v.toFixed(1)).join(',')).join(' ')}"/>`;
     }
   }
+  for (const p of st.tr.pueblos || []) {
+    const [x, y] = aMapa(p.lat, p.lon);
+    html += `<g class="pueblo" transform="translate(${x.toFixed(1)} ${y.toFixed(1)})">
+      <g class="esc"><circle r="3"/><text x="6" y="4">${esc(p.nombre)}</text></g></g>`;
+  }
   for (const c of st.tr.cimas) {
     const [x, y] = aMapa(c.lat, c.lon);
     html += `<g class="cima" data-cima="${esc(c.nombre)}" transform="translate(${x.toFixed(1)} ${y.toFixed(1)})">
@@ -132,6 +138,7 @@ async function montaMapa() {
   const mapa = $('mapa');
   let arrastre = null, punteros = new Map(), pinza = null;
   mapa.addEventListener('pointerdown', e => {
+    if (e.target.closest('button')) return;      // los botones de zoom no eligen nada
     mapa.setPointerCapture(e.pointerId);
     punteros.set(e.pointerId, [e.clientX, e.clientY]);
     if (punteros.size === 2) {
@@ -270,6 +277,7 @@ function aplicaVista() {
   // Rótulos y trazos a tamaño constante en pantalla.
   for (const g of document.querySelectorAll('#capaSVG .esc')) g.setAttribute('transform', `scale(${(1 / s).toFixed(4)})`);
   for (const t of document.querySelectorAll('#capaSVG .cima text')) { t.style.fontSize = '13px'; t.style.strokeWidth = '3px'; }
+  for (const t of document.querySelectorAll('#capaSVG .pueblo text')) { t.style.fontSize = '11px'; t.style.strokeWidth = '3px'; }
   for (const p of document.querySelectorAll('#capaSVG .cima path')) p.style.strokeWidth = '1.8px';
   for (const p of document.querySelectorAll('#capaSVG .itin')) p.style.strokeWidth = `${((p.classList.contains('is-sel') ? 3.5 : 1.6) / s).toFixed(2)}px`;
   $('capaSVG').querySelectorAll('.itin').forEach(p => p.setAttribute('stroke-dasharray', `${6 / s} ${4 / s}`));
@@ -312,9 +320,11 @@ function itinerariosPorCara() {
 /* --------------------------------------------------------------- elegir */
 
 function pintaCimas() {
-  $('cimas').innerHTML = st.tr.cimas.map(c =>
-    `<button type="button" data-cima="${esc(c.nombre)}" aria-pressed="false">${esc(c.nombre)}<small>${miles(c.z)} m</small></button>`).join('');
-  $('cimas').onclick = e => { const b = e.target.closest('button'); if (b) eligeCima(b.dataset.cima); };
+  const orden = [...st.tr.cimas].sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'));
+  $('selCima').innerHTML = orden.map(c =>
+    `<option value="${esc(c.nombre)}">${esc(c.nombre)} · ${miles(c.z)} m</option>`).join('');
+  $('selCima').onchange = e => eligeCima(e.target.value);
+  $('nCimas').textContent = `${st.tr.cimas.length} cimas con itinerario conocido · ${st.tr.itinerarios.length} itinerarios`;
 }
 
 function eligeCima(nombre, cara) {
@@ -323,11 +333,12 @@ function eligeCima(nombre, cara) {
   const cambia = st.cima !== c;
   st.cima = c;
   st.cara = c.caras.find(f => f.cara === cara) || (cambia ? c.caras[0] : st.cara) || c.caras[0];
-  for (const b of $('cimas').children) b.setAttribute('aria-pressed', b.dataset.cima === nombre);
+  $('selCima').value = nombre;
   for (const g of document.querySelectorAll('#capaSVG .cima')) g.classList.toggle('is-sel', g.dataset.cima === nombre);
   if (cambia && !cara) encuadra([[c.lat, c.lon]], 230);
   pintaCaras();
   st.v3d?.muestraCara(st.cara);
+  st.v3d?.marcaCima(nombre);
   pintaPanel();
 }
 

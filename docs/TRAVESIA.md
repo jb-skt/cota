@@ -16,9 +16,13 @@ boletín oficial: Centre de Lauegi d'Aran (https://lauegi.report/) e ICGC
 .venv/bin/python -m construccion.travesia   # → web/datos/travesia.json y tres imágenes
 ```
 
-- **Cimas**: Montardo, Tuc de Marimanha, Tuc de Bonabé, Pui de la Bonaigua y
-  Pic de Saboredo, elegidas por COTA entre las de OSM (> 2.600 m, a menos de
-  ~11 km). Pendientes de validar por Javier. Lista en `CIMAS`.
+- **Cimas** (38): las cinco del principio (`CIMAS_BASE`: Montardo, Tuc de
+  Marimanha, Tuc de Bonabé, Pui de la Bonaigua, Pic de Saboredo) más los picos
+  de OSM con algún itinerario conocido (OSM o camptocamp) que pasa a menos de
+  300 m de la cima. Fuera las agujas y las antecimas (un pico más bajo a menos
+  de 600 m de otro elegido). Ver `elige_cimas`.
+- **Pueblos** (20 dentro del relieve): OSM `place=town|village|hamlet`, sólo
+  para ubicarse, rotulados en 2D y 3D más discretos que las cimas.
 - **Montaña** de una cima: el macizo unido a ella a menos de 250 m por debajo,
   más las laderas cuya subida por máxima pendiente (relieve suavizado ~50 m)
   desemboca en él; hasta 800 m bajo la cima y 2,5 km. Donde dos cimas del

@@ -43,7 +43,8 @@ export function hayWebGL() {
 const base = new URL('../', import.meta.url).href;   // carpeta web/
 
 export class Vista3D {
-  constructor(cont, tr, { alElegirCara, alElegirRuta }) {
+  constructor(cont, tr, { alElegirCara, alElegirRuta, alElegirCima }) {
+    this.alElegirCima = alElegirCima;
     this.cont = cont;
     this.tr = tr;
     this.alElegirCara = alElegirCara;
@@ -121,11 +122,23 @@ export class Vista3D {
     this.mapa.addControl(new ml.AttributionControl({ compact: true,
       customAttribution: 'Relieve IGN MDT05 · Itinerarios camptocamp (CC BY-SA) y OSM (ODbL)' }), 'bottom-right');
 
-    // Cimas: marcadores HTML, con la tipografía de la marca (sin servidor de fuentes).
-    for (const cima of this.tr.cimas) {
+    // Pueblos y cimas: marcadores HTML, con la tipografía de la marca (sin
+    // servidor de fuentes). Los pueblos, para ubicarse; las cimas, se tocan.
+    for (const p of this.tr.pueblos || []) {
       const el = document.createElement('div');
+      el.className = 'tr3-pueblo';
+      el.innerHTML = `<i></i><span>${p.nombre}</span>`;
+      new ml.Marker({ element: el, anchor: 'left' }).setLngLat([p.lon, p.lat]).addTo(this.mapa);
+    }
+    this.marcas = new Map();
+    for (const cima of this.tr.cimas) {
+      const el = document.createElement('button');
+      el.type = 'button';
       el.className = 'tr3-cima';
-      el.innerHTML = `<i></i><span>${cima.nombre} <small>${cima.z.toLocaleString('es-ES')} m</small></span>`;
+      el.title = `${cima.nombre} · ${cima.z.toLocaleString('es-ES')} m`;
+      el.innerHTML = `<span>${cima.nombre} <small>${cima.z.toLocaleString('es-ES')}</small></span><i></i>`;
+      el.addEventListener('click', e => { e.stopPropagation(); this.alElegirCima(cima.nombre); });
+      this.marcas.set(cima.nombre, el);
       new ml.Marker({ element: el, anchor: 'bottom' }).setLngLat([cima.lon, cima.lat]).addTo(this.mapa);
     }
 
@@ -168,6 +181,11 @@ export class Vista3D {
       : 0;
     this.mapa.fitBounds([[Math.min(...lons), Math.min(...lats)], [Math.max(...lons), Math.max(...lats)]],
       { padding: 70, pitch: 60, bearing: ((ori + 180) % 360 + 360) % 360, duration: 2200, maxZoom: 14.2 });
+  }
+
+  async marcaCima(nombre) {
+    await this.listo;
+    for (const [n, el] of this.marcas || []) el.classList.toggle('is-sel', n === nombre);
   }
 
   async capa(id, visible) {

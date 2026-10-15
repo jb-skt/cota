@@ -15,14 +15,13 @@
 .tr-cuerpo { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(320px, 1fr); gap: 18px; align-items: start; }
 @media (max-width: 900px) { .tr-cuerpo { grid-template-columns: 1fr; } }
 
-.tr-cimas { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
-.tr-cimas button {
-  font: 600 13px var(--fuente-datos); color: var(--piedra); background: var(--carta);
-  border: 1px solid var(--linea); border-radius: 999px; padding: 6px 12px; cursor: pointer;
+.tr-cimas { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 8px; }
+.tr-cimas label { font: 600 11px var(--fuente-datos); letter-spacing: 1.2px; text-transform: uppercase; color: var(--acero); }
+.tr-cimas select {
+  font: 600 14px var(--fuente-datos); color: var(--marino); background: var(--carta);
+  border: 1px solid var(--linea); border-radius: 8px; padding: 7px 10px; max-width: 100%;
 }
-.tr-cimas button small { font-weight: 400; color: var(--apagado); margin-left: 4px; }
-.tr-cimas button[aria-pressed="true"] { background: var(--marino); color: #fff; border-color: var(--marino); }
-.tr-cimas button[aria-pressed="true"] small { color: #B9CBDB; }
+.tr-cimas-n { font-size: 12px; color: var(--apagado); }
 
 .tr-mapa {
   position: relative; overflow: hidden; height: min(68vh, 640px); min-height: 360px;
@@ -135,13 +134,28 @@
 .tr-mapa3d { height: min(68vh, 640px); min-height: 360px; border-radius: 12px; border: 1px solid var(--linea); overflow: hidden; background: var(--hielo); }
 .tr-mapa3d[hidden], .tr-mapa[hidden] { display: none; }
 body:not([data-vista="3d"]) .tr-solo3d { display: none; }
-.tr3-cima { display: flex; flex-direction: column; align-items: center; pointer-events: none; }
+.tr3-cima { display: flex; flex-direction: column; align-items: center; background: none; border: 0; padding: 0; cursor: pointer; }
 .tr3-cima span {
-  font: 600 12.5px var(--fuente-datos); color: var(--marino); white-space: nowrap;
-  background: rgba(255,255,255,.88); padding: 2px 7px; border-radius: 6px; box-shadow: 0 1px 3px rgba(16,36,58,.18);
+  font: 600 11.5px var(--fuente-datos); color: var(--marino); white-space: nowrap;
+  background: rgba(255,255,255,.86); padding: 1px 6px; border-radius: 5px; box-shadow: 0 1px 3px rgba(16,36,58,.18);
 }
 .tr3-cima small { font-weight: 400; color: var(--acero); }
-.tr3-cima i { order: 2; width: 1.5px; height: 14px; background: var(--marino); }
+.tr3-cima i { width: 1.5px; height: 10px; background: var(--marino); }
+.tr3-cima.is-sel span { background: var(--senal); color: #fff; }
+.tr3-cima.is-sel small { color: #D6E5FF; }
+.tr3-cima.is-sel { z-index: 2; }
+/* Pueblos: para ubicarse; más discretos que las cimas, sin caja. */
+.tr3-pueblo { display: flex; align-items: center; gap: 4px; pointer-events: none; }
+.tr3-pueblo i { width: 7px; height: 7px; border-radius: 50%; background: var(--marino); border: 1.5px solid #fff; }
+.tr3-pueblo span {
+  font: 700 11px var(--fuente-datos); letter-spacing: .7px; text-transform: uppercase; color: var(--marino);
+  text-shadow: 0 0 2px #fff, 0 0 4px #fff, 0 0 4px #fff, 0 0 6px #fff;
+}
+#capaSVG .pueblo circle { fill: var(--marino); stroke: #fff; stroke-width: 1.5; }
+#capaSVG .pueblo text {
+  font-family: var(--fuente-datos); font-weight: 700; letter-spacing: .7px; text-transform: uppercase; fill: var(--marino);
+  paint-order: stroke; stroke: rgba(255,255,255,.85); stroke-linejoin: round;
+}
 /* En móvil la tabla del tiempo no cabe: se desplaza dentro de su ficha en
    vez de ensanchar la página. */
 .tr-cuerpo > * { min-width: 0; }

@@ -37,7 +37,7 @@
   <section class="tr-cab">
     <p class="mu-eyebrow">Esquí de travesía · piloto, no público</p>
     <h1>Elige cima y cara</h1>
-    <p class="tr-sub">Cuándo da el sol en cada cara, qué tiempo se espera arriba y abajo, cuánta
+    <p class="tr-sub">Toca una cima o una cara en el mapa, o elígela en la lista. Cuándo da el sol en cada cara, qué tiempo se espera arriba y abajo, cuánta
       pendiente tiene y si hay un itinerario conocido. Sobre el relieve real (IGN MDT05).</p>
   </section>
 
@@ -53,7 +53,11 @@
 
   <div class="tr-cuerpo">
     <section class="tr-mapa-caja" aria-label="Mapa de cimas y caras">
-      <div class="tr-cimas" id="cimas" role="group" aria-label="Cimas del piloto"></div>
+      <div class="tr-cimas">
+        <label for="selCima">Cima</label>
+        <select id="selCima"></select>
+        <span class="tr-cimas-n" id="nCimas"></span>
+      </div>
       <div class="tr-vista" id="vista" role="group" aria-label="Vista del mapa">
         <button type="button" data-vista="3d" aria-pressed="false">3D</button>
         <button type="button" data-vista="2d" aria-pressed="true">2D</button>
