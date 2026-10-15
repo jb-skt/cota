@@ -28,8 +28,7 @@ from typing import Sequence
 import eccodes
 
 from ..contrato import (Ejecucion, Prevision, ahora_utc,
-                        kelvin_a_celsius, fraccion_a_porcentaje,
-                        componentes_a_viento)
+                        kelvin_a_celsius, componentes_a_viento)
 from ..http import NO_PUBLICADO
 from .base import Conector, celda_mas_cercana, intensidad_horaria
 
@@ -37,8 +36,11 @@ BASE = "https://nomads.ncep.noaa.gov/cgi-bin/filter_gfs_0p25.pl"
 
 # Niveles y variables que se piden al filtro.
 NIVELES = ["lev_2_m_above_ground", "lev_10_m_above_ground", "lev_surface",
-           "lev_entire_atmosphere", "lev_900_mb", "lev_850_mb", "lev_700_mb"]
-VARIABLES = ["TMP", "DPT", "RH", "UGRD", "VGRD", "GUST", "TCDC", "HGT", "APCP"]
+           "lev_entire_atmosphere", "lev_900_mb", "lev_850_mb", "lev_700_mb",
+           "lev_low_cloud_layer", "lev_middle_cloud_layer", "lev_high_cloud_layer",
+           "lev_0C_isotherm"]
+VARIABLES = ["TMP", "DPT", "RH", "UGRD", "VGRD", "GUST", "TCDC", "HGT", "APCP",
+             "VIS", "LCDC", "MCDC", "HCDC"]
 
 # clave (shortName, typeOfLevel, level) -> variable del contrato
 SUPERFICIE = {
@@ -46,7 +48,16 @@ SUPERFICIE = {
     ("2d", "heightAboveGround", 2): ("punto_rocio_2m", kelvin_a_celsius),
     ("2r", "heightAboveGround", 2): ("humedad_relativa_2m", float),
     ("gust", "surface", 0): ("viento_racha_10m", float),
-    ("tcc", "atmosphere", 0): ("nubosidad_total", fraccion_a_porcentaje),
+    # El GFS publica la nubosidad en % (unidades leídas del GRIB): sin
+    # conversión. Llega dos veces, instantánea y promediada; manda la primera.
+    ("tcc", "atmosphere", 0): ("nubosidad_total", float),
+    ("lcc", "lowCloudLayer", 0): ("nubosidad_baja", float),
+    ("mcc", "middleCloudLayer", 0): ("nubosidad_media", float),
+    ("hcc", "highCloudLayer", 0): ("nubosidad_alta", float),
+    ("vis", "surface", 0): ("visibilidad", float),
+    # HGT en el isocero, en metros geopotenciales: a estas alturas la
+    # diferencia con metros geométricos es de unos pocos metros.
+    ("gh", "isothermZero", 0): ("nivel_congelacion", float),
     ("orog", "surface", 0): ("altitud_modelo_m", float),
 }
 PERFIL = {

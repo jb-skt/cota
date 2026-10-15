@@ -1332,3 +1332,17 @@ sintéticos de `weather()`.** Ver D-16.
 Coste de una actualización de 72 h: ~326 MB (IFS 96, ICON-EU 230, GFS 0,13).
 Comandos en COTA_MOUNTAIN_MODEL.md §7.
 
+## Estado 2026-10-15: una sola página y un solo motor
+- **La portada del mini mundo es la raíz** (`web/index.html`). Se retiraron la
+  app de siete pantallas, el visor 3D de MapLibre (teselas, glifos, vendor) y
+  la portada `v2-relieve`, por decisión de Javier ("quita todo lo que no uso").
+  Lo que tenía valor está en el formato nuevo: estación, previsión por cotas,
+  evolución horaria, cuándo esquiar y modelos. Comparar estaciones y alertas
+  eran demos con datos sintéticos y no se han portado.
+- **Toda la meteorología sale del motor COTA**: `cota.ingesta` →
+  `export_prevision.py` (`prevision.json`), `export_modelos.py`
+  (`modelos.json`) y `nieve.py --exportar`. Open-Meteo sólo queda en
+  `comparativa_pipelines.py`, como contraste medido.
+- Las menciones de arriba a `index.html` de siete pantallas, `mapa3d.js`,
+  `cotas.json` o `meteo_cotas.py` son historia.
+

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Genera web/datos/lugares.geojson: puntos geograficos reales de Baqueira
+"""Genera datos_internos/lugares.geojson: puntos geograficos reales de Baqueira
 Beret con su elevacion leida del MDT05 del IGN.
 
 Coordenadas: OpenStreetMap, consultadas via Nominatim (cimas, collados y
@@ -77,7 +77,7 @@ class Dem:
 
 def main():
     dem = Dem()
-    geometria = json.loads((RAIZ / "web" / "geometria.json").read_text())
+    geometria = json.loads((RAIZ / "datos_internos" / "geometria.json").read_text())
 
     rasgos = []
     print("Cimas y parajes (coordenadas OSM, elevacion MDT05 del IGN):")
@@ -116,7 +116,7 @@ def main():
                 "geometry": {"type": "Point", "coordinates": [lon, lat]},
             })
 
-    destino = DIR_DATOS / "lugares.geojson"
+    destino = RAIZ / "datos_internos" / "lugares.geojson"
     escribe_json(destino, {"type": "FeatureCollection", "features": rasgos},
                  separators=(",", ":"))
     print(f"\nGuardado {destino}: {len(rasgos)} lugares")

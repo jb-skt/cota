@@ -144,7 +144,12 @@ function derivaCota(bruto, altitudM, cotaNieveM) {
 
   let tipoPrecip = 'ninguna';
   if ((bruto.precipitacion ?? 0) > 0.05) {
-    if ((bruto.nieve ?? 0) > 0.02) tipoPrecip = 'nieve';
+    // El motor COTA ya decide la fase con la temperatura EN LA COTA; manda
+    // eso. Las demás reglas sólo quedan para los escenarios de demostración.
+    if (bruto.fase === 'nieve') tipoPrecip = 'nieve';
+    else if (bruto.fase === 'mixta') tipoPrecip = 'aguanieve';
+    else if (bruto.fase === 'lluvia') tipoPrecip = 'lluvia';
+    else if ((bruto.nieve ?? 0) > 0.02) tipoPrecip = 'nieve';
     else if (cotaNieveM != null) tipoPrecip = altitudM >= cotaNieveM ? 'nieve' : 'lluvia';
     else tipoPrecip = t != null && t <= 1 ? 'nieve' : 'lluvia';
   }
@@ -211,6 +216,7 @@ function coherencia(sector) {
   if (alta.tipoPrecip === 'nieve' && alta.intensidadPrecip > 0.25) sector.titular = 'Nevando';
   else if (alta.tipoPrecip === 'nieve') sector.titular = 'Nevada débil';
   else if (baja.tipoPrecip === 'lluvia') sector.titular = 'Lluvia en la base';
+  else if (alta.tipoPrecip === 'aguanieve' || baja.tipoPrecip === 'aguanieve') sector.titular = 'Aguanieve';
   else if (sector.niebla && !alta.enNube) sector.titular = 'Niebla abajo, sol arriba';
   else if (sector.niebla) sector.titular = 'Niebla';
   else if (sector.inversion && alta.cielo.id === 'despejado') sector.titular = 'Inversión térmica';
@@ -221,18 +227,14 @@ function coherencia(sector) {
 
 /* ------------------------------------------------------------- normaliza */
 
-const CAMPOS = {
-  temperatura: 'temperature_2m', rocio: 'dew_point_2m',
-  humedad: 'relative_humidity_2m', viento: 'wind_speed_10m',
-  rachas: 'wind_gusts_10m', direccion: 'wind_direction_10m',
-  precipitacion: 'precipitation', nieve: 'snowfall',
-  nubosidad: 'cloud_cover', nubosidadBaja: 'cloud_cover_low',
-  nubosidadMedia: 'cloud_cover_mid', nubosidadAlta: 'cloud_cover_high',
-  visibilidad: 'visibility', congelacion: 'freezing_level_height',
-  radiacion: 'shortwave_radiation',
-};
+/* Variables que lee la app. prevision.json (motor COTA) ya las trae con
+ * estos nombres; lo que el motor no publica llega como null y se trata como
+ * «sin dato», nunca como cero. */
+const CAMPOS = ['temperatura', 'rocio', 'viento', 'rachas', 'direccion',
+  'precipitacion', 'fase', 'nieve', 'nubosidad', 'nubosidadBaja',
+  'nubosidadMedia', 'nubosidadAlta', 'visibilidad', 'congelacion', 'miembros'];
 
-/** Convierte el JSON de cotas.json en el estado de la estación a una hora. */
+/** Convierte prevision.json en el estado de la estación a una hora. */
 export function normaliza(doc, indiceHora) {
   const i = Math.max(0, Math.min(indiceHora, doc.horas.length - 1));
   const sectores = {};
@@ -242,9 +244,9 @@ export function normaliza(doc, indiceHora) {
     for (const nivel of ['alta', 'media', 'baja']) {
       const c = sec.cotas[nivel];
       const bruto = { ref: c.ref, lat: c.lat, lon: c.lon };
-      for (const [clave, campo] of Object.entries(CAMPOS)) {
-        const serie = c.series[campo];
-        bruto[clave] = serie ? serie[i] : null;
+      for (const clave of CAMPOS) {
+        const serie = c.series[clave];
+        bruto[clave] = serie ? (serie[i] ?? null) : null;
       }
       if (bruto.congelacion != null) congelacion = bruto.congelacion;
       cotas[nivel] = { bruto, m: c.m };

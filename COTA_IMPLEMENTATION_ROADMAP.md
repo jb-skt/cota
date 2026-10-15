@@ -1,5 +1,14 @@
 # COTA · Hoja de ruta de implementación
 
+> **Actualización 2026-10-15.** La app de siete pantallas (`web/index.html`
+> antigua, `app.js`, el visor 3D de MapLibre y sus teselas) y la portada
+> `v2-relieve` se han retirado. La única página es la portada del mini mundo,
+> ahora en `web/index.html`, y toda su meteorología sale del motor COTA
+> (`export_prevision.py` → `prevision.json`). `meteo_cotas.py`,
+> `meteo_rejilla.py`, `cotas.json` y `meteo_rejilla.json` ya no existen. Lo
+> que este documento diga de ellos es historia.
+
+
 **Fecha:** 14 de octubre de 2026
 **Estado:** propuesta, no ejecutada.
 **Estimaciones:** en días-persona, de un perfil que ya conozca este repositorio.
@@ -52,7 +61,7 @@ fechado. Antes de añadir funcionalidad.
 |---|---|---|---|---|
 | 1.1 | **Corregir la zona horaria del pipeline (D1).** Todo UTC internamente; conversión sólo al presentar | P0 | — | 1 d |
 | 1.2 | ~~Recalibrar el modelo de nieve~~ **HECHO 2026-10-14, con resultado negativo.** R-1.2 se cumplió: los factores que daban r = 0,815 en una estación dan **r = 0,387** sobre seis. Y r ≈ 0,39 con CUALQUIER juego de factores, porque el espesor de nieve no es la fusión. Ver COTA_MOUNTAIN_MODEL.md §5.7 | P0 | 1.1 | hecho |
-| 1.3 | **Marcar las horas con sufijo de zona** en `cotas.json` y arreglar el parseo del navegador (D2) | P0 | 1.1 | 0,5 d |
+| 1.3 | ~~**Marcar las horas con sufijo de zona** en `cotas.json` y arreglar el parseo del navegador (D2)~~ **Hecho 2026-10-15**: `prevision.json` lleva `horas` locales y `horas_utc`, y el navegador convierte con `instanteDe()` sin depender de su zona | P0 | 1.1 | 0,5 d |
 | 1.4 | ~~`generado_en` en todos los artefactos~~ **HECHO 2026-10-14.** Diez artefactos no lo llevaban y otros siete lo daban en hora local o con `+00:00`. Ahora todo `web/datos/` lo lleva en UTC con `Z`, y una prueba lo exige. Los que se podían rehacer en local se regeneraron y se comprobó que su contenido es **idéntico** salvo la marca (incluidas las 144 teselas y las 31 láminas, byte a byte); a los demás se les cambió sólo la forma, conservando el instante. Nunca se estampó la hora de hoy sobre un fichero viejo | P0 | — | hecho |
 | 1.5 | ~~Escritura atómica~~ **HECHO 2026-10-14.** `escritura.py`: temporal en el MISMO directorio + `fsync` + `os.replace`. Aplicado a **41 escrituras en 25 scripts**, no 12. Una prueba revisa el código de todos y falla si alguno escribe directo; otra comprueba que el detector caza las cinco formas de escribir | P0 | — | hecho |
 | 1.6 | **Reintentos con espera** en todos los clientes HTTP (D4) | P0 | — | 1 d |

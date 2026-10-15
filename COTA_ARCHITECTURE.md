@@ -1,5 +1,14 @@
 # COTA · Arquitectura propuesta
 
+> **Actualización 2026-10-15.** La app de siete pantallas (`web/index.html`
+> antigua, `app.js`, el visor 3D de MapLibre y sus teselas) y la portada
+> `v2-relieve` se han retirado. La única página es la portada del mini mundo,
+> ahora en `web/index.html`, y toda su meteorología sale del motor COTA
+> (`export_prevision.py` → `prevision.json`). `meteo_cotas.py`,
+> `meteo_rejilla.py`, `cotas.json` y `meteo_rejilla.json` ya no existen. Lo
+> que este documento diga de ellos es historia.
+
+
 **Fecha:** 14 de octubre de 2026
 **Estado:** propuesta. **Nada de este documento está implementado.**
 Se separa deliberadamente en tres columnas: *existe hoy*, *se propone*,

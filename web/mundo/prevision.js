@@ -62,6 +62,7 @@ export function valoraCota(c) {
   const pon = (n, m) => { if (n > nivel || (n === nivel && !motivo)) { nivel = n; motivo = m; } };
   const p = c.precipitacion ?? 0;
   if (c.tipoPrecip === 'lluvia') pon(p >= 0.5 ? 2 : 1, p >= 0.5 ? 'lluvia' : 'llovizna');
+  if (c.tipoPrecip === 'aguanieve') pon(p >= 0.5 ? 2 : 1, 'aguanieve');
   if (c.tipoPrecip === 'nieve') pon(1, p >= 1.5 ? 'nevando fuerte' : 'nevando');
   if (!c.viento_cat.esquiable) pon(2, 'viento muy fuerte');
   else if (c.viento_cat.id === 'fuerte') pon(1, 'viento fuerte');
@@ -125,7 +126,7 @@ function masFrecuente(lista) {
 
 /** Los uno o dos motivos que más pesan: «niebla y llovizna». El segundo sólo
  *  entra si aparece al menos la mitad de veces que el primero. */
-const FAMILIA = { llovizna: 'lluvia', 'nevando fuerte': 'nieve', nevando: 'nieve',
+const FAMILIA = { llovizna: 'lluvia', aguanieve: 'lluvia', 'nevando fuerte': 'nieve', nevando: 'nieve',
                   'niebla densa': 'niebla', 'viento muy fuerte': 'viento fuerte' };
 function motivosPrincipales(lista) {
   const n = new Map();
@@ -197,8 +198,9 @@ function proximaPrecip(doc, iDesde, normaliza) {
     const con = secs.filter(s => (s.cotas.media.precipitacion ?? 0) >= 0.2);
     if (con.length >= 2) {
       const nieve = con.some(s => s.cotas.media.tipoPrecip === 'nieve');
+      const agua = !nieve && con.some(s => s.cotas.media.tipoPrecip === 'aguanieve');
       const cn = Math.min(...con.map(s => s.cotaNieve ?? Infinity));
-      return { i, p: partes(doc.horas[i]), nieve, cotaNieve: Number.isFinite(cn) ? cn : null };
+      return { i, p: partes(doc.horas[i]), nieve, agua, cotaNieve: Number.isFinite(cn) ? cn : null };
     }
   }
   return null;
@@ -273,7 +275,7 @@ export function pintaDia(cont, doc, pano, normaliza, op) {
     : r.nieveTotal >= 1 ? `${Math.round(r.nieveTotal)} cm de nieve`
     : `${r.precipTotal.toFixed(r.precipTotal < 10 ? 1 : 0).replace('.', ',')} mm`;
   const precipPie = r.precipTotal < 0.3
-    ? (prox ? `Próxima: ${prox.p.corto} ${hh(prox.p.hora)}, ${prox.nieve ? 'nieve' : 'lluvia'}${prox.cotaNieve ? ` · cota de nieve ${miles(prox.cotaNieve)} m` : ''}`
+    ? (prox ? `Próxima: ${prox.p.corto} ${hh(prox.p.hora)}, ${prox.nieve ? 'nieve' : prox.agua ? 'aguanieve' : 'lluvia'}${prox.cotaNieve ? ` · cota de nieve ${miles(prox.cotaNieve)} m` : ''}`
             : `Sin precipitación en lo que cubre la previsión`)
     : (r.cotaNieve ? `Cota de nieve ${miles(r.cotaNieve[0])}${r.cotaNieve[1] - r.cotaNieve[0] > 150 ? `–${miles(r.cotaNieve[1])}` : ''} m` : 'Cota de nieve sin dato');
 
@@ -446,11 +448,12 @@ export function pintaPrevision(cont, doc, pano, normaliza, op) {
       `<span class="pv-racha${c.racha >= 60 ? ' is-fuerte' : ''}">${Math.round(c.racha)}</span>`))],
     [`Precipitación <small>mm${op.paso > 1 ? ' / 3 h' : ''}</small>`, cols.map((c, k) => {
       if (c.precip < 0.05) return td(c, k, '<span class="pv-nada">·</span>');
-      const tipo = c.c.tipoPrecip === 'nieve' || c.nieve > 0.02 ? 'nieve' : 'lluvia';
+      const tipo = c.c.tipoPrecip === 'nieve' || (c.c.tipoPrecip !== 'aguanieve' && c.nieve > 0.02) ? 'nieve'
+        : c.c.tipoPrecip === 'aguanieve' ? 'aguanieve' : 'lluvia';
       const alto = Math.max(3, Math.round((c.precip / pmax) * 26));
       return td(c, k, `<span class="pv-barra pv-barra--${tipo}" style="height:${alto}px"></span>
         <span class="pv-mm">${c.precip.toFixed(1).replace('.', ',')}</span>
-        <small class="pv-fase">${tipo === 'nieve' ? '❄ nieve' : 'lluvia'}</small>`, ' pv-td-precip');
+        <small class="pv-fase">${tipo === 'nieve' ? '❄ nieve' : tipo}</small>`, ' pv-td-precip');
     })],
     ['Cota de nieve <small>m</small>', cols.map((c, k) => td(c, k,
       c.sec.cotaNieve == null ? '—' : `<span class="pv-cn${c.sec.cotaNieve <= m ? ' is-debajo' : ''}">${miles(c.sec.cotaNieve)}</span>`))],
@@ -489,7 +492,7 @@ export function pintaPrevision(cont, doc, pano, normaliza, op) {
       </table>
     </div>
     <p class="pv-nota">Cielo, temperatura, viento y visibilidad en el punto de ${esc(s.cotas[op.nivel].ref || s.nombre)}.
-      La cota de nieve es una estimación: el nivel de congelación menos 200 m.
+      La cota de nieve es una estimación: el isocero de los modelos menos 200 m.
       Toca una hora para ver la montaña en ese momento.</p>`;
 
   cont.querySelector('.pv-controles').onclick = e => {

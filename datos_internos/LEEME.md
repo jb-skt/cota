@@ -7,7 +7,10 @@ motivo, y exponían interioridades del modelo.
 
 | fichero | lo genera | lo consume |
 |---|---|---|
-| `pesos_modelos.json` | `modelos.py` | `meteo_cotas.py`, `comparativa_pipelines.py` |
+| `pesos_modelos.json` | `modelos.py` | `comparativa_pipelines.py` (medición) |
+| `pistas.geojson`, `remontes.geojson` | `pistas_geojson.py` | `panorama.py` |
+| `lugares.geojson` | `dem_lugares.py` | `panorama.py`, `solar.py` |
+| `geometria.json` | `export_mapa.py` | `dem_lugares.py` |
 | `solar_zonas.json` | `solar.py --exportar` | `nieve.py` |
 | `bosque.json` | `osm_paisaje.py` | `relieve_render.py` |
 | `edificios.json` | `osm_paisaje.py` | `relieve_render.py` |
@@ -16,7 +19,7 @@ motivo, y exponían interioridades del modelo.
 Overpass, que ya ha fallado varias veces (riesgo R-01), y su caché no está en
 el repositorio. `pesos_modelos.json` necesita `modelos_cache/`, que tampoco.
 Sin estos ficheros en git, un clon nuevo no podría hornear las láminas ni
-mezclar modelos.
+reconstruir el panorama.
 
 `bosque.json` y `edificios.json` no llevan `generado_en`: regenerarlos exige
 red, y estampar la hora de hoy sobre un fichero de hace días sería falso.

@@ -69,17 +69,25 @@ def _iso(d: datetime) -> str:
 
 
 def ultimas_pasadas(cx) -> dict[str, str]:
-    """Última pasada COMPLETA de cada modelo con temperatura en Baqueira."""
+    """Última pasada COMPLETA de cada modelo con temperatura en Baqueira.
+
+    Sólo cuentan las pasadas que el conector declara (`pasadas_utc`). ICON-EU
+    publica también pasadas intermedias que se quedan a +48 h; si alguna
+    quedó en la base, era la más reciente y cortaba la previsión a la mitad.
+    """
+    from cota.conectores import DISPONIBLES
     fuera = {}
     for m in MODELOS:
-        r = cx.execute("""
+        horas = getattr(DISPONIBLES.get(m), "pasadas_utc", None)
+        for (r,) in cx.execute("""
             select e.run_time_utc from ejecuciones e
             where e.model_id=? and e.estado='completa'
               and exists (select 1 from previsiones p where p.run_id=e.run_id
                           and p.variable='temperatura_2m')
-            order by e.run_time_utc desc limit 1""", (m,)).fetchone()
-        if r:
-            fuera[m] = r[0]
+            order by e.run_time_utc desc""", (m,)):
+            if horas is None or _dt(r).hour in horas:
+                fuera[m] = r
+                break
     return fuera
 
 

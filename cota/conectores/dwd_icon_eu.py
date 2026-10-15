@@ -40,8 +40,7 @@ from typing import Sequence
 import eccodes
 
 from ..contrato import (Ejecucion, Prevision, ahora_utc,
-                        kelvin_a_celsius, fraccion_a_porcentaje,
-                        componentes_a_viento)
+                        kelvin_a_celsius, componentes_a_viento)
 from ..http import NO_PUBLICADO
 from .base import Conector, celda_mas_cercana, intensidad_horaria
 
@@ -65,11 +64,17 @@ SUPERFICIE = {
     "t_2m": ("temperatura_2m", kelvin_a_celsius),
     "td_2m": ("punto_rocio_2m", kelvin_a_celsius),
     "relhum_2m": ("humedad_relativa_2m", float),
-    "clct": ("nubosidad_total", fraccion_a_porcentaje),
-    "clcl": ("nubosidad_baja", fraccion_a_porcentaje),
-    "clcm": ("nubosidad_media", fraccion_a_porcentaje),
-    "clch": ("nubosidad_alta", fraccion_a_porcentaje),
+    # ICON-EU publica la nubosidad en % (unidades leídas del GRIB).
+    "clct": ("nubosidad_total", float),
+    "clcl": ("nubosidad_baja", float),
+    "clcm": ("nubosidad_media", float),
+    "clch": ("nubosidad_alta", float),
     "vmax_10m": ("viento_racha_10m", float),
+    "vis": ("visibilidad", float),
+    # HZEROCL: metros sobre el nivel del mar. Donde el modelo no encuentra
+    # isocero publica 0; eso no es un isocero a nivel del mar sobre el
+    # Pirineo, es «no definido», y se descarta (la conversión devuelve None).
+    "hzerocl": ("nivel_congelacion", lambda v: v if v > 0 else None),
     "pmsl": ("presion_nivel_mar", float),
 }
 VIENTO = ("u_10m", "v_10m")
@@ -78,11 +83,12 @@ OROGRAFIA = "hsurf"
 # Se desacumula entre pasos con la regla dura de `desacumula`.
 PRECIPITACION = "tot_prec"
 
-# Subconjunto mínimo para la comparativa de modelos: lo que el usuario ve
-# (temperatura, precipitación, viento, nubosidad) y nada más. Cada campo es
-# europeo y pesa ~1 MB comprimido sin recorte posible, así que pedir las 18
-# variables completas cuesta 16 MB por paso y éstas, ~11.
-SUPERFICIE_MINIMA = ("t_2m", "clct", "vmax_10m")
+# Subconjunto que usa la app: lo que pinta la montaña y la previsión, y nada
+# más (fuera presión y humedad, que no se enseñan). Cada campo es europeo y
+# pesa ~1 MB comprimido sin recorte posible, así que cada campo que se quita
+# es un mega menos por paso.
+SUPERFICIE_MINIMA = ("t_2m", "td_2m", "clct", "clcl", "clcm", "clch",
+                     "vmax_10m", "vis", "hzerocl")
 
 
 def _altura_en_metros(valor: float, unidades: str | None) -> float:
@@ -97,7 +103,11 @@ class ConectorICONEU(Conector):
     provider_id = "dwd"
     model_id = "icon_eu"
     resolucion_grados = 0.0625
-    pasadas_utc = (0, 3, 6, 9, 12, 15, 18, 21)
+    # El DWD publica ocho pasadas, pero sólo las de 00, 06, 12 y 18 UTC llegan
+    # a 120 h; las intermedias se quedan cortas (la de 03Z del 2026-10-15
+    # acababa a +48 h). La app enseña 72 h, así que se ingieren las largas:
+    # con una corta, el consenso perdía a ICON-EU a mitad de la previsión.
+    pasadas_utc = (0, 6, 12, 18)
     # Medido en los listados del servidor: la pasada 00Z aparece completa
     # hacia las 02:45 UTC. Se deja margen.
     retardo_publicacion_h = 3.5
@@ -227,8 +237,8 @@ class ConectorICONEU(Conector):
 
                 for variable, (destino, conv) in self._superficie.items():
                     v, celda, _ = leer(variable)
-                    if v is None:
-                        continue
+                    if v is None or conv(v) is None:
+                        continue             # ausente o «no definido» (isocero)
                     salida.append(self._prevision(
                         ejecucion, valid, lat, lon, destino, conv(v),
                         ref(variable, celda)))

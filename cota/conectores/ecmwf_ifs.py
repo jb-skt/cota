@@ -57,6 +57,9 @@ SUPERFICIE = {
     ("10u", "sfc", None): None,
     ("10v", "sfc", None): None,
     ("tcc", "sfc", None): "nubosidad_total",
+    # Racha máxima desde el paso anterior, en m/s. Faltaba: el IFS sí la
+    # publica y la comparativa la daba por ausente.
+    ("10fg", "sfc", None): "viento_racha_10m",
     ("tp", "sfc", None): "precipitacion_acumulada",
 }
 

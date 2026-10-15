@@ -578,6 +578,7 @@ input, select, textarea { font-size: 16px; }
 .pv-td-precip { vertical-align: bottom !important; }
 .pv-barra { display: block; width: 18px; margin: 0 auto 3px; border-radius: 3px 3px 1px 1px; }
 .pv-barra--lluvia { background: #4D8FE8; }
+.pv-barra--aguanieve { background: repeating-linear-gradient(0deg, #4D8FE8 0 3px, #C9DCF0 3px 5px); }
 .pv-barra--nieve { background: repeating-linear-gradient(0deg, #9DB9D3 0 3px, #D6E4F0 3px 5px); border: 1px solid #8AA8C2; }
 .pv-mm { font-weight: 700; font-size: 12px; }
 .pv-tabla .pv-fase { font-size: 9.5px; }

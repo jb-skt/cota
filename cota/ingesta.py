@@ -161,8 +161,8 @@ def main() -> None:
     ap.add_argument("--retencion", action="store_true",
                     help="aplicar política de retención al terminar")
     ap.add_argument("--minimo", action="store_true",
-                    help="ICON-EU: sólo temperatura, precipitación, viento y "
-                         "nubosidad (~11 MB por paso en vez de ~16)")
+                    help="ICON-EU: sólo lo que usa la app (sin presión ni "
+                         "humedad): un par de MB menos por paso")
     args = ap.parse_args()
 
     pasos = [int(p) for p in args.pasos.split(",") if p.strip()]

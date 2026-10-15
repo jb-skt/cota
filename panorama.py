@@ -43,6 +43,7 @@ from escritura import ahora_utc_iso, escribe_json, guarda_imagen
 
 RAIZ = Path(__file__).parent
 DIR_DATOS = RAIZ / "web" / "datos"
+DIR_INTERNOS = RAIZ / "datos_internos"   # entradas de construcción, no se publican
 MOSAICO = RAIZ / "dem_cache" / "mosaico.npz"
 
 # ---------------------------------------------------------------- proyección
@@ -193,9 +194,10 @@ def main():
     dem_lon_min, dem_lon_max = float(d["lon_min"]), float(d["lon_max"])
     dem_alto, dem_ancho = elev.shape
 
-    pistas = json.loads((DIR_DATOS / "pistas.geojson").read_text())["features"]
-    remontes = json.loads((DIR_DATOS / "remontes.geojson").read_text())["features"]
-    lugares = json.loads((DIR_DATOS / "lugares.geojson").read_text())["features"]
+    # Entradas de construcción: viven en datos_internos/, no se publican.
+    pistas = json.loads((DIR_INTERNOS / "pistas.geojson").read_text())["features"]
+    remontes = json.loads((DIR_INTERNOS / "remontes.geojson").read_text())["features"]
+    lugares = json.loads((DIR_INTERNOS / "lugares.geojson").read_text())["features"]
 
     # ---- extensión del dominio esquiable, en coordenadas rotadas -----------
     todos = []

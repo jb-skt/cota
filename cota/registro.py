@@ -315,9 +315,10 @@ FUENTES: dict[str, Fuente] = {
         verificado_en="2026-10-14",
         evidencia="Decisión de producto: no convertirlo en dependencia de "
                   "producción. Se mantiene sólo como contraste de desarrollo.",
-        notas=("El prototipo anterior lo usa en `meteo_cotas.py` y "
-               "`meteo_rejilla.py`. Esos scripts siguen existiendo y NO se "
-               "han tocado, pero no forman parte del Weather Engine nuevo."),
+        notas=("Ya no alimenta el producto: desde el 2026-10-15 la portada "
+               "lee el motor COTA (`export_prevision.py`) y `meteo_cotas.py` "
+               "y `meteo_rejilla.py` se han retirado. Sólo lo usa "
+               "`comparativa_pipelines.py`, como contraste medido."),
     ),
     "snowsure": Fuente(
         provider_id="snowsure",

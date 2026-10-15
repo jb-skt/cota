@@ -424,7 +424,7 @@ def calibrar(zona, datos, dias):
 def exportar():
     """Precalcula sol y sombra por zona para que la app no tenga que pensar."""
     terreno = Terreno()
-    lugares = json.loads((DIR_DATOS / "lugares.geojson").read_text())
+    lugares = json.loads((RAIZ / "datos_internos" / "lugares.geojson").read_text())
     hoy = datetime.now(timezone.utc).date()
     salida = {"generado_en": ahora_utc_iso(),
               "fuente_relieve": "IGN MDT05 (5 m)",

@@ -1,11 +1,13 @@
 #!/usr/bin/env python3
 """¿Qué pipeline acierta más: Open-Meteo o el descenso propio de COTA?
 
-Por qué hace falta esta comparación, y es un hallazgo en sí: **el frontend no
-se alimenta del Weather Engine**. El mini mundo lee `web/datos/cotas.json`,
-que lo genera `meteo_cotas.py` con Open-Meteo, y muestra la temperatura
-redondeada a un grado sin barra de error. El Weather Engine (`cota/`) vive en
-paralelo, con su propio descenso ya validado, y nadie lo ha enchufado.
+Por qué hizo falta esta comparación (2026-10-14): **el frontend no se
+alimentaba del Weather Engine**. El mini mundo leía `web/datos/cotas.json`,
+generado con Open-Meteo por `meteo_cotas.py`, y el Weather Engine (`cota/`)
+vivía en paralelo. Desde el 2026-10-15 la portada lee `prevision.json`, que
+sale del motor COTA (`export_prevision.py`), y `meteo_cotas.py` ya no existe.
+Este script se conserva como medición: reproduce aquel pipeline para poder
+seguir comparándolo.
 
 Así que la pregunta «pongamos la banda de incertidumbre en pantalla» no se
 puede contestar sin contestar antes esta otra: **cuál de los dos descensos es
@@ -98,7 +100,7 @@ def open_meteo(dias_atras: int, modelos: list[str] | None = None,
 
     `elevation` es la clave de la comparación: se le dice a Open-Meteo la
     altitud verdadera del punto y él desciende su propia previsión. Es
-    exactamente lo que hace `meteo_cotas.py` para el producto.
+    exactamente lo que hacía `meteo_cotas.py` para el producto.
 
     Con `modelos=["gfs_seamless"]` se pide un modelo solo, y entonces la
     comparación con COTA es limpia: el mismo GFS descendido de dos maneras.

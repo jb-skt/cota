@@ -37,7 +37,7 @@ export function icono(id, tam = 24) {
 /** Icono que corresponde a una cota: manda lo que tapa la vista. */
 export function iconoCota(c, esNoche) {
   if (c.tipoPrecip === 'nieve') return 'nieve';
-  if (c.tipoPrecip === 'lluvia') return 'lluvia';
+  if (c.tipoPrecip === 'lluvia' || c.tipoPrecip === 'aguanieve') return 'lluvia';
   if (c.enNube) return 'niebla';
   const id = c.cielo.id;
   if (esNoche) return id === 'despejado' ? 'noche' : (id === 'poco' ? 'noche-poco' : id);
@@ -62,6 +62,7 @@ export function fraseCota(c, esNoche) {
          : c.intensidadPrecip > 0.2 ? 'nevando' : 'nieve débil';
   }
   if (c.tipoPrecip === 'lluvia') return c.intensidadPrecip > 0.4 ? 'lluvia' : 'llovizna';
+  if (c.tipoPrecip === 'aguanieve') return 'aguanieve';
   if (c.enNube) {
     return (c.visibilidad ?? 9999) < 400 ? 'niebla densa'
          : (c.visibilidad ?? 9999) < 1200 ? 'niebla' : 'niebla parcial';

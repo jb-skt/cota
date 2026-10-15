@@ -94,13 +94,12 @@ class SoloLoQueCargaElNavegador(unittest.TestCase):
 
     # Lo que el navegador NO carga y aun así se publica, con su motivo. Añadir
     # algo aquí debe ser una decisión, no un descuido.
-    PUBLICO_SIN_LECTOR = {
-        "dem_meta.json": "procedencia de las teselas de relieve, que sí son públicas",
-    }
+    PUBLICO_SIN_LECTOR: dict[str, str] = {}
 
     def test_las_entradas_de_construccion_no_se_publican(self):
         for nombre in ("bosque.json", "edificios.json", "pesos_modelos.json",
-                       "solar_zonas.json"):
+                       "solar_zonas.json", "geometria.json", "pistas.geojson",
+                       "remontes.geojson", "lugares.geojson"):
             with self.subTest(nombre=nombre):
                 self.assertFalse((DATOS / nombre).exists(),
                                  f"{nombre} es entrada de construcción y se está publicando")

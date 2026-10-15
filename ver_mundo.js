@@ -10,7 +10,7 @@ const { chromium } = require('playwright');
 const fs = require('fs');
 const path = require('path');
 
-const URL = process.env.URL || 'http://localhost:8420/landing.html';
+const URL = process.env.URL || 'http://localhost:8420/';
 const SALIDA = path.join(__dirname, 'capturas', 'mundo');
 // Las 14 atmósferas de referencia del libro de marca, más la previsión real.
 const ESCENARIOS = ['real', 'despejado', 'intervalos', 'cubierto', 'nieblaBaja',
@@ -41,7 +41,7 @@ async function estado(pagina) {
     const sel = document.querySelector('#segEscenario button[aria-pressed="true"]');
     const id = sel ? sel.dataset.v : 'real';
     let doc;
-    if (id === 'real') doc = await fetch('datos/cotas.json').then(r => r.json());
+    if (id === 'real') doc = await fetch('datos/prevision.json').then(r => r.json());
     else doc = datos.escenarios(pano).find(e => e.id === id);
     const i = id === 'real' ? datos.indiceDeHora(doc, new Date()) : 0;
     const est = meteo.normaliza(doc, i);

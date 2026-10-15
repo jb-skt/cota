@@ -41,6 +41,12 @@ UNIDADES = {
     "nubosidad_media": "percent",
     "nubosidad_alta": "percent",
     "presion_nivel_mar": "Pa",
+    # Visibilidad horizontal en superficie. La publican GFS e ICON-EU; el IFS
+    # abierto no. Es la que separa «nuboso» de «dentro de la niebla».
+    "visibilidad": "m",
+    # Altura del isocero sobre el nivel del mar, tal como la calcula el propio
+    # modelo con su perfil completo (GFS: HGT en «0C isotherm»; ICON: HZEROCL).
+    "nivel_congelacion": "m",
     "altura_geopotencial": "m",
     # Orografía del propio modelo: a qué altura cree el modelo que está el
     # terreno en esa celda. Sin esto no se puede descender a la cota real.
@@ -83,6 +89,8 @@ LIMITES = {
     "nubosidad_media": (0.0, 100.0),
     "nubosidad_alta": (0.0, 100.0),
     "presion_nivel_mar": (80000.0, 110000.0),
+    "visibilidad": (0.0, 200000.0),
+    "nivel_congelacion": (0.0, 8000.0),
     "altura_geopotencial": (-500.0, 9000.0),
     "altitud_modelo_m": (-500.0, 9000.0),
     "temperatura_925hPa": (-60.0, 50.0),
@@ -223,9 +231,15 @@ def pa_a_pa(p: float) -> float:
 
 
 def fraccion_a_porcentaje(f: float) -> float:
-    """Algunos modelos publican nubosidad en 0–1 y otros en 0–100.
-    Se normaliza mirando el valor, no suponiendo."""
-    return f * 100.0 if 0.0 <= f <= 1.0 else f
+    """De fracción 0–1 a porcentaje. SÓLO para modelos que publican fracción
+    (el IFS: `tcc` en «(0 - 1)»).
+
+    Antes adivinaba la escala por el valor: «si está entre 0 y 1, es
+    fracción». GFS e ICON-EU publican en % (comprobado en el GRIB el
+    2026-10-15), así que un 0,6 % de nube baja se convertía en un 60 % y
+    pintaba niebla donde no había nada. La escala la dice cada conector, que
+    es quien sabe qué publica su modelo."""
+    return f * 100.0
 
 
 def componentes_a_viento(u: float, v: float) -> tuple[float, float]:

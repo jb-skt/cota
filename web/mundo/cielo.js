@@ -183,7 +183,7 @@ export class Mundo {
       }, nc, A),
       lluvia: porColumna(sectores, id => {
         const s = S(id); if (!s) return 0;
-        return s.cotas.baja.tipoPrecip === 'lluvia' ? s.cotas.baja.intensidadPrecip : 0;
+        return ['lluvia', 'aguanieve'].includes(s.cotas.baja.tipoPrecip) ? s.cotas.baja.intensidadPrecip : 0;
       }, nc, A),
     };
 

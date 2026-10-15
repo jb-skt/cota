@@ -16,7 +16,7 @@ import { pintaDia, pintaPrevision, partes } from './prevision.js';
 const $ = id => document.getElementById(id);
 
 const app = {
-  pano: null, cotas: null, nieve: null, escenarios: [],
+  pano: null, prevision: null, nieve: null, escenarios: [],
   fuente: 'real', offset: 0, sector: null, mundo: null, sup: null,
   // Editor de escenarios: perillas por sector y hora. Mientras esté activo,
   // el documento se construye desde aquí en vez de leer un preset.
@@ -60,7 +60,7 @@ function documentoActivo() {
       descripcion: 'Condiciones combinadas a mano en el editor.',
     });
   }
-  if (app.fuente === 'real') return app.cotas;
+  if (app.fuente === 'real') return app.prevision;
   return app.escenarios.find(e => e.id === app.fuente) || null;
 }
 
@@ -105,7 +105,7 @@ function repinta() {
     esc ? 'Datos del tiempo inventados' : `${hora} · modelo ${haceCuanto(doc.generado_en)}`);
   $('subtitulo').innerHTML = esc
     ? `${ui.sello('demo')} · <b>${esc.titulo}</b>. ${esc.descripcion}`
-    : `${ui.sello('prevision')} · Mezcla ponderada de 6 modelos en 12 puntos reales de la estación. No es observación.`;
+    : `${ui.sello('prevision')} · Modelo COTA: GFS, IFS e ICON-EU bajados a la altitud real de 12 puntos de la estación. No es observación.`;
 
   $('notaEscena').textContent = esc
     ? 'Escenario simulado sobre el relieve real. Los valores del tiempo son inventados.'
@@ -114,7 +114,7 @@ function repinta() {
 
   $('credito').innerHTML =
     `Relieve: <b>IGN · MDT05 (5 m)</b>. Pistas y remontes: <b>OpenStreetMap</b> (ODbL). ` +
-    `Meteorología: <b>${app.cotas ? 'Open-Meteo' : 'no disponible'}</b>. ` +
+    `Meteorología: <b>${app.prevision ? 'motor COTA (GFS · IFS · ICON-EU)' : 'no disponible'}</b>. ` +
     `Sol y luna calculados para 42,70° N 0,96° E. ` +
     `La posición del astro sobre la panorámica es aproximada: en una proyección ` +
     `paralela no existe una posición exacta en pantalla.`;
@@ -129,7 +129,7 @@ function repinta() {
  *  escenario de demostración cambia la montaña, no el pronóstico. iSel es la
  *  hora que enseña ahora el panorama (-1 si es un escenario). */
 function pintaBloquesPrevision(iSel) {
-  const doc = app.cotas;
+  const doc = app.prevision;
   const vacio = !doc;
   $('hoy').hidden = vacio;
   $('prevision').hidden = vacio;
@@ -152,7 +152,7 @@ function pintaBloquesPrevision(iSel) {
 function verHora(k) {
   app.fuente = 'real';
   app.editor = false; $('editor').hidden = true;
-  app.offset = k - indiceDeHora(app.cotas, new Date());
+  app.offset = k - indiceDeHora(app.prevision, new Date());
   pintaControles();
   repinta();
   const r = $('hero').getBoundingClientRect();
@@ -199,10 +199,10 @@ function pintaControles() {
   // Una hora elegida en la previsión que no es ninguno de los saltos fijos
   // aparece como un botón más, ya pulsado, para que se sepa qué se ve.
   $('segTiempo').querySelector('[data-extra]')?.remove();
-  if (real && app.cotas && !SALTOS.some(s => s.id === app.offset)) {
+  if (real && app.prevision && !SALTOS.some(s => s.id === app.offset)) {
     const b = document.createElement('button');
     b.type = 'button'; b.dataset.v = app.offset; b.dataset.extra = '';
-    b.textContent = etiquetaHora(app.cotas, indiceActivo(app.cotas));
+    b.textContent = etiquetaHora(app.prevision, indiceActivo(app.prevision));
     $('segTiempo').append(b);
   }
   for (const b of $('segTiempo').children) {
@@ -315,7 +315,7 @@ async function inicia() {
     return;
   }
   app.pano = paquete.panorama;
-  app.cotas = paquete.cotas;
+  app.prevision = paquete.prevision;
   app.nieve = paquete.nieve;
   app.escenarios = escenarios(app.pano);
 
@@ -342,7 +342,7 @@ async function inicia() {
     }
   });
 
-  if (!app.cotas) {
+  if (!app.prevision) {
     // Se conserva el relieve y se dice que no hay meteorología. Nunca se
     // sustituye en silencio por datos de demostración.
     app.fuente = app.escenarios[0].id;
@@ -413,7 +413,7 @@ async function inicia() {
   $('fuentes').innerHTML =
     'Relieve: Instituto Geográfico Nacional, MDT05 (5 m), CC BY 4.0. · ' +
     'Pistas y remontes: OpenStreetMap, ODbL. · ' +
-    (app.cotas ? `Meteorología: ${app.cotas.atribucion}. ${app.cotas.metodo}` : '');
+    (app.prevision ? `Meteorología: ${app.prevision.atribucion}. ${app.prevision.metodo}` : '');
 
   // refresco de la hora real cada 10 min
   setInterval(() => { if (app.fuente === 'real') repinta(); }, 600000);

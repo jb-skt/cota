@@ -387,6 +387,10 @@ Engine**. El mini mundo lee `web/datos/cotas.json`, que genera
 grado, sin barra de error. El Weather Engine vive en paralelo y nadie lo ha
 enchufado.
 
+*Actualización 2026-10-15:* resuelto. La portada lee `prevision.json`, que
+sale del motor COTA (descenso por perfil vertical + mediana de GFS, IFS e
+ICON-EU, `export_prevision.py`), y `meteo_cotas.py` se ha retirado.
+
 Eso convierte «pongamos la banda de incertidumbre en pantalla» en una
 pregunta anterior: **cuál de los dos descensos es mejor**. Poner ±2,4 °C sobre
 un número de Open-Meteo sería declarar una incertidumbre medida para otro

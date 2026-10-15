@@ -298,8 +298,10 @@ class ConectorDelDWD(unittest.TestCase):
             self.assertIn(f"/grib/{hora:02d}/", u)
             self.assertIn(f"_{run:%Y%m%d%H}_000_", u)
 
-    def test_ocho_pasadas_al_dia_no_cuatro(self):
-        self.assertEqual(self.c.pasadas_utc, (0, 3, 6, 9, 12, 15, 18, 21))
+    def test_solo_las_pasadas_que_llegan_a_120_h(self):
+        # El DWD publica ocho al día, pero las de 03, 09, 15 y 21 UTC se
+        # quedan cortas y la app necesita 72 h. Se ingieren las largas.
+        self.assertEqual(self.c.pasadas_utc, (0, 6, 12, 18))
         self.assertEqual(self.c.resolucion_grados, 0.0625)
 
     def test_el_perfil_usa_los_mismos_niveles_que_el_gfs(self):

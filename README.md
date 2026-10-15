@@ -20,24 +20,31 @@ Requisitos: Python 3.11+ y Node 18+.
 python3 -m http.server 8420 --directory web
 ```
 
-Y abrir <http://localhost:8420/landing.html>. No hay paso de compilación: el
+Y abrir <http://localhost:8420/>. No hay paso de compilación: el
 frontend son módulos ES que el navegador carga tal cual.
 
 Para regenerar los datos:
 
 ```bash
-python3 -m venv .venv && .venv/bin/pip install numpy pillow certifi
+python3 -m venv .venv && .venv/bin/pip install numpy pillow certifi eccodes
 .venv/bin/python dem_descarga.py     # MDT05 del IGN -> dem_cache/mosaico.npz
-.venv/bin/python pistas_geojson.py   # pistas y remontes de OSM -> GeoJSON
+.venv/bin/python pistas_geojson.py   # pistas y remontes de OSM -> datos_internos/
 .venv/bin/python osm_paisaje.py      # bosque y edificios de OSM
 .venv/bin/python panorama.py         # proyección del panorama + ráster
 .venv/bin/python relieve_render.py   # láminas de relieve por posición del sol
-.venv/bin/python meteo_cotas.py      # previsión en las 12 cotas de referencia
+
+# Previsión: motor COTA (GFS cada hora; IFS e ICON-EU cada 3 h)
+.venv/bin/python -m cota.ingesta --modelos gfs_0p25 --pasos $(seq -s, 0 1 78)
+.venv/bin/python -m cota.ingesta --modelos ifs_oper_0p25 --pasos $(seq -s, 0 3 78)
+.venv/bin/python -m cota.ingesta --modelos icon_eu --minimo --pasos $(seq -s, 0 3 78)
+.venv/bin/python export_prevision.py # consenso COTA por hora -> prevision.json
+.venv/bin/python export_modelos.py   # qué dice cada modelo -> modelos.json
+.venv/bin/python nieve.py --exportar # estado estimado de la nieve
 ```
 
 `dem_descarga.py` y `pistas_geojson.py` sólo hacen falta la primera vez.
-`panorama.py` hay que repetirlo si se cambian los parámetros de proyección;
-`meteo_cotas.py`, cada vez que se quiera previsión fresca.
+`panorama.py` hay que repetirlo si se cambian los parámetros de proyección; la
+ingesta y los tres exportadores, cada vez que se quiera previsión fresca.
 
 Pruebas (con el servidor levantado):
 
@@ -63,9 +70,9 @@ enfrente", y hace trivial la ocultación.
 | Parámetro | Valor | Qué significa |
 |---|---|---|
 | Eje horizontal | azimut 170° | Casi el sur. Observador al oeste mirando al este |
-| Acortamiento en profundidad | 0,19 | Cuánto se comprime el eje que se aleja |
-| Exageración vertical | 2,05× | Respecto a la escala horizontal |
-| Imagen | 1760 × 828 px | 2,13:1 |
+| Acortamiento en profundidad | 0,32 | Cuánto se comprime el eje que se aleja (más alto = más cenital) |
+| Exageración vertical | 1,60× | Respecto a la escala horizontal |
+| Imagen | 1760 × 910 px | 1,93:1 |
 
 **El eje horizontal no es la longitud.** Es una dirección de brújula. Es la
 única forma de que Beret quede a la izquierda y Bonaigua a la derecha con
@@ -214,23 +221,31 @@ Impiden las situaciones imposibles que pedía el encargo:
 - **Cimas**: coordenadas de OSM/Nominatim, altitudes del MDT05. Tuc de Vacivèr
   2.644 m, Tuc de la Llança 2.658 m, Pic de Rosari de Baciver 2.616 m.
 
-### Meteorología · previsión, no observación
+### Meteorología · previsión, no observación · motor COTA
 
-`meteo_cotas.py` consulta **12 puntos reales**: cuatro sectores × tres cotas,
-cada una una estación de remonte con sus coordenadas y su altitud del MDT05.
+Toda la meteorología de la portada sale del **motor COTA** (`cota/`), no de
+terceros. `export_prevision.py` lee las últimas pasadas de **GFS** (NOAA),
+**IFS** (ECMWF) e **ICON-EU** (DWD) en **12 puntos reales**: cuatro sectores ×
+tres cotas, cada una una estación de remonte con su altitud del MDT05.
 
-Temperatura, humedad, viento, rachas, precipitación y radiación son una
-**mezcla ponderada de seis modelos**, con los pesos calculados por mínimos
-cuadrados contra 15.109 horas de observación de la XEMA (Meteocat) en
-`modelos.py`. Para temperatura la mezcla da RMSE 1,54 °C frente a 1,86 del
-mejor modelo suelto.
+- **Temperatura**: cada modelo se baja a la cota real con su propio perfil
+  vertical (`cota/descenso.py`, validado contra 637 observaciones de la XEMA)
+  y COTA toma la mediana (`cota/consenso.py`).
+- **Precipitación y su fase**: mediana de los modelos; la fase sale de la
+  temperatura EN LA COTA (lluvia desde +1,5 °C, medido; nieve hasta +0,5 °C,
+  convención). Nieve en cm: estimación 10:1.
+- **Viento, rachas y nubosidad**: mediana de los modelos en su celda.
+- **Visibilidad**: mediana en escala logarítmica de GFS e ICON-EU (el IFS
+  abierto no la publica).
+- **Isocero**: el del propio modelo (GFS e ICON-EU).
+- **Eje horario**: GFS cada hora; IFS e ICON-EU cada 3 h, interpolados en el
+  tiempo entre pasos publicados. Precipitación y rachas no se interpolan: valen
+  para todo su intervalo.
 
-Nubosidad por niveles y punto de rocío: **AROME HD 1,5 km** (Météo-France), el
-de mayor resolución sobre el Pirineo. Visibilidad y nivel de congelación:
-`best_match` — AROME los devuelve nulos.
+El estado estimado de la nieve (`nieve.py --exportar`) usa la misma previsión.
 
-Atribución: Open-Meteo.com (CC BY 4.0) · Météo-France, DWD, KNMI, ECCC, NOAA,
-UK Met Office.
+Atribución: NOAA/NCEP (GFS) · ECMWF (IFS, CC BY 4.0) · Deutscher Wetterdienst
+(ICON-EU, CC BY 4.0). Valores modificados por COTA.
 
 ### Estado de pistas y remontes · NO disponible
 
@@ -268,25 +283,26 @@ tiempo, y pasa por el mismo motor que la previsión: no hay dos visualizadores.
 ## Estructura
 
 ```
+cota/                  motor COTA: conectores, ingesta, descenso, consenso
+export_prevision.py    consenso COTA por hora en las 12 cotas -> prevision.json
+export_modelos.py      qué dice cada modelo y qué dice COTA -> modelos.json
 panorama.py            proyección del relieve y la geometría -> panorama.json + PNG
-meteo_cotas.py         previsión en las 12 cotas -> cotas.json
-modelos.py             pesos óptimos de los modelos contra observación
-nieve.py / solar.py    modelo de nieve y de sol/sombra (alimentan otras pantallas)
+nieve.py / solar.py    modelo de nieve y de sol/sombra
 ver_mundo.js           pruebas visuales y funcionales
 
-web/landing.html       la portada
+web/index.html         la portada (la única página)
+web/modelos.js/.css    capítulo «Modelos»
 web/mundo/
-  datos.js             adquisición: previsión real, escenarios, operativa
+  datos.js             adquisición: previsión, escenarios, operativa
   meteo.js             normalización, derivaciones y reglas de coherencia
+  prevision.js         el día en la estación y la previsión por cota
   panorama.js          SVG del terreno y lectura del ráster de superficie
   cielo.js             motor visual por capas
-  ui.js                fichas, resúmenes, panel y tablas
+  ui.js                fichas, resúmenes, panel y pistas
   main.js              estado de la aplicación
-web/datos/             los datos generados
+web/datos/             sólo lo que carga el navegador
+datos_internos/        entradas de construcción (no se publican)
 ```
-
-`web/index.html` es la aplicación de siete pantallas anterior, con el mapa 3D
-de MapLibre. `web/v2-relieve.html` es la portada anterior, de relieve sombreado.
 
 ---
 
@@ -333,11 +349,8 @@ Resultado actual: **0 fallos**.
   queda en Baciver cuando su base está en el lado de Baqueira).
 - El primer plano del panorama es el fondo del valle de Aran, fuera del
   dominio esquiable: ocupa espacio sin aportar.
-- No hay datos de afluencia. `webcams.py` lee las cinco cámaras públicas de la
-  estación y mide cobertura de nieve (comprobable mirando la foto), pero su
-  índice de actividad está **sin calibrar**: en octubre no hay ni nieve ni
-  esquiadores con los que contrastarlo.
-- La previsión se regenera a mano con `meteo_cotas.py`. En producción habría
+- No hay datos de afluencia.
+- La previsión se regenera a mano (ingesta + exportadores). En producción hay
   que programarlo.
 - **No hay vídeo de las transiciones**, que era uno de los entregables. En su
   lugar queda la secuencia de fotogramas de `capturas/mundo/transicion/` y su
@@ -352,7 +365,7 @@ Resultado actual: **0 fallos**.
 
 | Capítulo | Qué dice | Dónde está aplicado |
 |---|---|---|
-| 02 · Logotipo | Símbolo de **cinco líneas** que recuerdan curvas de nivel; sin degradados ni sombras | SVG en la cabecera de `landing.html` |
+| 02 · Logotipo | Símbolo de **cinco líneas** que recuerdan curvas de nivel; sin degradados ni sombras | SVG en la cabecera de `index.html` |
 | 03 · Color | Marino `#10243A`, azul señal `#1B6EF3`, hielo `#EDF4F8`, acero `#587083`, piedra `#37465B`, niebla `#C4D2DD` | tokens en `mundo/mundo.css`; no hay ningún color fuera del libro |
 | 03 · Estado | Verde `#22C55E`, alerta `#F59E0B`, riesgo `#EF4444`, sin datos `#9BAABB`; **nunca sólo color** | pastillas con símbolo y palabra en `mundo/ui.js` |
 | 04 · Tipografía | Barlow Light para display, Instrument Sans para datos e interfaz | `--fuente-titulo` / `--fuente-datos` |
@@ -374,15 +387,13 @@ Lo que **no** cumple todavía, y conviene tenerlo escrito:
 - La **escala tipográfica** por tokens (Display XL, H1, H2, Metric XL, Body,
   Label) está aplicada de forma aproximada con `clamp()`, no como tokens
   nombrados.
-- La aplicación anterior de siete pantallas (`web/index.html`) sólo tiene
-  cambiado el nombre de marca; su interfaz es de antes del libro.
 
 ## Atribuciones y licencias
 
 - **Relieve**: © Instituto Geográfico Nacional de España, MDT05. CC BY 4.0.
 - **Pistas, remontes y topónimos**: © colaboradores de OpenStreetMap, ODbL.
-- **Meteorología**: Open-Meteo.com, CC BY 4.0, sobre modelos de Météo-France
-  (AROME HD), DWD (ICON), KNMI, ECCC (GEM), NOAA (GFS) y UK Met Office.
+- **Meteorología**: motor COTA sobre NOAA/NCEP (GFS), ECMWF (IFS, CC BY 4.0)
+  y Deutscher Wetterdienst (ICON-EU, CC BY 4.0). Valores modificados por COTA.
 - **Observación para la calibración**: Meteocat, XEMA, datos abiertos.
 
 Las fuentes aparecen visibles en el pie de la propia portada, no sólo aquí.

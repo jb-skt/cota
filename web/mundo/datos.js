@@ -32,9 +32,10 @@ async function json(ruta) {
  *  no hay datos, nunca se sustituye en silencio por demo. */
 export async function cargar() {
   const panorama = await json('../datos/panorama.json');
-  const resultado = { panorama, cotas: null, nieve: null, laminas: null, errorMeteo: null };
+  const resultado = { panorama, prevision: null, nieve: null, laminas: null, errorMeteo: null };
   try {
-    resultado.cotas = await json('../datos/cotas.json');
+    // La previsión sale del motor COTA (export_prevision.py), no de terceros.
+    resultado.prevision = await json('../datos/prevision.json');
   } catch (e) {
     resultado.errorMeteo = e.message;
   }
@@ -47,7 +48,7 @@ export async function cargar() {
 }
 
 /** Índice de la hora más próxima a `fecha` dentro del documento. */
-/* Las horas de cotas.json son de reloj de pared en `zona_horaria`
+/* Las horas de prevision.json son de reloj de pared en `zona_horaria`
  * ("2026-10-15T14:00", hora de Madrid) y no llevan zona. new Date() las lee
  * en la zona del NAVEGADOR: desde Canarias o Londres «ahora» caía una hora
  * desplazado y el sol salía donde no era. Se convierten aquí, una vez. */
@@ -136,21 +137,19 @@ export function operativaReal(panorama, nieve) {
 const LAPSO = 0.0062;        // °C por metro, gradiente de montaña
 
 /** Una cota con sus series de una sola hora, en el mismo formato exacto que
- *  cotas.json. Así el escenario pasa por el mismo motor que la previsión. */
+ *  prevision.json. Así el escenario pasa por el mismo motor que la previsión. */
 function cota(m, o) {
   const rocio = o.rocio != null ? o.rocio : o.t - (o.spread ?? 4);
   return {
-    temperature_2m: [o.t], dew_point_2m: [Math.round(rocio * 10) / 10],
-    relative_humidity_2m: [Math.max(12, Math.min(100, Math.round(100 - 5 * (o.t - rocio))))],
-    wind_speed_10m: [o.viento ?? 12],
-    wind_gusts_10m: [o.racha ?? Math.round((o.viento ?? 12) * 1.8)],
-    wind_direction_10m: [o.dir ?? 310],
-    precipitation: [o.precip ?? 0], snowfall: [o.nieve ?? 0],
-    cloud_cover: [o.nub ?? 0], cloud_cover_low: [o.nubBaja ?? 0],
-    cloud_cover_mid: [o.nubMedia ?? 0], cloud_cover_high: [o.nubAlta ?? 0],
-    visibility: [o.vis ?? 40000],
-    freezing_level_height: [o.congelacion ?? 2100],
-    shortwave_radiation: [Math.round(o.radiacion ?? 0)],
+    temperatura: [o.t], rocio: [Math.round(rocio * 10) / 10],
+    viento: [o.viento ?? 12],
+    rachas: [o.racha ?? Math.round((o.viento ?? 12) * 1.8)],
+    direccion: [o.dir ?? 310],
+    precipitacion: [o.precip ?? 0], nieve: [o.nieve ?? 0],
+    nubosidad: [o.nub ?? 0], nubosidadBaja: [o.nubBaja ?? 0],
+    nubosidadMedia: [o.nubMedia ?? 0], nubosidadAlta: [o.nubAlta ?? 0],
+    visibilidad: [o.vis ?? 40000],
+    congelacion: [o.congelacion ?? 2100],
   };
 }
 

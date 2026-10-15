@@ -21,7 +21,7 @@ from cota.conectores.base import (celda_mas_cercana, desacumula, distancia_km,
                                   normaliza_longitud)
 from cota.contrato import (Ejecucion, Prevision, a_iso, componentes_a_viento,
                            evalua_calidad, fraccion_a_porcentaje,
-                           kelvin_a_celsius)
+                           kelvin_a_celsius, UNIDADES, LIMITES)
 from cota.http import Cliente, DescargaIncompleta, ProveedorNoDisponible
 
 UTC = timezone.utc
@@ -53,11 +53,31 @@ class TestUnidades(unittest.TestCase):
         self.assertAlmostEqual(kelvin_a_celsius(273.15), 0.0, places=6)
         self.assertAlmostEqual(kelvin_a_celsius(263.15), -10.0, places=6)
 
-    def test_nubosidad_fraccion_o_porcentaje(self):
-        # 0–1 se escala; 0–100 se deja. Mirar el valor, no suponer el formato.
+    def test_nubosidad_fraccion_se_escala_siempre(self):
         self.assertEqual(fraccion_a_porcentaje(0.5), 50.0)
-        self.assertEqual(fraccion_a_porcentaje(85.0), 85.0)
         self.assertEqual(fraccion_a_porcentaje(1.0), 100.0)
+        self.assertEqual(fraccion_a_porcentaje(0.006), 0.6)
+
+    def test_gfs_e_icon_no_reescalan_un_porcentaje_pequeno(self):
+        # El fallo que había: 0,6 % de nube baja en GFS o ICON-EU acababa en
+        # 60 % porque la escala se adivinaba por el valor. Estos dos modelos
+        # publican en %, comprobado en el GRIB; su conversión es la identidad.
+        from cota.conectores import noaa_gfs, dwd_icon_eu
+        for clave in (("tcc", "atmosphere", 0), ("lcc", "lowCloudLayer", 0)):
+            self.assertEqual(noaa_gfs.SUPERFICIE[clave][1](0.6), 0.6)
+        for nombre in ("clct", "clcl", "clcm", "clch"):
+            self.assertEqual(dwd_icon_eu.SUPERFICIE[nombre][1](0.6), 0.6)
+
+    def test_isocero_no_definido_de_icon_se_descarta(self):
+        from cota.conectores import dwd_icon_eu
+        conv = dwd_icon_eu.SUPERFICIE["hzerocl"][1]
+        self.assertIsNone(conv(0.0))
+        self.assertEqual(conv(2950.0), 2950.0)
+
+    def test_variables_nuevas_tienen_unidad_y_rango(self):
+        for v in ("visibilidad", "nivel_congelacion", "nubosidad_baja"):
+            self.assertIn(v, UNIDADES)
+            self.assertIn(v, LIMITES)
 
     def test_viento_direccion_es_meteorologica(self):
         """Viento del norte: el aire viene del norte, luego v es negativa."""

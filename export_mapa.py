@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Genera web/geometria.json: red de pistas+remontes de Baqueira-Beret en
+"""Genera datos_internos/geometria.json: red de pistas+remontes de Baqueira-Beret en
 coordenadas locales (metros), un relieve sombreado (hillshading sobre tinte
 por altitud) y un punto de anclaje real por sector+cota para las tarjetas del
 mapa interactivo.
@@ -27,10 +27,18 @@ import zlib
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
-import baqueira_prevision as bp
 from escritura import escribe_json
 
 RAIZ = Path(__file__).parent
+# Sectores y su punto central, usados para repartir pistas y remontes. Antes se
+# importaban de baqueira_prevision.py, el script de previsión de la app vieja,
+# que ya no existe.
+SECTORES = {
+    "Baqueira": {"lat": 42.6977, "lon": 0.9492, "cotas": [1500, 1800, 2500]},
+    "Beret":    {"lat": 42.7230, "lon": 0.9712, "cotas": [1850, 2100, 2600]},
+    "Bonaigua": {"lat": 42.6738, "lon": 0.9806, "cotas": [2000, 2200, 2450]},
+}
+
 CACHE_REMONTES = RAIZ / "osm_remontes_raw.json"
 CACHE_PISTAS = RAIZ / "osm_pistas_raw.json"
 
@@ -79,7 +87,7 @@ def dentro_del_dominio(lat_mid, lon_mid):
 
 def asignar_sector(lat_mid, lon_mid):
     mejor, mejor_d2 = None, None
-    for nombre, cfg in bp.SECTORES.items():
+    for nombre, cfg in SECTORES.items():
         d2 = (lat_mid - cfg["lat"]) ** 2 + (lon_mid - cfg["lon"]) ** 2
         if mejor_d2 is None or d2 < mejor_d2:
             mejor, mejor_d2 = nombre, d2
@@ -322,7 +330,7 @@ def main():
 
     # Marcador por sector+cota: el extremo de remonte de ese sector cuya
     # elevacion real este mas cerca de la cota objetivo.
-    extremos_por_sector = {s: [] for s in bp.SECTORES}
+    extremos_por_sector = {s: [] for s in SECTORES}
     for e in remontes:
         geom = e.get("geometry", [])
         if not geom:
@@ -335,7 +343,7 @@ def main():
             extremos_por_sector[sector].append(key)
 
     marcadores = {}
-    for sector, cfg in bp.SECTORES.items():
+    for sector, cfg in SECTORES.items():
         marcadores[sector] = {}
         candidatos = extremos_por_sector[sector]
         for cota in cfg["cotas"]:
@@ -359,7 +367,7 @@ def main():
     else:
         # Reutiliza el relieve del geometria.json anterior si existe, para no
         # dejar el mapa sin fondo mientras Open-Meteo nos limita.
-        anterior = RAIZ / "web" / "geometria.json"
+        anterior = RAIZ / "datos_internos" / "geometria.json"
         if anterior.exists():
             try:
                 relieve_data_uri = json.loads(anterior.read_text()).get("relieve_png_base64")
@@ -380,7 +388,7 @@ def main():
         "fuente": "OpenStreetMap / relacion 2924735 (ODbL); relieve generado a partir de elevacion de Open-Meteo (MDT Copernicus), no es el MDT oficial del ICGC.",
     }
 
-    destino = RAIZ / "web" / "geometria.json"
+    destino = RAIZ / "datos_internos" / "geometria.json"
     escribe_json(destino, salida)
     print(f"Guardado {destino}: {len(lineas)} lineas, {sum(len(m) for m in marcadores.values())} marcadores, "
           f"{destino.stat().st_size / 1024:.0f} KB")

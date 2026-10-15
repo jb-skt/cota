@@ -606,25 +606,41 @@ def calibrar_multiestacion(codigos=ESTACIONES_NIEVE, verbose=True):
 def exportar():
     """Estado de nieve por zona, cruzando sol/sombra real con la previsión."""
     solar = json.loads((RAIZ / "datos_internos" / "solar_zonas.json").read_text())
-    meteo = json.loads((DIR_DATOS / "meteo_rejilla.json").read_text())
+    # La previsión sale del motor COTA (export_prevision.py), la misma que
+    # pinta la app. Antes venía de una rejilla de Open-Meteo, de modo que la
+    # nieve de las fichas y el tiempo de la montaña salían de fuentes distintas.
+    prev = json.loads((DIR_DATOS / "prevision.json").read_text())
+    pano = json.loads((DIR_DATOS / "panorama.json").read_text())
+    sector_de = {l["nombre"]: l["sector"] for l in pano.get("lugares", [])}
 
-    def previsto(lat, lon, variable, hora):
-        num = den = 0.0
-        for p in meteo["puntos"]:
-            serie = p["series"].get(variable)
-            if not serie:
-                continue
-            v = serie[min(hora, len(serie) - 1)]
-            if v is None:
-                continue
-            dy = (lat - p["lat"]) * 111.32
-            dx = (lon - p["lon"]) * 111.32 * math.cos(math.radians(lat))
-            d2 = dx * dx + dy * dy
-            if d2 < 1e-4:
-                return v
-            w = 1 / (d2 * d2)
-            num += v * w; den += w
-        return num / den if den else None
+    def cotas_de(z):
+        """Las tres cotas del sector de la zona, ordenadas por altitud. Si la
+        zona no tiene sector, el sector cuya cota media está más cerca."""
+        sid = sector_de.get(z["nombre"])
+        if sid not in prev["sectores"]:
+            def d2(s):
+                c = s["cotas"]["media"]
+                return (c["lat"] - z["lat"]) ** 2 + ((c["lon"] - z["lon"]) * math.cos(math.radians(z["lat"]))) ** 2
+            sid = min(prev["sectores"], key=lambda k: d2(prev["sectores"][k]))
+        return sorted(prev["sectores"][sid]["cotas"].values(), key=lambda c: c["m"])
+
+    def temperatura_en(cotas, altitud, h):
+        """Interpolación lineal en altitud entre las cotas del motor, que ya
+        están bajadas a su altura real con el perfil de cada modelo. Por
+        encima o por debajo se prolonga la recta de las dos más próximas."""
+        pts = [(c["m"], c["series"]["temperatura"][h]) for c in cotas
+               if c["series"]["temperatura"][h] is not None]
+        if not pts:
+            return None
+        if len(pts) == 1:
+            return pts[0][1]
+        for (z0, t0), (z1, t1) in zip(pts, pts[1:]):
+            if altitud <= z1 or (z1, t1) == pts[-1]:
+                return t0 + (t1 - t0) * (altitud - z0) / (z1 - z0)
+        return pts[-1][1]
+
+    def mas_cercana(cotas, altitud):
+        return min(cotas, key=lambda c: abs(c["m"] - altitud))
 
     salida = {"generado_en": datetime.now(timezone.utc).isoformat(timespec="seconds"),
               "modelo": ("índice de temperatura con radiación (familia Hock). "
@@ -659,25 +675,29 @@ def exportar():
                         "No evalúa riesgo de aludes ni sustituye al parte oficial."),
               "zonas": []}
 
-    horas_meteo = meteo["horas"]
+    horas = prev["horas_utc"]
+    ahora = datetime.now(timezone.utc)
+    inicio = next((i for i, t in enumerate(horas)
+                   if datetime.fromisoformat(t.replace("Z", "+00:00")) >= ahora - timedelta(minutes=30)), 0)
+    from cota.consenso import fase as fase_en
     for z in solar["zonas"]:
+        cotas = cotas_de(z)
+        cerca = mas_cercana(cotas, z["altitud_m"])
         historial = []
-        for h in range(min(24, len(horas_meteo))):
-            # Las horas vienen ya en UTC con sufijo. Si faltara, se rechaza:
-            # suponer la zona es justo lo que causó el desfase anterior.
-            t = datetime.fromisoformat(horas_meteo[h].replace("Z", "+00:00"))
-            if t.tzinfo is None:
-                raise ValueError(
-                    f"hora sin zona horaria en meteo_rejilla.json: {horas_meteo[h]}")
-            temp = previsto(z["lat"], z["lon"], "temperature_2m", h)
-            viento = previsto(z["lat"], z["lon"], "wind_speed_10m", h)
-            nevada = previsto(z["lat"], z["lon"], "snowfall", h)
+        for h in range(inicio, min(inicio + 24, len(horas))):
+            t = datetime.fromisoformat(horas[h].replace("Z", "+00:00"))
+            temp = temperatura_en(cotas, z["altitud_m"], h)
+            viento = cerca["series"]["viento"][h]
+            # La fase se decide con la temperatura de LA ZONA, no la de la
+            # cota de referencia: la cima puede nevar cuando la base llueve.
+            p = cerca["series"]["precipitacion"][h] or 0.0
+            nevada = p if p >= 0.1 and fase_en(temp) == "nieve" else 0.0
             # radiación: la del relieve, no la de un plano horizontal
             historial.append({
                 "temp_c": temp if temp is not None else 0.0,
                 "radiacion_wm2": _radiacion_zona(z, t),
                 "viento_ms": (viento or 0) / 3.6,
-                "nevada_cm": nevada or 0.0,
+                "nevada_cm": nevada,
                 "dias_desde_nevada": 6,
             })
         est = estado_nieve(historial)

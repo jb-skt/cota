@@ -2,12 +2,13 @@
 """Convierte las pistas y remontes cacheados de OSM a GeoJSON en lat/lon,
 listos para el mapa.
 
-`web/geometria.json` ya tenía estas líneas, pero proyectadas a metros locales
+`geometria.json` ya tenía estas líneas, pero proyectadas a metros locales
 para el mapa esquemático anterior. MapLibre necesita coordenadas geográficas,
 así que se rehacen desde los ficheros originales de Overpass.
 
 Fuente: OpenStreetMap (ODbL), relación "Estació d'Esquí Baqueira-Beret".
-Salida: web/datos/pistas.geojson y web/datos/remontes.geojson
+Salida: datos_internos/pistas.geojson y datos_internos/remontes.geojson
+(entradas de panorama.py; no se publican)
 
 Uso: .venv/bin/python pistas_geojson.py
 """
@@ -68,7 +69,7 @@ def main():
     for fichero, tipo, salida in (("osm_pistas_raw.json", "pista", "pistas.geojson"),
                                   ("osm_remontes_raw.json", "remonte", "remontes.geojson")):
         rasgos, fuera = convierte(fichero, tipo)
-        destino = DIR_DATOS / salida
+        destino = RAIZ / "datos_internos" / salida
         escribe_json(destino, {"type": "FeatureCollection", "features": rasgos},
                      separators=(",", ":"))
         con_nombre = sum(1 for r in rasgos if r["properties"]["nombre"])
