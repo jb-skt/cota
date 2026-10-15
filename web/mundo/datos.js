@@ -47,12 +47,47 @@ export async function cargar() {
 }
 
 /** Índice de la hora más próxima a `fecha` dentro del documento. */
+/* Las horas de cotas.json son de reloj de pared en `zona_horaria`
+ * ("2026-10-15T14:00", hora de Madrid) y no llevan zona. new Date() las lee
+ * en la zona del NAVEGADOR: desde Canarias o Londres «ahora» caía una hora
+ * desplazado y el sol salía donde no era. Se convierten aquí, una vez. */
+
+const ZONA = 'Europe/Madrid';
+
+/** Reloj de pared de un instante en una zona, como milisegundos «UTC
+ *  ingenuos». Sirve para restar horas sin que intervenga la zona local. */
+function paredMs(instante, zona) {
+  const p = Object.fromEntries(new Intl.DateTimeFormat('en-US', {
+    timeZone: zona, hourCycle: 'h23', year: 'numeric', month: '2-digit',
+    day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit',
+  }).formatToParts(instante).map(x => [x.type, x.value]));
+  return Date.UTC(+p.year, +p.month - 1, +p.day, +p.hour % 24, +p.minute, +p.second);
+}
+
+function localMs(iso) {
+  const [f, h = '00:00'] = iso.split('T');
+  const [y, m, d] = f.split('-').map(Number);
+  const [hh, mm] = h.split(':').map(Number);
+  return Date.UTC(y, m - 1, d, hh, mm || 0);
+}
+
+/** Instante real de una hora local del documento. Dos pasadas para que el
+ *  cambio de hora de octubre y marzo no se equivoque. */
+export function instanteDe(iso, zona = ZONA) {
+  if (/[zZ]|[+-]\d\d:?\d\d$/.test(iso)) return new Date(iso);
+  const objetivo = localMs(iso);
+  let t = objetivo;
+  for (let k = 0; k < 2; k++) t = objetivo - (paredMs(new Date(t), zona) - t);
+  return new Date(t);
+}
+
+/** Índice de la hora del documento más cercana a un instante. */
 export function indiceDeHora(doc, fecha) {
   if (!doc?.horas?.length) return 0;
-  const objetivo = fecha.getTime();
+  const objetivo = paredMs(fecha, doc.zona_horaria || ZONA);
   let mejor = 0, dmin = Infinity;
   for (let i = 0; i < doc.horas.length; i++) {
-    const d = Math.abs(new Date(doc.horas[i]).getTime() - objetivo);
+    const d = Math.abs(localMs(doc.horas[i]) - objetivo);
     if (d < dmin) { dmin = d; mejor = i; }
   }
   return mejor;

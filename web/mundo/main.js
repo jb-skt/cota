@@ -5,12 +5,13 @@
  * repinta mapa y fichas desde el mismo objeto.
  */
 
-import { cargar, indiceDeHora, escenarios, operativaReal, operativaDemo,
+import { cargar, indiceDeHora, instanteDe, escenarios, operativaReal, operativaDemo,
          documentoDemo, PRESETS, PERILLAS_DEFECTO } from './datos.js';
 import { normaliza, luzDe } from './meteo.js';
 import { construyeSVG, construyeZonas, Superficie } from './panorama.js';
 import { Mundo } from './cielo.js';
 import * as ui from './ui.js';
+import { pintaDia, pintaPrevision, partes } from './prevision.js';
 
 const $ = id => document.getElementById(id);
 
@@ -20,6 +21,8 @@ const app = {
   // Editor de escenarios: perillas por sector y hora. Mientras esté activo,
   // el documento se construye desde aquí en vez de leer un preset.
   editor: false, horaDemo: 12, perillas: null, edSector: 'todos',
+  // Qué día resume «El día en la estación» y qué cota enseña la previsión.
+  dia: null, pv: { sector: 'baqueira', nivel: 'media', paso: 1 },
 };
 
 const SALTOS = [
@@ -69,7 +72,7 @@ function indiceActivo(doc) {
 }
 
 function fechaDe(doc, i) {
-  return doc ? new Date(doc.horas[i]) : new Date();
+  return doc ? instanteDe(doc.horas[i], doc.zona_horaria) : new Date();
 }
 
 function repinta() {
@@ -87,10 +90,7 @@ function repinta() {
   ui.pintaResumenes($('resumenes'), app.pano, estado, luz, app.sector);
   ui.pintaFichas($('fichas'), app.pano, estado, operativa, luz, app.sector);
   ui.pintaDetalle($('detalle'), app.pano, operativa, app.sector);
-  const sel = app.sector || app.pano.sectores[0].id;
-  ui.pintaHoraria($('horaria'), app.fuente === 'real' ? app.cotas : null,
-                  sel, app.pano.sectores.find(s => s.id === sel).nombre,
-                  app.fuente === 'real' ? indiceActivo(app.cotas) : 0, normaliza);
+  pintaBloquesPrevision(app.fuente === 'real' && !app.editor ? i : -1);
 
   // subtítulo: qué se está mirando y de dónde sale
   const hora = new Intl.DateTimeFormat('es-ES', {
@@ -98,6 +98,9 @@ function repinta() {
   }).format(fecha);
   const esc = app.editor ? { titulo: doc.titulo, descripcion: doc.descripcion }
                          : app.escenarios.find(e => e.id === app.fuente);
+  $('sectoresCuando').textContent = esc ? 'Escenario simulado' : hora;
+  // El titular dice de qué momento es la montaña: «ahora» sólo si lo es.
+  $('cuandoTit').textContent = esc ? 'simulada' : app.offset === 0 ? 'ahora' : etiquetaHora(doc, i);
   ui.pintaEstado($('estadoDatos'), doc,
     esc ? 'Datos del tiempo inventados' : `${hora} · modelo ${haceCuanto(doc.generado_en)}`);
   $('subtitulo').innerHTML = esc
@@ -120,6 +123,46 @@ function repinta() {
   if (app.sector) ui.pintaPanel($('panelSector'), estado.sectores[app.sector],
                                 app.pano, operativa, luz);
   else $('panelSector').hidden = true;
+}
+
+/** El día y la previsión horaria leen siempre la previsión real: un
+ *  escenario de demostración cambia la montaña, no el pronóstico. iSel es la
+ *  hora que enseña ahora el panorama (-1 si es un escenario). */
+function pintaBloquesPrevision(iSel) {
+  const doc = app.cotas;
+  const vacio = !doc;
+  $('hoy').hidden = vacio;
+  $('prevision').hidden = vacio;
+  if (vacio) return;
+  const iAhora = indiceDeHora(doc, new Date());
+  pintaDia($('hoy'), doc, app.pano, normaliza, {
+    fecha: app.dia, iAhora, iSel,
+    alElegirDia: f => { app.dia = f; repinta(); },
+    alElegirHora: (k, sector) => { if (sector) app.pv.sector = sector; verHora(k); },
+  });
+  pintaPrevision($('prevision'), doc, app.pano, normaliza, {
+    ...app.pv, iAhora, iSel,
+    alCambiar: v => { Object.assign(app.pv, v); repinta(); },
+    alElegirHora: verHora,
+  });
+}
+
+/** Lleva el panorama a una hora concreta de la previsión y, si la montaña
+ *  ha quedado fuera de la pantalla, sube hasta ella. */
+function verHora(k) {
+  app.fuente = 'real';
+  app.editor = false; $('editor').hidden = true;
+  app.offset = k - indiceDeHora(app.cotas, new Date());
+  pintaControles();
+  repinta();
+  const r = $('hero').getBoundingClientRect();
+  if (r.bottom < 120) $('hero').scrollIntoView({ block: 'start' });
+}
+
+function etiquetaHora(doc, i) {
+  const p = partes(doc.horas[i]);
+  const hoy = partes(doc.horas[indiceDeHora(doc, new Date())]).fecha;
+  return `${p.fecha === hoy ? 'hoy' : p.corto} ${p.hora} h`;
 }
 
 /* -------------------------------------------------------------- controles */
@@ -153,6 +196,15 @@ function controles() {
 
 function pintaControles() {
   const real = app.fuente === 'real' && !app.editor;
+  // Una hora elegida en la previsión que no es ninguno de los saltos fijos
+  // aparece como un botón más, ya pulsado, para que se sepa qué se ve.
+  $('segTiempo').querySelector('[data-extra]')?.remove();
+  if (real && app.cotas && !SALTOS.some(s => s.id === app.offset)) {
+    const b = document.createElement('button');
+    b.type = 'button'; b.dataset.v = app.offset; b.dataset.extra = '';
+    b.textContent = etiquetaHora(app.cotas, indiceActivo(app.cotas));
+    $('segTiempo').append(b);
+  }
   for (const b of $('segTiempo').children) {
     b.setAttribute('aria-pressed', String(Number(b.dataset.v) === app.offset && real));
     b.disabled = !real;
@@ -161,6 +213,9 @@ function pintaControles() {
     b.setAttribute('aria-pressed', String(b.dataset.v === app.fuente && !app.editor));
   }
   $('btnEditor').setAttribute('aria-expanded', String(app.editor));
+  // Si hay un escenario puesto, el desplegable se queda abierto: es donde
+  // está el botón para volver a los datos reales.
+  if (!real) $('demo').open = true;
 }
 
 /* ------------------------------------------------ editor de escenarios */

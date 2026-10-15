@@ -35,10 +35,11 @@
 
   <nav class="mu-nav" aria-label="Secciones">
     <a href="#hero">Estación</a>
-    <a href="#fichas">Sectores</a>
-    <a href="#detalle">Pistas y remontes</a>
-    <a href="#horaria">Previsión</a>
+    <a href="#hoy">Hoy</a>
+    <a href="#prevision">Previsión</a>
+    <a href="#sectores">Sectores</a>
     <a href="#modelos">Modelos</a>
+    <a href="#detalle">Pistas y remontes</a>
   </nav>
 
   <div class="mu-cabecera__dcha">
@@ -78,7 +79,7 @@
     <div class="mu-hero__capa">
       <div class="mu-hero__txt">
         <p class="mu-eyebrow">Meteorología y condiciones por sector</p>
-        <h1>Baqueira Beret <em>ahora</em></h1>
+        <h1>Baqueira Beret <em id="cuandoTit">ahora</em></h1>
         <p class="mu-hero__sub">La montaña, de un vistazo · el tiempo sobre el relieve real, por sector y por cota</p>
       </div>
       <div class="mu-estado" id="estadoDatos"></div>
@@ -93,16 +94,23 @@
       <span class="mu-grupo__etq" id="etqTiempo">Momento</span>
       <div class="mu-seg" role="group" aria-labelledby="etqTiempo" id="segTiempo"></div>
     </div>
-    <div class="mu-grupo">
-      <span class="mu-grupo__etq" id="etqEsc">Escenario de prueba</span>
-      <div class="mu-seg mu-seg--demo" role="group" aria-labelledby="etqEsc" id="segEscenario"></div>
-    </div>
-    <div class="mu-grupo">
-      <span class="mu-grupo__etq">Editor</span>
-      <button class="mu-seg__solo" id="btnEditor" type="button" aria-expanded="false" aria-controls="editor">
-        Combinar condiciones
-      </button>
-    </div>
+    <!-- Herramientas de demostración: útiles para enseñar el motor, pero no
+         es lo que viene a buscar quien mira el tiempo. Plegadas. -->
+    <details class="mu-demo" id="demo">
+      <summary>Escenarios de demostración <small>datos inventados</small></summary>
+      <div class="mu-demo__cuerpo">
+        <div class="mu-grupo">
+          <span class="mu-grupo__etq" id="etqEsc">Escenario</span>
+          <div class="mu-seg mu-seg--demo" role="group" aria-labelledby="etqEsc" id="segEscenario"></div>
+        </div>
+        <div class="mu-grupo">
+          <span class="mu-grupo__etq">Editor</span>
+          <button class="mu-seg__solo" id="btnEditor" type="button" aria-expanded="false" aria-controls="editor">
+            Combinar condiciones
+          </button>
+        </div>
+      </div>
+    </details>
     <p class="mu-barra__nota" id="subtitulo"></p>
   </div>
 
@@ -147,22 +155,26 @@
     <button class="mu-seg__solo" id="edReset" type="button">Volver al preset</button>
   </div>
 
-  <section class="mu-fichas" id="fichas" aria-label="Estado por sector"></section>
+  <!-- Orden de lectura de quien va a esquiar: qué tal está el día y cuándo
+       subir; las próximas horas en su cota; sector a sector; qué dicen los
+       modelos; y el inventario de pistas al final. -->
+  <section class="mu-dia" id="hoy" aria-label="El día en la estación"></section>
+  <section class="mu-prev" id="prevision" aria-label="Previsión por horas"></section>
 
-  <section class="mu-cta">
-    <div>
-      <h2>Detalle por pistas y remontes</h2>
-      <p>Consulta el estado de cada pista, los remontes, las cotas y el parte de nieve.</p>
-    </div>
-    <a class="mu-cta__boton" href="#detalle">Ver detalle de la estación →</a>
+  <section class="mu-sectores" id="sectores" aria-labelledby="sectoresTit">
+    <header class="mu-cap">
+      <p class="mu-cap__kick"><span class="mu-natur mu-natur--prev">Previsión</span> <span id="sectoresCuando"></span></p>
+      <h2 class="mu-cap__tit" id="sectoresTit">Sector a sector</h2>
+      <p class="mu-cap__ent">Lo mismo que dibuja la montaña, en sus tres cotas. Toca un sector para ver el detalle.</p>
+    </header>
+    <div class="mu-fichas" id="fichas"></div>
   </section>
 
-  <section class="mu-detalle" id="detalle" aria-label="Detalle de la estación"></section>
-  <section class="mu-horaria" id="horaria" aria-label="Previsión horaria"></section>
   <!-- Qué dicen GFS, IFS e ICON-EU en cada cota, y qué dice el modelo COTA.
        Datos del Weather Engine propio (datos/modelos.json), no de Open-Meteo:
        ver export_modelos.py y COTA_MOUNTAIN_MODEL.md §5.8. -->
   <section class="mu-modelos" id="modelos" aria-label="Qué dicen los modelos" data-cota-modelos></section>
+  <section class="mu-detalle" id="detalle" aria-label="Pistas y remontes"></section>
   <p class="mu-credito" id="credito"></p>
 </main>
 
