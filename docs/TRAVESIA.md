@@ -1,7 +1,7 @@
 # Travesía · piloto
 
-Página oculta (`web/travesia.html`, `noindex`, sin enlace en el menú): no es
-para el público general. Elige cima y cara; para cada cara, relieve, sol,
+Página pública (`web/travesia.html`, enlazada desde el menú como «Travesía»;
+antes de 2026-10-15 era oculta, con `noindex`). Elige cima y cara; para cada cara, relieve, sol,
 tiempo estimado e itinerario de OSM si lo hay.
 
 **COTA no evalúa el riesgo de aludes ni traza rutas.** La página enlaza el
