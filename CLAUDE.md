@@ -87,6 +87,11 @@ meteorológico), `docs/COTA_MOUNTAIN_MODEL.md` (validaciones y su evidencia),
   `pipeline/archiva_observado.py`): el histórico propio que lee la
   verificación. Con 30 días se deciden D-07,
   D-11 y D-12. Ver `docs/MOTOR.md` → «Verificación».
+- **Meteocat** (desde el 2026-10-21, `pipeline/meteocat.py`): predicción
+  municipal horaria de Naut Aran en «Modelos», al lado de COTA en el mismo
+  punto (Salardú, 1.253 m). Sólo en temporada (`cota/meteocat.py →
+  TEMPORADAS`, 2026-27: 28-nov → 4-abr), 2 consultas al día de un cupo de 100
+  al mes. No se publica ningún valor hasta que Javier informe al SMC (D-16).
 - **Tasa de acierto** (`medicion/acierto.py`): temperatura ±2 °C, categoría
   de viento y «precipita o no» en 3 h, por día; se publica en la web
   (Modelos → «¿Acierta?», `web/datos/acierto.json`). Primer día (15-oct, 30
@@ -118,7 +123,7 @@ verificacion/        (ignorada en main) la rama `verificacion` montada con git w
 datos_cota/          base SQLite (no versionada), caché HTTP y evidencia *.json (versionada)
 datos_internos/      entradas de construcción versionadas que no se publican
 cache/               descargas regenerables (MDT, XEMA, OSM, Open-Meteo) — no versionado
-tests/               unittest de Python (199 pruebas)
+tests/               unittest de Python (227 pruebas)
 ver_mundo.js         prueba visual y funcional de la página con Playwright
 actualiza.sh         ingesta + exportación + comprobación (lo que corre el workflow)
 ```
@@ -147,7 +152,9 @@ permisos rotos).
 - Pistas, remontes, bosque, edificios: OpenStreetMap (ODbL), versionados en `datos_internos/`.
 - Modelos: NOAA GFS, ECMWF IFS, DWD ICON-EU (ver licencias en `cota/registro.py`).
 - Observación para validar: Meteocat XEMA (sin clave para el histórico; ver `medicion/obs_xema.py`).
-- Credenciales en `.env` (ver `.env.example`): `AEMET_API_KEY`,
+- Predicción oficial: API de Meteocat (`METEOCAT_API_KEY`, alta personal hasta el 31-10-2027;
+  condiciones en `cota/registro.py → meteocat_api`: no alterar, citar, no dar a terceros).
+- Credenciales en `.env` (ver `.env.example`): `METEOCAT_API_KEY`, `AEMET_API_KEY`,
   `METEOFRANCE_CLIENT_ID` / `_CLIENT_SECRET` / `_APPLICATION_ID` / `_TOKEN`.
   Météo-France OAuth2 pendiente del `client_secret`. AEMET no sirve para esto.
 

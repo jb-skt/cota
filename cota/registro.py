@@ -287,6 +287,44 @@ FUENTES: dict[str, Fuente] = {
             "Meteocat."),
         modelos=(),
     ),
+    "meteocat_api": Fuente(
+        provider_id="meteocat_api",
+        cita="Predicció: Servei Meteorològic de Catalunya (Meteocat) · predicció municipal horària de Naut Aran",
+        nombre="Meteocat API (predicción municipal horaria)",
+        organismo="Servei Meteorològic de Catalunya · Generalitat de Catalunya",
+        url_base="https://api.meteo.cat/pronostic/v1/municipalHoraria/250254",
+        licencia="Condiciones de uso de la API del SMC (alta personal, no licencia abierta)",
+        estado=APROBADA,
+        atribucion_requerida=(
+            "Obligatoria: lo publicado tiene que llevar una referencia explícita "
+            "al producto y a la procedencia de los datos (SMC), y hay que "
+            "INFORMAR AL SMC de la publicación. Prohibido alterar el contenido."),
+        redistribucion=("Sólo como parte del producto declarado en el alta y con "
+                        "la cita; no se pueden dar los datos a terceros, ni "
+                        "total ni parcialmente. La rama `verificacion` donde se "
+                        "archivan es privada."),
+        autenticacion="Clave personal en la cabecera X-Api-Key (METEOCAT_API_KEY), válida hasta el 31-10-2027",
+        formato="JSON",
+        actualizacion="Predicción a 3 días, hora a hora; Meteocat no da hora de emisión",
+        verificado_en="2026-10-21",
+        evidencia=(
+            "Correo de alta del SMC a Javier (octubre de 2026). Cupos: predicción "
+            "100 consultas al mes, XEMA 750, XDDE 250, hasta el 31-10-2027; "
+            "/quotes/v1/consum-actual (comprobado el 2026-10-21, no gasta "
+            "consulta) añade «Quota» 300 y «Referència Bàsic» 2000. Condiciones "
+            "del correo: «No difondre a tercers, total ni parcialment, la "
+            "informació rebuda de l\u2019SMC», «No alterar el contingut de la "
+            "informació facilitada» y, en caso de difusión, «referència "
+            "explícita que indiqui el producte i la procedència de les dades i "
+            "s\u2019informarà a l\u2019SMC de la seva publicació»."),
+        notas=(
+            "Predicción ELABORADA para un punto (el del municipio, 1.253 m en el "
+            "MDT05), sin perfil vertical: no entra en la mediana de COTA, se "
+            "enseña al lado de COTA en el mismo punto. Sólo se consulta en "
+            "temporada de esquí (cota/meteocat.py → TEMPORADAS). No se publica "
+            "ningún valor hasta que Javier informe al SMC "
+            "(pipeline/meteocat.py → COMUNICADO_AL_SMC)."),
+    ),
     "aemet": Fuente(
         provider_id="aemet",
         cita="AEMET",

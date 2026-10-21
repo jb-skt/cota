@@ -72,6 +72,7 @@ jobs:
         continue-on-error: true
         env:
           PYTHON: python
+          METEOCAT_API_KEY: ${{ secrets.METEOCAT_API_KEY }}
         run: |
           git config user.name "COTA automático"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
@@ -87,6 +88,10 @@ jobs:
           # usa la verificación (y que no depende de que el portal siga ahí).
           python -m pipeline.archiva_observado \
             || echo "::warning::No se ha podido archivar la observación de la XEMA."
+          # Meteocat sólo consulta en temporada y sin pasarse del cupo; la web
+          # sale igual si falla (pipeline/meteocat.py).
+          python -m pipeline.meteocat \
+            || echo "::warning::Meteocat no se ha podido actualizar."
           python -m medicion.verificacion_consenso --salida verificacion/resultado.json \
             --web web/datos/acierto.json \
             || echo "::warning::La verificación contra la XEMA ha fallado; el archivo se guarda igual."

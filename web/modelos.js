@@ -122,6 +122,13 @@ const ModelosPantalla = (() => {
       } catch (e) {
         st.acierto = null;
       }
+      // Meteocat, igual: aparte y opcional (pipeline/meteocat.py).
+      try {
+        const m = await fetch('datos/meteocat.json', {cache: 'no-cache'});
+        st.meteocat = m.ok ? await m.json() : null;
+      } catch (e) {
+        st.meteocat = null;
+      }
     } catch (e) {
       st.error = e.message;
     } finally {
@@ -511,6 +518,7 @@ const ModelosPantalla = (() => {
       </ol>
       <div class="mo-datos">${datos.join('')}</div>
       ${seguimiento()}
+      ${meteocat()}
       <details class="mo-avisos"><summary>Lo que todavía no sabemos</summary><ul>${(st.doc.avisos || []).map(t => `<li>${esc(t)}</li>`).join('')}</ul></details>
     </section>`;
   }
@@ -553,6 +561,44 @@ const ModelosPantalla = (() => {
     </section>`;
   }
   const fDiaMes = new Intl.DateTimeFormat('es-ES', {day: 'numeric', month: 'long', timeZone: 'UTC'});
+
+  /* La predicción del servicio oficial, Meteocat, al lado de COTA en el mismo
+     punto (pipeline/meteocat.py). Sus valores van tal cual los publica: lo
+     exigen sus condiciones. Sólo en temporada y sólo tras informar al SMC. */
+  function meteocat() {
+    const m = st.meteocat;
+    const cab = `<h4 class="mo-h4" id="mo-meteocat-t">Meteocat frente a COTA</h4>`;
+    if (!m) return '';
+    const fecha = iso => fDiaMes.format(new Date(iso + 'T12:00:00Z'));
+    const t = m.temporada || m.siguiente_temporada;
+    const cuando = t ? `del ${fecha(t.inicio)} al ${fecha(t.fin)}` : 'cuando haya fechas de temporada';
+    const lugar = `${esc(m.punto.nombre)}, ${metros(m.punto.altitud_m)}`;
+    const aviso = txt => `<section class="mo-acierto mo-meteocat" aria-labelledby="mo-meteocat-t">
+      <div class="mo-kick">Servicio oficial · Meteocat</div>${cab}<p class="mo-sub">${txt}</p></section>`;
+    if (m.estado === 'fuera_de_temporada') {
+      return aviso(`Sólo en temporada de esquí, ${cuando}. Fuera de ella no se consulta la predicción de Meteocat.`);
+    }
+    if (m.estado === 'pendiente_comunicar_smc') {
+      return aviso(`Todavía no se publica: las condiciones de Meteocat piden informarle antes de enseñar su predicción.`);
+    }
+    if (m.estado !== 'ok') {
+      return aviso(`Sin datos de Meteocat ahora mismo${m.error ? ' (la última consulta ha fallado)' : ''}.`);
+    }
+    const c = m.cota || {};
+    const v = (s, i) => s ? s[i] : null;
+    const filas = m.horas.slice(0, 9).map((h, i) => `<tr><th scope="row">${dia(h)} ${hora(h)}</th>
+      <td>${num(m.meteocat.temperatura[i])}</td><td class="mo-tc">${num(v(c.temperatura, i))}</td>
+      <td>${num(m.meteocat.viento[i])}</td><td class="mo-tc">${num(v(c.viento, i))}</td>
+      <td>${num(m.meteocat.precipitacion[i])}</td><td class="mo-tc">${num(v(c.precipitacion, i))}</td></tr>`).join('');
+    return `<section class="mo-acierto mo-meteocat" aria-labelledby="mo-meteocat-t">
+      <div class="mo-kick">Servicio oficial · Meteocat</div>${cab}
+      <p class="mo-sub">Meteocat publica su predicción para el municipio de Naut Aran en un solo punto: ${lugar}. COTA calcula ese mismo punto con su motor. No es la misma cuenta: la de Meteocat es una predicción elaborada y no entra en la mediana de COTA.</p>
+      <div class="mo-tabla-env"><table class="mo-tabla"><caption>Meteocat y COTA en ${lugar}, cada 3 horas</caption>
+        <thead><tr><th scope="col">Hora</th><th scope="col">Temp. Meteocat °C</th><th scope="col">Temp. COTA °C</th><th scope="col">Viento Meteocat km/h</th><th scope="col">Viento COTA km/h</th><th scope="col">Precip. Meteocat mm/h</th><th scope="col">Precip. COTA mm/h</th></tr></thead>
+        <tbody>${filas}</tbody></table></div>
+      <p class="mo-pie">${esc(m.fuente)}. Consultada ${haceCuanto(m.consultado_en)}; Meteocat no indica la hora de emisión. ${esc(m.aviso)}</p>
+    </section>`;
+  }
   const VIENTO_CAT = {calma: 'calma', flojo: 'flojo', moderado: 'notable', fuerte: 'fuerte',
                       muyfuerte: 'ventisca', temporal: 'temporal'};
 

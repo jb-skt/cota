@@ -162,6 +162,33 @@ git fetch origin verificacion && git worktree add verificacion origin/verificaci
 .venv/bin/python -m medicion.verificacion_consenso            # → datos_cota/verificacion_consenso.json
 ```
 
+## Meteocat: la predicción oficial al lado de COTA (`pipeline/meteocat.py`)
+
+Desde el 2026-10-21 hay clave de la API de Meteocat (alta personal de Javier,
+válida hasta el 31-10-2027; `METEOCAT_API_KEY` en `.env` y en los secretos
+del repositorio). Se usa la **predicción municipal horaria de Naut Aran**
+(250254): 3 días, hora a hora, en UTC, para un solo punto (42,7067 N
+0,9012 E, junto a Salardú, 1.253 m en el MDT05). Es una predicción
+elaborada, sin perfil vertical: **no entra en la mediana**, se enseña en
+«Modelos» al lado de lo que COTA calcula en ese mismo punto, que se ingiere
+como punto de comparación (`cota/estaciones.py → puntos_comparacion`).
+
+- **Sólo en temporada** (`cota/meteocat.py → TEMPORADAS`; 2026-27: del 28 de
+  noviembre al 4 de abril). Un invierno sin fechas no consulta nada.
+- **Cupo**: 100 consultas de predicción al mes, que no se acumulan. Se
+  consulta sólo si la última tiene 10 h o más y quedan más de 5 en el mes
+  (mirar el cupo en `/quotes/v1/consum-actual` no gasta). Con el horario del
+  workflow son 2 al día, 62 en un mes de 31 días (lo comprueba un test).
+- **Archivo**: cada respuesta, tal cual, en `verificacion/meteocat/AAAA/MM/`
+  (rama privada). Permite medir algún día si Meteocat acierta y no repetir
+  consultas entre actualizaciones.
+- **Condiciones**: no se alteran los valores, se cita el producto y la
+  procedencia, y no se dan a terceros. Hay que **informar al SMC** de la
+  publicación: hasta que Javier lo haga, `COMUNICADO_AL_SMC` es None y la web
+  dice que está pendiente sin enseñar ningún valor.
+- Sin usar todavía: XEMA por la API (750/mes; la observación sigue llegando
+  sin clave por el portal abierto) y rayos de la XDDE (250/mes).
+
 ## Costes de una actualización
 
 Medido en GitHub Actions el 2026-10-15 con el horizonte de 14 días (los tres

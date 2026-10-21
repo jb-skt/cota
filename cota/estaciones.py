@@ -148,6 +148,20 @@ def puntos_verificacion() -> tuple[Punto, ...]:
         for codigo, e in ESTACIONES.items() if e["estado"] != "desmantelada")
 
 
+def puntos_comparacion() -> tuple[Punto, ...]:
+    """Puntos donde un servicio meteorológico publica su propia predicción,
+    para calcular COTA en el mismo sitio y enseñarlas juntas.
+
+    Hoy uno: el de la predicción municipal de Meteocat para Naut Aran
+    (`cota/meteocat.py`). Como los de verificación, no es una estación de
+    esquí y no sale en `catalogo()`.
+    """
+    from . import meteocat as M
+    return (Punto(f"meteocat-{M.MUNICIPIO}", f"Meteocat · {M.NOMBRE_MUNICIPIO}",
+                  M.LAT, M.LON, M.ALTITUD_M, "comparacion", "base",
+                  "Meteocat /referencia/v1/municipis", "IGN MDT05 en ese punto"),)
+
+
 def puntos_de(estacion_id: str) -> tuple[Punto, ...]:
     return catalogo()[estacion_id].puntos
 

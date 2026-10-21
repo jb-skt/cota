@@ -35,7 +35,7 @@ from pathlib import Path
 from .almacen import Almacen
 from .conectores import DISPONIBLES
 from .contrato import a_iso, ahora_utc
-from .estaciones import catalogo, puntos_verificacion
+from .estaciones import catalogo, puntos_comparacion, puntos_verificacion
 from .http import Cliente
 from .registro import FUENTES, exige_aprobada
 
@@ -48,13 +48,15 @@ def puntos_objetivo(estaciones: list[str] | None = None) -> list[tuple[float, fl
     """Coordenadas únicas de todos los puntos de las estaciones pedidas.
 
     Sin estaciones pedidas (lo que hace `actualiza.sh`) entran también los
-    termómetros de la XEMA: sin ellos la previsión no se podría verificar.
+    termómetros de la XEMA, sin los que la previsión no se podría verificar,
+    y el punto de la predicción de Meteocat, para comparar COTA en el mismo
+    sitio.
     """
     cat = catalogo()
     ids = estaciones or list(cat)
     puntos = [p for eid in ids for p in cat[eid].puntos]
     if not estaciones:
-        puntos += puntos_verificacion()
+        puntos += puntos_verificacion() + puntos_comparacion()
     vistos: dict[tuple[float, float], None] = {}
     for p in puntos:
         vistos[(round(p.lat, 5), round(p.lon, 5))] = None

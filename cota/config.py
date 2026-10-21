@@ -24,7 +24,7 @@ def carga_env() -> dict[str, str]:
             k, v = linea.split("=", 1)
             valores[k.strip()] = v.strip().strip('"').strip("'")
     valores.update({k: v for k, v in os.environ.items() if k in valores or
-                    k.startswith(("METEOFRANCE_", "AEMET_"))})
+                    k.startswith(("METEOFRANCE_", "AEMET_", "METEOCAT_"))})
     return valores
 
 
