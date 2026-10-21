@@ -194,6 +194,11 @@ como punto de comparación (`cota/estaciones.py → puntos_comparacion`).
   procedencia, y no se dan a terceros. Hay que **informar al SMC** de la
   publicación: hasta que Javier lo haga, `COMUNICADO_AL_SMC` es None y la web
   dice que está pendiente sin enseñar ningún valor.
+- **Medición** (`medicion/verificacion_meteocat.py`, en cada actualización →
+  `verificacion/resultado_meteocat.json` en la rama `verificacion`): en los
+  mismos casos, error de Meteocat (Vielha), de COTA (mediana bajada a YN) y
+  de la media de los dos, separado en noche y día y por plazo. Decide si
+  Meteocat entra en el modelo COTA y cómo; con 30 días, no antes.
 - Sin usar todavía: XEMA por la API (750/mes; la observación sigue llegando
   sin clave por el portal abierto) y rayos de la XDDE (250/mes).
 

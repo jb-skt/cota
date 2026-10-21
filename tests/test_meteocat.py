@@ -162,3 +162,31 @@ class Punto(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class Medicion(unittest.TestCase):
+    """medicion/verificacion_meteocat.py: mismos casos para Meteocat y COTA."""
+
+    def test_empareja_con_la_cota_disponible_a_la_vez(self):
+        from medicion import verificacion_meteocat as V
+        c = datetime(2026, 10, 22, 5, 10, tzinfo=timezone.utc)
+        met = [{"consultado_en": "2026-10-22T05:10Z", "valida": "2026-10-23T03:00",
+                "meteocat": 4.0, "plazo_h": 21.8}]
+        cota = {"2026-10-23T03:00": [(c - timedelta(hours=10), 0.0),   # demasiado vieja
+                                     (c - timedelta(hours=2), 1.0),    # la que vale
+                                     (c + timedelta(hours=6), 3.0)]}   # posterior: no
+        cs = V.empareja(met, cota, {"2026-10-23T03:00": 2.0})
+        self.assertEqual(len(cs), 1)
+        self.assertEqual(cs[0]["cota"], 1.0)
+        self.assertEqual(cs[0]["error_meteocat"], 2.0)
+        self.assertEqual(cs[0]["error_cota"], -1.0)
+        self.assertEqual(cs[0]["media"], 2.5)
+        self.assertTrue(cs[0]["noche"])
+        self.assertEqual(V.empareja(met, cota, {}), [])          # sin observación, nada
+        r = V.resume(cs)
+        self.assertEqual(r["global"]["gana_cota"], 1)
+        self.assertEqual(r["dia"], {"n": 0})
+
+    def test_vielha_es_el_municipio_medible(self):
+        from medicion import verificacion_meteocat as V
+        self.assertEqual(V.municipio_medible().xema, "YN")

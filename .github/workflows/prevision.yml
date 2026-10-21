@@ -95,6 +95,8 @@ jobs:
           python -m medicion.verificacion_consenso --salida verificacion/resultado.json \
             --web web/datos/acierto.json \
             || echo "::warning::La verificación contra la XEMA ha fallado; el archivo se guarda igual."
+          python -m medicion.verificacion_meteocat --salida verificacion/resultado_meteocat.json \
+            || echo "::warning::La medición de Meteocat frente a COTA ha fallado."
           git -C verificacion add -A
           if ! git -C verificacion diff --cached --quiet; then
             git -C verificacion commit -qm "Archivo de verificación $(date -u +%Y-%m-%dT%H%MZ)"
