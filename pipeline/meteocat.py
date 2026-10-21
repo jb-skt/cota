@@ -2,15 +2,16 @@
 """Predicción de Meteocat frente a COTA en el mismo punto: web/datos/meteocat.json.
 
 Qué hace en cada actualización:
-  1. Fuera de temporada (`cota/meteocat.py → TEMPORADAS`) no consulta nada.
-  2. En temporada, consulta la predicción horaria de Naut Aran sólo si la
-     última guardada tiene `ESPERA_H` horas o más y al cupo mensual le quedan
-     más de `RESERVA` consultas. Con las cuatro actualizaciones del workflow
-     (05:10, 11:40, 17:10, 23:10 UTC) eso son 2 consultas al día, 62 en un
-     mes de 31 días, de las 100 del cupo. Mirar el cupo no gasta consulta.
-  3. Guarda la respuesta tal cual en `verificacion/meteocat/AAAA/MM/` (la
-     rama `verificacion`, privada): es lo que hace falta para medir algún día
-     si Meteocat acierta, y lo que permite no repetir consulta.
+  1. Fuera de temporada y del periodo de pruebas (`cota/meteocat.py →
+     TEMPORADAS, PRUEBAS`) no consulta nada.
+  2. Si no, consulta cada municipio de `cota/meteocat.py → MUNICIPIOS` sólo
+     si su última respuesta tiene `espera_h` horas o más y al cupo mensual le
+     quedan más de su `reserva`. Con las cuatro actualizaciones del workflow
+     (05:10, 11:40, 17:10, 23:10 UTC): Naut Aran 2 al día y Vielha 1, 93 en
+     un mes de 31 días, de las 100 del cupo. Mirar el cupo no gasta consulta.
+  3. Guarda cada respuesta tal cual en `verificacion/meteocat/<municipio>/
+     AAAA/MM/` (la rama `verificacion`, privada): es lo que hace falta para
+     medir si Meteocat acierta, y lo que permite no repetir consulta.
   4. Escribe para la web la última predicción guardada al lado de lo que dice
      COTA en el mismo punto (1.253 m, junto a Salardú), cada 3 h.
 
@@ -47,8 +48,6 @@ BD = RAIZ / "datos_cota" / "cota.sqlite"
 ARCHIVO = RAIZ / "verificacion" / "meteocat"
 DESTINO = RAIZ / "web" / "datos" / "meteocat.json"
 
-ESPERA_H = 10          # entre una consulta y la siguiente
-RESERVA = 5            # consultas del mes que no se gastan nunca
 PASO_H = 3             # el paso común de los tres modelos
 HORIZONTE_H = 48
 
@@ -58,14 +57,15 @@ COMUNICADO_AL_SMC: date | None = None
 
 
 # ------------------------------------------------------------------ archivo
-def ultima(carpeta: Path = ARCHIVO) -> dict | None:
+def ultima(carpeta: Path) -> dict | None:
+    """La última respuesta guardada en la carpeta de un municipio."""
     ficheros = sorted(carpeta.glob("*/*/*.json.gz"))
     if not ficheros:
         return None
     return json.loads(gzip.decompress(ficheros[-1].read_bytes()))
 
 
-def guarda(reg: dict, carpeta: Path = ARCHIVO) -> Path:
+def guarda(reg: dict, carpeta: Path) -> Path:
     t = _dt(reg["consultado_en"])
     destino = carpeta / f"{t:%Y}" / f"{t:%m}" / f"{t:%Y-%m-%dT%H%M}Z.json.gz"
     destino.parent.mkdir(parents=True, exist_ok=True)
@@ -75,18 +75,18 @@ def guarda(reg: dict, carpeta: Path = ARCHIVO) -> Path:
     return destino
 
 
-def toca_consultar(ahora: datetime, ultima_reg: dict | None,
-                   restantes: int | None) -> tuple[bool, str]:
-    if M.temporada(ahora.date()) is None:
+def toca_consultar(ahora: datetime, ultima_reg: dict | None, restantes: int | None,
+                   mun: M.Municipio = M.MUNICIPIOS[0]) -> tuple[bool, str]:
+    if not M.se_consulta(ahora.date()):
         return False, "fuera de temporada"
     if ultima_reg is not None:
         edad = ahora - _dt(ultima_reg["consultado_en"])
-        if edad < timedelta(hours=ESPERA_H):
+        if edad < timedelta(hours=mun.espera_h):
             return False, f"la última consulta tiene {edad.total_seconds() / 3600:.1f} h"
     if restantes is None:
         return False, "no se ha podido leer el cupo"
-    if restantes <= RESERVA:
-        return False, f"quedan {restantes} consultas este mes (reserva {RESERVA})"
+    if restantes <= mun.reserva:
+        return False, f"quedan {restantes} consultas este mes (reserva {mun.reserva})"
     return True, f"quedan {restantes} consultas este mes"
 
 
@@ -169,21 +169,31 @@ def salida(ahora: datetime, reg: dict | None, cota: dict | None,
 
 def main() -> None:
     ahora = datetime.now(timezone.utc).replace(second=0, microsecond=0)
-    reg = ultima()
-    error = None
-    if M.temporada(ahora.date()) is None:
-        hacer, motivo = False, "fuera de temporada: no se consulta"
-    else:
+    publicado = M.MUNICIPIOS[0]
+    reg, motivo, error = ultima(ARCHIVO / publicado.codigo), "fuera de temporada: no se consulta", None
+    if M.se_consulta(ahora.date()):
         try:
-            hacer, motivo = toca_consultar(ahora, reg, M.consultas_restantes())
+            restantes = M.consultas_restantes()
+        except Exception as e:
+            restantes, error = None, f"{type(e).__name__}: {e}"
+            print(f"::warning::Meteocat (cupo): {error}", file=sys.stderr)
+        for mun in M.MUNICIPIOS:
+            carpeta = ARCHIVO / mun.codigo
+            ult = ultima(carpeta)
+            hacer, por_que = toca_consultar(ahora, ult, restantes, mun)
             if hacer:
-                nuevo = M.descarga_horaria()
-                destino = guarda(nuevo)
-                print(f"Meteocat: guardado {destino.relative_to(RAIZ)}")
-                reg = nuevo
-        except Exception as e:          # la web sigue con la última guardada
-            hacer, motivo, error = False, "la consulta ha fallado", f"{type(e).__name__}: {e}"
-            print(f"::warning::Meteocat: {error}", file=sys.stderr)
+                try:
+                    ult = M.descarga_horaria(mun.codigo)
+                    destino = guarda(ult, carpeta)
+                    restantes -= 1
+                    print(f"Meteocat {mun.nombre}: guardado {destino.relative_to(RAIZ)}")
+                except Exception as e:      # la web sigue con la última guardada
+                    por_que, error = "la consulta ha fallado", f"{type(e).__name__}: {e}"
+                    print(f"::warning::Meteocat {mun.nombre}: {error}", file=sys.stderr)
+            else:
+                print(f"Meteocat {mun.nombre}: no se consulta ({por_que})")
+            if mun is publicado:
+                reg, motivo = ult, por_que
     doc = salida(ahora, reg, None, motivo, error)
     if doc["estado"] == "ok" and BD.exists():
         cx = sqlite3.connect(f"file:{BD}?mode=ro", uri=True)

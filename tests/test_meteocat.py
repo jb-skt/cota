@@ -20,7 +20,9 @@ from pipeline import meteocat as P
 MUESTRA = json.loads((Path(__file__).parent / "fixtures" /
                       "meteocat_horaria_250254.json").read_text())
 EN_TEMPORADA = datetime(2026, 12, 15, 5, 10, tzinfo=timezone.utc)
-FUERA = datetime(2026, 10, 22, 5, 10, tzinfo=timezone.utc)
+FUERA = datetime(2026, 10, 22, 5, 10, tzinfo=timezone.utc)      # en pruebas: se consulta, no se publica
+NUNCA = datetime(2027, 5, 1, 5, 10, tzinfo=timezone.utc)
+NAUT, VIELHA = M.MUNICIPIOS
 
 
 def reg(cuando: datetime) -> dict:
@@ -37,6 +39,13 @@ class Temporada(unittest.TestCase):
 
     def test_un_invierno_sin_fechas_no_consulta(self):
         self.assertIsNone(M.temporada(date(2027, 12, 15)))
+        self.assertFalse(M.se_consulta(date(2027, 12, 15)))
+
+    def test_el_periodo_de_pruebas_consulta_y_enlaza_con_la_temporada(self):
+        self.assertTrue(M.se_consulta(date(2026, 10, 21)))
+        self.assertTrue(M.se_consulta(date(2026, 11, 27)))
+        self.assertIsNone(M.temporada(date(2026, 11, 27)))
+        self.assertFalse(M.se_consulta(date(2026, 10, 20)))
 
     def test_ninguna_temporada_pasa_de_cuatro_meses_y_medio(self):
         for ini, fin in M.TEMPORADAS:
@@ -44,8 +53,9 @@ class Temporada(unittest.TestCase):
 
 
 class CuandoConsultar(unittest.TestCase):
-    def test_fuera_de_temporada_nunca(self):
-        self.assertFalse(P.toca_consultar(FUERA, None, 100)[0])
+    def test_fuera_de_temporada_y_de_pruebas_nunca(self):
+        self.assertFalse(P.toca_consultar(NUNCA, None, 100)[0])
+        self.assertTrue(P.toca_consultar(FUERA, None, 100)[0])
 
     def test_espera_entre_consultas(self):
         reciente = reg(EN_TEMPORADA - timedelta(hours=6))
@@ -54,23 +64,30 @@ class CuandoConsultar(unittest.TestCase):
         self.assertTrue(P.toca_consultar(EN_TEMPORADA, vieja, 100)[0])
 
     def test_la_reserva_no_se_gasta_y_sin_cupo_legible_no_se_consulta(self):
-        self.assertFalse(P.toca_consultar(EN_TEMPORADA, None, P.RESERVA)[0])
+        self.assertFalse(P.toca_consultar(EN_TEMPORADA, None, NAUT.reserva)[0])
         self.assertFalse(P.toca_consultar(EN_TEMPORADA, None, None)[0])
-        self.assertTrue(P.toca_consultar(EN_TEMPORADA, None, P.RESERVA + 1)[0])
+        self.assertTrue(P.toca_consultar(EN_TEMPORADA, None, NAUT.reserva + 1)[0])
+        # Vielha se corta antes que el municipio que se publica
+        self.assertFalse(P.toca_consultar(EN_TEMPORADA, None, VIELHA.reserva, VIELHA)[0])
+        self.assertTrue(P.toca_consultar(EN_TEMPORADA, None, VIELHA.reserva, NAUT)[0])
 
     def test_con_las_horas_del_workflow_un_mes_cabe_en_el_cupo(self):
         """Las cuatro actualizaciones diarias, un mes de 31 días: hay que
         quedarse lejos de las 100 consultas, también con retrasos de GitHub."""
         for retraso in (0, 25, 70):
-            ultima, n = None, 0
+            ultima, por_mun, n = {}, {m.codigo: 0 for m in M.MUNICIPIOS}, 0
             t0 = datetime(2026, 12, 1, tzinfo=timezone.utc)
             for d in range(31):
                 for h, mi in ((5, 10), (11, 40), (17, 10), (23, 10)):
                     ahora = t0 + timedelta(days=d, hours=h, minutes=mi + retraso)
-                    if P.toca_consultar(ahora, ultima, 100 - n)[0]:
-                        ultima, n = reg(ahora), n + 1
+                    for m in M.MUNICIPIOS:
+                        if P.toca_consultar(ahora, ultima.get(m.codigo), 100 - n, m)[0]:
+                            ultima[m.codigo], n = reg(ahora), n + 1
+                            por_mun[m.codigo] += 1
             with self.subTest(retraso_min=retraso):
-                self.assertLessEqual(n, 62)
+                self.assertLessEqual(n, 100 - NAUT.reserva)
+                self.assertEqual(por_mun[NAUT.codigo], 62)     # 2 al día, entero
+                self.assertGreaterEqual(por_mun[VIELHA.codigo], 25)
 
 
 class Series(unittest.TestCase):

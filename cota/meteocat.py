@@ -14,8 +14,8 @@ no gasta consulta): predicción 100 al mes, XEMA 750, XDDE 250, «Quota» 300 y
 «Referència Bàsic» 2000. Son MENSUALES y no se acumulan. La clave vale hasta
 el 31-10-2027.
 
-Sólo en temporada de esquí: fuera de `TEMPORADAS` no se hace ninguna
-consulta. Las fechas son las que da Javier para cada invierno; un invierno sin
+Sólo en temporada de esquí (y en el periodo de `PRUEBAS`): fuera de ellos
+no se hace ninguna consulta. Las fechas son las que da Javier para cada invierno; un invierno sin
 fechas no consulta nada (no se suponen).
 
 La clave va en `.env` como METEOCAT_API_KEY (en el workflow, el secreto del
@@ -27,6 +27,7 @@ import json
 import ssl
 import urllib.error
 import urllib.request
+from dataclasses import dataclass
 from datetime import date, datetime, timezone
 
 import certifi
@@ -48,6 +49,40 @@ TEMPORADAS: tuple[tuple[date, date], ...] = (
     (date(2026, 11, 28), date(2027, 4, 4)),
 )
 
+# Antes de la primera temporada se consulta igual, para probar el conector y
+# acumular archivo con el que medir (lo pidió Javier el 2026-10-21). En
+# pruebas no se publica nada: la web sigue «fuera de temporada».
+PRUEBAS: tuple[tuple[date, date], ...] = (
+    (date(2026, 10, 21), date(2026, 11, 27)),
+)
+
+
+@dataclass(frozen=True)
+class Municipio:
+    codigo: str
+    nombre: str
+    lat: float                 # las de /referencia/v1/municipis, tal cual
+    lon: float
+    espera_h: int              # horas mínimas entre consultas
+    reserva: int               # no se consulta si al mes le quedan estas o menos
+    xema: str | None           # estación XEMA junto al punto, si la hay
+    nota: str
+
+
+# Por orden de prioridad: el primero es el que se publica. Cupo: Naut Aran 2
+# al día y Vielha 1 son 93 en un mes de 31 días, de 100; Vielha se corta
+# antes (reserva mayor) para no dejar sin datos al que se publica.
+MUNICIPIOS: tuple[Municipio, ...] = (
+    Municipio(MUNICIPIO, NOMBRE_MUNICIPIO, LAT, LON, 10, 5, None,
+              "El de Baqueira. Punto junto a Salardú, 1.253 m en el MDT05. "
+              "Ninguna estación XEMA cerca: no se puede verificar directamente."),
+    Municipio("252430", "Vielha e Mijaran", 42.701969969775746, 0.7956508510111076,
+              20, 15, "YN",
+              "Para MEDIR: el punto está a 0,7 km de la XEMA Vielha-Elipòrt "
+              "(YN, 1.029 m), que COTA ya archiva para verificar. Su altitud "
+              "no se conoce (cae fuera del recorte del MDT05)."),
+)
+
 PLAN_PREDICCION = "Predicció_100"
 VARIABLES = ("temp", "tempXafogor", "precipitacio", "estatCel", "velVent",
              "dirVent", "humitat")
@@ -65,6 +100,11 @@ def temporada(d: date) -> tuple[date, date] | None:
         if ini <= d <= fin:
             return ini, fin
     return None
+
+
+def se_consulta(d: date) -> bool:
+    """En temporada o en el periodo de pruebas."""
+    return temporada(d) is not None or any(i <= d <= f for i, f in PRUEBAS)
 
 
 def siguiente_temporada(d: date) -> tuple[date, date] | None:

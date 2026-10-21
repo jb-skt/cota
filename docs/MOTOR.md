@@ -174,14 +174,22 @@ elaborada, sin perfil vertical: **no entra en la mediana**, se enseña en
 como punto de comparación (`cota/estaciones.py → puntos_comparacion`).
 
 - **Sólo en temporada** (`cota/meteocat.py → TEMPORADAS`; 2026-27: del 28 de
-  noviembre al 4 de abril). Un invierno sin fechas no consulta nada.
-- **Cupo**: 100 consultas de predicción al mes, que no se acumulan. Se
-  consulta sólo si la última tiene 10 h o más y quedan más de 5 en el mes
-  (mirar el cupo en `/quotes/v1/consum-actual` no gasta). Con el horario del
-  workflow son 2 al día, 62 en un mes de 31 días (lo comprueba un test).
-- **Archivo**: cada respuesta, tal cual, en `verificacion/meteocat/AAAA/MM/`
-  (rama privada). Permite medir algún día si Meteocat acierta y no repetir
-  consultas entre actualizaciones.
+  noviembre al 4 de abril) y en el **periodo de pruebas** (`PRUEBAS`, del
+  21-oct al 27-nov de 2026, pedido por Javier): en pruebas se consulta y se
+  archiva, pero la web sigue «fuera de temporada». Un invierno sin fechas no
+  consulta nada.
+- **Dos municipios** (`MUNICIPIOS`): Naut Aran, el que se publica, y
+  **Vielha e Mijaran, para medir**: su punto está a 0,7 km de la XEMA
+  Vielha-Elipòrt (YN, 1.029 m), que ya está en el archivo de verificación.
+  El de Naut Aran (Salardú) no tiene estación cerca y no se puede verificar.
+- **Cupo**: 100 consultas de predicción al mes, que no se acumulan. Cada
+  municipio se consulta si su última respuesta tiene `espera_h` horas o más
+  (Naut Aran 10, Vielha 20) y al mes le quedan más de su `reserva` (5 y 15;
+  mirar el cupo en `/quotes/v1/consum-actual` no gasta). Con el horario del
+  workflow son 2 + 1 al día, 93 en un mes de 31 días (lo comprueba un test).
+- **Archivo**: cada respuesta, tal cual, en
+  `verificacion/meteocat/<municipio>/AAAA/MM/` (rama privada). Permite medir
+  si Meteocat acierta y no repetir consultas entre actualizaciones.
 - **Condiciones**: no se alteran los valores, se cita el producto y la
   procedencia, y no se dan a terceros. Hay que **informar al SMC** de la
   publicación: hasta que Javier lo haga, `COMUNICADO_AL_SMC` es None y la web
