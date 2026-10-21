@@ -93,7 +93,7 @@ meteorológico), `docs/COTA_MOUNTAIN_MODEL.md` (validaciones y su evidencia),
   TEMPORADAS`, 2026-27: 28-nov → 4-abr; antes, periodo de pruebas sin
   publicar). Se archiva también Vielha, junto a la XEMA YN, para medir si
   Meteocat acierta frente a COTA. 3 consultas al día de un cupo de 100 al mes.
-  No se publica ningún valor hasta que Javier informe al SMC (D-16).
+  Javier informó al SMC el 2026-10-21: en temporada se publica.
 - **Tasa de acierto** (`medicion/acierto.py`): temperatura ±2 °C, categoría
   de viento y «precipita o no» en 3 h, por día; se publica en la web
   (Modelos → «¿Acierta?», `web/datos/acierto.json`). Primer día (15-oct, 30

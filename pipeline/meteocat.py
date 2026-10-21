@@ -53,7 +53,7 @@ HORIZONTE_H = 48
 
 # Fecha en que Javier informó al SMC de la publicación (condición de la
 # clave). Hasta entonces la web dice que está pendiente y no enseña valores.
-COMUNICADO_AL_SMC: date | None = None
+COMUNICADO_AL_SMC: date | None = date(2026, 10, 21)   # correo de Javier al SMC
 
 
 # ------------------------------------------------------------------ archivo
