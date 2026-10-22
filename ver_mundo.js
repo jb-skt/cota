@@ -304,6 +304,28 @@ async function estado(pagina) {
     else mal('hay horas observadas con botón de ver la montaña');
   }
 
+  console.log('\n6c. La semana de un vistazo');
+  const semana = await pagina.evaluate(() => {
+    const s = document.querySelector('#semana');
+    const filas = [...(s?.querySelectorAll('.se-tabla tbody tr') || [])];
+    const tramos = filas[0] ? [...filas[0].querySelectorAll('td')].map(td => td.textContent.trim()) : [];
+    const esquia = filas.find(f => f.querySelector('th')?.textContent.includes('¿Se esquía?'));
+    return {
+      enMenu: !!document.querySelector('.mu-nav a[href="#semana"]'),
+      tramos, resumen: s ? s.querySelectorAll('.pv-dato').length : 0,
+      chips: esquia ? esquia.querySelectorAll('.pv-chip').length : 0,
+      chipsSinTexto: esquia ? [...esquia.querySelectorAll('.pv-chip')].filter(c => !c.querySelector('.mu-oculto')?.textContent).length : 0,
+      suelo: document.querySelector('#semana .pv-dato')?.textContent || '',
+    };
+  });
+  if (semana.enMenu) ok('«Semana» en el menú'); else mal('falta «Semana» en el menú');
+  const deDia = semana.tramos.filter(t => t !== 'Día');
+  if (deDia.length >= 15 && deDia.every(t => ['Mañ.', 'Tarde', 'Noche'].includes(t))) ok(`${deDia.length} tramos por día y ${semana.tramos.length - deDia.length} de tendencia`);
+  else mal(`tramos inesperados en la semana: ${semana.tramos.slice(0, 6).join(', ')}… (${deDia.length})`);
+  if (semana.resumen === 4) ok('resumen de cuatro datos arriba'); else mal(`el resumen tiene ${semana.resumen} datos`);
+  if (semana.chips && !semana.chipsSinTexto) ok('«¿Se esquía?» con símbolo y texto, no sólo color');
+  else mal('«¿Se esquía?» sin valoración o sin texto accesible');
+
   console.log('\n7. Transición a lo largo del día');
   // El encargo pide un vídeo de las transiciones. Aquí se deja la secuencia
   // de fotogramas: misma geografía, misma meteorología, sólo cambia la hora.

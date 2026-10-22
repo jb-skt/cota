@@ -638,6 +638,19 @@ input, select, textarea { font-size: 16px; }
 .pv-vis { font-size: 12px; font-weight: 600; color: var(--piedra); }
 .pv-vis--baja, .pv-vis--nula { color: #A35F00; font-weight: 800; }
 .pv-chip { display: inline-flex; }
+/* La semana de un vistazo (semana.js): la misma tabla y las mismas clases
+   que «Previsión», sin escalas de color nuevas (el libro de marca no las
+   define). Los tramos de bloques de 6 h llevan el fondo de papel, como la
+   tendencia: mismo dato, menos detalle. */
+.se-resumen { margin-bottom: 14px; }
+@media (min-width: 900px) { .se-resumen { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.se-tabla td.se-bloque { background: var(--papel); }
+.se-tramo { font-size: 10.5px; font-weight: 700; color: var(--acero); }
+.se-acuerdo { display: inline-flex; }
+.se-acuerdo svg { width: 12px; height: 12px; }
+.se-leyenda { display: flex; flex-wrap: wrap; gap: 6px 14px; margin: 10px 0 0; }
+.se-leyenda > span { display: inline-flex; align-items: center; gap: 5px; }
+
 /* Los tres días anteriores (Observado, XEMA). Se distinguen de la previsión
    por el rótulo de la franja, la raya gruesa de «Ahora» y el rayado del
    fondo; el color no lo dice solo. */

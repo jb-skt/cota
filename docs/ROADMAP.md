@@ -28,6 +28,11 @@ sigue, por orden, y lo que espera una decisión.
   invierno y −22 % en octubre; ver `docs/COTA_MOUNTAIN_MODEL.md` §5.9. La
   verificación diaria mide la variante anterior al lado.
 
+- **La semana de un vistazo** (2026-10-22): pantalla adicional con la
+  previsión por tramos (mañana, tarde, noche) hasta el día 7 y la tendencia
+  hasta el 14 (`web/mundo/semana.js`). De paso, las flechas de viento de
+  «Previsión» apuntaban de dónde venía el viento y no adónde iba: corregido.
+
 ## Siguientes pasos, por orden
 
 1. **Validar en temporada lo que hoy es convención.** El plan del día y el

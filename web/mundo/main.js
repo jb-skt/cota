@@ -12,6 +12,7 @@ import { construyeSVG, construyeZonas, Superficie } from './panorama.js';
 import { Mundo } from './cielo.js';
 import * as ui from './ui.js';
 import { pintaDia, pintaPrevision, partes } from './prevision.js';
+import { pintaSemana } from './semana.js';
 import { pintaRuta, ENTRADAS, NIVELES_ESQUI } from './ruta.js';
 import { Vida, cedeAlTiempo } from './vida.js';
 
@@ -25,6 +26,7 @@ const app = {
   editor: false, horaDemo: 12, perillas: null, edSector: 'todos',
   // Qué día resume «El día en la estación» y qué cota enseña la previsión.
   dia: null, pv: { sector: 'baqueira', nivel: 'media', paso: 1 },
+  semana: { sector: 'baqueira', nivel: 'alta' },
   // Ruta del día: dónde aparca y qué nivel tiene. Se recuerda en el
   // navegador, porque es de la persona, no del día.
   ruta: { inicio: guardado('cota.ruta.inicio', 'baqueira'),
@@ -148,7 +150,7 @@ function escribeURL() {
 // Bloques que se repintan enteros con innerHTML. Si el foco estaba dentro,
 // el botón pulsado desaparece y quien usa teclado vuelve al principio de la
 // página; por eso se anota antes de repintar y se devuelve después.
-const REPINTADOS = ['hoy', 'ruta', 'prevision', 'fichas', 'detalle', 'panelSector', 'resumenes'];
+const REPINTADOS = ['hoy', 'ruta', 'prevision', 'semana', 'fichas', 'detalle', 'panelSector', 'resumenes'];
 // Atributos que describen el estado, no la identidad del control.
 const ATR_ESTADO = new Set(['data-sel', 'data-activo']);
 
@@ -195,7 +197,8 @@ function devuelveVista(v) {
 }
 
 const PINTORES = { hoy: () => pintaHoy(contextoBloques()), ruta: () => pintaPlan(contextoBloques()),
-                   prevision: () => pintaPrev(contextoBloques()) };
+                   prevision: () => pintaPrev(contextoBloques()),
+                   semana: () => pintaSem(contextoBloques()) };
 
 /** Repinta la página, o sólo los bloques nombrados ('hoy', 'ruta',
  *  'prevision') cuando lo pulsado no afecta a más: repintarlo todo en cada
@@ -276,11 +279,13 @@ function pintaBloquesPrevision(iSel) {
   const vacio = !doc;
   $('hoy').hidden = vacio;
   $('prevision').hidden = vacio;
+  $('semana').hidden = vacio;
   if (vacio) return;
   const ctx = { doc, iAhora: indiceDeHora(doc, new Date()), iSel };
   pintaHoy(ctx);
   pintaPlan(ctx);
   pintaPrev(ctx);
+  pintaSem(ctx);
 }
 
 /** Lo mismo que calcula pintaTodo para estos bloques, para repintar uno solo. */
@@ -313,6 +318,13 @@ function pintaPlan({ doc, iAhora }) {
     // El plan se calcula aparte (ruta_calculo.js): cuando llega, sólo él.
     alListo: () => repinta('ruta'),
     alVerHora: verHora,
+  });
+}
+
+function pintaSem({ doc, iAhora }) {
+  pintaSemana($('semana'), doc, app.pano, normaliza, {
+    ...app.semana, iAhora,
+    alCambiar: v => { Object.assign(app.semana, v); repinta('semana'); },
   });
 }
 

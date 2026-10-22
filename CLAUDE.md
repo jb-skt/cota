@@ -61,7 +61,7 @@ meteorológico), `docs/COTA_MOUNTAIN_MODEL.md` (validaciones y su evidencia),
 
 - **Una sola página** (`web/index.html`): mini mundo (panorama del relieve
   real con el tiempo dibujado encima), «El día en la estación», «Tu plan del
-  día», previsión por cota, sectores, «Modelos», pistas y remontes.
+  día», previsión por cota, la semana de un vistazo, sectores, «Modelos», pistas y remontes.
 - **Horizonte de 14 días**: días 1–3 hora a hora (`horas`/`series`, lo que
   usan el panorama y el plan); días 4–14 en `prevision.json → largo` (bloques
   de 6 h; desde el día 8, «Tendencia» por día). Nunca con un solo modelo. El
@@ -81,6 +81,12 @@ meteorológico), `docs/COTA_MOUNTAIN_MODEL.md` (validaciones y su evidencia),
   viento, tiempos y colas (`web/mundo/afluencia.js`, estimadas; preparado para
   medidas en `prevision.json → afluencia`).
 - Sin parte oficial: apertura de pistas y remontes = «sin datos».
+- **La semana de un vistazo** (2026-10-22, `web/mundo/semana.js`, sección
+  `#semana`, «Semana» en el menú): toda la previsión en una tabla por tramos
+  (mañana 9–13, tarde 13–17, noche 17–9) hasta el día 7 y la tendencia hasta
+  el 14, por sector y cota, con «¿Se esquía?» (tiempo + nieve en el suelo) y
+  el acuerdo entre modelos. Inspirada en snow-forecast. Sin escalas de color
+  nuevas: el libro de marca no define escalas de temperatura ni de nieve.
 - **Sin nieve no hay día de esquí** (2026-10-22): `prevision.json →
   nieve_suelo` es la mediana de 12 h del sensor de nieve de Bonaigua (XEMA,
   `pipeline/observado.py → nieve_en_suelo`). Menos de 10 cm = sin nieve
@@ -115,8 +121,8 @@ meteorológico), `docs/COTA_MOUNTAIN_MODEL.md` (validaciones y su evidencia),
 ```
 web/                 lo que se publica (Vercel despliega esta carpeta)
   index.html         la página
-  mundo/             módulos ES: main, datos, meteo, prevision, ruta, afluencia, vida,
-                     ui, panorama, cielo
+  mundo/             módulos ES: main, datos, meteo, prevision, semana, ruta, afluencia,
+                     vida, ui, panorama, cielo
   modelos.js/.css    sección «Modelos»
   datos/             SÓLO lo que carga el navegador (lo exige un test)
 cota/                motor: conectores, ingesta, descenso, consenso, registro de

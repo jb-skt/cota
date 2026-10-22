@@ -19,7 +19,7 @@ const miles = n => Math.round(n).toLocaleString('es-ES');
 const grados = t => (t == null ? '—' : `${Math.round(t)}°`);
 /** Sensación térmica en una celda. Destacada (cifra en negrita, no sólo
  *  color) cuando el viento la baja 3 °C o más, o cuando pasa de −15 °C. */
-const sensHTML = (s, t) => (s == null ? '<span class="pv-nada" title="Sin datos">—<span class="mu-oculto">sin datos</span></span>'
+export const sensHTML = (s, t) => (s == null ? '<span class="pv-nada" title="Sin datos">—<span class="mu-oculto">sin datos</span></span>'
   : `<span class="pv-sens${s <= -15 ? ' is-muyfria' : t != null && t - s >= 3 ? ' is-fria' : ''}">${grados(s)}</span>`);
 const FILA_SENS = 'Sensación <small>°C · por el viento</small>';
 
@@ -44,7 +44,7 @@ export function partes(iso) {
 
 const hh = h => `${String(h).padStart(2, '0')} h`;
 
-function nombreDia(fecha, hoy) {
+export function nombreDia(fecha, hoy) {
   const p = partes(`${fecha}T00:00`);
   const d0 = Date.UTC(...hoy.split('-').map((v, k) => (k === 1 ? v - 1 : +v)));
   const d1 = Date.UTC(...fecha.split('-').map((v, k) => (k === 1 ? v - 1 : +v)));
@@ -280,16 +280,16 @@ function titularTiempo(r, cuando) {
 
 /* ------------------------------------------------------------- pintado */
 
-const simbolo = n => `<i class="pv-sim pv-sim--${NIVELES[n].id}" aria-hidden="true">${NIVELES[n].simbolo}</i>`;
+export const simbolo = n => `<i class="pv-sim pv-sim--${NIVELES[n].id}" aria-hidden="true">${NIVELES[n].simbolo}</i>`;
 
-const IC = {
+export const IC = {
   termo: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4.5a2 2 0 0 1 4 0v9.2a4 4 0 1 1-4 0z" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M12 10v6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
   viento: '<svg viewBox="0 0 24 24" aria-hidden="true"><g stroke="currentColor" stroke-width="1.7" stroke-linecap="round" fill="none"><path d="M3 9h11a2.6 2.6 0 1 0-2.6-2.6"/><path d="M3 14h7.5a2.4 2.4 0 1 1-2.4 2.4"/></g></svg>',
   gota: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5c3 4 5.5 7.1 5.5 10.2a5.5 5.5 0 0 1-11 0C6.5 10.6 9 7.5 12 3.5z" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>',
   ojo: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12S6 5.8 12 5.8 21.5 12 21.5 12 18 18.2 12 18.2 2.5 12 2.5 12z" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="12" cy="12" r="2.6" fill="currentColor"/></svg>',
 };
 
-function dato(icono_, etq, valor, pie) {
+export function dato(icono_, etq, valor, pie) {
   return `<div class="pv-dato">
     <div class="pv-dato__etq">${icono_}${etq}</div>
     <div class="pv-dato__val">${valor}</div>
@@ -401,11 +401,14 @@ export function pintaDia(cont, doc, pano, normaliza, op) {
 
 const COL = 58;                 // ancho de columna; la curva de temperatura lo usa
 
-function flecha(dir) {
+export function flecha(dir) {
   // La dirección meteorológica dice DE DÓNDE sopla; la flecha apunta hacia
   // donde va el aire, que es como se lee en cualquier mapa de viento.
+  // El dibujo sin girar apunta al sur, que es adonde va el viento del norte
+  // (dir = 0): basta girarlo `dir` grados. Antes sumaba 180 y la flecha
+  // señalaba de dónde venía, al revés de lo que dice este comentario.
   if (dir == null) return '';
-  return `<svg class="pv-flecha" viewBox="0 0 16 16" style="transform:rotate(${(dir + 180) % 360}deg)" aria-hidden="true"><path d="M8 2.5v10M4.4 9 8 12.8 11.6 9" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+  return `<svg class="pv-flecha" viewBox="0 0 16 16" style="transform:rotate(${dir % 360}deg)" aria-hidden="true"><path d="M8 2.5v10M4.4 9 8 12.8 11.6 9" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 }
 
 function km(m) {
@@ -416,7 +419,7 @@ function km(m) {
 }
 
 const PUNTOS = ['N', 'NE', 'E', 'SE', 'S', 'SO', 'O', 'NO'];
-const rumbo = d => (d == null ? '' : PUNTOS[Math.round(d / 45) % 8]);
+export const rumbo = d => (d == null ? '' : PUNTOS[Math.round(d / 45) % 8]);
 
 /** Agrupa horas en pasos de 1 o 3: suma la precipitación, toma la racha
  *  máxima y el resto en la hora central, que es lo que se ve en el cielo. */
@@ -532,7 +535,7 @@ function precipHTML(mm, cm, tipo) {
  *  normaliza() saque cielo, fase, viento y visibilidad con las mismas reglas.
  *  La precipitación del bloque se pasa a mm/h (lo que esperan esas reglas);
  *  los totales se leen aparte, de la serie original. */
-function docLargo(doc) {
+export function docLargo(doc) {
   const L = doc.largo;
   const porHora = v => (v == null ? null : v / L.paso_h);
   const sectores = {};
@@ -550,9 +553,9 @@ function docLargo(doc) {
 
 // En un bloque de 6 h manda la fase que decide el motor con la temperatura
 // en la cota (la regla de intensidad por hora no vale para un total de 6 h).
-const FASE = { nieve: 'nieve', mixta: 'aguanieve', lluvia: 'lluvia' };
+export const FASE = { nieve: 'nieve', mixta: 'aguanieve', lluvia: 'lluvia' };
 
-const diasEntre = (a, b) => Math.round((Date.UTC(...b.split('-').map((v, k) => (k === 1 ? v - 1 : +v)))
+export const diasEntre = (a, b) => Math.round((Date.UTC(...b.split('-').map((v, k) => (k === 1 ? v - 1 : +v)))
   - Date.UTC(...a.split('-').map((v, k) => (k === 1 ? v - 1 : +v)))) / 864e5);
 
 /**
