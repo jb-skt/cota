@@ -2,13 +2,16 @@
 """Predicción de Meteocat frente a COTA en el mismo punto: web/datos/meteocat.json.
 
 Qué hace en cada actualización:
-  1. Fuera de temporada y del periodo de pruebas (`cota/meteocat.py →
-     TEMPORADAS, PRUEBAS`) no consulta nada.
-  2. Si no, consulta cada municipio de `cota/meteocat.py → MUNICIPIOS` sólo
+  1. Todo el año, mientras valga la clave (`cota/meteocat.py →
+     se_consulta`): el cupo mensual no se acumula y lo que no se gasta se
+     pierde.
+  2. Consulta cada municipio de `cota/meteocat.py → MUNICIPIOS` sólo
      si su última respuesta tiene `espera_h` horas o más y al cupo mensual le
      quedan más de su `reserva`. Con las cuatro actualizaciones del workflow
      (05:10, 11:40, 17:10, 23:10 UTC): Naut Aran 2 al día y Vielha 1, 93 en
-     un mes de 31 días, de las 100 del cupo. Mirar el cupo no gasta consulta.
+     un mes de 31 días, de las 100 del cupo. Si a ese ritmo fuera a sobrar
+     cupo a fin de mes (`sobra_cupo`), se consulta en cada actualización.
+     Mirar el cupo no gasta consulta.
   3. Guarda cada respuesta tal cual en `verificacion/meteocat/<municipio>/
      AAAA/MM/` (la rama `verificacion`, privada): es lo que hace falta para
      medir si Meteocat acierta, y lo que permite no repetir consulta.
@@ -75,13 +78,34 @@ def guarda(reg: dict, carpeta: Path) -> Path:
     return destino
 
 
+# Cuando sobra cupo, una consulta por actualización (el workflow corre cada
+# ~6 h): basta con que la anterior tenga 5 h.
+ESPERA_SI_SOBRA_H = 5
+
+
+def sobra_cupo(ahora: datetime, restantes: int | None) -> bool:
+    """¿Quedará cupo sin gastar a fin de mes al ritmo normal (`espera_h`)?
+    Pasa en un mes que empezó a medias o tras consultas fallidas. El cupo es
+    mensual y no se acumula: lo que sobre se pierde, así que entonces se
+    consulta en cada actualización. Al gastarse, la cuenta vuelve sola al
+    ritmo normal; la reserva de cada municipio sigue mandando."""
+    if restantes is None:
+        return False
+    fin = (ahora.replace(day=1, hour=0, minute=0, second=0, microsecond=0)
+           + timedelta(days=32)).replace(day=1)
+    horas = (fin - ahora).total_seconds() / 3600
+    previstas = sum(horas / m.espera_h for m in M.MUNICIPIOS)
+    return restantes - M.MUNICIPIOS[0].reserva > previstas
+
+
 def toca_consultar(ahora: datetime, ultima_reg: dict | None, restantes: int | None,
                    mun: M.Municipio = M.MUNICIPIOS[0]) -> tuple[bool, str]:
     if not M.se_consulta(ahora.date()):
-        return False, "fuera de temporada"
+        return False, f"la clave caducó el {M.CADUCA_CLAVE}"
     if ultima_reg is not None:
         edad = ahora - _dt(ultima_reg["consultado_en"])
-        if edad < timedelta(hours=mun.espera_h):
+        espera = ESPERA_SI_SOBRA_H if sobra_cupo(ahora, restantes) else mun.espera_h
+        if edad < timedelta(hours=espera):
             return False, f"la última consulta tiene {edad.total_seconds() / 3600:.1f} h"
     if restantes is None:
         return False, "no se ha podido leer el cupo"
@@ -126,13 +150,8 @@ def salida(ahora: datetime, reg: dict | None, cota: dict | None,
            motivo: str, error: str | None = None) -> dict:
     p = puntos_comparacion()[0]
     f = FUENTES["meteocat_api"]
-    t = M.temporada(ahora.date())
-    sig = M.siguiente_temporada(ahora.date())
     base = {
         "generado_en": _iso(ahora),
-        "temporada": None if t is None else {"inicio": t[0].isoformat(), "fin": t[1].isoformat()},
-        "siguiente_temporada": None if sig is None else {"inicio": sig[0].isoformat(),
-                                                          "fin": sig[1].isoformat()},
         "punto": {"nombre": f"Salardú (valle de {M.NOMBRE_MUNICIPIO})",
                   "municipio": M.MUNICIPIO, "lat": p.lat, "lon": p.lon,
                   "altitud_m": round(p.altitud_m), "fuente_altitud": p.fuente_altitud},
@@ -140,8 +159,6 @@ def salida(ahora: datetime, reg: dict | None, cota: dict | None,
         "motivo": motivo,
         "error": error,
     }
-    if t is None:
-        return {**base, "estado": "fuera_de_temporada"}
     if COMUNICADO_AL_SMC is None:
         return {**base, "estado": "pendiente_comunicar_smc"}
     if reg is None:
@@ -170,7 +187,8 @@ def salida(ahora: datetime, reg: dict | None, cota: dict | None,
 def main() -> None:
     ahora = datetime.now(timezone.utc).replace(second=0, microsecond=0)
     publicado = M.MUNICIPIOS[0]
-    reg, motivo, error = ultima(ARCHIVO / publicado.codigo), "fuera de temporada: no se consulta", None
+    reg, motivo, error = (ultima(ARCHIVO / publicado.codigo),
+                          f"la clave caducó el {M.CADUCA_CLAVE}: no se consulta", None)
     if M.se_consulta(ahora.date()):
         try:
             restantes = M.consultas_restantes()

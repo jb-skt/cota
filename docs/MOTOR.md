@@ -176,11 +176,11 @@ elaborada, sin perfil vertical: **no entra en la mediana**, se enseña en
 «Modelos» al lado de lo que COTA calcula en ese mismo punto, que se ingiere
 como punto de comparación (`cota/estaciones.py → puntos_comparacion`).
 
-- **Sólo en temporada** (`cota/meteocat.py → TEMPORADAS`; 2026-27: del 28 de
-  noviembre al 4 de abril) y en el **periodo de pruebas** (`PRUEBAS`, del
-  21-oct al 27-nov de 2026, pedido por Javier): en pruebas se consulta y se
-  archiva, pero la web sigue «fuera de temporada». Un invierno sin fechas no
-  consulta nada.
+- **Todo el año**, mientras valga la clave (`cota/meteocat.py →
+  se_consulta`), y se publica también fuera de temporada. Lo pidió Javier el
+  2026-10-22: el cupo es mensual y no se acumula, y cada respuesta archivada
+  sirve para medir Meteocat y para el modelo. Hasta entonces sólo se
+  consultaba en temporada (y en un periodo de pruebas desde el 21-oct).
 - **Dos municipios** (`MUNICIPIOS`): Naut Aran, el que se publica, y
   **Vielha e Mijaran, para medir**: su punto está a 0,7 km de la XEMA
   Vielha-Elipòrt (YN, 1.029 m), que ya está en el archivo de verificación.
@@ -190,6 +190,9 @@ como punto de comparación (`cota/estaciones.py → puntos_comparacion`).
   (Naut Aran 10, Vielha 20) y al mes le quedan más de su `reserva` (5 y 15;
   mirar el cupo en `/quotes/v1/consum-actual` no gasta). Con el horario del
   workflow son 2 + 1 al día, 93 en un mes de 31 días (lo comprueba un test).
+  Si a ese ritmo fuera a sobrar cupo a fin de mes (un mes empezado a medias,
+  consultas fallidas), se consulta en cada actualización hasta que deja de
+  sobrar (`pipeline/meteocat.py → sobra_cupo`); la reserva sigue mandando.
 - **Archivo**: cada respuesta, tal cual, en
   `verificacion/meteocat/<municipio>/AAAA/MM/` (rama privada). Permite medir
   si Meteocat acierta y no repetir consultas entre actualizaciones.

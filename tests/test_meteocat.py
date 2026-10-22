@@ -1,6 +1,6 @@
-"""cota/meteocat.py y pipeline/meteocat.py: la predicción de Meteocat sólo en
-temporada, sin pasarse del cupo, sin alterar sus valores y sin publicar nada
-hasta haber informado al SMC.
+"""cota/meteocat.py y pipeline/meteocat.py: la predicción de Meteocat todo el
+año mientras valga la clave, sin pasarse del cupo, sin alterar sus valores y
+sin publicar nada hasta haber informado al SMC.
 
 La muestra (tests/fixtures/meteocat_horaria_250254.json) es un día real de la
 respuesta de /pronostic/v1/municipalHoraria/250254, consultada el 2026-10-21.
@@ -20,8 +20,8 @@ from pipeline import meteocat as P
 MUESTRA = json.loads((Path(__file__).parent / "fixtures" /
                       "meteocat_horaria_250254.json").read_text())
 EN_TEMPORADA = datetime(2026, 12, 15, 5, 10, tzinfo=timezone.utc)
-FUERA = datetime(2026, 10, 22, 5, 10, tzinfo=timezone.utc)      # en pruebas: se consulta, no se publica
-NUNCA = datetime(2027, 5, 1, 5, 10, tzinfo=timezone.utc)
+FUERA = datetime(2027, 7, 15, 5, 10, tzinfo=timezone.utc)       # verano: también se consulta
+CADUCADA = datetime(2027, 11, 1, 5, 10, tzinfo=timezone.utc)    # la clave vale hasta el 31-10-2027
 NAUT, VIELHA = M.MUNICIPIOS
 
 
@@ -30,38 +30,29 @@ def reg(cuando: datetime) -> dict:
             "municipio": M.MUNICIPIO, "respuesta": MUESTRA}
 
 
-class Temporada(unittest.TestCase):
-    def test_limites_incluidos(self):
-        self.assertIsNotNone(M.temporada(date(2026, 11, 28)))
-        self.assertIsNotNone(M.temporada(date(2027, 4, 4)))
-        self.assertIsNone(M.temporada(date(2026, 11, 27)))
-        self.assertIsNone(M.temporada(date(2027, 4, 5)))
-
-    def test_un_invierno_sin_fechas_no_consulta(self):
-        self.assertIsNone(M.temporada(date(2027, 12, 15)))
-        self.assertFalse(M.se_consulta(date(2027, 12, 15)))
-
-    def test_el_periodo_de_pruebas_consulta_y_enlaza_con_la_temporada(self):
-        self.assertTrue(M.se_consulta(date(2026, 10, 21)))
-        self.assertTrue(M.se_consulta(date(2026, 11, 27)))
-        self.assertIsNone(M.temporada(date(2026, 11, 27)))
-        self.assertFalse(M.se_consulta(date(2026, 10, 20)))
-
-    def test_ninguna_temporada_pasa_de_cuatro_meses_y_medio(self):
-        for ini, fin in M.TEMPORADAS:
-            self.assertLessEqual((fin - ini).days, 140)
+class Consulta(unittest.TestCase):
+    def test_todo_el_ano_mientras_vale_la_clave(self):
+        """El cupo es mensual y no se acumula: lo que no se gasta se pierde."""
+        for d in (date(2026, 10, 20), date(2027, 7, 15), date(2027, 12, 15) - timedelta(days=45),
+                  M.CADUCA_CLAVE):
+            self.assertTrue(M.se_consulta(d), d)
+        self.assertFalse(M.se_consulta(M.CADUCA_CLAVE + timedelta(days=1)))
 
 
 class CuandoConsultar(unittest.TestCase):
-    def test_fuera_de_temporada_y_de_pruebas_nunca(self):
-        self.assertFalse(P.toca_consultar(NUNCA, None, 100)[0])
+    def test_en_verano_si_y_con_la_clave_caducada_no(self):
         self.assertTrue(P.toca_consultar(FUERA, None, 100)[0])
+        self.assertFalse(P.toca_consultar(CADUCADA, None, 100)[0])
 
     def test_espera_entre_consultas(self):
+        # A mitad de mes con el cupo al ritmo normal (no sobra): espera_h manda.
         reciente = reg(EN_TEMPORADA - timedelta(hours=6))
-        self.assertFalse(P.toca_consultar(EN_TEMPORADA, reciente, 100)[0])
+        self.assertFalse(P.toca_consultar(EN_TEMPORADA, reciente, 50)[0])
         vieja = reg(EN_TEMPORADA - timedelta(hours=12))
-        self.assertTrue(P.toca_consultar(EN_TEMPORADA, vieja, 100)[0])
+        self.assertTrue(P.toca_consultar(EN_TEMPORADA, vieja, 50)[0])
+        # Si sobra, basta con que la anterior sea de la actualización previa.
+        self.assertTrue(P.toca_consultar(EN_TEMPORADA, reciente, 100)[0])
+        self.assertFalse(P.toca_consultar(EN_TEMPORADA, reg(EN_TEMPORADA - timedelta(hours=2)), 100)[0])
 
     def test_la_reserva_no_se_gasta_y_sin_cupo_legible_no_se_consulta(self):
         self.assertFalse(P.toca_consultar(EN_TEMPORADA, None, NAUT.reserva)[0])
@@ -85,9 +76,30 @@ class CuandoConsultar(unittest.TestCase):
                             ultima[m.codigo], n = reg(ahora), n + 1
                             por_mun[m.codigo] += 1
             with self.subTest(retraso_min=retraso):
-                self.assertLessEqual(n, 100 - NAUT.reserva)
-                self.assertEqual(por_mun[NAUT.codigo], 62)     # 2 al día, entero
+                self.assertLessEqual(n, 100 - NAUT.reserva)    # nunca la reserva
+                self.assertGreaterEqual(n, 90)                 # y casi nada se pierde
+                self.assertGreaterEqual(por_mun[NAUT.codigo], 62)   # 2 al día, entero
                 self.assertGreaterEqual(por_mun[VIELHA.codigo], 25)
+
+
+    def test_si_va_a_sobrar_cupo_se_gasta_sin_pasarse(self):
+        """Un mes que empieza a medias (como octubre de 2026, desde el 21):
+        al ritmo normal sobrarían ~60 consultas, que se perderían. Se gasta
+        casi todo y nunca la reserva del municipio que se publica."""
+        ultima, n, t0 = {}, 6, datetime(2026, 10, 22, tzinfo=timezone.utc)
+        for d in range(10):
+            for h, mi in ((5, 10), (11, 40), (17, 10), (23, 10)):
+                ahora = t0 + timedelta(days=d, hours=h, minutes=mi)
+                for m in M.MUNICIPIOS:
+                    if P.toca_consultar(ahora, ultima.get(m.codigo), 100 - n, m)[0]:
+                        ultima[m.codigo], n = reg(ahora), n + 1
+        self.assertGreaterEqual(n, 75)
+        self.assertLessEqual(n, 100 - NAUT.reserva)
+
+    def test_en_un_mes_entero_no_sobra(self):
+        self.assertFalse(P.sobra_cupo(datetime(2026, 12, 1, 5, 10, tzinfo=timezone.utc), 100))
+        self.assertTrue(P.sobra_cupo(datetime(2026, 10, 22, 5, 10, tzinfo=timezone.utc), 94))
+        self.assertFalse(P.sobra_cupo(datetime(2026, 10, 22, 5, 10, tzinfo=timezone.utc), None))
 
 
 class Series(unittest.TestCase):
@@ -109,24 +121,21 @@ class Series(unittest.TestCase):
 class Salida(unittest.TestCase):
     AHORA = datetime(2026, 10, 22, 1, 30, tzinfo=timezone.utc)
 
-    def _en_temporada(self):
-        return mock.patch.object(M, "TEMPORADAS", ((date(2026, 10, 1), date(2026, 12, 31)),))
-
-    def test_fuera_de_temporada_no_lleva_valores(self):
-        d = P.salida(FUERA, reg(FUERA), None, "x")
-        self.assertEqual(d["estado"], "fuera_de_temporada")
-        self.assertNotIn("meteocat", d)
-        self.assertEqual(d["siguiente_temporada"]["inicio"], "2026-11-28")
+    def test_fuera_de_temporada_tambien_se_publica(self):
+        with mock.patch.object(P, "COMUNICADO_AL_SMC", date(2026, 10, 1)):
+            d = P.salida(self.AHORA, reg(self.AHORA - timedelta(hours=1)), None, "x")
+        self.assertEqual(d["estado"], "ok")
+        self.assertNotIn("temporada", d)
 
     def test_sin_informar_al_smc_no_se_publica_ningun_valor(self):
-        with self._en_temporada(), mock.patch.object(P, "COMUNICADO_AL_SMC", None):
+        with mock.patch.object(P, "COMUNICADO_AL_SMC", None):
             d = P.salida(self.AHORA, reg(self.AHORA), None, "x")
         self.assertEqual(d["estado"], "pendiente_comunicar_smc")
         self.assertNotIn("meteocat", d)
         self.assertNotIn("horas", d)
 
     def test_publicado_cada_tres_horas_desde_ahora_con_cita_y_hora_de_consulta(self):
-        with self._en_temporada(), mock.patch.object(P, "COMUNICADO_AL_SMC", date(2026, 10, 1)):
+        with mock.patch.object(P, "COMUNICADO_AL_SMC", date(2026, 10, 1)):
             d = P.salida(self.AHORA, reg(self.AHORA - timedelta(hours=1)), None, "x")
         self.assertEqual(d["estado"], "ok")
         self.assertEqual(d["horas"][0], "2026-10-22T03:00:00Z")

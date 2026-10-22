@@ -564,20 +564,14 @@ const ModelosPantalla = (() => {
 
   /* La predicción del servicio oficial, Meteocat, al lado de COTA en el mismo
      punto (pipeline/meteocat.py). Sus valores van tal cual los publica: lo
-     exigen sus condiciones. Sólo en temporada y sólo tras informar al SMC. */
+     exigen sus condiciones. Todo el año, y sólo tras informar al SMC. */
   function meteocat() {
     const m = st.meteocat;
     const cab = `<h4 class="mo-h4" id="mo-meteocat-t">Meteocat frente a COTA</h4>`;
     if (!m) return '';
-    const fecha = iso => fDiaMes.format(new Date(iso + 'T12:00:00Z'));
-    const t = m.temporada || m.siguiente_temporada;
-    const cuando = t ? `del ${fecha(t.inicio)} al ${fecha(t.fin)}` : 'cuando haya fechas de temporada';
     const lugar = `${esc(m.punto.nombre)}, ${metros(m.punto.altitud_m)}`;
     const aviso = txt => `<section class="mo-acierto mo-meteocat" aria-labelledby="mo-meteocat-t">
       <div class="mo-kick">Servicio oficial · Meteocat</div>${cab}<p class="mo-sub">${txt}</p></section>`;
-    if (m.estado === 'fuera_de_temporada') {
-      return aviso(`Sólo en temporada de esquí, ${cuando}. Fuera de ella no se consulta la predicción de Meteocat.`);
-    }
     if (m.estado === 'pendiente_comunicar_smc') {
       return aviso(`Todavía no se publica: las condiciones de Meteocat piden informarle antes de enseñar su predicción.`);
     }

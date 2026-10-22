@@ -14,9 +14,10 @@ no gasta consulta): predicción 100 al mes, XEMA 750, XDDE 250, «Quota» 300 y
 «Referència Bàsic» 2000. Son MENSUALES y no se acumulan. La clave vale hasta
 el 31-10-2027.
 
-Sólo en temporada de esquí (y en el periodo de `PRUEBAS`): fuera de ellos
-no se hace ninguna consulta. Las fechas son las que da Javier para cada invierno; un invierno sin
-fechas no consulta nada (no se suponen).
+Se consulta SIEMPRE, todo el año, mientras la clave valga (lo pidió Javier
+el 2026-10-22): el cupo es mensual y no se acumula, así que lo que no se gasta
+se pierde, y cada respuesta archivada es lo que permite medir si Meteocat
+acierta y usarlo en el modelo. Antes sólo se consultaba en temporada de esquí.
 
 La clave va en `.env` como METEOCAT_API_KEY (en el workflow, el secreto del
 mismo nombre). Nunca se escribe en ningún registro ni salida.
@@ -43,19 +44,6 @@ LAT, LON = 42.706712130577394, 0.901170238562598
 ALTITUD_M = 1253.0
 CADUCA_CLAVE = date(2027, 10, 31)
 AVISO_CADUCIDAD = date(2027, 9, 1)     # desde aquí la actualización avisa
-
-# Temporadas de esquí de Baqueira Beret, inclusive. Las fija Javier.
-TEMPORADAS: tuple[tuple[date, date], ...] = (
-    (date(2026, 11, 28), date(2027, 4, 4)),
-)
-
-# Antes de la primera temporada se consulta igual, para probar el conector y
-# acumular archivo con el que medir (lo pidió Javier el 2026-10-21). En
-# pruebas no se publica nada: la web sigue «fuera de temporada».
-PRUEBAS: tuple[tuple[date, date], ...] = (
-    (date(2026, 10, 21), date(2026, 11, 27)),
-)
-
 
 @dataclass(frozen=True)
 class Municipio:
@@ -94,22 +82,9 @@ class SinClave(RuntimeError):
     pass
 
 
-def temporada(d: date) -> tuple[date, date] | None:
-    """La temporada que contiene `d`, o None."""
-    for ini, fin in TEMPORADAS:
-        if ini <= d <= fin:
-            return ini, fin
-    return None
-
-
 def se_consulta(d: date) -> bool:
-    """En temporada o en el periodo de pruebas."""
-    return temporada(d) is not None or any(i <= d <= f for i, f in PRUEBAS)
-
-
-def siguiente_temporada(d: date) -> tuple[date, date] | None:
-    futuras = [t for t in TEMPORADAS if t[0] > d]
-    return min(futuras) if futuras else None
+    """Todo el año, hasta que caduca la clave."""
+    return d <= CADUCA_CLAVE
 
 
 def clave() -> str:

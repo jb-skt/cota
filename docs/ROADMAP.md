@@ -98,7 +98,7 @@ sigue, por orden, y lo que espera una decisión.
 | D-13 | ¿Sensor de tipo de precipitación? | La XEMA no permite medir la cota de nieve |
 | D-14 | Factores de fusión del modelo de nieve | r ≈ 0,39 con cualquiera: congelados en 0,150 / 0,00050 |
 | D-15 | ¿Gradiente sólo con niveles por encima del terreno del modelo? | Hoy no se puede medir: de 925/900/850/700 hPa sólo 700 queda por encima del terreno de los tres modelos (1.760–2.306 m). Exige ingerir 600 o 500 hPa (~coste de dos campos más por paso) |
-| D-17 | Fechas de la temporada 2027-28 | Sin ellas Meteocat no se consulta ese invierno (`cota/meteocat.py → TEMPORADAS`). Y la clave caduca el 31-10-2027: contestar al correo de renovación del SMC |
+| D-17 | Renovar la clave de Meteocat | Caduca el 31-10-2027: contestar al correo de renovación del SMC (la actualización avisa desde el 1-9-2027). Las fechas de temporada ya no hacen falta: desde el 2026-10-22 se consulta todo el año |
 
 ## Riesgos
 

@@ -104,11 +104,13 @@ meteorológico), `docs/COTA_MOUNTAIN_MODEL.md` (validaciones y su evidencia),
   D-11 y D-12. Ver `docs/MOTOR.md` → «Verificación».
 - **Meteocat** (desde el 2026-10-21, `pipeline/meteocat.py`): predicción
   municipal horaria de Naut Aran en «Modelos», al lado de COTA en el mismo
-  punto (Salardú, 1.253 m). Sólo en temporada (`cota/meteocat.py →
-  TEMPORADAS`, 2026-27: 28-nov → 4-abr; antes, periodo de pruebas sin
-  publicar). Se archiva también Vielha, junto a la XEMA YN, para medir si
-  Meteocat acierta frente a COTA. 3 consultas al día de un cupo de 100 al mes.
-  Javier informó al SMC el 2026-10-21: en temporada se publica.
+  punto (Salardú, 1.253 m). **Todo el año** desde el 2026-10-22 (lo pidió
+  Javier: el cupo es mensual, lo que no se gasta se pierde, y el archivo es
+  lo que sirve para el modelo); antes sólo en temporada. Se archiva también
+  Vielha, junto a la XEMA YN, para medir si Meteocat acierta frente a COTA.
+  3 consultas al día de un cupo de 100 al mes; si a ese ritmo fuera a sobrar
+  cupo a fin de mes, una por actualización (`pipeline/meteocat.py →
+  sobra_cupo`). Javier informó al SMC el 2026-10-21 de la publicación.
 - **Tasa de acierto** (`medicion/acierto.py`): temperatura ±2 °C, categoría
   de viento y «precipita o no» en 3 h, por día; se publica en la web
   (Modelos → «¿Acierta?», `web/datos/acierto.json`). Primer día (15-oct, 30
@@ -140,7 +142,7 @@ verificacion/        (ignorada en main) la rama `verificacion` montada con git w
 datos_cota/          base SQLite (no versionada), caché HTTP y evidencia *.json (versionada)
 datos_internos/      entradas de construcción versionadas que no se publican
 cache/               descargas regenerables (MDT, XEMA, OSM, Open-Meteo) — no versionado
-tests/               unittest de Python (244 pruebas)
+tests/               unittest de Python (243 pruebas)
 ver_mundo.js         prueba visual y funcional de la página con Playwright
 actualiza.sh         ingesta + exportación + comprobación (lo que corre el workflow)
 ```

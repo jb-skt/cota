@@ -320,8 +320,9 @@ FUENTES: dict[str, Fuente] = {
         notas=(
             "Predicción ELABORADA para un punto (el del municipio, 1.253 m en el "
             "MDT05), sin perfil vertical: no entra en la mediana de COTA, se "
-            "enseña al lado de COTA en el mismo punto. Sólo se consulta en "
-            "temporada de esquí (cota/meteocat.py → TEMPORADAS). No se publica "
+            "enseña al lado de COTA en el mismo punto. Se consulta todo el año "
+            "mientras valga la clave, sin pasar del cupo (cota/meteocat.py → "
+            "se_consulta, pipeline/meteocat.py → sobra_cupo). No se publica "
             "ningún valor hasta que Javier informe al SMC "
             "(pipeline/meteocat.py → COMUNICADO_AL_SMC)."),
     ),
