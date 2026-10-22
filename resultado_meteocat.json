@@ -1,7 +1,87 @@
 {
- "casos": 0,
- "error": "todavía no hay casos con observación",
- "generado_en": "2026-10-21T23:33:29Z",
+ "casos": 2,
+ "dias": 1,
+ "desde": "2026-10-22",
+ "hasta": "2026-10-22",
+ "suficiente_para_decidir": false,
+ "global": {
+  "meteocat": {
+   "n": 2,
+   "sesgo": 1.65,
+   "mae": 1.65,
+   "rmse": 1.71
+  },
+  "cota": {
+   "n": 2,
+   "sesgo": -0.16,
+   "mae": 0.39,
+   "rmse": 0.42
+  },
+  "media": {
+   "n": 2,
+   "sesgo": 0.75,
+   "mae": 0.75,
+   "rmse": 0.86
+  },
+  "gana_meteocat": 0,
+  "gana_cota": 2
+ },
+ "noche": {
+  "meteocat": {
+   "n": 2,
+   "sesgo": 1.65,
+   "mae": 1.65,
+   "rmse": 1.71
+  },
+  "cota": {
+   "n": 2,
+   "sesgo": -0.16,
+   "mae": 0.39,
+   "rmse": 0.42
+  },
+  "media": {
+   "n": 2,
+   "sesgo": 0.75,
+   "mae": 0.75,
+   "rmse": 0.86
+  },
+  "gana_meteocat": 0,
+  "gana_cota": 2
+ },
+ "dia": {
+  "n": 0
+ },
+ "por_plazo": {
+  "0-24 h": {
+   "meteocat": {
+    "n": 2,
+    "sesgo": 1.65,
+    "mae": 1.65,
+    "rmse": 1.71
+   },
+   "cota": {
+    "n": 2,
+    "sesgo": -0.16,
+    "mae": 0.39,
+    "rmse": 0.42
+   },
+   "media": {
+    "n": 2,
+    "sesgo": 0.75,
+    "mae": 0.75,
+    "rmse": 0.86
+   },
+   "gana_meteocat": 0,
+   "gana_cota": 2
+  },
+  "24-48 h": {
+   "n": 0
+  },
+  "48-72 h": {
+   "n": 0
+  }
+ },
+ "generado_en": "2026-10-22T05:36:39Z",
  "municipio": "252430",
  "estacion": "YN",
  "nota": "Temperatura de Meteocat sin alterar; COTA, la mediana bajada a la cota de YN. Datos de Meteocat: sólo uso interno, no se publican desde aquí."
