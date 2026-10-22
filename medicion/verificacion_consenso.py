@@ -13,6 +13,9 @@ en los mismos casos:
   gfs_0p25, ifs_oper_0p25, icon_eu   · cada modelo solo
   cota_mediana   · el consenso COTA tal como se publica (mediana)
   media_simple   · la media de los tres, sin pesos
+  cota_sin_aire_libre · el consenso con el descenso de antes de la v1.3 (sin
+                   mezclar con el aire libre en las cimas), para seguir
+                   midiendo si la mezcla gana
 
 Sólo cuentan los casos que los TRES modelos cubren en un paso publicado (cada
 3 h) y posteriores a la actualización que los publicó: interpolar en el tiempo añadiría un error que no es de ningún modelo.
@@ -52,6 +55,7 @@ from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
 from cota.consenso import acuerdo_temperatura
+from cota.descenso import gradiente_local, temperatura_en_cota
 from cota.escritura import escribe_json
 from medicion.acierto import (anade_observacion, informe_acierto, resume_acierto,
                               resumen_web)
@@ -65,7 +69,7 @@ ARCHIVO = RAIZ / "verificacion" / "archivo"
 SALIDA = RAIZ / "datos_cota" / "verificacion_consenso.json"
 
 MODELOS = ("gfs_0p25", "ifs_oper_0p25", "icon_eu")
-VARIANTES = MODELOS + ("cota_mediana", "media_simple")
+VARIANTES = MODELOS + ("cota_mediana", "media_simple", "cota_sin_aire_libre")
 PLAZOS = ((0, 24, "0-24 h"), (24, 48, "24-48 h"), (48, 79, "48-78 h"),
           (79, 121, "78-120 h"))
 
@@ -114,15 +118,25 @@ def casos(registros: list[dict], ahora: datetime,
                 temps = {m: pub[m]["temperatura"] for m in modelos}
                 if any(v is None for v in temps.values()):
                     continue
+                solo = [_solo_descenso(mods[m][valida], p["altitud_m"]) for m in modelos]
                 vistos.add(clave)
                 fuera.append({
                     "generado_en": reg["generado_en"], "valida": valida,
                     "estacion": codigo, "altitud_m": p["altitud_m"],
                     "plazo_h": round((t - gen).total_seconds() / 3600, 1),
                     **{m: round(v, 2) for m, v in temps.items()},
+                    "cota_sin_aire_libre": round(statistics.median(solo), 2),
                     **_viento_y_precip(mods, pub, valida, t, modelos),
                 })
     return fuera
+
+
+def _solo_descenso(reg: dict, altitud: float) -> float:
+    """La temperatura del modelo bajada a la cota SIN la mezcla con el aire
+    libre (descenso v1.2), para comparar."""
+    t, _ = temperatura_en_cota(reg["temperatura_2m"], reg["altitud_modelo_m"],
+                               altitud, gradiente_local(reg))
+    return t
 
 
 def _viento_y_precip(mods: dict, pub: dict, valida: str, t: datetime,
@@ -213,8 +227,9 @@ def con_observacion(cs: list[dict], obs: dict,
              "cota_mediana": round(statistics.median(temps), 2),
              "media_simple": round(statistics.fmean(temps), 2),
              "acuerdo": acuerdo_temperatura(temps).nivel}
-        for v in modelos + ("cota_mediana", "media_simple"):
-            c[f"error_{v}"] = round(c[v] - medido, 2)
+        for v in modelos + ("cota_mediana", "media_simple", "cota_sin_aire_libre"):
+            if v in c:
+                c[f"error_{v}"] = round(c[v] - medido, 2)
         fuera.append(c)
     return fuera
 
@@ -267,6 +282,8 @@ def resume(cs: list[dict]) -> dict:
         "cota_frente_al_mejor_solo_c": round(g[mejor]["mae"] - g["cota_mediana"]["mae"], 2),
         "mediana_frente_a_media_c": round(g["media_simple"]["mae"] - g["cota_mediana"]["mae"], 2),
         "sesgo_gfs_c": g["gfs_0p25"]["sesgo"],
+        "aire_libre_frente_a_descenso_solo_c": round(
+            g["cota_sin_aire_libre"]["mae"] - g["cota_mediana"]["mae"], 2),
     }
     return r
 
@@ -315,6 +332,9 @@ def informe(r: dict) -> str:
              f"{le['cota_frente_al_mejor_solo_c']:+.2f} °C "
              f"{'← COTA gana' if le['cota_frente_al_mejor_solo_c'] > 0 else '← COTA NO gana'}")
     L.append(f"  Mediana frente a media simple: {le['mediana_frente_a_media_c']:+.2f} °C")
+    L.append(f"  Mezcla con el aire libre frente al descenso solo: "
+             f"{le['aire_libre_frente_a_descenso_solo_c']:+.2f} °C "
+             f"{'← la mezcla gana' if le['aire_libre_frente_a_descenso_solo_c'] > 0 else '← la mezcla NO gana'}")
     L.append(f"  Correlación de errores: {r['correlacion_de_errores']}")
     L.append("\nMAE por plazo     " + "  ".join(f"{v[:8]:>8s}" for v in VARIANTES))
     for nombre, b in r["por_plazo"].items():

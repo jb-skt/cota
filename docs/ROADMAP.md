@@ -1,6 +1,6 @@
 # COTA · hoja de ruta
 
-Actualizada el 15 de octubre de 2026. Lo hecho está en git; aquí va lo que
+Actualizada el 22 de octubre de 2026. Lo hecho está en git; aquí va lo que
 sigue, por orden, y lo que espera una decisión.
 
 ## Hecho (resumen)
@@ -23,6 +23,10 @@ sigue, por orden, y lo que espera una decisión.
   `docs/COTA_MOUNTAIN_MODEL.md`): descenso, inversión térmica, techo del
   método, Open-Meteo contra COTA, mezcla de modelos, cota de nieve (negativa),
   modelo de nieve (negativo).
+
+- **Descenso v1.3, aire libre en las cimas** (2026-10-22): −34 % de error en
+  invierno y −22 % en octubre; ver `docs/COTA_MOUNTAIN_MODEL.md` §5.9. La
+  verificación diaria mide la variante anterior al lado.
 
 ## Siguientes pasos, por orden
 
@@ -48,6 +52,11 @@ sigue, por orden, y lo que espera una decisión.
    precisión que afirmar. Viento y precipitación ya se verifican (tasa de
    acierto, `medicion/acierto.py`, en la web desde el 15 de octubre); falta
    el primer episodio con precipitación para que ese acierto diga algo.
+4b. **Lo que dejó abierto la v1.3**: recalibrar la banda de incertidumbre
+   (con la mezcla contiene la observación el 81 % de las veces en invierno,
+   más ancha que una desviación típica) y atacar el valle (Vielha, ~2 °C de
+   error en invierno, inversión). La media de los tres sigue ganando a la
+   mediana también con la mezcla: entra en D-11/D-12.
 5. **Météo-France AROME (1,3 km)**: falta `METEOFRANCE_CLIENT_SECRET` en
    `.env` para OAuth2 (`cota/oauth.py` ya está). Es la vía para bajar del
    techo de 1,26 °C (D-08).

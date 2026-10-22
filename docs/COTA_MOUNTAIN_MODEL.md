@@ -811,6 +811,71 @@ ingieren, por encima de la orografía de los tres modelos en Baqueira
 **700 hPa** (~3.050–3.240 m); 850 hPa está a ~1.490–1.630 m. Con un solo nivel
 no hay gradiente. Para probar la hipótesis hay que ingerir 600 o 500 hPa.
 
+## 5.9 Aire libre en las cimas: descenso v1.3 (2026-10-22)
+
+Evidencia: `datos_cota/aire_libre.json` (`medicion/aire_libre.py`).
+
+### La pista: el error de las cimas tenía forma de día
+
+Con ocho días de verificación propia (§5.8, 4.550 casos) el error del
+consenso en las cimas de la XEMA no era un sesgo fijo que se pudiera restar,
+sino un ciclo diario: −1,5 °C a las 06 UTC y +1,1 °C a las 12 UTC. Restar un
+sesgo medido con los días anteriores **no** mejoraba nada (el sesgo cambia de
+signo con el tiempo que hace); restar el sesgo de cada hora, sí.
+
+La explicación física: el descenso traslada la temperatura a 2 m del modelo,
+que es la de **su suelo**, una media de valles y laderas de 20–28 km. Ese suelo
+se enfría de noche y se calienta de día. Una cima que sobresale 500 m de ese
+relieve vive en el aire libre, con un ciclo diario mucho menor. El descenso le
+pegaba el ciclo del valle.
+
+### El método
+
+Por modelo, se calcula también la temperatura del **aire libre** a la altitud
+del punto, interpolada entre 850 y 700 hPa del mismo modelo, y se mezcla con
+el descenso según cuánto sobresale el punto del relieve **de ese modelo**:
+descenso puro hasta 200 m por encima, aire libre puro desde 500 m, rampa
+lineal entre medias (`cota/descenso.py → temperatura_en_punto`). Por debajo del
+relieve del modelo (Vielha, Bonabé, la base de la estación) no cambia nada.
+
+Matiz honesto: 850 hPa queda por debajo del terreno de los modelos (§5.8), así
+que su valor es en parte extrapolación del modelo. Funciona igual: lo que se
+mide es el resultado, no la elegancia del perfil.
+
+### Lo medido, en dos muestras independientes
+
+| | casos | descenso v1.2 | v1.3 aire libre | ±2 °C |
+|---|---|---|---|---|
+| Invierno 2025-26 (dic–mar, Open-Meteo archivado) | 20.318 | MAE 1,86 · sesgo −1,32 | **MAE 1,22 · sesgo −0,14** | 66 % → **81 %** |
+| Octubre 2026 (archivo propio, hasta 120 h) | 4.106 | MAE 1,37 · sesgo −0,26 | **MAE 1,07 · sesgo +0,18** | 76 % → **87 %** |
+
+- Mejora en **todos los meses** del invierno (diciembre 2,15 → 1,19 con la
+  rampa de octubre) y en las cinco cimas; Espot pasa de 2,16 a 0,64 °C en
+  invierno. Bonabé y Vielha, por debajo del relieve, quedan igual.
+- El sesgo de madrugada en las cimas, en invierno, pasa de **−2,2 °C a +0,3**.
+  Era el error más grave para el esquiador: hielo, fase de la precipitación.
+- **Fuera de muestra de verdad**: la rampa ajustada sólo con octubre
+  (300/600 m) aplicada al invierno da 1,27 °C con mediana. La vigente (200/500)
+  es un término medio entre los óptimos de cada muestra; la superficie de
+  error es plana (±0,03 °C entre todas las probadas).
+- **Esto rebaja el «techo de 1,26 °C» (§5.4)**, que era el de un método que
+  sólo mira la altitud. Este mira además el aire libre del modelo: no es un
+  grado escondido, es información que antes no se usaba.
+
+### Lo que queda
+
+- **Valle (Vielha, 1.029 m)**: 2,07 °C en invierno, sin cambios. Es la
+  inversión de valle, otro problema (§5.3, D-09).
+- **La banda de incertidumbre** se calibró con el descenso solo; con la mezcla
+  contiene la observación el 81 % de las veces en invierno, no el ~68 % de una
+  desviación típica. Es el lado seguro del error; recalibrarla es un paso
+  siguiente, con la verificación propia.
+- **Media o mediana**: con la mezcla, la media de los tres sigue ganando a la
+  mediana (1,15 frente a 1,22 en invierno; 1,03 frente a 1,07 en octubre). Es
+  D-11/D-12: se decide con 30 días de verificación.
+- La verificación diaria mide desde hoy la variante `cota_sin_aire_libre` al
+  lado del consenso publicado: si la mezcla deja de ganar, se verá.
+
 ## 6. Lo que NO hace, deliberadamente
 
 - **No descende precipitación ni nubosidad.** Un gradiente térmico está

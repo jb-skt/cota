@@ -68,7 +68,10 @@ perfil vertical (925/900/850/700 hPa) y la orografía de cada modelo.
 1. **Descenso a la cota real** de cada uno de los 12 puntos (4 sectores × 3
    cotas, estaciones de remonte reales con altitud del MDT05) con el perfil
    vertical del propio modelo (`cota/descenso.py`). Validado contra la XEMA:
-   ver `docs/COTA_MOUNTAIN_MODEL.md` §5.1.
+   ver `docs/COTA_MOUNTAIN_MODEL.md` §5.1. Desde la v1.3, si el punto
+   sobresale más de 200 m del relieve del modelo, se mezcla con la
+   temperatura del aire libre a su altura (850–700 hPa), del todo a 500 m:
+   el error baja un 34 % en invierno y un 22 % en octubre (§5.9).
 2. **Eje horario**: GFS publica cada hora; IFS e ICON-EU cada 3 h y entre medias
    se interpola (lineal; dirección por componentes; visibilidad en escala
    logarítmica). Precipitación y rachas valen para todo su intervalo. Nunca se

@@ -512,7 +512,7 @@ const ModelosPantalla = (() => {
       <div class="mo-kick">MODELO COTA</div>
       <h3 id="mo-porque-t">Tres pasos que hace COTA y no hace un modelo solo</h3>
       <ol class="mo-pasos">
-        <li><b>Baja cada modelo a la cota real.</b> Un modelo global ve Baqueira como una sola celda de 28 km con la montaña a unos 1.900 m. COTA usa el perfil vertical de cada modelo para llevar la temperatura a la altura de cada remonte.</li>
+        <li><b>Baja cada modelo a la cota real.</b> Un modelo global ve Baqueira como una sola celda de 28 km con la montaña a unos 1.900 m. COTA usa el perfil vertical de cada modelo para llevar la temperatura a la altura de cada remonte y, en las cimas que sobresalen del relieve del modelo, la del aire libre a esa altura: el modelo ve el ciclo de un valle, no el de una cima.</li>
         <li><b>Contrasta los modelos.</b> Toma la mediana, no la media: está medido que la media deja que el modelo que falla arrastre al que acierta.</li>
         <li><b>Te dice cuánto se fía.</b> Si los modelos discrepan, lo verás aquí. Esconder el desacuerdo sería dar más seguridad de la que hay.</li>
       </ol>

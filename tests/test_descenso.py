@@ -152,6 +152,61 @@ class TestDesciende(unittest.TestCase):
         self.assertIn("900 hPa", txt)
 
 
+class TestAireLibre(unittest.TestCase):
+    """v1.3: una cima que sobresale del relieve del modelo se mezcla con la
+    temperatura del aire libre a su altura (medicion/aire_libre.py)."""
+
+    def test_aire_libre_interpola_entre_850_y_700(self):
+        z = (PERFIL_REAL["altura_850hPa"] + PERFIL_REAL["altura_700hPa"]) / 2
+        t = descenso.temperatura_aire_libre(PERFIL_REAL, z)
+        self.assertAlmostEqual(t, (15.81 + 5.39) / 2, places=6)
+
+    def test_sin_850_o_700_no_hay_aire_libre(self):
+        perfil = {k: v for k, v in PERFIL_REAL.items() if "700" not in k}
+        self.assertIsNone(descenso.temperatura_aire_libre(perfil, 2400.0))
+
+    def test_el_peso_del_suelo_va_de_uno_a_cero_con_lo_que_sobresale(self):
+        desde, hasta = descenso.AIRE_LIBRE_DESDE_M, descenso.AIRE_LIBRE_HASTA_M
+        self.assertEqual(descenso.peso_suelo(2000.0, 1500.0), 1.0)      # valle
+        self.assertEqual(descenso.peso_suelo(2000.0, 2000.0 + desde), 1.0)
+        self.assertEqual(descenso.peso_suelo(2000.0, 2000.0 + hasta), 0.0)
+        medio = descenso.peso_suelo(2000.0, 2000.0 + (desde + hasta) / 2)
+        self.assertAlmostEqual(medio, 0.5, places=6)
+
+    def test_en_el_valle_es_el_descenso_de_siempre(self):
+        g = gradiente_local(PERFIL_REAL)
+        t, _ = temperatura_en_cota(16.85, 1865.0, 1474.0, g)
+        self.assertEqual(descenso.temperatura_en_punto(16.85, 1865.0, 1474.0, g, PERFIL_REAL), t)
+
+    def test_en_una_cima_muy_por_encima_es_el_aire_libre(self):
+        g = gradiente_local(PERFIL_REAL)
+        alt = 1865.0 + descenso.AIRE_LIBRE_HASTA_M + 100
+        t = descenso.temperatura_en_punto(16.85, 1865.0, alt, g, PERFIL_REAL)
+        self.assertAlmostEqual(t, descenso.temperatura_aire_libre(PERFIL_REAL, alt), places=2)
+
+    def test_en_medio_queda_entre_los_dos(self):
+        g = gradiente_local(PERFIL_REAL)
+        alt = 1865.0 + (descenso.AIRE_LIBRE_DESDE_M + descenso.AIRE_LIBRE_HASTA_M) / 2
+        desc, _ = temperatura_en_cota(16.85, 1865.0, alt, g)
+        libre = descenso.temperatura_aire_libre(PERFIL_REAL, alt)
+        t = descenso.temperatura_en_punto(16.85, 1865.0, alt, g, PERFIL_REAL)
+        self.assertAlmostEqual(t, (desc + libre) / 2, places=2)
+
+    def test_sin_perfil_la_cima_se_queda_con_el_descenso(self):
+        g = gradiente_local({})
+        t, _ = temperatura_en_cota(16.85, 1865.0, 2600.0, g)
+        self.assertEqual(descenso.temperatura_en_punto(16.85, 1865.0, 2600.0, g, {}), t)
+
+    def test_la_nota_dice_cuanto_aire_libre_lleva(self):
+        base = {"temperatura_2m": _prev("temperatura_2m", 16.85),
+                "altitud_modelo_m": _prev("altitud_modelo_m", 1865.0)}
+        nota = lambda alt: next(p.source_reference for p in
+                                desciende(base, PERFIL_REAL, alt, "x")
+                                if p.variable == "temperatura_cota")
+        self.assertIn("100 % aire libre", nota(2600.0))
+        self.assertNotIn("aire libre", nota(1474.0))
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
 

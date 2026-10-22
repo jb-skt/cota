@@ -28,7 +28,7 @@ from pathlib import Path
 
 from cota import consenso as C
 from cota.descenso import (gradiente_local, incertidumbre_total,
-                           temperatura_en_cota)
+                           temperatura_en_punto)
 from cota.estaciones import catalogo
 from cota.registro import FUENTES
 from cota.escritura import escribe_json
@@ -110,7 +110,7 @@ def baja_a_la_cota(reg: dict, altitud: float):
     if t2m is None or orog is None:
         return None, None, None, orog
     g = gradiente_local(reg)
-    t, _ = temperatura_en_cota(t2m, orog, altitud, g)
+    t = temperatura_en_punto(t2m, orog, altitud, g, reg)
     total, _, _ = incertidumbre_total(orog, altitud, g)
     return t, total, g.valor_c_km, orog
 
@@ -273,7 +273,8 @@ def main() -> None:
         "consenso": {
             "version": C.VERSION,
             "pasos": [
-                "Cada modelo se baja a la cota real con su propio perfil vertical.",
+                "Cada modelo se baja a la cota real con su propio perfil vertical; "
+                "en las cimas que sobresalen de su relieve, con la temperatura del aire libre.",
                 "COTA toma la mediana de los modelos: el que más se aparta no arrastra la cifra.",
                 "La diferencia entre modelos se enseña, no se esconde.",
             ],
@@ -286,8 +287,8 @@ def main() -> None:
         # CC BY 4.0 (ECMWF, DWD) y el DWD-Gesetz §7 piden decir que el dato se
         # ha modificado. COTA lo modifica: lo baja de cota y lo combina.
         "aviso_modificacion": ("Valores modificados por COTA: cada modelo se baja "
-                               "a la cota real con su perfil vertical y se combinan "
-                               "por mediana."),
+                               "a la cota real con su perfil vertical (en las cimas, "
+                               "mezclado con el aire libre) y se combinan por mediana."),
         "avisos": [
             "El consenso de los tres modelos aún no está validado como conjunto: "
             "cada modelo descendido sí, la mediana de los tres todavía no, "

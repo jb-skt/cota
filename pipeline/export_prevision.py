@@ -51,7 +51,7 @@ from pathlib import Path
 from zoneinfo import ZoneInfo
 
 from cota import consenso as C
-from cota.descenso import gradiente_local, temperatura_en_cota
+from cota.descenso import gradiente_local, temperatura_en_punto
 from cota.estaciones import catalogo
 from cota.registro import FUENTES
 from cota.escritura import escribe_json
@@ -111,7 +111,7 @@ def publicado(reg: dict, altitud: float) -> dict:
     t2m, orog = reg.get("temperatura_2m"), reg.get("altitud_modelo_m")
     t = None
     if t2m is not None and orog is not None:
-        t, _ = temperatura_en_cota(t2m, orog, altitud, gradiente_local(reg))
+        t = temperatura_en_punto(t2m, orog, altitud, gradiente_local(reg), reg)
     td = reg.get("punto_rocio_2m")
     kmh = lambda ms: None if ms is None else ms * 3.6
     d = reg.get("viento_direccion_10m")

@@ -55,6 +55,10 @@ datos_cota/*.sqlite-shm
 # `verificacion`).
 !datos_cota/verificacion_consenso.json
 
+# Y la medición del aire libre en las cimas (descenso v1.3, §5.9): resumen
+# del invierno 2025-26 y de octubre de 2026 que respalda el cambio de método.
+!datos_cota/aire_libre.json
+
 # --- salidas de verificación -------------------------------------------------
 # El archivo de verificación vive en la rama `verificacion` (el workflow la
 # monta aquí con git worktree). En main no entra: crece tres veces al día.

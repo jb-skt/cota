@@ -13,7 +13,9 @@ Qué hace este módulo:
    6,5 °C/km del manual.
 2. Traslada la temperatura desde la orografía del modelo hasta la altitud
    real del punto.
-3. Declara el método, su versión, las entradas y **la incertidumbre**.
+3. Si el punto sobresale del relieve del modelo (una cima), la mezcla con
+   la temperatura del aire libre a esa altura (`temperatura_en_punto`).
+4. Declara el método, su versión, las entradas y **la incertidumbre**.
 
 Qué NO hace, y es deliberado:
 
@@ -36,7 +38,10 @@ METODO = "descenso_altitud_perfil_vertical"
 # 1.2 · el suelo del gradiente sube de 1,6 a 2,0 °C/km al medir cuatro
 #       temporadas de invierno, que es la estación del producto. Ver
 #       `inversion_termica.py` y docs/COTA_MOUNTAIN_MODEL.md §5.
-VERSION = "1.2"
+# 1.3 · en los puntos que sobresalen del relieve del modelo, la temperatura
+#       se mezcla con la del aire libre a esa altura (`temperatura_en_punto`).
+#       Ver «Aire libre en las cimas» más abajo y §5.9.
+VERSION = "1.3"
 
 # Gradiente de reserva cuando no hay perfil. Es el estándar de atmósfera
 # tipo. Se usa SÓLO si faltan los niveles de presión, y se declara.
@@ -111,6 +116,32 @@ SUELO_IRREDUCIBLE_C = 0.95
 # que conseguiría un modelo perfecto con este mismo método. Afinar el modelo
 # puede ganar esos 0,4; bajar de 1,26 pide otra cosa.
 TECHO_SOLO_ALTITUD_C = 1.26
+
+# ------------------------------------------------- aire libre en las cimas
+#
+# El descenso lleva la temperatura a 2 m del modelo, que es la de SU suelo,
+# hasta la cota real. Ese suelo es una media de valles y laderas de 20–28 km:
+# de noche se enfría y de día se calienta como un suelo. Una cima que
+# sobresale 500 m de ese relieve no hace eso: vive en el aire libre, con un
+# ciclo diario mucho menor. Trasladar el suelo hacia arriba le pega a la cima
+# el ciclo del valle: la deja demasiado fría de noche y demasiado cálida a
+# mediodía.
+#
+# Medido (medicion/aire_libre.py, datos_cota/aire_libre.json): en las cimas
+# de la XEMA el consenso salía 2,2 °C frío de madrugada en el invierno
+# 2025-26 y 1,3 °C frío en octubre de 2026; con la mezcla, −0,2 °C.
+#
+# Por eso, cuanto más sobresale el punto del relieve DE CADA MODELO, más pesa
+# la temperatura del aire libre a esa altura, interpolada entre 850 y 700 hPa
+# del mismo modelo. Hasta AIRE_LIBRE_DESDE_M por encima, descenso puro; desde
+# AIRE_LIBRE_HASTA_M, aire libre puro; en medio, una rampa. Por debajo del
+# relieve del modelo (los valles) no cambia nada: ahí manda la capa de suelo.
+#
+# Los dos umbrales son un término medio entre lo mejor de octubre de 2026
+# (300/600) y de diciembre–marzo de 2025-26 (100–200/300–400); la superficie
+# de error es plana entre ellos (±0,03 °C).
+AIRE_LIBRE_DESDE_M = 200.0
+AIRE_LIBRE_HASTA_M = 500.0
 
 
 @dataclass(frozen=True)
@@ -205,6 +236,42 @@ def temperatura_en_cota(t_modelo_c: float, altitud_modelo_m: float,
     return round(t, 2), round(incert, 2)
 
 
+def temperatura_aire_libre(perfil: dict[str, float], altitud_m: float) -> float | None:
+    """Temperatura del aire libre a `altitud_m`, interpolada (o prolongada)
+    entre 850 y 700 hPa. Sin esos dos niveles, None."""
+    t850, z850 = perfil.get("temperatura_850hPa"), perfil.get("altura_850hPa")
+    t700, z700 = perfil.get("temperatura_700hPa"), perfil.get("altura_700hPa")
+    if None in (t850, z850, t700, z700) or abs(z700 - z850) < 1.0:
+        return None
+    return t850 + (t700 - t850) * (altitud_m - z850) / (z700 - z850)
+
+
+def peso_suelo(altitud_modelo_m: float, altitud_real_m: float) -> float:
+    """Peso del descenso (el resto es aire libre) según cuánto sobresale el
+    punto del relieve del modelo: 1 hasta AIRE_LIBRE_DESDE_M, 0 desde
+    AIRE_LIBRE_HASTA_M."""
+    dz = altitud_real_m - altitud_modelo_m
+    if dz <= AIRE_LIBRE_DESDE_M:
+        return 1.0
+    if dz >= AIRE_LIBRE_HASTA_M:
+        return 0.0
+    return 1.0 - (dz - AIRE_LIBRE_DESDE_M) / (AIRE_LIBRE_HASTA_M - AIRE_LIBRE_DESDE_M)
+
+
+def temperatura_en_punto(t_modelo_c: float, altitud_modelo_m: float,
+                         altitud_real_m: float, grad: Gradiente,
+                         perfil: dict[str, float]) -> float:
+    """Lo que COTA publica de un modelo en un punto: el descenso, mezclado con
+    el aire libre si el punto sobresale del relieve del modelo. Sin 850 y
+    700 hPa, el descenso tal cual."""
+    t, _ = temperatura_en_cota(t_modelo_c, altitud_modelo_m, altitud_real_m, grad)
+    w = peso_suelo(altitud_modelo_m, altitud_real_m)
+    libre = temperatura_aire_libre(perfil, altitud_real_m) if w < 1.0 else None
+    if libre is None:
+        return t
+    return round(w * t + (1.0 - w) * libre, 2)
+
+
 def incertidumbre_total(altitud_modelo_m: float, altitud_real_m: float,
                         grad: Gradiente) -> tuple[float, float, float]:
     """Incertidumbre del valor publicado: (total, parte del modelo, parte del
@@ -258,13 +325,15 @@ def desciende(base: dict[str, Prevision], perfil: dict[str, float],
                            f"incertidumbre ±{grad.incertidumbre_c_km} °C/km"))
 
     if orog is not None and orog.value is not None:
-        t, _ = temperatura_en_cota(t2m.value, orog.value, altitud_real_m, grad)
+        t = temperatura_en_punto(t2m.value, orog.value, altitud_real_m, grad, perfil)
         total, del_modelo, del_traslado = incertidumbre_total(
             orog.value, altitud_real_m, grad)
+        w = peso_suelo(orog.value, altitud_real_m)
+        libre = "" if w >= 1.0 else f", {100 * (1 - w):.0f} % aire libre"
         salida.append(derivada(
             "temperatura_cota", t,
             f"de {t2m.value:.2f} °C en la orografía del modelo ({orog.value:.0f} m) "
-            f"a {altitud_real_m:.0f} m con {grad.valor_c_km:.2f} °C/km; "
+            f"a {altitud_real_m:.0f} m con {grad.valor_c_km:.2f} °C/km{libre}; "
             f"incertidumbre ±{total:.2f} °C "
             f"(±{del_modelo:.1f} propia del modelo a 2 m, "
             f"±{del_traslado:.2f} del traslado de altitud)"))

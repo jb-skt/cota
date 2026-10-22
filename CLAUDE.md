@@ -69,7 +69,9 @@ meteorológico), `docs/COTA_MOUNTAIN_MODEL.md` (validaciones y su evidencia),
   réplica de Google Cloud (ver `docs/MOTOR.md` → «Horizonte» y «Costes»).
 - **Toda la meteorología sale del motor COTA** (`cota/`): GFS + IFS + ICON-EU,
   bajados a la cota real con su perfil vertical, consenso por mediana. Ver
-  `docs/MOTOR.md`.
+  `docs/MOTOR.md`. Descenso v1.3 (2026-10-22): las cimas que sobresalen del
+  relieve del modelo se mezclan con el aire libre (850–700 hPa).
+  `docs/COTA_MOUNTAIN_MODEL.md` §5.9.
 - **Automático**: `.github/workflows/prevision.yml` corre `./actualiza.sh` a
   las 05:10, 11:40, 17:10 y 23:10 UTC y despliega en Vercel (secreto `VERCEL_TOKEN`).
   Si la comprobación falla no publica.
@@ -119,13 +121,13 @@ construccion/        relieve, geometría, sol y grafo: dem_descarga, export_mapa
                      pistas_geojson, dem_lugares, osm_paisaje, panorama,
                      relieve_render, solar, rutas_sol   (se rehace si cambia el terreno)
 medicion/            validaciones contra la XEMA: obs_xema, validacion_descenso,
-                     inversion_termica, mezcla_modelos, comparativa_pipelines,
+                     inversion_termica, mezcla_modelos, comparativa_pipelines, aire_libre,
                      verificacion_consenso (sobre el archivo propio), …
 verificacion/        (ignorada en main) la rama `verificacion` montada con git worktree
 datos_cota/          base SQLite (no versionada), caché HTTP y evidencia *.json (versionada)
 datos_internos/      entradas de construcción versionadas que no se publican
 cache/               descargas regenerables (MDT, XEMA, OSM, Open-Meteo) — no versionado
-tests/               unittest de Python (230 pruebas)
+tests/               unittest de Python (238 pruebas)
 ver_mundo.js         prueba visual y funcional de la página con Playwright
 actualiza.sh         ingesta + exportación + comprobación (lo que corre el workflow)
 ```
@@ -164,7 +166,12 @@ permisos rotos).
 
 - Descenso por perfil vertical: el error baja un 41 % frente al modelo crudo
   (637 casos XEMA); gana al descenso de Open-Meteo en 421 de 637.
-- Techo del método «sólo altitud»: 1,26 °C. La mezcla de 6 modelos de
+- **Aire libre en las cimas (v1.3)**: el error del consenso baja de 1,86 a
+  1,22 °C en el invierno 2025-26 (20.318 casos) y de 1,37 a 1,07 en octubre
+  de 2026; el sesgo de madrugada en cimas, de −2,2 a +0,3 °C. Valles sin
+  cambio (Vielha sigue en ~2 °C: inversión). `medicion/aire_libre.py`.
+- Techo del método «sólo altitud»: 1,26 °C (la v1.3 lo rebaja porque ya no
+  mira sólo la altitud). La mezcla de 6 modelos de
   Open-Meteo da 1,30. La ventaja de COTA no es un grado escondido: es licencia,
   procedencia por dato e incertidumbre declarada.
 - La media simple GFS+ICON-EU empeora a ICON-EU solo (errores correlacionados 0,76).
