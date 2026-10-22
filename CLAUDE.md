@@ -81,6 +81,13 @@ meteorológico), `docs/COTA_MOUNTAIN_MODEL.md` (validaciones y su evidencia),
   viento, tiempos y colas (`web/mundo/afluencia.js`, estimadas; preparado para
   medidas en `prevision.json → afluencia`).
 - Sin parte oficial: apertura de pistas y remontes = «sin datos».
+- **Ahora mismo · Observado** (2026-10-22, `web/mundo/ahora.js`, sección
+  `#ahora`): lo que mide la XEMA en Bonaigua (y Lac Redon, Sasseuva, Bonabé),
+  pedido por el NAVEGADOR al portal de datos abiertos cada 10 min, sin pasar
+  por el motor ni por las actualizaciones. Medido: misma lectura y mismo
+  retraso (20–50 min, una cada media hora) que la API de Meteocat, y ésta es
+  abierta, sin clave ni cupo y con CORS. El cielo se deduce de la radiación
+  medida (rotulado). Sin conexión o sin lecturas, lo dice.
 - **La semana de un vistazo** (2026-10-22, `web/mundo/semana.js`, sección
   `#semana`, «Semana» en el menú): toda la previsión en una tabla por tramos
   (mañana 9–13, tarde 13–17, noche 17–9) hasta el día 7 y la tendencia hasta
@@ -123,7 +130,7 @@ meteorológico), `docs/COTA_MOUNTAIN_MODEL.md` (validaciones y su evidencia),
 ```
 web/                 lo que se publica (Vercel despliega esta carpeta)
   index.html         la página
-  mundo/             módulos ES: main, datos, meteo, prevision, semana, ruta, afluencia,
+  mundo/             módulos ES: main, datos, meteo, ahora, prevision, semana, ruta, afluencia,
                      vida, ui, panorama, cielo
   modelos.js/.css    sección «Modelos»
   datos/             SÓLO lo que carga el navegador (lo exige un test)

@@ -638,6 +638,21 @@ input, select, textarea { font-size: 16px; }
 .pv-vis { font-size: 12px; font-weight: 600; color: var(--piedra); }
 .pv-vis--baja, .pv-vis--nula { color: #A35F00; font-weight: 800; }
 .pv-chip { display: inline-flex; }
+/* Ahora mismo, observado (ahora.js): la XEMA en directo. Mismas tarjetas
+   que «El día en la estación»; la naturaleza del dato la dice la píldora
+   «Observado» del libro, no un color nuevo. */
+.mu-ahora { background: var(--carta); }
+.ah-datos { margin-bottom: 10px; }
+@media (min-width: 900px) { .ah-datos { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
+.ah-sd { color: var(--sindatos); font-weight: 600; }
+.ah-vieja { color: #A35F00; font-weight: 600; }
+.ah-h3 { margin: 18px 0 8px; font-size: 11px; letter-spacing: 1.8px; text-transform: uppercase; font-weight: 800; color: var(--acero); }
+.ah-otras { display: grid; gap: 8px; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); max-width: 1240px; }
+.ah-otra { background: var(--papel); border: 1px solid var(--linea); border-radius: 12px; padding: 10px 13px; font-size: 13px; color: var(--piedra); }
+.ah-otra b { color: var(--marino); }
+.ah-otra small { color: var(--acero); }
+.ah-otra > span { display: block; margin-top: 3px; font-variant-numeric: tabular-nums; }
+
 /* La semana de un vistazo (semana.js): la misma tabla y las mismas clases
    que «Previsión», sin escalas de color nuevas (el libro de marca no las
    define). Los tramos de bloques de 6 h llevan el fondo de papel, como la

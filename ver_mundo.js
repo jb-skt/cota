@@ -304,6 +304,22 @@ async function estado(pagina) {
     else mal('hay horas observadas con botón de ver la montaña');
   }
 
+  console.log('\n6b2. Ahora mismo, observado (XEMA en directo)');
+  await pagina.waitForFunction(() => document.querySelector('#ahora .mu-cap__tit'), null, { timeout: 15000 }).catch(() => {});
+  const ahora = await pagina.evaluate(() => {
+    const s = document.querySelector('#ahora');
+    return {
+      obs: !!s?.querySelector('.mu-natur--obs'),
+      tit: s?.querySelector('.mu-cap__tit')?.textContent || '',
+      datos: s ? s.querySelectorAll('.pv-dato').length : 0,
+      menu: !!document.querySelector('.mu-nav a[href="#ahora"]'),
+    };
+  });
+  if (ahora.obs && ahora.menu) ok('rotulado «Observado» y en el menú'); else mal('al bloque «Ahora» le falta la píldora o el enlace del menú');
+  if (ahora.datos === 5) ok(`XEMA leída: «${ahora.tit}»`);
+  else if (/sin conexión|sin lecturas/.test(ahora.tit)) aviso(`sin XEMA ahora mismo, y lo dice: «${ahora.tit}»`);
+  else mal(`el bloque «Ahora» no enseña datos ni dice por qué: «${ahora.tit}»`);
+
   console.log('\n6c. La semana de un vistazo');
   const semana = await pagina.evaluate(() => {
     const s = document.querySelector('#semana');

@@ -13,6 +13,7 @@ import { Mundo } from './cielo.js';
 import * as ui from './ui.js';
 import { pintaDia, pintaPrevision, partes } from './prevision.js';
 import { pintaSemana } from './semana.js';
+import { iniciaAhora } from './ahora.js';
 import { pintaRuta, ENTRADAS, NIVELES_ESQUI } from './ruta.js';
 import { Vida, cedeAlTiempo } from './vida.js';
 
@@ -150,7 +151,7 @@ function escribeURL() {
 // Bloques que se repintan enteros con innerHTML. Si el foco estaba dentro,
 // el botón pulsado desaparece y quien usa teclado vuelve al principio de la
 // página; por eso se anota antes de repintar y se devuelve después.
-const REPINTADOS = ['hoy', 'ruta', 'prevision', 'semana', 'fichas', 'detalle', 'panelSector', 'resumenes'];
+const REPINTADOS = ['ahora', 'hoy', 'ruta', 'prevision', 'semana', 'fichas', 'detalle', 'panelSector', 'resumenes'];
 // Atributos que describen el estado, no la identidad del control.
 const ATR_ESTADO = new Set(['data-sel', 'data-activo']);
 
@@ -521,6 +522,8 @@ function cierraPanel() {
 
 async function inicia() {
   reloj();
+  // Lo observado no depende del relieve ni de la previsión: arranca ya.
+  iniciaAhora($('ahora'));
   let paquete;
   try {
     paquete = await cargar();

@@ -33,6 +33,15 @@ sigue, por orden, y lo que espera una decisión.
   hasta el 14 (`web/mundo/semana.js`). De paso, las flechas de viento de
   «Previsión» apuntaban de dónde venía el viento y no adónde iba: corregido.
 
+- **Ahora mismo · Observado** (2026-10-22): la XEMA en directo desde el
+  navegador (`web/mundo/ahora.js`). Revisadas otras fuentes de observación:
+  API de Meteocat (igual de rápida, pero con clave: no sirve en la web),
+  Météo-France (el token no tiene las APIs de observación: 403), AEMET (sin
+  clave en `.env`), sensores de Baqueira (bloqueados y con aviso legal, D-05),
+  redes particulares (condiciones y calidad). Siguiente posible: usar la
+  última lectura para corregir las primeras horas de la previsión, medido
+  antes con el archivo de verificación.
+
 ## Siguientes pasos, por orden
 
 1. **Validar en temporada lo que hoy es convención.** El plan del día y el
