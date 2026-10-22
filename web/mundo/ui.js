@@ -281,9 +281,11 @@ export function pintaFichas(cont, pano, estado, operativa, luz, sel) {
         <div class="mu-abre">${IC_NIEVE}<div>
           <div class="mu-dato__etq" style="margin:0 0 2px">Nieve</div>
           <div style="font-size:12.5px;font-weight:700">${
-            op.espesorCm != null ? op.espesorCm + ' cm' : '<span class="mu-sindato">Espesor sin parte</span>'}</div>
-          <div style="font-size:11px;color:var(--acero)">${
-            op.estadoNieve ? `${esc(op.estadoNieve)} <span class="mu-natur mu-natur--est">Estimado</span>` : 'Estado sin dato'}</div></div></div>
+            op.espesorCm != null ? `${op.espesorCm} cm${op.estadoNieveOrigen === 'observado' ? ` · ${esc(op.estadoNieve)}` : ''} <span class="mu-natur mu-natur--obs">Observado</span>`
+              : '<span class="mu-sindato">Espesor sin parte</span>'}</div>
+          ${op.espesorNota ? `<div style="font-size:11px;color:var(--acero)">${esc(op.espesorNota)}</div>` : ''}
+          ${op.estadoNieveOrigen === 'observado' ? '' : `<div style="font-size:11px;color:var(--acero)">${
+            op.estadoNieve ? `${esc(op.estadoNieve)} <span class="mu-natur mu-natur--est">Estimado</span>` : 'Estado sin dato'}</div>`}</div></div>
         <div class="mu-abre">${IC_VIENTO}<div>
           <div class="mu-dato__etq" style="margin:0 0 2px">Viento a cota media</div>
           <div style="font-size:12.5px;font-weight:700">${esc(sec.cotas.media.viento_cat.texto)}</div>

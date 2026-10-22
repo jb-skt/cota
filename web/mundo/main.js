@@ -219,7 +219,7 @@ function pintaTodo() {
   const luz = luzDe(estado, fecha);
   const operativa = doc.origen === 'demo'
     ? operativaDemo(app.pano)
-    : operativaReal(app.pano, app.nieve);
+    : operativaReal(app.pano, app.nieve, doc);
 
   app.mundo.aplica(estado, luz);
   // Esquiadores del instante mirado y, encima, que el tiempo mande.

@@ -124,7 +124,7 @@ export function indiceDeHora(doc, fecha) {
  * hay dato en vez de inventarlo, y queda listo para enchufar la fuente
  * oficial el día que exista.
  */
-export function operativaReal(panorama, nieve) {
+export function operativaReal(panorama, nieve, doc = null) {
   const salida = {};
   for (const s of panorama.sectores) {
     salida[s.id] = {
@@ -134,6 +134,27 @@ export function operativaReal(panorama, nieve) {
       origen: 'no_disponible',
       nota: 'Totales de OpenStreetMap. Apertura: sin fuente oficial conectada.',
     };
+  }
+  // Nieve en el suelo MEDIDA (prevision.json → nieve_suelo): el único sensor
+  // de nieve de la XEMA dentro de la estación, en Bonaigua. Es el mismo
+  // número para los cuatro sectores, y cada ficha dice a qué distancia está:
+  // diferencias por zona sólo las daría el parte de la estación.
+  const suelo = doc?.nieve_suelo;
+  if (suelo?.cm != null) {
+    const e = suelo.estacion;
+    for (const s of panorama.sectores) {
+      const c = doc.sectores?.[s.id]?.cotas?.media;
+      const km = c ? distanciaKm(c.lat, c.lon, e.lat, e.lon) : null;
+      Object.assign(salida[s.id], {
+        espesorCm: suelo.cm, espesorOrigen: 'observado',
+        espesorNota: `Sensor XEMA de ${e.nombre}${km == null ? '' : km < 1 ? ', en el sector' : `, a ${Math.round(km)} km`}`,
+      });
+      // Sin nieve medida, el modelo de nieve no tiene qué estimar.
+      if (suelo.estado === 'sin_nieve') {
+        Object.assign(salida[s.id], { estadoNieve: 'sin nieve', estadoNieveOrigen: 'observado',
+                                      estadoNieveNota: suelo.metodo });
+      }
+    }
   }
   // El estado de nieve sí lo estimamos con modelo propio (nieve.py), y se
   // etiqueta como estimación, no como parte oficial.
@@ -150,6 +171,11 @@ export function operativaReal(panorama, nieve) {
     }
   }
   return salida;
+}
+
+function distanciaKm(lat1, lon1, lat2, lon2) {
+  const r = Math.PI / 180, x = (lon2 - lon1) * r * Math.cos((lat1 + lat2) / 2 * r), y = (lat2 - lat1) * r;
+  return Math.hypot(x, y) * 6371;
 }
 
 /* --------------------------------------------------- escenarios de prueba */
