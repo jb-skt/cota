@@ -29,7 +29,6 @@ import json
 import math
 from pathlib import Path
 
-import contourpy
 import numpy as np
 from PIL import Image
 
@@ -251,6 +250,9 @@ def contorno(t, m, py, px):
     ys, xs = np.nonzero(m)
     y0, y1, x0, x1 = ys.min() - 2, ys.max() + 3, xs.min() - 2, xs.max() + 3
     sub = m[y0:y1, x0:x1].astype(float)
+    # Sólo hace falta al construir: el workflow no la instala, y los tests
+    # importan este módulo.
+    import contourpy
     gen = contourpy.contour_generator(z=sub, fill_type=contourpy.FillType.OuterOffset)
     puntos, cortes = gen.filled(0.5, 1.5)
     poligonos = []
