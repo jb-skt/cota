@@ -135,8 +135,9 @@ export class Vista3D {
       const el = document.createElement('button');
       el.type = 'button';
       el.className = 'tr3-cima';
-      el.title = `${cima.nombre} · ${cima.z.toLocaleString('es-ES')} m`;
-      el.innerHTML = `<span>${cima.nombre} <small>${cima.z.toLocaleString('es-ES')}</small></span><i></i>`;
+      const nombre = cima.alias ? `${cima.nombre} (${cima.alias})` : cima.nombre;
+      el.title = `${nombre} · ${cima.z.toLocaleString('es-ES')} m`;
+      el.innerHTML = `<span>${nombre} <small>${cima.z.toLocaleString('es-ES')}</small></span><i></i>`;
       el.addEventListener('click', e => { e.stopPropagation(); this.alElegirCima(cima.nombre); });
       this.marcas.set(cima.nombre, el);
       new ml.Marker({ element: el, anchor: 'bottom' }).setLngLat([cima.lon, cima.lat]).addTo(this.mapa);

@@ -142,7 +142,7 @@ verificacion/        (ignorada en main) la rama `verificacion` montada con git w
 datos_cota/          base SQLite (no versionada), caché HTTP y evidencia *.json (versionada)
 datos_internos/      entradas de construcción versionadas que no se publican
 cache/               descargas regenerables (MDT, XEMA, OSM, Open-Meteo) — no versionado
-tests/               unittest de Python (243 pruebas)
+tests/               unittest de Python (248 pruebas)
 ver_mundo.js         prueba visual y funcional de la página con Playwright
 actualiza.sh         ingesta + exportación + comprobación (lo que corre el workflow)
 ```

@@ -21,7 +21,7 @@ las de OpenStreetMap (datos_internos/travesia_osm.json), rotuladas como tales.
 
 Entrada: cache/dem/mosaico_travesia.npz. Si falta, se descarga:
   .venv/bin/python -c "from construccion import dem_descarga as d; \\
-      d.main(42.58, 42.78, 0.82, 1.10, 'mosaico_travesia.npz')"
+      d.main(42.58, 42.78, 0.66, 1.10, 'mosaico_travesia.npz')"
 
 Uso: .venv/bin/python -m construccion.travesia
 """
@@ -49,7 +49,11 @@ CIMAS_BASE = ["Montardo", "Tuc de Marimanha", "Tuc de Bonabé", "Pui de la Bonai
 # camptocamp) cuyo trazado pasa a menos de CERCA_M de la cima.
 CERCA_M = 300
 ANTECIMA_M = 600        # un pico más bajo a menos de esto de otro elegido es su antecima
-CAJA_CIMAS = (42.60, 42.76, 0.85, 1.07)   # lat/lon con margen de RADIO_MAX al relieve
+# lat/lon con margen de RADIO_MAX al relieve. Desde el 2026-10-22 llega al
+# oeste de Vielha (el relieve empieza en 0,66): Tuca de Betren, Pòrt de Vielha…
+CAJA_CIMAS = (42.60, 42.76, 0.70, 1.07)
+MISMA_CIMA_M = 150      # una cima de camptocamp a menos de esto de un pico de OSM es ese pico
+COTA_C2C_M = 50         # más diferencia con el relieve: el punto de camptocamp no está en la cumbre
 
 DESNIVEL_MAX = 800      # m por debajo de la cima
 RADIO_MAX = 2500        # m desde la cima
@@ -99,6 +103,47 @@ def elige_cimas(picos, rutas):
         if nombre in CIMAS_BASE or all(_m(pos, q) > ANTECIMA_M for _, _, q in elegidas):
             elegidas.append((e, nombre, pos))
     return [n for _, n, _ in elegidas]
+
+
+def cumbres_c2c(rutas_c2c):
+    """Las cimas de los itinerarios de camptocamp, una vez cada una."""
+    vistas = {}
+    for r in rutas_c2c:
+        for c in r.get("cumbres", []):
+            vistas.setdefault(c["id"], c)
+    return list(vistas.values())
+
+
+def une_picos(picos, cumbres):
+    """Los picos de OSM más las cimas de camptocamp que no lo son. Si una cima
+    de camptocamp cae sobre un pico de OSM con otro nombre, ese nombre va como
+    `alias` (Tuc des Molassi en OSM es la Tuca de Betren de las reseñas)."""
+    fuera = {n: dict(p) for n, p in picos.items()}
+    for c in sorted(cumbres, key=lambda c: c["id"]):
+        if not c.get("nombre") or c.get("z") is None:
+            continue
+        cerca = min(fuera.values(), key=lambda p: _m((p["lat"], p["lon"]), (c["lat"], c["lon"])))
+        if _m((cerca["lat"], cerca["lon"]), (c["lat"], c["lon"])) < MISMA_CIMA_M:
+            if c["nombre"].strip().lower() != cerca["nombre"].lower() and not cerca.get("alias"):
+                cerca["alias"] = c["nombre"].strip()
+            continue
+        nombre = c["nombre"].strip()
+        if nombre in fuera:
+            continue
+        fuera[nombre] = {"osm": None, "c2c": c["id"], "nombre": nombre, "ele": c["z"],
+                         "lat": c["lat"], "lon": c["lon"]}
+    return fuera
+
+
+def resenas_de(rutas_c2c, cima):
+    """Los itinerarios de camptocamp que acaban en esta cima, tengan o no
+    trazado GPS: el enlace a la reseña, con su licencia, ya es información."""
+    fuera = []
+    for r in rutas_c2c:
+        if any(_m((c["lat"], c["lon"]), cima) < MISMA_CIMA_M for c in r.get("cumbres", [])):
+            fuera.append({k: r[k] for k in ("id", "titulo", "url", "dificultad", "labande",
+                                            "desnivel", "orientaciones")} | {"trazado": bool(r["lineas"])})
+    return sorted(fuera, key=lambda r: (not r["trazado"], r["titulo"]))
 
 
 def suaviza(z, veces=2):
@@ -317,7 +362,8 @@ def perfil_ruta(t, lineas, n_sol=8):
 def main():
     t = Terreno(MOSAICO)
     osm = json.loads(OSM.read_text())
-    picos = {p["nombre"]: p for p in osm["picos"]}
+    rutas_c2c = json.loads(C2C.read_text())["rutas"] if C2C.exists() else []
+    picos = une_picos({p["nombre"]: p for p in osm["picos"]}, cumbres_c2c(rutas_c2c))
 
     # Rejilla de cálculo a ~10 m (5 m en latitud no aporta para esto y
     # multiplica el tiempo de la búsqueda).
@@ -329,16 +375,27 @@ def main():
     # Rejilla del mapa (~15 m) y su imagen de etiquetas.
     zm, mym, mxm = rejilla(t, PASO_MAPA, round(PASO_MAPA * t.m_por_px_lat / t.m_por_px_lon))
     pasox_mapa = round(PASO_MAPA * t.m_por_px_lat / t.m_por_px_lon)
-    etiquetas = np.zeros(zm.shape, np.uint8)
+    # 16 bits: con las cimas de Vielha pasan de 255 caras (rojo + 256 × verde en el PNG).
+    etiquetas = np.zeros(zm.shape, np.uint16)
 
     # Primero todas las montañas; donde dos cimas del piloto se reparten la
     # misma ladera, se la queda la más cercana.
     trazados = [[q for l in it["lineas"] for q in l] for it in osm["itinerarios"]]
-    if C2C.exists():
-        trazados += [[q for l in r["lineas"] for q in l] for r in json.loads(C2C.read_text())["rutas"] if r["lineas"]]
+    trazados += [[q for l in r["lineas"] for q in l] for r in rutas_c2c if r["lineas"]]
+    # Un itinerario sin trazado GPS también dice hasta qué cima llega: la
+    # cima asociada en camptocamp cuenta como punto del itinerario.
+    trazados += [[(c["lat"], c["lon"])] for c in cumbres_c2c(rutas_c2c)]
     CIMAS = elige_cimas(picos, [p for p in trazados if p])
     print(f"{len(CIMAS)} cimas: {', '.join(CIMAS)}")
     centros = {n: cima_en_rejilla(t, z, py, px, picos[n]["lat"], picos[n]["lon"]) for n in CIMAS}
+    # Una cima que sólo está en camptocamp y cuyo punto no cae en la cumbre
+    # (el relieve se aparta de su cota más de COTA_C2C_M) no se usa: sus caras
+    # serían las de otro sitio.
+    fuera = [n for n in CIMAS if not picos[n].get("osm")
+             and abs(float(z[centros[n]]) - float(picos[n]["ele"])) > COTA_C2C_M]
+    for n in fuera:
+        print(f"  fuera {n}: camptocamp dice {picos[n]['ele']} m y el relieve {float(z[centros[n]]):.0f} m")
+    CIMAS = [n for n in CIMAS if n not in fuera]
     montanas = {n: montana(z, *centros[n], my, mx) for n in CIMAS}
     # Ladera compartida: para la cima más cercana. Sólo se miden las celdas
     # comunes (con decenas de cimas, un mapa de distancias entero por cima
@@ -409,8 +466,10 @@ def main():
             fx_m = (xx[m] * px / pasox_mapa).astype(int)
             ok = (fy_m < etiquetas.shape[0]) & (fx_m < etiquetas.shape[1])
             etiquetas[fy_m[ok], fx_m[ok]] = n_global
-        cimas.append({"nombre": nombre, "ele_osm": p["ele"], "z": round(zc),
-                      "lat": round(lat_c, 5), "lon": round(lon_c, 5), "osm": p["osm"],
+        cimas.append({"nombre": nombre, "alias": p.get("alias"), "ele_osm": p["ele"], "z": round(zc),
+                      "lat": round(lat_c, 5), "lon": round(lon_c, 5), "osm": p.get("osm"),
+                      "c2c": p.get("c2c"),
+                      "resenas": resenas_de(rutas_c2c, (p["lat"], p["lon"])),
                       "tiempo_de": punto_cota_cercano(lat_c, lon_c),
                       "zona_aludes": zona_de(zonas, lat_c, lon_c), "caras": caras})
         print(f"{nombre}: {round(zc)} m, {len(caras)} caras "
@@ -436,7 +495,9 @@ def main():
     for lo_, hi_, col in [(30, 35, (245, 158, 11)), (35, 40, (239, 68, 68)), (40, 90, (124, 58, 237))]:
         capa[(mpend >= lo_) & (mpend < hi_)] = (*col, 115)
     guarda_imagen(Image.fromarray(capa, "RGBA"), DATOS / "travesia_pendientes.png", "PNG", optimize=True)
-    guarda_imagen(Image.fromarray(etiquetas, "L"), DATOS / "travesia_caras.png", "PNG", optimize=True)
+    rgb = np.zeros((*etiquetas.shape, 3), np.uint8)
+    rgb[..., 0], rgb[..., 1] = etiquetas & 255, etiquetas >> 8
+    guarda_imagen(Image.fromarray(rgb, "RGB"), DATOS / "travesia_caras.png", "PNG", optimize=True)
 
     # Itinerarios: OSM (ODbL) y camptocamp (CC BY-SA), cada uno con su fuente.
     itinerarios, vistos = [], set()
@@ -483,6 +544,7 @@ def main():
         },
         "fuentes": ["Relieve: IGN MDT05 (CC BY 4.0)",
                     "Cimas e itinerarios: OpenStreetMap (ODbL)",
+                    "Cimas sin pico en OSM y reseñas: camptocamp.org (CC BY-SA)",
                     "Itinerarios: camptocamp.org (CC BY-SA) — lo derivado de ellos, con la misma licencia",
                     "Zonas y boletín de aludes: ICGC (consulta en directo; licencia de la capa por confirmar)"],
         "cimas": cimas,

@@ -160,3 +160,8 @@ body:not([data-vista="3d"]) .tr-solo3d { display: none; }
    vez de ensanchar la página. */
 .tr-cuerpo > * { min-width: 0; }
 .tr-tabla { display: block; overflow-x: auto; }
+
+/* Reseñas de camptocamp de la cima (con o sin trazado). */
+.tr-resenas { list-style: none; margin: 0 0 6px; padding: 0; display: grid; gap: 6px; }
+.tr-resenas a { color: var(--senal); font-weight: 600; font-size: 13px; }
+.tr-resenas small { display: block; color: var(--acero); font-size: 11.5px; }

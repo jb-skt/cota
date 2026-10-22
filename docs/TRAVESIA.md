@@ -12,16 +12,28 @@ boletín oficial: Centre de Lauegi d'Aran (https://lauegi.report/) e ICGC
 
 ```bash
 # relieve ampliado (trozos de 0,04° compartidos con la caché de la estación)
-.venv/bin/python -c "from construccion import dem_descarga as d; d.main(42.58, 42.78, 0.82, 1.10, 'mosaico_travesia.npz')"
+.venv/bin/python -c "from construccion import dem_descarga as d; d.main(42.58, 42.78, 0.66, 1.10, 'mosaico_travesia.npz')"
 .venv/bin/python -m construccion.travesia   # → web/datos/travesia.json y tres imágenes
 ```
 
-- **Cimas** (38): las cinco del principio (`CIMAS_BASE`: Montardo, Tuc de
+- **Cimas**: las cinco del principio (`CIMAS_BASE`: Montardo, Tuc de
   Marimanha, Tuc de Bonabé, Pui de la Bonaigua, Pic de Saboredo) más los picos
-  de OSM con algún itinerario conocido (OSM o camptocamp) que pasa a menos de
-  300 m de la cima. Fuera las agujas y las antecimas (un pico más bajo a menos
-  de 600 m de otro elegido). Ver `elige_cimas`.
-- **Pueblos** (20 dentro del relieve): OSM `place=town|village|hamlet`, sólo
+  con algún itinerario conocido que llega a menos de 300 m de la cima: un
+  trazado de OSM o camptocamp, o una reseña de camptocamp cuya cima asociada
+  está ahí aunque no tenga GPS. Fuera las agujas y las antecimas (un pico más
+  bajo a menos de 600 m de otro elegido). Ver `elige_cimas`.
+- **Alrededor de Vielha** (desde el 2026-10-22, pedido por Javier): el relieve
+  empieza en 0,66 E (antes 0,82) y las cimas en 0,70 E. 64 cimas (antes 38),
+  256 caras: la imagen de caras pasa a 16 bits (rojo + 256 × verde). OSM se
+  amplió al oeste de 0,78 E con la misma consulta (picos, itinerarios y
+  pueblos; Vielha incluida). Las cimas que OSM no tiene salen de camptocamp
+  (`une_picos`); si su punto no cae en la cumbre (más de 50 m de diferencia
+  con el relieve) no se usan. Si una cima de camptocamp cae a menos de 150 m
+  de un pico de OSM con otro nombre, ese nombre se enseña al lado: «Tuc des
+  Molassi (Tuca de Betren)», la cima de la antigua estación de La Tuca.
+- **Reseñas de la cima**: los itinerarios de camptocamp que acaban en ella,
+  con enlace y si tienen o no trazado GPS (`resenas_de`).
+- **Pueblos** (40 dentro del relieve): OSM `place=town|village|hamlet`, sólo
   para ubicarse, rotulados en 2D y 3D más discretos que las cimas.
 - **Montaña** de una cima: el macizo unido a ella a menos de 250 m por debajo,
   más las laderas cuya subida por máxima pendiente (relieve suavizado ~50 m)
@@ -47,8 +59,9 @@ boletín oficial: Centre de Lauegi d'Aran (https://lauegi.report/) e ICGC
 ## Itinerarios y boletín (2.ª vuelta, 2026-10-15)
 
 - **camptocamp.org** (`construccion/travesia_c2c.py` → `datos_internos/travesia_c2c.json`):
-  229 itinerarios de esquí de travesía en la caja 42,55–42,85 N / 0,78–1,15 E,
-  96 con trazado GPS; 60 caen dentro del relieve del piloto. Licencia CC BY-SA
+  261 itinerarios de esquí de travesía en la caja 42,55–42,85 N / 0,66–1,15 E
+  (2026-10-22), 105 con trazado GPS; de cada uno se guarda también su cima
+  asociada con su posición (`cumbres`). Licencia CC BY-SA
   (contenido colaborativo): cada uno con enlace a su reseña; lo derivado, con
   la misma licencia. Las SALIDAS personales no se usan.
 - **OpenStreetMap**: 2 trazados (Montardo y Tuc de Closos).
@@ -73,7 +86,7 @@ boletín oficial: Centre de Lauegi d'Aran (https://lauegi.report/) e ICGC
 vista por defecto si el navegador tiene WebGL; si no, queda el mapa 2D.
 
 - **Relieve propio**: `construccion/travesia_teselas.py` convierte el MDT05 en
-  teselas Terrarium (zooms 8–13, ~14 m/píxel en el 13; 90 teselas, 7 MB en
+  teselas Terrarium (zooms 8–13, ~14 m/píxel en el 13; 126 teselas, 11 MB en
   `web/datos/terreno/`). Ningún servicio de terceros para el terreno.
 - **Encima**: el mismo sombreado (paleta del libro) y pendientes que el 2D;
   caras como polígonos (contornos de la máscara, `contourpy`) e itinerarios,

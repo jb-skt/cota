@@ -30,7 +30,9 @@ from cota.escritura import escribe_json
 RAIZ = Path(__file__).resolve().parent.parent
 DESTINO = RAIZ / "datos_internos" / "travesia_c2c.json"
 API = "https://api.camptocamp.org"
-CAJA = (0.78, 42.55, 1.15, 42.85)          # lon/lat, la del piloto con margen
+# lon/lat, la del piloto con margen. Desde el 2026-10-22 llega al oeste de
+# Vielha (0,66): los picos de alrededor de Vielha, como la Tuca de Betren.
+CAJA = (0.66, 42.55, 1.15, 42.85)
 # Como en dem_descarga: el almacén del sistema no valida algunas cadenas.
 CTX = ssl.create_default_context(cafile=certifi.where())
 CABECERA = {"User-Agent": "COTA/1.0 (meteorologia de montana para esquiadores)"}
@@ -120,6 +122,26 @@ def _titulo(d):
     return l.get("title_prefix") or "", l.get("title") or "", l.get("lang")
 
 
+def _cumbres(d):
+    """Las cimas (waypoint «summit») asociadas al itinerario, con su posición:
+    dicen hasta dónde llega aunque no haya trazado GPS."""
+    fuera = []
+    for w in (d.get("associations") or {}).get("waypoints") or []:
+        if w.get("waypoint_type") != "summit":
+            continue
+        geom = (w.get("geometry") or {}).get("geom")
+        if not geom:
+            continue
+        x, y = json.loads(geom)["coordinates"][:2]
+        lon, lat = a_lonlat(x, y)
+        loc = {l["lang"]: l for l in w.get("locales", [])}
+        nombre = next((loc[k].get("title") for k in ("es", "ca", "fr", "en") if k in loc), None) \
+            or (w["locales"][0].get("title") if w.get("locales") else None)
+        fuera.append({"id": w["document_id"], "nombre": nombre, "z": w.get("elevation"),
+                      "lat": round(lat, 6), "lon": round(lon, 6)})
+    return fuera
+
+
 def convierte(crudo):
     rutas = []
     for d in crudo:
@@ -142,6 +164,7 @@ def convierte(crudo):
             "z_max": d.get("elevation_max"), "z_min": d.get("elevation_min"),
             "desnivel": d.get("height_diff_up"), "calidad": d.get("quality"),
             "lineas": lineas,
+            "cumbres": _cumbres(d),
         })
     rutas.sort(key=lambda r: (r["cima"], r["titulo"]))
     return rutas

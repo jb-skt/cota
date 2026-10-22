@@ -106,8 +106,9 @@ async function montaMapa() {
   const cx = cv.getContext('2d', { willReadFrequently: true });
   cx.drawImage(img, 0, 0);
   const rgba = cx.getImageData(0, 0, m.ancho, m.alto).data;
-  st.etiquetas = new Uint8Array(m.ancho * m.alto);
-  for (let i = 0; i < st.etiquetas.length; i++) st.etiquetas[i] = rgba[i * 4];
+  // Rojo + 256 × verde: con las cimas de Vielha hay más de 255 caras.
+  st.etiquetas = new Uint16Array(m.ancho * m.alto);
+  for (let i = 0; i < st.etiquetas.length; i++) st.etiquetas[i] = rgba[i * 4] + 256 * rgba[i * 4 + 1];
 
   const capa = $('capaCaras');
   capa.width = m.ancho; capa.height = m.alto;
@@ -129,7 +130,7 @@ async function montaMapa() {
   for (const c of st.tr.cimas) {
     const [x, y] = aMapa(c.lat, c.lon);
     html += `<g class="cima" data-cima="${esc(c.nombre)}" transform="translate(${x.toFixed(1)} ${y.toFixed(1)})">
-      <g class="esc"><path d="M-6 4 0-6 6 4Z"/><text x="9" y="4">${esc(c.nombre)} <tspan class="cota">${miles(c.z)} m</tspan></text></g></g>`;
+      <g class="esc"><path d="M-6 4 0-6 6 4Z"/><text x="9" y="4">${esc(nombreCompleto(c))} <tspan class="cota">${miles(c.z)} m</tspan></text></g></g>`;
   }
   svg.innerHTML = html;
   itinerariosPorCara();
@@ -319,10 +320,14 @@ function itinerariosPorCara() {
 
 /* --------------------------------------------------------------- elegir */
 
+/** El nombre de OSM y, si las reseñas la llaman de otra forma, ese nombre
+ *  también: «Tuc des Molassi (Tuca de Betren)». */
+const nombreCompleto = c => (c.alias ? `${c.nombre} (${c.alias})` : c.nombre);
+
 function pintaCimas() {
   const orden = [...st.tr.cimas].sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'));
   $('selCima').innerHTML = orden.map(c =>
-    `<option value="${esc(c.nombre)}">${esc(c.nombre)} · ${miles(c.z)} m</option>`).join('');
+    `<option value="${esc(c.nombre)}">${esc(nombreCompleto(c))} · ${miles(c.z)} m</option>`).join('');
   $('selCima').onchange = e => eligeCima(e.target.value);
   $('nCimas').textContent = `${st.tr.cimas.length} cimas con itinerario conocido · ${st.tr.itinerarios.length} itinerarios`;
 }
@@ -542,7 +547,7 @@ function pintaPanel() {
   const pend = [[f.pct_30_35, PEND[0], '30–35°'], [f.pct_35_40, PEND[1], '35–40°'], [f.pct_40, PEND[2], '≥ 40°']];
   const resto = Math.max(0, 100 - f.pct_30_35 - f.pct_35_40 - f.pct_40);
 
-  let html = `<p class="mu-eyebrow">${esc(c.nombre)} · ${miles(c.z)} m</p>
+  let html = `<p class="mu-eyebrow">${esc(nombreCompleto(c))} · ${miles(c.z)} m</p>
     <h2>Cara ${esc(f.cara)}</h2>
     ${boletinHtml(c.zona_aludes)}
     <div class="tr-caras" role="group" aria-label="Caras">${c.caras.map(x =>
@@ -564,6 +569,14 @@ function pintaPanel() {
         <small>${etqFuente(it)} ${it.dificultad ? `· esquí ${esc(it.dificultad)}` : ''}${it.desnivel ? ` · ${miles(it.desnivel)} m` : ''}</small></button></li>`).join('')}</ul>
        <p class="tr-nota">Trazados de terceros, sin revisar por COTA. Toca uno para ver su perfil y su sol.</p>`
     : `<p class="tr-vacio">Ni OpenStreetMap ni camptocamp tienen un itinerario trazado por esta cara. COTA no traza rutas propias.</p>`;
+
+  // Reseñas de camptocamp que acaban en esta cima, con o sin trazado GPS.
+  if (c.resenas?.length) {
+    html += `<h3>Reseñas de la cima <span class="tr-etq tr-etq--osm">camptocamp · CC BY-SA</span></h3>
+      <ul class="tr-resenas">${c.resenas.map(r => `<li><a href="${esc(r.url)}" target="_blank" rel="noopener">${esc(r.titulo || 'Sin título')} ↗</a>
+        <small>${[r.dificultad && `esquí ${esc(r.dificultad)}`, r.desnivel && `${miles(r.desnivel)} m`, !r.trazado && 'sin trazado GPS'].filter(Boolean).join(' · ')}</small></li>`).join('')}</ul>
+      <p class="tr-nota">Reseñas de terceros, sin revisar por COTA.</p>`;
+  }
 
   html += diasHtml();
   html += solHtml(f.muestras, 'Sol en la cara', 'Cinco puntos de la cara, de la cima a la base.');
