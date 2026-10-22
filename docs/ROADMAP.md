@@ -35,9 +35,16 @@ sigue, por orden, y lo que espera una decisión.
    barre, «excepcional», velocidades de bajada, tiempos de remonte). En cuanto
    haya nieve: contrastar con observación (XEMA), con el parte y con lo que
    digan esquiadores. Ajustar en `web/mundo/ruta.js` (constantes arriba).
-2. **Parte oficial de Baqueira** (apertura de pistas y remontes). Sin él el
-   plan supone todo abierto. Hay que pedir acceso a la estación o confirmar
-   que sus condiciones permiten leer el parte (D-05).
+2. **Parte oficial de Baqueira** (apertura de pistas y remontes, espesor en
+   pistas). Sin él el plan supone todo abierto. Mirado el 2026-10-22: la web
+   de la estación carga el parte desde unos JSON propios (resumen, pistas y
+   remontes por sector con su estado, y sensores con espesor, nieve base y
+   nieve nueva). Técnicamente se puede leer, pero su aviso legal (§5) dice que
+   el acceso gratuito no da licencia para reproducir ni distribuir sin
+   autorización expresa, y protege sus bases de datos. Hay que pedirles
+   autorización (D-05). Mientras tanto, la nieve en el suelo sale de la XEMA
+   de Bonaigua (nieve natural en un punto), y sin nieve la web ya no dice que
+   se puede esquiar.
 3. **Afluencia real.** El módulo `web/mundo/afluencia.js` está listo para
    colas medidas por remonte y hora en `prevision.json → afluencia`. Falta la
    fuente: webcams públicas de la estación, tornos o el parte.
@@ -78,7 +85,7 @@ sigue, por orden, y lo que espera una decisión.
 | # | Decisión | Contexto |
 |---|---|---|
 | D-04 | ¿Contorno blanco en las pistas? | El libro pide gris de bajo contraste en el mini mundo; hoy el filete blanco sólo sale con la capa de dificultad |
-| D-05 | ¿Se negocia el parte oficial con Baqueira? | Sin él no hay apertura real |
+| D-05 | ¿Se pide a Baqueira autorización para leer su parte? | Lo publica en JSON, pero su aviso legal prohíbe reproducirlo sin autorización expresa. Sin él no hay apertura real ni espesor en pistas |
 | D-07 | ¿Se corrige el sesgo frío del GFS (−0,9 °C)? | Medido con 637 casos de octubre: hace falta una temporada para fijarlo |
 | D-08 | ¿Se busca bajar de 1,26 °C de error? | Exige AROME u observación local, no más código |
 | D-09 | ¿Observación por debajo de 1.400 m? | No hay estación abierta entre 1.029 y 1.691 m: la inversión de valle no se puede medir |

@@ -17,7 +17,9 @@ Qué se publica, por hora (UTC en `horas_utc`, Madrid en `horas`):
 - precipitación (mm) de la hora: la suma de las dos medias horas que acaban
   en ella (la de la hora en punto y la anterior), la misma convención que
   `medicion/acierto.py`; si falta una de las dos, no hay dato;
-- espesor de nieve en el suelo (cm), si la estación lo publica.
+- espesor de nieve en el suelo (cm), si la estación lo publica; y, aparte,
+  `nieve_en_suelo()`: la mediana de las últimas horas y si alcanza para
+  esquiar, que es lo que decide si la web puede hablar de «día de esquí».
 
 Lo que la XEMA no mide (cielo, visibilidad, cota de nieve) no se publica: la
 web dice «sin datos». Si la descarga falla, las series van vacías (todo
@@ -29,6 +31,7 @@ Uso (lo llama `pipeline.export_prevision`; suelto, para probar):
 from __future__ import annotations
 
 import json
+import statistics
 from datetime import datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 
@@ -99,6 +102,48 @@ def bloque(tabla: dict | None, fin: datetime, error: str | None = None) -> dict:
     if error:
         fuera["error"] = error
     return fuera
+
+
+# --------------------------------------------------------- nieve en el suelo
+#
+# Si no hay nieve, la web no puede decir que es buen día de esquí. El espesor
+# lo mide el sensor de nieve de Bonaigua, dentro de la estación. Es nieve
+# NATURAL en un punto, no el espesor de las pistas, que con nieve artificial
+# puede ser otro: eso sólo lo da el parte de la estación (D-05).
+#
+# El sensor tiene ruido: del 3 al 15 de octubre de 2026, sin nieve, marcó 0 cm
+# de mediana, 7 cm en el percentil 95 y algún pico suelto de 58 cm. Por eso se
+# usa la mediana de las últimas horas, no la última lectura.
+VENTANA_SUELO_H = 12          # horas hacia atrás que entran en la mediana
+MIN_LECTURAS_SUELO = 3        # con menos, «sin datos»
+# MEDIDO: por debajo de esto el sensor de Bonaigua marca ruido, no nieve.
+SIN_NIEVE_CM = 10
+# CONVENCIÓN de COTA, no medición: con menos nieve natural asoman piedras y
+# sólo se esquía donde la estación haya fabricado nieve.
+ESQUIABLE_CM = 30
+
+
+def nieve_en_suelo(b: dict) -> dict:
+    """Espesor de nieve en el suelo a partir del bloque `observado`: mediana
+    de las lecturas de las últimas VENTANA_SUELO_H horas y qué quiere decir
+    para esquiar (sin_nieve | poca | hay | sin_datos)."""
+    serie = b["series"]["nieveSuelo"][-VENTANA_SUELO_H:]
+    horas = b["horas"][-VENTANA_SUELO_H:]
+    con = [(h, v) for h, v in zip(horas, serie) if v is not None]
+    fuera = {"estacion": b["estacion"], "fuente": b["fuente"],
+             "umbrales_cm": {"sin_nieve": SIN_NIEVE_CM, "esquiable": ESQUIABLE_CM},
+             "metodo": (f"Mediana de las lecturas de las últimas {VENTANA_SUELO_H} h del "
+                        f"sensor de nieve de {b['estacion']['nombre']}. Nieve natural en un "
+                        "punto: no es el espesor de las pistas ni el parte de la estación. "
+                        f"Por debajo de {SIN_NIEVE_CM} cm el sensor marca ruido (medido); "
+                        f"{ESQUIABLE_CM} cm para esquiar es convención de COTA."),
+             "lecturas": len(con)}
+    if len(con) < MIN_LECTURAS_SUELO:
+        return {**fuera, "cm": None, "estado": "sin_datos", "hasta": None}
+    cm = round(statistics.median(v for _, v in con))
+    estado = ("sin_nieve" if cm < SIN_NIEVE_CM else
+              "poca" if cm < ESQUIABLE_CM else "hay")
+    return {**fuera, "cm": cm, "estado": estado, "hasta": con[-1][0]}
 
 
 def observado(fin: datetime) -> dict:

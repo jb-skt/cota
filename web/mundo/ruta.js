@@ -23,7 +23,7 @@
 
 import { posicionSolar } from './meteo.js';
 import { instanteDe } from './datos.js';
-import { partes, valoraCota, diasDisponibles, NIVELES, DIA_ESQUI } from './prevision.js';
+import { partes, valoraCota, diasDisponibles, sueloDelDia, textoSuelo, NIVELES, DIA_ESQUI } from './prevision.js';
 import { espera } from './afluencia.js';
 import { pestanasDia } from './ui.js';
 
@@ -1052,6 +1052,25 @@ export function pintaRuta(cont, doc, pano, sol, normaliza, op) {
   const dias = diasDisponibles(doc, op.iAhora);
   if (!dias.length) { cont.innerHTML = ''; return; }
   const fecha = dias.some(d => d.fecha === op.fecha) ? op.fecha : dias[0].fecha;
+  // Sin nieve en el suelo no hay recorrido que recomendar (prevision.js).
+  const suelo = sueloDelDia(doc, fecha, op.iAhora, normaliza);
+  if (suelo.estado === 'sin_nieve' || suelo.estado === 'poca') {
+    cont.classList.remove('rt-calculando');
+    cont.innerHTML = `
+    <header class="mu-cap">
+      <p class="mu-cap__kick"><span class="mu-natur mu-natur--est">Estimado</span> Tu plan del día · recomendación COTA</p>
+      <h2 class="mu-cap__tit">${suelo.estado === 'poca' ? 'Sin plan: poca nieve para esquiar' : 'Sin plan: no hay nieve para esquiar'}</h2>
+      <div class="pv-controles rt-controles">${pestanasDia('ruta', dias, fecha)}</div>
+    </header>
+    <div role="tabpanel" id="ruta-panel" aria-labelledby="ruta-dia-${fecha}">
+      <p class="pv-nota">${esc(`Nieve en el suelo: ${textoSuelo(suelo)}. El plan recorre la estación pista a pista y necesita nieve: con menos de ${suelo.s.umbrales_cm.esquiable} cm de nieve natural sólo se esquía donde la estación la fabrique, y COTA no tiene su parte.`)}</p>
+    </div>`;
+    cont.querySelector('.rt-controles').onclick = ev => {
+      const b = ev.target.closest('button[data-fecha]');
+      if (b) op.alCambiar({ fecha: b.dataset.fecha, sel: 0 });
+    };
+    return;
+  }
   const clave = claveDe(doc, fecha, op.iAhora, op.nivel, op.inicio, op.afluencia);
   const opCalculo = { fecha, iAhora: op.iAhora, nivel: op.nivel, inicio: op.inicio, afluencia: op.afluencia };
   cont.dataset.clave = clave;

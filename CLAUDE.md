@@ -81,6 +81,13 @@ meteorológico), `docs/COTA_MOUNTAIN_MODEL.md` (validaciones y su evidencia),
   viento, tiempos y colas (`web/mundo/afluencia.js`, estimadas; preparado para
   medidas en `prevision.json → afluencia`).
 - Sin parte oficial: apertura de pistas y remontes = «sin datos».
+- **Sin nieve no hay día de esquí** (2026-10-22): `prevision.json →
+  nieve_suelo` es la mediana de 12 h del sensor de nieve de Bonaigua (XEMA,
+  `pipeline/observado.py → nieve_en_suelo`). Menos de 10 cm = sin nieve
+  (ruido medido del sensor); menos de 30 cm = poca (convención). En esos dos
+  casos «El día en la estación» dice que no se puede esquiar y el plan del día
+  no propone recorrido (`prevision.js → sueloDelDia`). Para días futuros suma
+  la nieve prevista. «Sin datos» no cuenta como «sin nieve».
 - **Verificación automática** (desde el 2026-10-15): cada actualización
   archiva lo que dice cada modelo en los 7 termómetros de la XEMA en la rama
   `verificacion` y mide el consenso contra la observación
@@ -127,7 +134,7 @@ verificacion/        (ignorada en main) la rama `verificacion` montada con git w
 datos_cota/          base SQLite (no versionada), caché HTTP y evidencia *.json (versionada)
 datos_internos/      entradas de construcción versionadas que no se publican
 cache/               descargas regenerables (MDT, XEMA, OSM, Open-Meteo) — no versionado
-tests/               unittest de Python (238 pruebas)
+tests/               unittest de Python (244 pruebas)
 ver_mundo.js         prueba visual y funcional de la página con Playwright
 actualiza.sh         ingesta + exportación + comprobación (lo que corre el workflow)
 ```

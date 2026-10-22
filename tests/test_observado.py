@@ -67,5 +67,40 @@ class BloqueObservado(unittest.TestCase):
         self.assertTrue(all(v is None for s in b["series"].values() for v in s))
 
 
+class NieveEnSuelo(unittest.TestCase):
+    """Sin nieve, la web no puede hablar de día de esquí."""
+
+    def _con(self, lecturas: list[float | None]) -> dict:
+        t12 = FIN.replace(minute=0)
+        tabla = {CLAVE(t12 - timedelta(hours=k)): {"nieve_suelo_cm": v}
+                 for k, v in enumerate(reversed(lecturas)) if v is not None}
+        return O.nieve_en_suelo(O.bloque(tabla, FIN))
+
+    def test_sin_nieve(self):
+        r = self._con([0, 1, 0, 2, 0, 0])
+        self.assertEqual((r["estado"], r["cm"]), ("sin_nieve", 0))
+
+    def test_un_pico_suelto_del_sensor_no_es_nieve(self):
+        # Medido en Bonaigua en octubre, sin nieve: algún pico de 58 cm.
+        self.assertEqual(self._con([0, 0, 58, 0, 1, 0])["estado"], "sin_nieve")
+
+    def test_poca_y_suficiente(self):
+        self.assertEqual(self._con([18, 20, 19])["estado"], "poca")
+        self.assertEqual(self._con([56, 56, 57])["estado"], "hay")
+
+    def test_sin_lecturas_es_sin_datos_no_sin_nieve(self):
+        r = self._con([None, None, 5])
+        self.assertEqual((r["estado"], r["cm"]), ("sin_datos", None))
+
+    def test_solo_cuentan_las_ultimas_horas(self):
+        viejas = [80] * 20 + [None] * (O.VENTANA_SUELO_H - 3) + [0, 0, 0]
+        self.assertEqual(self._con(viejas)["estado"], "sin_nieve")
+
+    def test_dice_que_es_nieve_natural_en_un_punto(self):
+        r = self._con([0, 0, 0])
+        self.assertEqual(r["estacion"]["nombre"], "Bonaigua")
+        self.assertIn("no es el espesor de las pistas", r["metodo"])
+
+
 if __name__ == "__main__":
     unittest.main()

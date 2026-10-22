@@ -56,7 +56,7 @@ from cota.estaciones import catalogo
 from cota.registro import FUENTES
 from cota.escritura import escribe_json
 from pipeline.export_modelos import MODELOS, PROVEEDOR, PERFIL, ultimas_pasadas
-from pipeline.observado import observado
+from pipeline.observado import nieve_en_suelo, observado
 
 RAIZ = Path(__file__).resolve().parent.parent
 BD = RAIZ / "datos_cota" / "cota.sqlite"
@@ -500,6 +500,8 @@ def main() -> None:
         "sectores": sectores,
         "observado": observado(ahora),
     }
+    # Sin nieve no hay «día de esquí»: la web lo lee de aquí (prevision.js).
+    salida["nieve_suelo"] = nieve_en_suelo(salida["observado"])
     escribe_json(DESTINO, salida, separators=(",", ":"))
     print(f"Guardado {DESTINO.relative_to(RAIZ)} · {len(sectores)} sectores · "
           f"{n} horas ({salida['horas'][0]} → {salida['horas'][-1]}) · "
@@ -511,6 +513,9 @@ def main() -> None:
           f"{sum(v is not None for v in obs['series']['temperatura'])} de "
           f"{len(obs['horas'])} horas con temperatura"
           + (f" · {obs['error']}" if obs.get("error") else ""))
+    ns = salida["nieve_suelo"]
+    print(f"  nieve en el suelo: {ns['estado']} · "
+          f"{'—' if ns['cm'] is None else ns['cm']} cm ({ns['lecturas']} lecturas)")
     for m, r in pasadas.items():
         print(f"  {MODELOS[m]['nombre']:8s} pasada {r}")
 

@@ -213,9 +213,52 @@ function proximaPrecip(doc, iDesde, normaliza) {
   return null;
 }
 
-/** La frase que leería un amigo que conoce la estación. */
-function titular(r, dia) {
+/* ---------------------------------------------------- nieve en el suelo */
+
+/** ¿Hay nieve para esquiar ese día? Lo medido ahora en la XEMA de Bonaigua
+ *  (`nieve_suelo` de prevision.json, mediana de las últimas horas) más la
+ *  nieve nueva prevista desde ahora hasta el final de ese día. No resta lo
+ *  que se funda: para días futuros es una estimación que sólo puede sumar.
+ *  Es nieve natural en un punto, no el parte de la estación.
+ *  estado: sin_nieve | poca | hay | sin_datos («sin datos» no es «sin nieve»). */
+export function sueloDelDia(doc, fecha, iAhora, normaliza) {
+  const s = doc.nieve_suelo;
+  if (!s || s.cm == null) return { estado: 'sin_datos', cm: null, medido: null, nueva: 0, s };
+  let nueva = 0;
+  for (let i = Math.max(0, iAhora); i < doc.horas.length; i++) {
+    if (partes(doc.horas[i]).fecha > fecha) break;
+    const secs = Object.values(normaliza(doc, i).sectores);
+    nueva += Math.max(...secs.map(x => x.cotas.alta.nieve ?? 0));
+  }
+  const cm = s.cm + nueva, u = s.umbrales_cm;
+  return { estado: cm < u.sin_nieve ? 'sin_nieve' : cm < u.esquiable ? 'poca' : 'hay',
+           cm: Math.round(cm), medido: s.cm, nueva, s };
+}
+
+/** «0 cm en el sensor de Bonaigua, a 2.262 m», con la prevista si la hay. */
+export function textoSuelo(suelo) {
+  const e = suelo.s.estacion;
+  const prevista = suelo.nueva >= 1 ? `; con la nieve prevista, unos ${suelo.cm} cm` : '';
+  // es-ES no agrupa los números de cuatro cifras: el punto se pone a mano.
+  const m = String(Math.round(e.m)).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+  return `${suelo.medido} cm en el sensor de ${e.nombre}, a ${m} m${prevista}`;
+}
+
+/** La frase que leería un amigo que conoce la estación. Sin nieve en el
+ *  suelo no hay día de esquí, haga el tiempo que haga. */
+function titular(r, dia, suelo) {
   const cuando = dia.largo === 'hoy' ? 'Hoy' : dia.largo[0].toUpperCase() + dia.largo.slice(1);
+  if (suelo.estado === 'sin_nieve') {
+    return `${cuando} no se puede esquiar: no hay nieve en el suelo (${textoSuelo(suelo)}).`;
+  }
+  if (suelo.estado === 'poca') {
+    return `${cuando}, poca nieve para esquiar (${textoSuelo(suelo)}): sólo se esquiaría donde la estación tenga nieve fabricada, y COTA no tiene su parte.`;
+  }
+  const sinDato = suelo.estado === 'sin_datos' ? ' Sin dato de nieve en el suelo.' : '';
+  return titularTiempo(r, cuando) + sinDato;
+}
+
+function titularTiempo(r, cuando) {
   const todo = r.buena && r.buena.n === r.horas.length;
   const nieve = r.nieveTotal >= 1 ? ` Nieve nueva arriba: unos ${Math.round(r.nieveTotal)} cm.` : '';
   if (todo) {
@@ -269,10 +312,16 @@ export function pintaDia(cont, doc, pano, normaliza, op) {
   const r = resumenDia(doc, fecha, op.iAhora, normaliza);
   if (!r) { cont.innerHTML = ''; return; }
 
+  const suelo = sueloDelDia(doc, fecha, op.iAhora, normaliza);
+  const sinNieve = suelo.estado === 'sin_nieve' || suelo.estado === 'poca';
   const f = r.buena || r.pasable;
-  const nivelFranja = r.buena ? 0 : r.pasable ? 1 : 2;
-  const franjaTxt = !f ? 'Ninguna' : f.n === 1 ? `A las ${f.desde} h` : `${f.desde}–${f.hasta} h`;
-  const franjaPie = r.buena
+  const nivelFranja = sinNieve ? (suelo.estado === 'poca' ? 1 : 2) : r.buena ? 0 : r.pasable ? 1 : 2;
+  const franjaEtq = sinNieve ? 'Nieve en el suelo' : 'Mejor momento para subir';
+  const franjaTxt = sinNieve ? (suelo.estado === 'poca' ? `Poca · ${suelo.cm} cm` : `Sin nieve · ${suelo.cm} cm`)
+    : !f ? 'Ninguna' : f.n === 1 ? `A las ${f.desde} h` : `${f.desde}–${f.hasta} h`;
+  const franjaPie = sinNieve
+    ? `Nieve natural medida en ${suelo.s.estacion.nombre}${suelo.nueva >= 1 ? ', más la prevista' : ''}. No es el parte de la estación`
+    : r.buena
     ? (r.buena.n === r.horas.length ? 'Todo el día en buenas condiciones' : `${r.buena.n} h seguidas en buenas condiciones`)
     : r.pasable ? `Sin horas buenas; ésta es la menos mala` : 'Ninguna hora aceptable';
 
@@ -305,13 +354,13 @@ export function pintaDia(cont, doc, pano, normaliza, op) {
   cont.innerHTML = `
     <header class="mu-cap">
       <p class="mu-cap__kick"><span class="mu-natur mu-natur--prev">Previsión</span> El día en la estación</p>
-      <h2 class="mu-cap__tit">${esc(titular(r, dia))}</h2>
+      <h2 class="mu-cap__tit">${esc(titular(r, dia, suelo))}</h2>
       ${pestanasDia('hoy', dias, fecha)}
     </header>
     <div role="tabpanel" id="hoy-panel" aria-labelledby="hoy-dia-${fecha}">
     <div class="pv-resumen">
       <div class="pv-franja pv-franja--${NIVELES[nivelFranja].id}">
-        <div class="pv-dato__etq">Mejor momento para subir</div>
+        <div class="pv-dato__etq">${franjaEtq}</div>
         <div class="pv-franja__val">${simbolo(nivelFranja)}${franjaTxt}</div>
         <div class="pv-dato__pie">${franjaPie}</div>
       </div>
@@ -326,7 +375,7 @@ export function pintaDia(cont, doc, pano, normaliza, op) {
       <div class="pv-mapa__cab">
         <h3>Hora a hora, por sector</h3>
         <p class="pv-leyenda">${NIVELES.map((n, k) => `<span>${simbolo(k)}${n.texto}</span>`).join('')}
-          <span class="pv-leyenda__nota">Valoración COTA en cotas media y alta: viento, precipitación y niebla. No es el parte de la estación.</span></p>
+          <span class="pv-leyenda__nota">Valoración COTA del tiempo en cotas media y alta: viento, precipitación y niebla. No mira la nieve ni es el parte de la estación.</span></p>
       </div>
       <div class="pv-mapa__scroll">
         <table class="pv-rejilla">
