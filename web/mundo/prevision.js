@@ -213,7 +213,7 @@ function proximaPrecip(doc, iDesde, normaliza) {
   return null;
 }
 
-/* ---------------------------------------------------- nieve en el suelo */
+/* ---------------------------------------------------- nieve acumulada */
 
 /** ¿Hay nieve para esquiar ese día? Lo medido ahora en la XEMA de Bonaigua
  *  (`nieve_suelo` de prevision.json, mediana de las últimas horas) más la
@@ -249,12 +249,12 @@ export function textoSuelo(suelo) {
 function titular(r, dia, suelo) {
   const cuando = dia.largo === 'hoy' ? 'Hoy' : dia.largo[0].toUpperCase() + dia.largo.slice(1);
   if (suelo.estado === 'sin_nieve') {
-    return `${cuando} no se puede esquiar: no hay nieve en el suelo (${textoSuelo(suelo)}).`;
+    return `${cuando} no se puede esquiar: no hay nieve acumulada (${textoSuelo(suelo)}).`;
   }
   if (suelo.estado === 'poca') {
     return `${cuando}, poca nieve para esquiar (${textoSuelo(suelo)}): sólo se esquiaría donde la estación tenga nieve fabricada, y COTA no tiene su parte.`;
   }
-  const sinDato = suelo.estado === 'sin_datos' ? ' Sin dato de nieve en el suelo.' : '';
+  const sinDato = suelo.estado === 'sin_datos' ? ' Sin dato de nieve acumulada.' : '';
   return titularTiempo(r, cuando) + sinDato;
 }
 
@@ -316,7 +316,7 @@ export function pintaDia(cont, doc, pano, normaliza, op) {
   const sinNieve = suelo.estado === 'sin_nieve' || suelo.estado === 'poca';
   const f = r.buena || r.pasable;
   const nivelFranja = sinNieve ? (suelo.estado === 'poca' ? 1 : 2) : r.buena ? 0 : r.pasable ? 1 : 2;
-  const franjaEtq = sinNieve ? 'Nieve en el suelo' : 'Mejor momento para subir';
+  const franjaEtq = sinNieve ? 'Nieve acumulada' : 'Mejor momento para subir';
   const franjaTxt = sinNieve ? (suelo.estado === 'poca' ? `Poca · ${suelo.cm} cm` : `Sin nieve · ${suelo.cm} cm`)
     : !f ? 'Ninguna' : f.n === 1 ? `A las ${f.desde} h` : `${f.desde}–${f.hasta} h`;
   const franjaPie = sinNieve

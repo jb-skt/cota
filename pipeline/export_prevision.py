@@ -514,7 +514,7 @@ def main() -> None:
           f"{len(obs['horas'])} horas con temperatura"
           + (f" · {obs['error']}" if obs.get("error") else ""))
     ns = salida["nieve_suelo"]
-    print(f"  nieve en el suelo: {ns['estado']} · "
+    print(f"  nieve acumulada: {ns['estado']} · "
           f"{'—' if ns['cm'] is None else ns['cm']} cm ({ns['lecturas']} lecturas)")
     for m, r in pasadas.items():
         print(f"  {MODELOS[m]['nombre']:8s} pasada {r}")

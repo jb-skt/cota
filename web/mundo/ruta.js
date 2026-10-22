@@ -1052,7 +1052,7 @@ export function pintaRuta(cont, doc, pano, sol, normaliza, op) {
   const dias = diasDisponibles(doc, op.iAhora);
   if (!dias.length) { cont.innerHTML = ''; return; }
   const fecha = dias.some(d => d.fecha === op.fecha) ? op.fecha : dias[0].fecha;
-  // Sin nieve en el suelo no hay recorrido que recomendar (prevision.js).
+  // Sin nieve acumulada no hay recorrido que recomendar (prevision.js).
   const suelo = sueloDelDia(doc, fecha, op.iAhora, normaliza);
   if (suelo.estado === 'sin_nieve' || suelo.estado === 'poca') {
     cont.classList.remove('rt-calculando');
@@ -1063,7 +1063,7 @@ export function pintaRuta(cont, doc, pano, sol, normaliza, op) {
       <div class="pv-controles rt-controles">${pestanasDia('ruta', dias, fecha)}</div>
     </header>
     <div role="tabpanel" id="ruta-panel" aria-labelledby="ruta-dia-${fecha}">
-      <p class="pv-nota">${esc(`Nieve en el suelo: ${textoSuelo(suelo)}. El plan recorre la estación pista a pista y necesita nieve: con menos de ${suelo.s.umbrales_cm.esquiable} cm de nieve natural sólo se esquía donde la estación la fabrique, y COTA no tiene su parte.`)}</p>
+      <p class="pv-nota">${esc(`Nieve acumulada: ${textoSuelo(suelo)}. El plan recorre la estación pista a pista y necesita nieve: con menos de ${suelo.s.umbrales_cm.esquiable} cm de nieve natural sólo se esquía donde la estación la fabrique, y COTA no tiene su parte.`)}</p>
     </div>`;
     cont.querySelector('.rt-controles').onclick = ev => {
       const b = ev.target.closest('button[data-fecha]');

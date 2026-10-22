@@ -47,7 +47,7 @@ sigue, por orden, y lo que espera una decisión.
    nieve nueva). Técnicamente se puede leer, pero su aviso legal (§5) dice que
    el acceso gratuito no da licencia para reproducir ni distribuir sin
    autorización expresa, y protege sus bases de datos. Hay que pedirles
-   autorización (D-05). Mientras tanto, la nieve en el suelo sale de la XEMA
+   autorización (D-05). Mientras tanto, la nieve acumulada sale de la XEMA
    de Bonaigua (nieve natural en un punto), y sin nieve la web ya no dice que
    se puede esquiar.
 3. **Afluencia real.** El módulo `web/mundo/afluencia.js` está listo para

@@ -4,7 +4,7 @@
  * columna por tramo del día (mañana, tarde y noche) y una fila por variable,
  * para un sector y una cota. Inspirada en la tabla de seis días de
  * snow-forecast; lo que añade COTA es el sector, «¿se esquía?» con la nieve
- * en el suelo y el acuerdo entre modelos.
+ * acumulada y el acuerdo entre modelos.
  *
  * No tiene datos propios: agrupa en tramos lo mismo que enseña «Previsión»
  * (días 1–3 hora a hora, días 4–7 en bloques de 6 h) y, desde el día 8, la
@@ -124,7 +124,7 @@ function resume(t) {
   };
 }
 
-/** Columnas por tramo, en orden, con la nieve en el suelo de cada una:
+/** Columnas por tramo, en orden, con la nieve acumulada de cada una:
  *  la medida ahora más la prevista hasta ese tramo (sin restar la que se
  *  funda, como en «El día en la estación»). */
 export function tramosDeLaSemana(doc, iAhora, sector, nivel, normaliza) {
@@ -152,12 +152,12 @@ function estadoSuelo(cm, u) {
 }
 
 /** ¿Se esquía en el tramo? El tiempo (la valoración de siempre) y, encima,
- *  la nieve en el suelo: sin nieve, ✕; con poca, como mucho ▲. */
+ *  la nieve acumulada: sin nieve, ✕; con poca, como mucho ▲. */
 function seEsquia(c) {
   if (!c.valor) return null;
   let { nivel, motivo } = c.valor;
-  if (c.suelo?.estado === 'sin_nieve') { nivel = 2; motivo = 'sin nieve en el suelo'; }
-  else if (c.suelo?.estado === 'poca' && nivel < 1) { nivel = 1; motivo = 'poca nieve en el suelo'; }
+  if (c.suelo?.estado === 'sin_nieve') { nivel = 2; motivo = 'sin nieve acumulada'; }
+  else if (c.suelo?.estado === 'poca' && nivel < 1) { nivel = 1; motivo = 'poca nieve acumulada'; }
   return { nivel, motivo };
 }
 
@@ -269,13 +269,13 @@ export function pintaSemana(cont, doc, pano, normaliza, op) {
 
   const resumen = `
     <div class="pv-resumen se-resumen">
-      ${dato(iconoLineal('nieve', 16), 'Nieve en el suelo', suelo?.cm == null ? 'Sin dato' : `${suelo.cm} cm`,
+      ${dato(iconoLineal('nieve', 16), 'Nieve acumulada', suelo?.cm == null ? 'Sin dato' : `${suelo.cm} cm`,
         suelo?.cm == null ? 'El sensor no ha dado lecturas' : `<span class="mu-natur mu-natur--obs">Observado</span> Sensor XEMA de ${esc(suelo.estacion.nombre)}, ${miles(suelo.estacion.m)} m`)}
       ${dato(iconoLineal('nieve', 16), 'Nieve prevista · días 1 a 3', cm(n13), `${esc(s.nombre)}, ${miles(m)} m · hora a hora`)}
       ${dato(iconoLineal('nieve', 16), 'Días 4 a 7', cm(n47), 'Bloques de 6 h: menos detalle')}
       ${dato(iconoLineal('despejado', 16), 'Mejor tramo para esquiar', mejor ? esc(tramoTxt(mejor)) : 'Ninguno',
         mejor ? esc(`${mejor.rep.c.cielo.texto}, ${mejor.viento.viento_cat.texto.toLowerCase()}, ${grados(mejor.temperatura)}`)
-          : sinNieve ? 'Sin nieve en el suelo en toda la semana' : 'Ningún tramo con ● en 7 días')}
+          : sinNieve ? 'Sin nieve acumulada en toda la semana' : 'Ningún tramo con ● en 7 días')}
     </div>`;
 
   const ETQ = { alta: 'Alta', media: 'Media', baja: 'Base' };
@@ -317,7 +317,7 @@ export function pintaSemana(cont, doc, pano, normaliza, op) {
       de noche se esquía por la mañana. La nieve y la lluvia son el total del tramo; el viento, el más fuerte. Hasta el
       día 3 los tramos salen de las horas; del día 4 al ${(L?.dia_tendencia ?? 8) - 1}, de bloques de 6 h asignados por
       su hora central, con menos detalle; desde el día ${L?.dia_tendencia ?? 8}, la tendencia, un valor por día.
-      «¿Se esquía?» es la valoración COTA del tiempo y, además, de la nieve en el suelo: la medida ahora en
+      «¿Se esquía?» es la valoración COTA del tiempo y, además, de la nieve acumulada: la medida ahora en
       ${esc(suelo?.estacion?.nombre || 'Bonaigua')} más la prevista hasta ese tramo, sin restar la que se funda.
       No es el parte de la estación. La cota de nieve es una estimación: el isocero menos 200 m.</p>`;
 

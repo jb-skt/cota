@@ -17,7 +17,7 @@ Qué se publica, por hora (UTC en `horas_utc`, Madrid en `horas`):
 - precipitación (mm) de la hora: la suma de las dos medias horas que acaban
   en ella (la de la hora en punto y la anterior), la misma convención que
   `medicion/acierto.py`; si falta una de las dos, no hay dato;
-- espesor de nieve en el suelo (cm), si la estación lo publica; y, aparte,
+- espesor de nieve acumulada (cm), si la estación lo publica; y, aparte,
   `nieve_en_suelo()`: la mediana de las últimas horas y si alcanza para
   esquiar, que es lo que decide si la web puede hablar de «día de esquí».
 
@@ -104,7 +104,7 @@ def bloque(tabla: dict | None, fin: datetime, error: str | None = None) -> dict:
     return fuera
 
 
-# --------------------------------------------------------- nieve en el suelo
+# --------------------------------------------------------- nieve acumulada
 #
 # Si no hay nieve, la web no puede decir que es buen día de esquí. El espesor
 # lo mide el sensor de nieve de Bonaigua, dentro de la estación. Es nieve
@@ -124,7 +124,7 @@ ESQUIABLE_CM = 30
 
 
 def nieve_en_suelo(b: dict) -> dict:
-    """Espesor de nieve en el suelo a partir del bloque `observado`: mediana
+    """Espesor de nieve acumulada a partir del bloque `observado`: mediana
     de las lecturas de las últimas VENTANA_SUELO_H horas y qué quiere decir
     para esquiar (sin_nieve | poca | hay | sin_datos)."""
     serie = b["series"]["nieveSuelo"][-VENTANA_SUELO_H:]

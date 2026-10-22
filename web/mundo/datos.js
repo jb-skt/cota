@@ -135,7 +135,7 @@ export function operativaReal(panorama, nieve, doc = null) {
       nota: 'Totales de OpenStreetMap. Apertura: sin fuente oficial conectada.',
     };
   }
-  // Nieve en el suelo MEDIDA (prevision.json → nieve_suelo): el único sensor
+  // Nieve acumulada MEDIDA (prevision.json → nieve_suelo): el único sensor
   // de nieve de la XEMA dentro de la estación, en Bonaigua. Es el mismo
   // número para los cuatro sectores, y cada ficha dice a qué distancia está:
   // diferencias por zona sólo las daría el parte de la estación.

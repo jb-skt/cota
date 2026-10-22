@@ -84,7 +84,7 @@ meteorológico), `docs/COTA_MOUNTAIN_MODEL.md` (validaciones y su evidencia),
 - **La semana de un vistazo** (2026-10-22, `web/mundo/semana.js`, sección
   `#semana`, «Semana» en el menú): toda la previsión en una tabla por tramos
   (mañana 9–13, tarde 13–17, noche 17–9) hasta el día 7 y la tendencia hasta
-  el 14, por sector y cota, con «¿Se esquía?» (tiempo + nieve en el suelo) y
+  el 14, por sector y cota, con «¿Se esquía?» (tiempo + nieve acumulada) y
   el acuerdo entre modelos. Inspirada en snow-forecast. Sin escalas de color
   nuevas: el libro de marca no define escalas de temperatura ni de nieve.
 - **Sin nieve no hay día de esquí** (2026-10-22): `prevision.json →
