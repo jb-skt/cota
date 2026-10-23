@@ -99,7 +99,9 @@ meteorológico), `docs/COTA_MOUNTAIN_MODEL.md` (validaciones y su evidencia),
   `pipeline/observado.py → nieve_en_suelo`). Menos de 10 cm = sin nieve
   (ruido medido del sensor); menos de 30 cm = poca (convención). En esos dos
   casos «El día en la estación» dice que no se puede esquiar y el plan del día
-  no propone recorrido (`prevision.js → sueloDelDia`). Para días futuros suma
+  enseña el recorrido rotulado «Simulado · así sería con nieve», con el aviso
+  de que no hay nieve (desde el 2026-10-23, lo pidió Javier para verlo fuera
+  de temporada) (`prevision.js → sueloDelDia`). Para días futuros suma
   la nieve prevista. «Sin datos» no cuenta como «sin nieve».
 - **Verificación automática** (desde el 2026-10-15): cada actualización
   archiva lo que dice cada modelo en los 7 termómetros de la XEMA en la rama

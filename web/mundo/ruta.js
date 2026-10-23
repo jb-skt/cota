@@ -1052,25 +1052,12 @@ export function pintaRuta(cont, doc, pano, sol, normaliza, op) {
   const dias = diasDisponibles(doc, op.iAhora);
   if (!dias.length) { cont.innerHTML = ''; return; }
   const fecha = dias.some(d => d.fecha === op.fecha) ? op.fecha : dias[0].fecha;
-  // Sin nieve acumulada no hay recorrido que recomendar (prevision.js).
+  // Sin nieve acumulada no hay recorrido que recomendar (prevision.js): el
+  // plan se calcula igual, con el tiempo real, pero se rotula «Simulado» y
+  // se dice que hoy no se puede esquiar (lo pidió Javier para verlo fuera de
+  // temporada).
   const suelo = sueloDelDia(doc, fecha, op.iAhora, normaliza);
-  if (suelo.estado === 'sin_nieve' || suelo.estado === 'poca') {
-    cont.classList.remove('rt-calculando');
-    cont.innerHTML = `
-    <header class="mu-cap">
-      <p class="mu-cap__kick"><span class="mu-natur mu-natur--est">Estimado</span> Tu plan del día · recomendación COTA</p>
-      <h2 class="mu-cap__tit">${suelo.estado === 'poca' ? 'Sin plan: poca nieve para esquiar' : 'Sin plan: no hay nieve para esquiar'}</h2>
-      <div class="pv-controles rt-controles">${pestanasDia('ruta', dias, fecha)}</div>
-    </header>
-    <div role="tabpanel" id="ruta-panel" aria-labelledby="ruta-dia-${fecha}">
-      <p class="pv-nota">${esc(`Nieve acumulada: ${textoSuelo(suelo)}. El plan recorre la estación pista a pista y necesita nieve: con menos de ${suelo.s.umbrales_cm.esquiable} cm de nieve natural sólo se esquía donde la estación la fabrique, y COTA no tiene su parte.`)}</p>
-    </div>`;
-    cont.querySelector('.rt-controles').onclick = ev => {
-      const b = ev.target.closest('button[data-fecha]');
-      if (b) op.alCambiar({ fecha: b.dataset.fecha, sel: 0 });
-    };
-    return;
-  }
+  const simulado = suelo.estado === 'sin_nieve' || suelo.estado === 'poca';
   const clave = claveDe(doc, fecha, op.iAhora, op.nivel, op.inicio, op.afluencia);
   const opCalculo = { fecha, iAhora: op.iAhora, nivel: op.nivel, inicio: op.inicio, afluencia: op.afluencia };
   cont.dataset.clave = clave;
@@ -1090,8 +1077,11 @@ export function pintaRuta(cont, doc, pano, sol, normaliza, op) {
 
   const cabecera = `
     <header class="mu-cap">
-      <p class="mu-cap__kick"><span class="mu-natur mu-natur--est">Estimado</span> Tu plan del día · recomendación COTA</p>
+      <p class="mu-cap__kick">${simulado
+        ? '<span class="mu-natur mu-natur--sim">Simulado</span> Tu plan del día · así sería con nieve'
+        : '<span class="mu-natur mu-natur--est">Estimado</span> Tu plan del día · recomendación COTA'}</p>
       <h2 class="mu-cap__tit">${calculando ? 'Calculando el plan…' : esc(ruta?.titular || 'Sin plan para este día')}</h2>
+      ${simulado ? `<p class="pv-nota rt-simulado">${esc(`${suelo.estado === 'poca' ? 'Poca nieve para esquiar' : 'No hay nieve para esquiar'} (nieve acumulada: ${textoSuelo(suelo)}). Este recorrido es una simulación con el tiempo previsto de ese día, como si la estación estuviera innivada y abierta: no es una recomendación para ir.`)}</p>` : ''}
       <div class="pv-controles rt-controles">
         ${pestanasDia('ruta', dias, fecha)}
         <div class="rt-grupo"><span class="rt-grupo__etq">Aparco en</span>${seg('Aparco en', ENTRADAS, op.inicio, 'inicio')}</div>
