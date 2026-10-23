@@ -442,6 +442,17 @@ input, select, textarea { font-size: 16px; }
 }
 .mu-dia { border-top: 0; background: var(--carta); padding-top: 26px; }
 #modelos { scroll-margin-top: 64px; }
+/* Las secciones largas de abajo no se pintan mientras no estén en pantalla.
+   Abrir o cerrar un tramo del plan las desplaza, y el navegador volvía a
+   pintar en cada fotograma miles de nodos que no se veían: el 40 % de los
+   fotogramas llegaba tarde (medido con la GPU de un Mac de 2017); así, el 5 %.
+   El tamaño es una estimación hasta la primera vez que se pintan; luego el
+   navegador recuerda el real («auto»). */
+#prevision { content-visibility: auto; contain-intrinsic-size: auto 1400px; }
+#semana    { content-visibility: auto; contain-intrinsic-size: auto 900px; }
+#sectores  { content-visibility: auto; contain-intrinsic-size: auto 800px; }
+#modelos   { content-visibility: auto; contain-intrinsic-size: auto 3500px; }
+#detalle   { content-visibility: auto; contain-intrinsic-size: auto 650px; }
 .mu-hero { scroll-margin-top: 58px; }
 .mu-cap { margin: 0 0 18px; max-width: 1240px; }
 .mu-cap__kick {

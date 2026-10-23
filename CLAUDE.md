@@ -229,6 +229,14 @@ permisos rotos).
 
 ## Trampas conocidas
 
+- **Fluidez** (medido el 2026-10-23 con la GPU del Mac de 2017: Playwright con
+  `channel: 'chromium'` y `--use-angle=metal`; el headless por defecto rasteriza
+  por software y engaña): no rehacer con `innerHTML` lo que no cambia (plan y
+  semana se saltan si su firma es igual, `main.js → igualQueLoPintado`; la tabla
+  de previsión y el plan cambian sólo el resaltado al cambiar de hora o de
+  tramo); medir todo y luego escribir; no reasignar `width` de un lienzo que no
+  cambia de tamaño; las secciones de abajo llevan `content-visibility: auto`
+  (sin eso, abrir un tramo repintaba la página entera en cada fotograma).
 - Horas de `prevision.json`: `horas` en reloj de Madrid, `horas_utc` en UTC. En
   el navegador, convertir con `instanteDe()` (datos.js), nunca `new Date(hora)`.
 - Crear un `Intl.DateTimeFormat` cuesta milisegundos: se guardan en caché.

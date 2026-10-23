@@ -91,6 +91,10 @@ export class Mundo {
     this.reducido = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     this.t0 = 0;
     this._redimensiona();
+    // Fuera de pantalla no se pinta, como los esquiadores (vida.js): seguía
+    // gastando un fotograma de cada dos mientras se leía el resto de la página.
+    this.visible = true;
+    new IntersectionObserver(([e]) => { this.visible = e.isIntersecting; }).observe(escena);
     addEventListener('resize', () => { this._redimensiona(); this._pinta(0); }, { passive: true });
   }
 
@@ -193,6 +197,17 @@ export class Mundo {
     this._preparaParticulas();
   }
 
+  /** Lienzo de una capa, limpio y del tamaño del relieve. Se reutiliza:
+   *  asignar `width` reserva el lienzo entero otra vez aunque no cambie de
+   *  tamaño, y eso, tres capas en cada cambio de hora, costaba decenas de
+   *  milisegundos aun sin niebla ni nubes. */
+  _lienzo(nombre, nc, nf) {
+    const c = this[nombre] || (this[nombre] = document.createElement('canvas'));
+    if (c.width !== nc || c.height !== nf) { c.width = nc; c.height = nf; }
+    else c.getContext('2d').clearRect(0, 0, nc, nf);
+    return c;
+  }
+
   /** Mediana móvil. El borde de la niebla lo marca la columna donde el
    *  terreno visible cruza una altitud, y en el primer plano ese cruce salta
    *  entre una loma cercana y otra lejana: aparecían franjas verticales. La
@@ -269,10 +284,8 @@ export class Mundo {
    *  columna, con la misma interpolación suave que el resto de campos. */
   _preparaSombraNube() {
     const nc = this.pano.raster.ancho, nf = this.pano.raster.alto;
-    const c = this._sombraOff || (this._sombraOff = document.createElement('canvas'));
-    c.width = nc; c.height = nf;
+    const c = this._lienzo('_sombraOff', nc, nf);
     const g = c.getContext('2d');
-    g.clearRect(0, 0, nc, nf);
     const nub = this._suaviza(this.campos.nubTotal, 9);
     this.haySombraNube = nub.some(v => v > 45);
     if (!this.haySombraNube) return;
@@ -341,10 +354,8 @@ export class Mundo {
    *  cumbres fuera y ocupar sólo el valle. */
   _preparaNiebla() {
     const nc = this.pano.raster.ancho, nf = this.pano.raster.alto;
-    const c = this._nieblaOff || (this._nieblaOff = document.createElement('canvas'));
-    c.width = nc; c.height = nf;
+    const c = this._lienzo('_nieblaOff', nc, nf);
     const g = c.getContext('2d');
-    g.clearRect(0, 0, nc, nf);
     const { nieblaTecho, nieblaDens } = this.campos;
     this.hayNiebla = nieblaTecho.some(v => v > 0) && nieblaDens.some(v => v > 0.03);
     if (!this.hayNiebla) return;
@@ -370,10 +381,8 @@ export class Mundo {
   /** Banda de nube baja entre la base y el techo estimados de la capa. */
   _preparaCapa() {
     const nc = this.pano.raster.ancho, nf = this.pano.raster.alto;
-    const c = this._capaOff || (this._capaOff = document.createElement('canvas'));
-    c.width = nc; c.height = nf;
+    const c = this._lienzo('_capaOff', nc, nf);
     const g = c.getContext('2d');
-    g.clearRect(0, 0, nc, nf);
     const { nubBaja, capaBase, capaTecho } = this.campos;
     this.hayCapa = nubBaja.some((v, i) => v >= 18 && capaBase[i] > 0);
     if (!this.hayCapa) return;
@@ -441,9 +450,12 @@ export class Mundo {
   arranca() {
     if (this.animando || this.reducido) { this._pinta(performance.now()); return; }
     this.animando = true;
+    // Unos 30 fotogramas por segundo, con margen: los fotogramas de la
+    // pantalla no llegan exactos (16,6 ms ± algo) y con un corte justo a
+    // 33,3 ms a veces se saltaba uno más; la nieve caía a trompicones.
     const paso = ts => {
       if (!this.animando) return;
-      if (ts - (this._ultimo || 0) >= 1000 / 30) { this._ultimo = ts; this._pinta(ts); }
+      if (this.visible && ts - (this._ultimo || 0) >= 1000 / 30 - 4) { this._ultimo = ts; this._pinta(ts); }
       this._raf = requestAnimationFrame(paso);
     };
     this._raf = requestAnimationFrame(paso);

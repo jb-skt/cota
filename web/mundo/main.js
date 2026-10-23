@@ -284,10 +284,22 @@ function pintaBloquesPrevision(iSel) {
   if (vacio) return;
   const ctx = { doc, iAhora: indiceDeHora(doc, new Date()), iSel };
   pintaHoy(ctx);
-  pintaPlan(ctx);
+  // El plan y la semana no dependen del momento mirado: cambiar «Momento»
+  // los repintaba enteros (cientos de nodos y una maquetación de toda la
+  // página) para dejarlos igual, y la página iba a trompicones.
+  if (!igualQueLoPintado('ruta', doc, firmaPlan(ctx))) pintaPlan(ctx);
   pintaPrev(ctx);
-  pintaSem(ctx);
+  if (!igualQueLoPintado('semana', doc, firmaSemana(ctx))) pintaSem(ctx);
 }
+
+// Lo último que pintó cada bloque: el documento y una firma de sus opciones.
+const pintado = {};
+function igualQueLoPintado(bloque, doc, firma) {
+  const u = pintado[bloque];
+  return !!u && u.doc === doc && u.firma === firma && $(bloque).childElementCount > 0;
+}
+const firmaPlan = ({ iAhora }) => JSON.stringify([app.dia, iAhora, app.ruta, laminaDeMediodia()]);
+const firmaSemana = ({ iAhora }) => JSON.stringify([iAhora, app.semana]);
 
 /** Lo mismo que calcula pintaTodo para estos bloques, para repintar uno solo. */
 function contextoBloques() {
@@ -306,6 +318,7 @@ function pintaHoy({ doc, iAhora, iSel }) {
 }
 
 function pintaPlan({ doc, iAhora }) {
+  pintado.ruta = { doc, firma: firmaPlan({ iAhora }) };
   pintaRuta($('ruta'), doc, app.pano, app.pistasSol, normaliza, {
     fecha: app.dia, iAhora, ...app.ruta, lamina: laminaDeMediodia(),
     afluencia: doc.afluencia || null,   // colas medidas, cuando las haya
@@ -323,6 +336,7 @@ function pintaPlan({ doc, iAhora }) {
 }
 
 function pintaSem({ doc, iAhora }) {
+  pintado.semana = { doc, firma: firmaSemana({ iAhora }) };
   pintaSemana($('semana'), doc, app.pano, normaliza, {
     ...app.semana, iAhora,
     alCambiar: v => { Object.assign(app.semana, v); repinta('semana'); },

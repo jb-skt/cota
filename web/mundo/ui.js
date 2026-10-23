@@ -216,15 +216,20 @@ export function ponPalitos(cont, pano, intentos = 3) {
   const ajustada = document.getElementById('escenaWrap')?.dataset.modo !== 'recorrer';
   const H = W * pano.alto / pano.ancho;            // la escena guarda la proporción del panorama
   const top = cont.offsetTop;
-  for (const el of cont.children) {
+  // Primero se mide todo y luego se escribe: medir después de cada escritura
+  // obligaba al navegador a maquetar la página una vez por sector.
+  const medidas = [...cont.children].map(el => {
     const s = pano.sectores.find(x => x.id === el.dataset.sector);
     const p = s?.cotas?.alta?.p;
     const palito = el.querySelector('.mu-res__palito');
-    if (!p || !palito) continue;
+    if (!p || !palito) return null;
     const bx = parseFloat(el.style.left) / 100 * W;
     const by = el.querySelector('.mu-res__caja').offsetHeight;
-    const dx = p[0] / pano.ancho * W - bx;
-    const dy = p[1] / pano.alto * H - top - by;
+    return { palito, dx: p[0] / pano.ancho * W - bx, dy: p[1] / pano.alto * H - top - by };
+  });
+  for (const m of medidas) {
+    if (!m) continue;
+    const { palito, dx, dy } = m;
     palito.hidden = !ajustada || dy < 8;
     if (palito.hidden) continue;
     palito.style.height = `${Math.hypot(dx, dy).toFixed(1)}px`;

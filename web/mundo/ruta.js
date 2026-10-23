@@ -834,7 +834,7 @@ function mapa(pano, sol, ruta, sel, lamina) {
       return traza(lineasRem(b.remonte), paso ? 'rt-paso-remonte' : 'rt-remonte') +
              traza(tramos.flatMap(lineasTramo), paso ? 'rt-paso' : 'rt-pista');
     }).join('');
-    return `<g class="rt-capa${e.n === sel ? ' is-sel' : ''}">${lineas}</g>`;
+    return `<g class="rt-capa${e.n === sel ? ' is-sel' : ''}" data-n="${e.n}">${lineas}</g>`;
   }).join('');
   const fin = ruta.items.find(x => x.tipo === 'fin');
   const vuelta = (fin?.pasos || []).map(p => (p.tipo === 'baja'
@@ -845,7 +845,7 @@ function mapa(pano, sol, ruta, sel, lamina) {
     let a = cimaRem(e.remonte);
     for (const prev of anclas) if (a && prev && Math.hypot(a[0] - prev[0], a[1] - prev[1]) < 30) a = [a[0] + 38, a[1]];
     anclas.push(a);
-    return a ? `<g class="rt-marca${sel === e.n ? ' is-sel' : ''}" transform="translate(${a[0]} ${a[1]})"><circle r="17"/><text dy="6">${e.n + 1}</text></g>` : '';
+    return a ? `<g class="rt-marca${sel === e.n ? ' is-sel' : ''}" data-n="${e.n}" transform="translate(${a[0]} ${a[1]})"><circle r="17"/><text dy="6">${e.n + 1}</text></g>` : '';
   }).join('');
   const p0 = baseRem(ruta.items[0].parking);
   const parking = p0 ? `<g class="rt-parking" transform="translate(${p0[0]} ${p0[1]})"><rect x="-15" y="-15" width="30" height="30" rx="6"/><text dy="6">P</text></g>` : '';
@@ -1071,6 +1071,29 @@ export function pintaRuta(cont, doc, pano, sol, normaliza, op) {
   // -1 = todos cerrados.
   const sel = Math.min(op.sel ?? 0, Math.max(0, bloques.length - 1));
 
+  // Si el plan pintado es este mismo y sólo cambia el tramo abierto, se
+  // cambia el tramo y nada más. Rehacerlo entero (lista, mapa SVG y lámina
+  // del relieve) entre plegar un tramo y desplegar otro hacía saltar fotogramas.
+  const pintada = `${clave}|${op.lamina}`;
+  const lineaPintada = cont.querySelector('.rt-linea');
+  if (!calculando && ruta && lineaPintada && cont.dataset.pintada === pintada) {
+    for (const el of cont.querySelectorAll('.rt-bloque, .rt-capa, .rt-marca')) {
+      const n = Number(el.dataset.n ?? el.querySelector('.rt-bloque__cab')?.dataset.k);
+      el.classList.toggle('is-sel', n === sel);
+      const cab = el.querySelector(':scope > .rt-bloque__cab');
+      if (cab) cab.setAttribute('aria-expanded', String(n === sel));
+      // El cuerpo plegado se quedó a altura 0 hasta ahora («forwards»).
+      const cuerpo = el.querySelector(':scope > .rt-bloque__cuerpo');
+      if (cuerpo && n !== sel) { cuerpo.getAnimations().forEach(a => a.cancel()); cuerpo.style.overflow = ''; }
+    }
+    enlazaLinea(lineaPintada, op);
+    if (despliegaAlPintar) {
+      despliegaAlPintar = false;
+      animaCuerpo(lineaPintada.querySelector('.rt-bloque.is-sel .rt-bloque__cuerpo'), true);
+    }
+    return;
+  }
+
   const seg = (grupo, lista, activo, attr) => `<div class="pv-seg" role="group" aria-label="${grupo}">
     ${lista.map(x => `<button type="button" data-${attr}="${x.id}" aria-pressed="${x.id === activo}">${esc(x.etq)}</button>`).join('')}</div>`;
   const r = ruta?.resumen;
@@ -1142,19 +1165,28 @@ export function pintaRuta(cont, doc, pano, sol, normaliza, op) {
   const wa = trabajador(doc, pano, sol);
   if (wa) adelanta(wa, doc, dias, fecha, op);
   const linea = cont.querySelector('.rt-linea');
+  cont.dataset.pintada = linea ? pintada : '';
   if (despliegaAlPintar) {
     despliegaAlPintar = false;
     animaCuerpo(linea?.querySelector('.rt-bloque.is-sel .rt-bloque__cuerpo'), true);
   }
-  if (linea) linea.onclick = e => {
+  if (linea) enlazaLinea(linea, op);
+}
+
+/** Clics en la lista del plan. El tramo abierto se lee de la página: con el
+ *  camino rápido de pintaRuta la lista no se rehace al cambiar de tramo. */
+function enlazaLinea(linea, op) {
+  linea.onclick = e => {
     const ver = e.target.closest('.rt-ver');
     if (ver) { op.alVerHora(Number(ver.dataset.i)); return; }
     const cab = e.target.closest('.rt-bloque__cab');
     if (!cab || plegando) return;
     // Pulsar el tramo abierto lo cierra (-1: ninguno abierto), sea cual sea.
     const k = Number(cab.dataset.k);
+    const abierta = linea.querySelector('.rt-bloque.is-sel');
+    const sel = abierta ? Number(abierta.querySelector('.rt-bloque__cab').dataset.k) : -1;
     plegando = true;
-    animaCuerpo(linea.querySelector('.rt-bloque.is-sel .rt-bloque__cuerpo'), false, cab).then(() => {
+    animaCuerpo(abierta?.querySelector('.rt-bloque__cuerpo'), false, cab).then(() => {
       plegando = false;
       despliegaAlPintar = k !== sel;
       op.alCambiar({ sel: k === sel ? -1 : k });

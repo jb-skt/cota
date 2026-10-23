@@ -668,6 +668,14 @@ function tablaLargo(doc, s, nivel, normaliza) {
  */
 export function pintaPrevision(cont, doc, pano, normaliza, op) {
   if (!doc) { cont.innerHTML = ''; return; }
+  // Si sólo cambia la hora mirada, la tabla es la misma: se mueve el
+  // resaltado y no se rehace (rehacerla costaba cientos de milisegundos).
+  const firma = JSON.stringify([op.sector, op.nivel, op.paso, op.iAhora]);
+  if (cont._pintado?.doc === doc && cont._pintado.firma === firma && cont.querySelector('.pv-tabla')) {
+    for (const c of cont.querySelectorAll('td[data-c]')) c.classList.toggle('is-sel', esSel(Number(c.dataset.c), op));
+    return;
+  }
+  cont._pintado = { doc, firma };
   const s = pano.sectores.find(x => x.id === op.sector) || pano.sectores[0];
   const cols = columnas(doc, op.iAhora, s.id, op.nivel, op.paso, normaliza);
   if (!cols.length) { cont.innerHTML = ''; return; }
@@ -692,7 +700,7 @@ export function pintaPrevision(cont, doc, pano, normaliza, op) {
   const corte = todas.map((c, k) => k > 0 && c.p.fecha !== todas[k - 1].p.fecha);
   const nuevoDia = corte.slice(nO);
   // «Ahora» separa lo medido de lo previsto: raya gruesa, además del rótulo.
-  const td = (c, k, html, extra = '') => `<td class="${nuevoDia[k] ? 'pv-corte' : ''}${k === 0 && nO ? ' pv-ahora' : ''}${c.i === op.iSel || (op.paso > 1 && op.iSel >= c.i && op.iSel < c.i + op.paso) ? ' is-sel' : ''}${extra}">${html}</td>`;
+  const td = (c, k, html, extra = '') => `<td data-c="${c.i}" class="${nuevoDia[k] ? 'pv-corte' : ''}${k === 0 && nO ? ' pv-ahora' : ''}${esSel(c.i, op) ? ' is-sel' : ''}${extra}">${html}</td>`;
   const tdO = (k, html, extra = '') => `<td class="pv-obs${corte[k] ? ' pv-corte' : ''}${extra}">${html}</td>`;
   const sd = '<span class="pv-nada" title="Sin datos">—<span class="mu-oculto">sin datos</span></span>';
   // Lo que la estación no mide: una celda para todo el tramo que lo dice.
@@ -818,6 +826,11 @@ export function pintaPrevision(cont, doc, pano, normaliza, op) {
   // columna de rótulos, que mide lo que su texto más largo.
   const etq = wrap.querySelector('th[scope="row"]')?.getBoundingClientRect().width;
   if (etq) wrap.style.setProperty('--etq', `${Math.round(etq) + 10}px`);
+}
+
+/** ¿La columna que empieza en la hora `i` contiene la hora mirada? */
+function esSel(i, op) {
+  return i === op.iSel || (op.paso > 1 && op.iSel >= i && op.iSel < i + op.paso);
 }
 
 /** Cuánto hay que desplazar la tabla para que «Ahora» quede junto a la
