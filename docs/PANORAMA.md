@@ -30,6 +30,20 @@ Orden resultante en pantalla, que coincide con el del plano oficial:
 Beret · Baciver · Baqueira · Bonaigua
 ```
 
+### El primer plano
+
+Hasta el 2026-10-26 el dibujo terminaba en una recta (`v_min`, 240 m delante
+de la primera pista) que cortaba el terreno a alturas distintas: donde caía
+sobre una ladera alta, debajo quedaba vacío y la montaña parecía una maqueta
+serrada. Ahora `panorama.py` pinta, sólo en los píxeles que seguían vacíos,
+el terreno real que hay hasta 6 km por delante (MDT05; el mosaico llega a
+0,82° E para cubrirlo). Nunca tapa nada de lo que ya se veía: es la ladera
+que sigue bajando hacia el valle, cortada por el encuadre como en una foto.
+Donde el terreno llega al borde, `relieve_render.py` ya no lo funde en bruma.
+El bosque y los edificios de OSM no cubren todo ese primer plano (la consulta
+de bosque sólo trae vías, no relaciones, y la de edificios da 504 con el área
+ampliada): parte del primer plano sale sin arbolado ni casas.
+
 ### Una montaña, muchos estados de luz
 
 El relieve **no se pinta en el navegador**. `construccion/relieve_render.py` lo cuece una
@@ -138,8 +152,20 @@ convención está dicho aquí y en el código.
 - **Precipitación con viento real**: la componente del viento de la cota media
   sobre el eje de la pantalla (azimut 170°) inclina lo que cae, dividida por la
   velocidad de caída (copo ~1 m/s, aguanieve ~2,5, gota ~6,5) y por la
-  exageración vertical. Con el mismo viento la nieve viaja de lado y la lluvia
-  casi no se inclina. Tres planos de profundidad; lo lejano se vela.
+  exageración vertical, con tope de 1,4 px de lado por px de caída (~55°,
+  convención: más inclinado se lee como ventisca). Con el mismo viento la
+  nieve viaja de lado y la lluvia casi no se inclina.
+- **Cómo se ve una nevada** (rehecho el 2026-10-26: los copos como discos
+  blancos iguales parecían lunares pegados al cristal). Tres escalas, como en
+  una foto de paisaje: de lejos, una **cortina** de grano fino que cuelga de la
+  base de la nube y cae con el viento (textura con semilla en dos capas de
+  distinto tamaño y velocidad, gris blanquecino para que se vea también sobre
+  las laderas nevadas, pintada a un tercio de resolución y con la inclinación
+  del viento ya cocida en la textura); a media distancia, copos finos con
+  estela si hay viento; cerca, pocos copos grandes y desenfocados (núcleo y
+  halo).
+  La lluvia lleva su propia cortina de hebras. Cada cortina se recorta por
+  columna con la intensidad del dato y por altura con la línea de fase.
 - **Mixta por altitud** (libro §11): la fase cambia a medio camino entre la
   última cota con nieve y la primera con lluvia, según la fase que el motor da
   en cada cota (la misma que leen las fichas). Un copo que cruza esa línea cae
@@ -158,5 +184,10 @@ convención está dicho aquí y en el código.
 - **Las nubes altas viajan con el viento** de la cota alta, en su sentido en
   pantalla y más deprisa cuanto más sopla.
 
-Coste medido con `ver_mundo.js` en el escenario «Temporal»: ~1 ms de dibujo
-por fotograma con 230 partículas (límite de la prueba: 4 ms).
+- **Niebla y capa baja sin pilares**: el degradado vertical va de la cima a la
+  base de cada columna (antes era uno para toda la capa y salían columnas
+  claras de lados rectos), y los bordes pasan por un máximo/mínimo móvil que
+  recorta las puntas donde la altitud cruza una cresta lejana.
+
+Coste medido con `ver_mundo.js` en el escenario «Temporal»: 2,3–2,7 ms de
+dibujo por fotograma (límite de la prueba: 4 ms).

@@ -120,7 +120,11 @@ async function estado(pagina) {
     const y0 = Math.round(c.height * 0.38), y1 = Math.round(c.height * 0.88);
     const d = g.getImageData(0, y0, c.width, y1 - y0).data;
     const v = [];
-    for (let i = 0; i < d.length; i += 4) v.push(d[i] * .3 + d[i + 1] * .59 + d[i + 2] * .11);
+    // Sólo el terreno: los píxeles transparentes salían como negro y hasta el
+    // 2026-10-26 el hueco bajo el primer plano (un 9 % de la franja) daba por
+    // sí solo 148 niveles. Medido sólo sobre terreno: 46 antes del primer
+    // plano real, 47 después.
+    for (let i = 0; i < d.length; i += 4) if (d[i + 3] > 200) v.push(d[i] * .3 + d[i + 1] * .59 + d[i + 2] * .11);
     v.sort((a, b) => a - b);
     return { pct: 100, lamina: img.src.split('/').pop(),
              p10: v[(v.length * .1) | 0], p90: v[(v.length * .9) | 0],
@@ -129,7 +133,7 @@ async function estado(pagina) {
   console.log(`       lámina ${cob.lamina} · ${cob.w}×${cob.h}`);
   if (cob.lamina) ok('la lámina de relieve está cargada'); else mal('no hay lámina visible');
   const rango = cob.p90 - cob.p10;
-  if (rango > 55) ok(`contraste del relieve: ${rango.toFixed(0)} niveles entre p10 y p90`);
+  if (rango > 40) ok(`contraste del relieve: ${rango.toFixed(0)} niveles entre p10 y p90`);
   else mal(`relieve plano: sólo ${rango.toFixed(0)} niveles de contraste`);
 
   console.log('\n3. Escenarios meteorológicos');

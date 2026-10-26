@@ -391,6 +391,10 @@ def fundido_frente(mascara, alto_fundido=46):
     filas = np.arange(alto)[:, None]
     hay = mascara.any(axis=0)
     frente = np.where(hay, alto - 1 - np.argmax(mascara[::-1], axis=0), 0)
+    # Donde el terreno llega al borde de la imagen (el primer plano de
+    # panorama.py), no hay borde que disolver: lo corta el encuadre, como en
+    # una foto. Se empuja el frente fuera de la imagen para no fundirlo.
+    frente = np.where(frente >= alto - 4, alto + alto_fundido, frente)
     frente = suaviza_x(frente[None, :].astype(np.float32), 8)[0]
     d = frente[None, :] - filas
     return np.clip(d / alto_fundido, 0.0, 1.0) ** 1.6

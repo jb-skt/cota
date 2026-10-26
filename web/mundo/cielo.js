@@ -160,22 +160,65 @@ function tonoAtmos(luz) {
     copo = rgbDe(COLOR.hielo);
     gota = mezclaRGB(COLOR.niebla, COLOR.acero, 0.65);
   }
-  return { claro, sombra, velo, copo, gota, clave: [claro, sombra].join('|') };
+  return { claro, sombra, velo, copo, gota, clave: [claro, sombra, copo, gota].join('|') };
 }
 
-/** Punto blando para la nieve que levanta el viento. */
-function punto(tam) {
+/** Punto blando: la nieve que levanta el viento y cada copo. Un copo nunca
+ *  se ve como un disco de borde duro; a distancia de paisaje es una mancha
+ *  difusa. */
+function punto(tam, rgb = [255, 255, 255]) {
   const c = document.createElement('canvas');
   c.width = c.height = tam;
   const g = c.getContext('2d');
+  const col = rgb.join(',');
   const grad = g.createRadialGradient(tam / 2, tam / 2, 0, tam / 2, tam / 2, tam / 2);
-  grad.addColorStop(0, 'rgba(255,255,255,0.9)');
-  grad.addColorStop(0.45, 'rgba(255,255,255,0.35)');
-  grad.addColorStop(1, 'rgba(255,255,255,0)');
+  grad.addColorStop(0, `rgba(${col},0.9)`);
+  grad.addColorStop(0.45, `rgba(${col},0.35)`);
+  grad.addColorStop(1, `rgba(${col},0)`);
   g.fillStyle = grad;
   g.fillRect(0, 0, tam, tam);
   return c;
 }
+
+/** Textura de la cortina de precipitación, repetible en vertical. De lejos
+ *  una nevada no son copos sueltos: es un grano fino, cada copo alargado por
+ *  su propio movimiento, que cuelga de la base de la nube. La lluvia, hebras
+ *  largas y finas. Cada trazo se dibuja también una altura más arriba y más
+ *  abajo para que el mosaico no tenga costura. Con semilla: siempre igual. */
+const LADO_CORTINA = 256;
+function texturaCortina(tipo, semilla, rgb, escala, inc) {
+  const T = Math.max(32, Math.round(LADO_CORTINA * escala));
+  const c = document.createElement('canvas');
+  c.width = c.height = T;
+  const g = c.getContext('2d');
+  const nieve = tipo === 'nieve';
+  const n = Math.round((nieve ? 650 : 260) * escala * escala);
+  const col = rgb.join(',');
+  g.lineCap = 'round';
+  for (let i = 0; i < n; i++) {
+    const x = hash(i, 1, semilla) * T, y = hash(i, 2, semilla) * T;
+    // el copo, apenas alargado: si no, el grano se lee como lluvia
+    const largo = (nieve ? 0.3 + hash(i, 4, semilla) * 1.3 : 10 + hash(i, 4, semilla) * 18) * escala;
+    g.strokeStyle = `rgba(${col},${0.25 + hash(i, 3, semilla) * (nieve ? 0.45 : 0.55)})`;
+    g.lineWidth = (nieve ? 0.6 + hash(i, 5, semilla) * 0.9 : 0.6 + hash(i, 5, semilla) * 0.5) * Math.max(0.7, escala);
+    // inclinado por el viento y repetido en las ocho casillas vecinas: el
+    // mosaico no tiene costura ni en vertical ni en horizontal
+    for (const dx of [-T, 0, T]) {
+      for (const dy of [-T, 0, T]) {
+        g.beginPath(); g.moveTo(x + dx, y + dy); g.lineTo(x + dx + inc * largo, y + dy + largo); g.stroke();
+      }
+    }
+  }
+  return c;
+}
+
+/** Capas de cortina: escala del grano, velocidad de caída (altos de lienzo
+ *  por segundo) y opacidad. Dos capas a distinta escala y velocidad dan la
+ *  profundidad: el grano lejano es más fino y cae más despacio. */
+const CAPAS_CORTINA = {
+  nieve: [{ escala: 0.55, vel: 0.022, alfa: 0.4 }, { escala: 1, vel: 0.045, alfa: 0.55 }],
+  lluvia: [{ escala: 0.7, vel: 0.55, alfa: 0.45 }, { escala: 1, vel: 0.85, alfa: 0.6 }],
+};
 
 /* ------------------------------------------------- viento y fase del agua */
 
@@ -413,8 +456,74 @@ export class Mundo {
     this._preparaVelo();
     this._preparaNiebla();
     this._preparaCapa();
+    this._preparaCortina();
     this._preparaParticulas();
     this._preparaVentisca();
+  }
+
+  /** Dónde cuelga la cortina de cada fase: en las columnas donde precipita,
+   *  desde la base de la nube hacia abajo, nieve por encima de la línea de
+   *  fase y lluvia por debajo, con un paso suave entre las dos (aguanieve).
+   *  Y la inclinación media que le da el viento. */
+  _preparaCortina() {
+    const nc = this.pano.raster.ancho, nf = this.pano.raster.alto;
+    const { precip, capaBase } = this.campos;
+    this.hayCortina = { nieve: false, lluvia: false };
+    this.incCortina = { nieve: 0, lluvia: 0 };
+    if (!precip.some(v => v > 0.03)) return;
+    const mN = this._lienzo('_mascNieve', nc, nf), mL = this._lienzo('_mascLluvia', nc, nf);
+    const gN = mN.getContext('2d'), gL = mL.getContext('2d');
+    const iN = gN.createImageData(nc, nf), iL = gL.createImageData(nc, nf);
+    const peso = { nieve: 0, lluvia: 0 };
+    // Fila de la base de la nube por columna, con mediana y suavizado como
+    // los bordes de la niebla: el cruce con el relieve salta entre una loma
+    // cercana y otra lejana, y la cortina salía en pilares de lados rectos.
+    const crudo = new Float32Array(nc);
+    for (let x = 0; x < nc; x++) {
+      crudo[x] = capaBase[x] > 0 ? this.sup.filaDeAltitud(x, capaBase[x]) / nf : 0;
+    }
+    const bases = this._suaviza(this._mediana(crudo, 15), 14);
+    for (let x = 0; x < nc; x++) {
+      // Tope 0,75: a través de la nevada más cerrada se sigue adivinando la
+      // montaña; la visibilidad ya la quita el velo.
+      const p = Math.min(0.75, precip[x] * 1.1);
+      if (p < 0.02) continue;
+      const base = bases[x];
+      const f = this.faseFila[x];
+      for (let y = 0; y < nf; y++) {
+        const yn = y / nf;
+        const nube = suave(base - 0.02, base + 0.08, yn);
+        if (!nube) continue;
+        const enNieve = 1 - suave(f - 0.015, f + 0.025, yn);
+        const o = (y * nc + x) * 4 + 3;
+        iN.data[o] = p * nube * enNieve * 255;
+        iL.data[o] = p * nube * (1 - enNieve) * 255;
+        peso.nieve += enNieve * p; peso.lluvia += (1 - enNieve) * p;
+      }
+      // pesada por intensidad, para que mande donde más precipita
+      this.incCortina.nieve += this._inclinacion(x, 'nieve') * p;
+      this.incCortina.lluvia += this._inclinacion(x, 'lluvia') * p;
+    }
+    const total = precip.reduce((a, v) => a + Math.min(0.75, v * 1.1), 0) || 1;
+    this.incCortina.nieve /= total; this.incCortina.lluvia /= total;
+    // Texturas con la escala y la inclinación ya cocidas: muestrear un
+    // patrón con cizalla o escala en cada fotograma no tiene camino rápido
+    // y costaba 3 ms. Sólo se rehacen si cambia el color o el viento.
+    const clave = [this.tono.clave, this.incCortina.nieve.toFixed(2), this.incCortina.lluvia.toFixed(2)].join('|');
+    if (clave !== this._claveTexturas) {
+      this._claveTexturas = clave;
+      // El grano de la nevada, gris blanquecino: en blanco puro desaparece
+      // sobre las laderas nevadas, y una nevada sobre nieve se ve así, gris.
+      const grano = mezclaRGB(this.tono.copo, COLOR.acero, this.luz.esNoche ? 0 : 0.32);
+      this._texturas = {
+        nieve: CAPAS_CORTINA.nieve.map((c, i) => texturaCortina('nieve', 101 + i, grano, c.escala / 3, this.incCortina.nieve)),
+        lluvia: CAPAS_CORTINA.lluvia.map((c, i) => texturaCortina('lluvia', 201 + i, this.tono.gota, c.escala / 3, this.incCortina.lluvia)),
+      };
+      this._patrones = null;          // se crean contra el lienzo de la cortina
+    }
+    gN.putImageData(iN, 0, 0); gL.putImageData(iL, 0, 0);
+    this._versionCortina = (this._versionCortina || 0) + 1;
+    this.hayCortina = { nieve: peso.nieve > nf * 0.5, lluvia: peso.lluvia > nf * 0.5 };
   }
 
   /** Lienzo de una capa, limpio y del tamaño del relieve. Se reutiliza:
@@ -447,6 +556,25 @@ export class Mundo {
     return out;
   }
 
+  /** Máximo móvil de la fila (la cima más BAJA del entorno). El techo de
+   *  una niebla corta el relieve visible a alturas que saltan: en una
+   *  columna cae sobre una cresta lejana y en la de al lado sobre la ladera
+   *  de delante. La mediana deja pasar los saltos anchos, que salían como
+   *  pilares de niebla; esto los recorta a la altura de sus vecinas. */
+  _maxMovil(arr, radio) {
+    const n = arr.length, out = new Float32Array(n);
+    for (let i = 0; i < n; i++) {
+      let m = -Infinity;
+      for (let k = Math.max(0, i - radio); k <= Math.min(n - 1, i + radio); k++) if (arr[k] > m) m = arr[k];
+      out[i] = m;
+    }
+    return out;
+  }
+
+  _minMovil(arr, radio) {
+    return this._maxMovil(arr.map(v => -v), radio).map(v => -v);
+  }
+
   /** Suaviza un borde columna a columna. Sin esto, los saltos que deja la
    *  ocultación del relieve se ven como escalones en la niebla. */
   _suaviza(arr, radio = 6) {
@@ -466,33 +594,39 @@ export class Mundo {
    *  recorta horizontalmente según la intensidad por columna. Dos pasadas,
    *  ninguna banda vertical. */
   _rellena(g, nc, nf, bordeSup, bordeInf, paradas, intensidad, maxAlfa) {
-    g.beginPath();
-    g.moveTo(0, bordeSup[0]);
-    for (let x = 1; x < nc; x++) g.lineTo(x, bordeSup[x]);
-    for (let x = nc - 1; x >= 0; x--) g.lineTo(x, bordeInf[x]);
-    g.closePath();
-    let yMin = Infinity, yMax = -Infinity;
+    // El degradado vertical va de la cima a la base de CADA columna. Antes
+    // era uno solo para toda la capa (de su punto más alto al más bajo): en
+    // las columnas donde la banda caía más arriba o más abajo que en las de
+    // al lado le tocaba otro tramo del degradado, y salían pilares claros de
+    // lados rectos.
+    const pa = paradas.map(([q, col]) => {
+      const v = col.match(/[\d.]+/g).map(Number);
+      return [q, v[0], v[1], v[2], v[3]];
+    });
+    const img = g.createImageData(nc, nf), d = img.data;
     for (let x = 0; x < nc; x++) {
-      if (bordeSup[x] < yMin) yMin = bordeSup[x];
-      if (bordeInf[x] > yMax) yMax = bordeInf[x];
+      const s = bordeSup[x], i = bordeInf[x], alto = Math.max(1, i - s);
+      // Una banda que se estrecha a unos píxeles se desvanece: comprimir el
+      // degradado entero en ella la convertía en una raya brillante.
+      const dens = Math.min(maxAlfa, Math.max(0, intensidad[x])) * suave(0, nf * 0.06, alto);
+      if (dens <= 0) continue;
+      const y0 = Math.max(0, Math.floor(s)), y1 = Math.min(nf, Math.ceil(i));
+      for (let y = y0; y < y1; y++) {
+        const q = (y + 0.5 - s) / alto;
+        let k = 1;
+        while (k < pa.length - 1 && pa[k][0] < q) k++;
+        const A = pa[k - 1], B = pa[k];
+        const u = Math.max(0, Math.min(1, (q - A[0]) / Math.max(1e-6, B[0] - A[0])));
+        const o = (y * nc + x) * 4;
+        d[o] = A[1] + (B[1] - A[1]) * u;
+        d[o + 1] = A[2] + (B[2] - A[2]) * u;
+        d[o + 2] = A[3] + (B[3] - A[3]) * u;
+        d[o + 3] = (A[4] + (B[4] - A[4]) * u) * dens * 255;
+      }
     }
-    yMin = Math.max(-nf, yMin); yMax = Math.min(nf * 2, yMax);
-    const grad = g.createLinearGradient(0, yMin, 0, yMax);
-    for (const [p, col] of paradas) grad.addColorStop(p, col);
-    g.fillStyle = grad;
-    g.fill();
-    // máscara horizontal: la densidad manda cuánto tapa cada zona
-    g.globalCompositeOperation = 'destination-in';
-    const mask = g.createLinearGradient(0, 0, nc, 0);
-    const paso = Math.max(1, Math.floor(nc / 160));
-    for (let x = 0; x < nc; x += paso) {
-      mask.addColorStop(Math.min(1, x / nc),
-        `rgba(0,0,0,${Math.min(maxAlfa, Math.max(0, intensidad[x]))})`);
-    }
-    mask.addColorStop(1, `rgba(0,0,0,${Math.min(maxAlfa, Math.max(0, intensidad[nc - 1]))})`);
-    g.fillStyle = mask;
-    g.fillRect(0, 0, nc, nf);
-    g.globalCompositeOperation = 'source-over';
+    const tmp = this._lienzo('_rellenoTmp', nc, nf);
+    tmp.getContext('2d').putImageData(img, 0, 0);
+    g.drawImage(tmp, 0, 0);
   }
 
   /** Sombra de nube sobre el terreno.
@@ -624,7 +758,7 @@ export class Mundo {
     for (let x = 0; x < nc; x++) {
       crudo[x] = nieblaTecho[x] > 0 ? this.sup.filaDeAltitud(x, nieblaTecho[x]) : nf + 30;
     }
-    const borde = this._suaviza(this._mediana(crudo, 9), 7);
+    const borde = this._suaviza(this._maxMovil(this._mediana(crudo, 9), 18), 14);
     const dens = this._suaviza(nieblaDens, 10);
     // Velo tenue por debajo de la línea: el fondo del valle pierde contraste,
     // pero se sigue viendo. Tope de opacidad 0,46, no 1.
@@ -657,13 +791,14 @@ export class Mundo {
     }
     const intens = new Float32Array(nc);
     for (let x = 0; x < nc; x++) intens[x] = Math.min(0.62, (nubBaja[x] / 100) * 0.7);
-    const bordeSup = this._suaviza(this._mediana(sup, 7), 6);
-    // Primero el velo y luego las nubes: _rellena termina con un recorte
-    // destination-in que borraría cualquier cosa pintada antes.
+    const bordeSup = this._suaviza(this._maxMovil(this._mediana(sup, 7), 18), 14);
+    // Primero el velo y luego las nubes, que van encima.
     // Arriba la cara iluminada de la capa, abajo su base en sombra.
     const cl = this.tono.claro.join(','), so = mezclaRGB(this.tono.claro, this.tono.sombra, 0.6).join(',');
+    // La base, con el mínimo móvil: las mismas puntas que el techo, hacia
+    // abajo, que dejaban rayas claras colgando de la capa.
     this._rellena(g, nc, nf, bordeSup,
-      this._suaviza(this._mediana(inf, 7), 6), [
+      this._suaviza(this._minMovil(this._mediana(inf, 7), 18), 14), [
       [0, `rgba(${cl},0)`],
       [0.3, `rgba(${cl},0.8)`],
       [0.75, `rgba(${so},0.6)`],
@@ -677,7 +812,9 @@ export class Mundo {
     const { precip } = this.campos;
     const nc = this.pano.raster.ancho;
     const total = precip.reduce((a, b) => a + b, 0) / nc;
-    const n = Math.round(Math.min(260, total * 230));
+    // Menos partículas que antes: el grueso de la nevada es la cortina; las
+    // partículas son los copos que se distinguen uno a uno, cerca.
+    const n = Math.round(Math.min(170, total * 150));
     // Se reutilizan los objetos: crear y tirar cientos en cada cambio de
     // hora es presión de memoria que se nota en el Mac de 2017.
     while (this.particulas.length < n) this.particulas.push({});
@@ -691,7 +828,10 @@ export class Mundo {
   _inclinacion(col, tipo) {
     const u = this.campos.vientoU[col] || 0;
     const e = this.pano.proyeccion.exageracion_vertical;
-    return Math.max(-3, Math.min(3, u / CAIDA[tipo] / e));
+    // Tope de 1,4 (unos 55°), convención: con la física a secas un copo a
+    // 1 m/s con 28 km/h de viento viaja casi en horizontal, y a escala de
+    // paisaje eso se lee como ventisca aunque sólo sea «Viento notable».
+    return Math.max(-1.4, Math.min(1.4, u / CAIDA[tipo] / e));
   }
 
   _faseEn(p, col) {
@@ -960,8 +1100,64 @@ export class Mundo {
       const dy = Math.sin(t * 0.06) * H * 0.004;
       g.drawImage(this._nieblaOff, 0, dy, W, H);
     }
+    if (this.hayCortina?.nieve || this.hayCortina?.lluvia) this._pintaCortinas(g, W, H, t);
     if (this.ventisca.length) this._pintaVentisca(g, W, H);
     if (this.particulas.length) this._pintaPrecipitacion(g, W, H, t);
+  }
+
+  /** La cortina: el grano de la textura (ya inclinado por el viento, ver
+   *  _preparaCortina) cae a su velocidad en la dirección de caída y se
+   *  recorta por la máscara de su fase. Se pinta a
+   *  un tercio de resolución: el grano queda más blando, que es como se ve
+   *  una nevada a kilómetros, y cuesta la novena parte. Las máscaras se
+   *  escalan una vez a ese tamaño, no en cada fotograma. */
+  _pintaCortinas(g, W, H, t) {
+    const W2 = Math.max(2, Math.round(W / 3)), H2 = Math.max(2, Math.round(H / 3));
+    const c = this._cortina || (this._cortina = document.createElement('canvas'));
+    if (c.width !== W2 || c.height !== H2) { c.width = W2; c.height = H2; this._patrones = null; }
+    const gc = c.getContext('2d');
+    if (this._mascEscalada?.origen !== this._mascNieve || this._mascEscalada.w !== W2 || this._mascEscalada.v !== this._versionCortina) {
+      const escala = fuente => {
+        const m = document.createElement('canvas');
+        m.width = W2; m.height = H2;
+        m.getContext('2d').drawImage(fuente, 0, 0, W2, H2);
+        return m;
+      };
+      this._mascEscalada = { origen: this._mascNieve, w: W2, v: this._versionCortina,
+                             nieve: escala(this._mascNieve), lluvia: escala(this._mascLluvia) };
+    }
+    if (!this._patrones) {
+      this._patrones = {};
+      for (const fase of ['nieve', 'lluvia']) {
+        this._patrones[fase] = this._texturas[fase].map(tx => gc.createPattern(tx, 'repeat'));
+      }
+    }
+    for (const fase of ['nieve', 'lluvia']) {
+      if (!this.hayCortina[fase]) continue;
+      gc.setTransform(1, 0, 0, 1, 0, 0);
+      gc.globalCompositeOperation = 'source-over';
+      gc.globalAlpha = 1;
+      gc.clearRect(0, 0, W2, H2);
+      const inc = this.incCortina[fase];
+      CAPAS_CORTINA[fase].forEach((capa, i) => {
+        const pat = this._patrones[fase][i];
+        const lado = this._texturas[fase][i].width;
+        const baja = t * capa.vel * H2;
+        // el copo no cae recto ni en calma: un vaivén lento de la cortina
+        const vaiven = fase === 'nieve' ? Math.sin(t * 0.4 + i * 2) * 1.5 : 0;
+        const mod = v => ((v % lado) + lado) % lado;
+        pat.setTransform(new DOMMatrix([1, 0, 0, 1, mod(baja * inc + vaiven + i * 23), mod(baja)]));
+        gc.globalAlpha = capa.alfa;
+        gc.fillStyle = pat;
+        gc.fillRect(0, 0, W2, H2);
+      });
+      gc.setTransform(1, 0, 0, 1, 0, 0);
+      gc.globalAlpha = 1;
+      gc.globalCompositeOperation = 'destination-in';
+      gc.drawImage(this._mascEscalada[fase], 0, 0);
+      gc.globalCompositeOperation = 'source-over';
+      g.drawImage(c, 0, 0, W, H);
+    }
   }
 
   _pintaVentisca(g, W, H) {
@@ -1023,22 +1219,38 @@ export class Mundo {
           if (!lista.length) continue;
           const a = base * q / 3;
           if (tipo === 0) {
-            g.fillStyle = `rgba(${col},${a * 0.95})`;
-            g.beginPath();
-            for (const p of lista) {
-              // el remolino crece con las rachas
-              const giro = 0.004 + Math.min(0.012, (racheo[Math.round(p.x * (nc - 1))] || 0) * 0.0012);
-              const x = (p.x + Math.sin(t * 0.7 + p.fase) * giro) * W;
-              const y = p.y * H, r = p.r * PROF[p.k] * (k === 2 ? 0.75 : 1);
-              g.moveTo(x + r, y);
-              g.arc(x, y, r, 0, 7);
+            // Copos: manchas blandas, no discos. Cerca son grandes, pocos y
+            // desenfocados (poca opacidad); lejos, puntos finos. Con viento
+            // dejan estela en la dirección en que viajan.
+            // Cada copo, un núcleo y un halo tenue, en dos trazados por grupo
+            // (con una imagen por copo costaba 4 ms por fotograma).
+            const tam = [1.7, 0.85, 0.55][k] * grosor;
+            const [aNucleo, aHalo] = [[0.22, 0.12], [0.75, 0.2], [0.6, 0.15]][k];
+            for (const [factor, alfaCapa] of [[2.4, aHalo], [1, aNucleo]]) {
+              g.fillStyle = `rgba(${col},${a * alfaCapa})`;
+              g.beginPath();
+              for (const p of lista) {
+                // el remolino crece con las rachas
+                const giro = 0.004 + Math.min(0.012, (racheo[Math.round(p.x * (nc - 1))] || 0) * 0.0012);
+                const x = (p.x + Math.sin(t * 0.7 + p.fase) * giro) * W;
+                const y = p.y * H, r = tam * p.r * factor;
+                g.moveTo(x + r, y);
+                g.arc(x, y, r, 0, 7);
+                if (factor > 1 && Math.abs(p._inc) > 0.5 && k > 0) {
+                  // estela en la dirección en que viaja
+                  const n = Math.hypot(1, p._inc), e = r * 0.8;
+                  const xe = x - (p._inc / n) * e, ye = y - e / n;
+                  g.moveTo(xe + r * 0.8, ye);
+                  g.arc(xe, ye, r * 0.8, 0, 7);
+                }
+              }
+              g.fill();
             }
-            g.fill();
           } else {
             // La gota se ve como un trazo: lo que recorre mientras el ojo la
             // mira. Va en la dirección real de caída, inclinada por el viento.
-            g.strokeStyle = `rgba(${col},${a * (tipo === 1 ? 0.8 : 0.7)})`;
-            g.lineWidth = [1.3, 1, 0.7][k] * grosor;
+            g.strokeStyle = `rgba(${col},${a * (tipo === 1 ? 0.6 : 0.5)})`;
+            g.lineWidth = [1, 0.8, 0.6][k] * grosor;
             g.beginPath();
             for (const p of lista) {
               const x = p.x * W, y = p.y * H;

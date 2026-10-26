@@ -72,6 +72,9 @@ ANCHO = 1760                       # px del viewBox
 MARGEN_CIELO = 232                 # px de cielo sobre la cresta más alta
 
 PASO_PROF = 14.0                   # m entre muestras en profundidad
+# Terreno por delante del corte del primer plano. Sólo rellena lo que el
+# corte dejaba vacío (ver «primer plano» en main): nunca tapa la estación.
+PRIMER_PLANO_M = 6000.0
 CADA_PERFIL = 7                    # 1 de cada N filas se dibuja como perfil
 CURVAS = [1600, 1800, 2000, 2200, 2400, 2600]
 RASTER_ANCHO = 1040                 # retícula de superficie para el frontend
@@ -332,6 +335,89 @@ def main():
             visible[i] = ok
 
     silueta_y = horizonte.copy()
+
+    # ---- primer plano: lo que hay delante del corte -----------------------
+    # El corte en v_min es una recta que atraviesa el terreno a alturas
+    # distintas: donde caía sobre una ladera alta, debajo quedaba vacío y la
+    # montaña parecía una maqueta serrada. Ahí se pinta el terreno REAL que
+    # hay delante (MDT05, hasta PRIMER_PLANO_M más cerca), con su propia
+    # ocultación, pero sólo en los píxeles que seguían vacíos: no tapa nada
+    # de lo que ya se veía. Es lo que haría una foto: la ladera sigue
+    # bajando hacia el valle y el encuadre la corta.
+    n_ext = int(PRIMER_PLANO_M / PASO_PROF)
+    vs_e = np.linspace(v_min - PRIMER_PLANO_M, v_min - PASO_PROF, n_ext)   # 0 = lo más cercano
+    UUe, VVe = np.meshgrid(us, vs_e)
+    este_e = UUe * math.cos(t) - VVe * math.sin(t)
+    norte_e = UUe * math.sin(t) + VVe * math.cos(t)
+    Ze = muestrea(LON0 + este_e / (111320.0 * math.cos(math.radians(LAT0))),
+                  LAT0 + norte_e / 111320.0)
+    pad = np.pad(Ze, 1, mode="edge")
+    with np.errstate(invalid="ignore"):
+        Ze = np.nanmean(np.stack([pad[i:i + Ze.shape[0], j:j + Ze.shape[1]]
+                                  for i in range(3) for j in range(3)]), axis=0)
+    dzv_e, dzu_e = np.gradient(np.nan_to_num(Ze, nan=0.0), paso_v, paso_u)
+    pend_e = np.arctan(np.hypot(dzu_e, dzv_e))
+    az_e = (np.degrees(np.arctan2(dzu_e * math.cos(tt) - dzv_e * math.sin(tt),
+                                  dzu_e * math.sin(tt) + dzv_e * math.cos(tt))) + 360.0) % 360.0
+    YSe = a_y(VVe, Ze)
+    vacio = cotas <= 0
+    hor_e = np.full(ANCHO, float(alto_img))
+    # Sólo se limita a GROSOR_FRENTE la primera fila sin NADA de terreno
+    # delante (fuera del MDT). Si delante hay terreno, aunque caiga por debajo
+    # del encuadre, la ladera sigue hasta el borde y se rellena entera; si no,
+    # quedaban rayas vacías entre filas.
+    delante = np.zeros(ANCHO, dtype=bool)
+    rellenos = 0
+    for i in range(n_ext):
+        y = YSe[i]
+        hay = ~np.isnan(y)
+        ok = hay & (y < hor_e - 1e-6)
+        if not ok.any():
+            delante |= hay
+            continue
+        rx = cols[ok]
+        y0 = np.maximum(0, y[ok].astype(np.int32))
+        y1 = np.minimum(alto_img, np.ceil(hor_e[ok]).astype(np.int32))
+        y1 = np.where(delante[ok], y1, np.minimum(y1, y0 + GROSOR_FRENTE))
+        delante |= hay
+        for c, a, b, alt, o, s in zip(rx, y0, y1, Ze[i][ok], az_e[i][ok], pend_e[i][ok]):
+            if b <= a:
+                continue
+            m = vacio[a:b, c]
+            if not m.any():
+                continue
+            filas = np.arange(a, b)[m]
+            cotas[filas, c] = alt
+            orient[filas, c] = o
+            inclin[filas, c] = s
+            prof[filas, c] = 0.0                 # delante de todo
+            vacio[filas, c] = False
+            rellenos += len(filas)
+        hor_e[ok] = y[ok]
+    # Costuras: en las caras empinadas, la última fila del corte pinta
+    # GROSOR_FRENTE px y la primera del primer plano cae unos píxeles más
+    # abajo; entre las dos quedaba una raya vacía. Es la misma cara, que
+    # sigue: se prolonga hacia abajo, sólo en huecos de hasta 12 px con
+    # terreno encima y debajo.
+    costuras = 0
+    for c in range(ANCHO):
+        llenas = np.nonzero(~vacio[:, c])[0]
+        if llenas.size < 2:
+            continue
+        saltos = np.nonzero(np.diff(llenas) > 1)[0]
+        for k in saltos:
+            a, b = llenas[k], llenas[k + 1]
+            if b - a - 1 <= 12:
+                cotas[a + 1:b, c] = cotas[a, c]
+                orient[a + 1:b, c] = orient[a, c]
+                inclin[a + 1:b, c] = inclin[a, c]
+                prof[a + 1:b, c] = prof[a, c]
+                vacio[a + 1:b, c] = False
+                costuras += b - a - 1
+    print(f"Primer plano: {rellenos} píxeles rellenados con el terreno de delante "
+          f"y {costuras} de costura "
+          f"({PRIMER_PLANO_M/1000:.1f} km); quedan vacíos {int(vacio[int(alto_img*0.55):].sum())} "
+          f"en la mitad inferior")
 
     # Versión reducida para el navegador (geometría de la niebla y consultas
     # por píxel); la grande se queda para cocer el terreno.

@@ -39,8 +39,11 @@ PASO_DEG = 0.000045  # resolucion nominal del MDT05 en grados
 # Area de interes: dominio esquiable de Baqueira Beret mas margen de contexto
 # (crestas y valles del entorno). Comprobado contra la geometria de pistas y
 # remontes de OSM, que ocupa lat 42.65-42.74 / lon 0.934-1.000.
+# Desde el 2026-10-26 llega a 0.82 por el oeste: es el primer plano del
+# panorama (construccion/panorama.py -> PRIMER_PLANO_M), que antes quedaba
+# cortado en seco.
 LAT_MIN, LAT_MAX = 42.62, 42.78
-LON_MIN, LON_MAX = 0.90, 1.04
+LON_MIN, LON_MAX = 0.82, 1.04
 TROZO = 0.04  # grados por peticion (~888 px de lado)
 
 
