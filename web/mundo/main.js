@@ -353,6 +353,7 @@ function pintaPlan({ doc, iAhora }) {
       if (v.sel != null) app.ruta.sel = v.sel;
       if (v.completo != null) app.ruta.completo = v.completo;
       if (v.fecha) repinta('hoy', 'ruta'); else repinta('ruta');
+      if (v.completo) aparece($('ruta').querySelector('.rt-cuerpo'));
     },
     // El plan se calcula aparte (ruta_calculo.js): cuando llega, sólo él.
     alListo: () => repinta('ruta'),
@@ -370,8 +371,11 @@ function pintaPrev({ doc, iAhora, iSel }) {
     alCambiar: v => {
       if (v.sector !== app.prev.sector) ponSectorPrev(v.sector);
       if (v.nivel !== app.prev.nivel) guarda('cota.vista.cota', v.nivel);
+      // La tabla aparece (se despliega, cambia de vista o salta a un día).
+      const aparecida = v.tabla && (!app.prev.tabla || v.vista !== app.prev.vista || v.irA);
       Object.assign(app.prev, v);
       repinta('prevision');
+      if (aparecida) aparece(cont.querySelector('.pv-tabla-wrap'));
     },
     alElegirHora: verHora,
   };
@@ -396,6 +400,16 @@ function tiraDe(doc, iAhora) {
     tiraHecha = { doc, clave, html: tiraSemana(cols, partes(doc.horas[iAhora]).fecha) };
   }
   return tiraHecha.html;
+}
+
+/** Lo que se despliega a petición (la tabla, el plan completo) entra con un
+ *  fundido corto: sólo opacidad, que no maqueta ni repinta, y con WAAPI, que
+ *  corre fuera del hilo principal. Mismos valores que --dur-panel y
+ *  --ease-out del CSS. Con movimiento reducido, de golpe. */
+const MOV_REDUCIDO = matchMedia('(prefers-reduced-motion: reduce)');
+function aparece(el) {
+  if (!el || MOV_REDUCIDO.matches) return;
+  el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 240, easing: 'cubic-bezier(0.23, 1, 0.32, 1)' });
 }
 
 /** El sector de la previsión es el de toda la página: lo cambian la tabla,

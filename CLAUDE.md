@@ -95,6 +95,15 @@ meteorológico), `docs/COTA_MOUNTAIN_MODEL.md` (validaciones y su evidencia),
   pega se dice una vez; «Ahora» pliega cómo se mide y las otras estaciones;
   la nota de la proyección del relieve pasa al crédito. Portada en móvil:
   ~3.700 px (4,6 pantallas).
+  Movimiento (2026-10-26): tokens en `mundo.css` (`--ease-out`,
+  `--dur-pulsa/corta/panel`; libro §15, curvas de la guía de Emil Kowalski
+  porque el libro no las define). Sólo `transform`/`opacity`: el panel entra
+  y sale (`@starting-style` + `display allow-discrete`), los botones responden
+  al pulsar (`scale(.97)`), la tabla y el plan entran con un fundido WAAPI
+  (`main.js → aparece`). Sin `backdrop-filter` sobre el cielo animado.
+  Rendimiento: `normaliza`, `partes`, `docLargo` y los tramos van en caché;
+  medir con la GPU real exige quitar el tope de 30 fps del modo sin pantalla
+  (`--disable-frame-rate-limit --disable-gpu-vsync`).
 - **Horizonte de 14 días**: días 1–3 hora a hora (`horas`/`series`, lo que
   usan el panorama y el plan); días 4–14 en `prevision.json → largo` (bloques
   de 6 h; desde el día 8, «Tendencia» por día). Nunca con un solo modelo. El

@@ -67,6 +67,7 @@ const FORMAS = {
   nieve: `${NUBE('#8FA8BD', 0, -2, .95)}<g fill="#2E6187"><circle cx="8.6" cy="20.4" r="1.15"/><circle cx="12.4" cy="22" r="1.15"/><circle cx="16.2" cy="20.2" r="1.15"/></g>`,
   lluvia: `${NUBE('#8FA8BD', 0, -2, .95)}<g stroke="#2E6187" stroke-width="1.8" stroke-linecap="round"><path d="M8.6 19.8l-1 2.6M12.6 19.8l-1 2.6M16.6 19.8l-1 2.6"/></g>`,
 };
+FORMAS.aguanieve = FORMAS.lluvia;
 
 export function icono(id, tam = 24) {
   return `<svg width="${tam}" height="${tam}" viewBox="0 0 24 24" aria-hidden="true">${
@@ -76,7 +77,8 @@ export function icono(id, tam = 24) {
 /** Icono que corresponde a una cota: manda lo que tapa la vista. */
 export function iconoCota(c, esNoche) {
   if (c.tipoPrecip === 'nieve') return 'nieve';
-  if (c.tipoPrecip === 'lluvia' || c.tipoPrecip === 'aguanieve') return 'lluvia';
+  if (c.tipoPrecip === 'aguanieve') return 'aguanieve';
+  if (c.tipoPrecip === 'lluvia') return 'lluvia';
   if (c.enNube) return 'niebla';
   const id = c.cielo.id;
   if (esNoche) return id === 'despejado' ? 'noche' : (id === 'poco' ? 'noche-poco' : id);
@@ -164,6 +166,7 @@ const LINEAL = {
   niebla: '<path d="M5 11h14a3.4 3.4 0 0 0-1-6.5 6 6 0 0 0-10.5.4A3.5 3.5 0 0 0 5 11ZM3 15h18M5 19h14M8 23h8"/>',
   nieve: '<path d="M12 2v20M4 7l16 10M4 17 20 7M9 4l3 3 3-3M9 20l3-3 3 3M3.7 10 8 9l-1-4M20.3 14 16 15l1 4M3.7 14 8 15l-1 4M20.3 10 16 9l1-4"/>',
   lluvia: '<path d="M5 15h14a4 4 0 0 0 .2-8 5.8 5.8 0 0 0-11-1A4.5 4.5 0 0 0 5 15Z"/><path d="m8 18-1 3m6-3-1 3m6-3-1 3"/>',
+  aguanieve: '<path d="M5 14h14a3.5 3.5 0 0 0 0-7A6 6 0 0 0 8 7a4 4 0 0 0-3 7Z"/><path d="m7 17-1 3m6-3v4m-2-2h4m5-2-1 3"/>',
 };
 LINEAL.intervalos = LINEAL.poco;
 
@@ -283,7 +286,7 @@ export function pintaPanel(panel, sec, pano, operativa, luz) {
         <h2 id="panelTitulo" translate="no">${esc(s.nombre)}</h2>
         <div class="mu-cota__ref">${esc(sec.titular)}</div>
       </div>
-      <span>${icono(iconoSector(sec, luz.esNoche), 32)}</span>
+      <span class="mu-panel__ico">${iconoLineal(iconoSector(sec, luz.esNoche), 30)}</span>
       <button class="mu-cerrar" type="button" id="cerrarPanel" aria-label="Cerrar">×</button>
     </div>
     ${fila('alta', 'Alta')}${fila('media', 'Media')}${fila('baja', 'Baja')}

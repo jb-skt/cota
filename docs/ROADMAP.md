@@ -110,8 +110,10 @@ sigue, por orden, y lo que espera una decisión.
    del 2026-10-11; el visor 3D de MapLibre se retiró).
 7. **Segunda estación** (Formigal-Panticosa o Grandvalira): descriptor de
    estación, MDT de su ámbito, OSM, proyección del panorama.
-8. **Pendientes del libro de marca**: los 61 iconos SVG del libro (hoy son
-   propios), escala tipográfica por tokens, proporción cromática.
+8. **Pendientes del libro de marca**: proporción cromática. Hecho el
+   2026-10-26: escala tipográfica por tokens (`--tipo-h1/h2/label`) e iconos
+   del libro en toda la previsión, el panel y «El día» (falta la luna: el
+   libro no la tiene y de noche sigue la propia).
 9. **Higiene**: correr
    `ver_mundo.js` en CI; dominio propio en Vercel; el buscador de la cabecera
    no hace nada (o se conecta a varias estaciones o se quita).

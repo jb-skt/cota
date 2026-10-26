@@ -10,7 +10,7 @@
  * aquí abajo y en ningún otro sitio.
  */
 
-import { icono, iconoCota, pestanasDia } from './ui.js';
+import { iconoCota, iconoLineal, pestanasDia } from './ui.js';
 import { sensacionTermica, vientoEnCristiano } from './meteo.js';
 
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c =>
@@ -296,12 +296,14 @@ function titularTiempo(r, cuando) {
 
 export const simbolo = n => `<i class="pv-sim pv-sim--${NIVELES[n].id}" aria-hidden="true">${NIVELES[n].simbolo}</i>`;
 
+// Iconos de los datos, los del libro de marca (§05 Iconografía): thermometer,
+// gust, droplet, snow y visibility, copiados tal cual.
 export const IC = {
-  termo: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4.5a2 2 0 0 1 4 0v9.2a4 4 0 1 1-4 0z" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M12 10v6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
-  viento: '<svg viewBox="0 0 24 24" aria-hidden="true"><g stroke="currentColor" stroke-width="1.7" stroke-linecap="round" fill="none"><path d="M3 9h11a2.6 2.6 0 1 0-2.6-2.6"/><path d="M3 14h7.5a2.4 2.4 0 1 1-2.4 2.4"/></g></svg>',
-  gota: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5c3 4 5.5 7.1 5.5 10.2a5.5 5.5 0 0 1-11 0C6.5 10.6 9 7.5 12 3.5z" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>',
-  nieve: '<svg viewBox="0 0 24 24" aria-hidden="true"><g stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M12 3v18M4.2 7.5l15.6 9M19.8 7.5l-15.6 9"/></g></svg>',
-  ojo: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12S6 5.8 12 5.8 21.5 12 21.5 12 18 18.2 12 18.2 2.5 12 2.5 12z" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="12" cy="12" r="2.6" fill="currentColor"/></svg>',
+  termo: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14V5a3 3 0 0 1 6 0v9a5 5 0 1 1-6 0Z"/><path d="M12 9v9"/></svg>',
+  viento: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 7h14a3 3 0 1 0-3-3M3 12h19M7 17h13a3 3 0 1 1-3 3"/><path d="m3 12 3-2m-3 2 3 2"/></svg>',
+  gota: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2S5 10.5 5 15a7 7 0 0 0 14 0c0-4.5-7-13-7-13Z"/></svg>',
+  nieve: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2v20M4 7l16 10M4 17 20 7M9 4l3 3 3-3M9 20l3-3 3 3M3.7 10 8 9l-1-4M20.3 14 16 15l1 4M3.7 14 8 15l-1 4M20.3 10 16 9l1-4"/></svg>',
+  ojo: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s4-6 10-6 10 6 10 6-4 6-10 6S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>',
 };
 
 export function dato(icono_, etq, valor, pie) {
@@ -715,7 +717,7 @@ export function pintaPrevision(cont, doc, pano, normaliza, op) {
       `<button type="button" class="pv-hora" data-i="${c.i}" aria-label="Ver la montaña ${c.p.corto} a las ${c.p.hora} h">${k === 0 ? 'Ahora' : c.p.hora + (op.paso > 1 ? '' : ' h')}</button>`))],
     ['Cielo', sinMedir('la estación no observa el cielo'), cols.map((c, k) => {
       const noche = c.p.hora < 8 || c.p.hora > 19;
-      return td(c, k, `<span title="${esc(c.c.cielo.texto)}">${icono(iconoCota(c.c, noche), 26)}</span>`);
+      return td(c, k, `<span title="${esc(c.c.cielo.texto)}">${iconoLineal(iconoCota(c.c, noche), 24)}</span>`);
     })],
     ['Temperatura', obsTemp, [`<td colspan="${cols.length}" class="pv-td-curva${nO ? ' pv-ahora' : ''}">${curvaTemperatura(cols)}</td>`]],
     // Lo observado también: la misma fórmula con la temperatura y el viento
