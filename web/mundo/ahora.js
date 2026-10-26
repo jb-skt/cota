@@ -161,9 +161,13 @@ function principal(r) {
         r.cielo && !['noche', 'bajo'].includes(r.cielo.id) ? 'Deducido de la radiación solar medida' : 'Sin radiación que medir')}
     </div>
     <p class="pv-nota">Estación ${esc(e.nombre)} de la XEMA, a ${miles(e.m)} m, dentro de la estación de esquí.
-      Lectura de las ${fHora.format(r.t)} (${hace(r.edadMin)}): la XEMA publica cada media hora con algo de retraso.
-      Es la medida en ese punto, no en cada cota: para el resto de la montaña, la previsión de abajo.
-      Viento llevado a 10 m. La XEMA no mide la visibilidad, la niebla ni si cae nieve o lluvia.</p>`;
+      Lectura de las ${fHora.format(r.t)} (${hace(r.edadMin)}): la XEMA publica cada media hora con algo de retraso.</p>`;
+}
+
+/** Lo que hay que saber para leer la medida: va plegado con las otras estaciones. */
+function comoSeMide() {
+  return `<p class="pv-nota">Es la medida en ese punto, no en cada cota: para el resto de la montaña, la previsión
+      de abajo. Viento llevado a 10 m. La XEMA no mide la visibilidad, la niebla ni si cae nieve o lluvia.</p>`;
 }
 
 function otras(rs) {
@@ -186,18 +190,24 @@ export function pinta(cont, estado) {
     return;
   }
   const [p, ...resto] = estado.resumenes;
+  // Se repinta cada 10 minutos: lo desplegado se queda desplegado.
+  const abierto = cont.querySelector('details.pv-mas')?.open ? ' open' : '';
   cont.innerHTML = `${cab}
     ${p.estado === 'sin_datos' ? `<p class="pv-nota">Bonaigua no ha publicado lecturas en las últimas ${VENTANA_H} h: sin datos, que no es lo mismo que sin viento o sin nieve.</p>`
       : `${p.estado === 'vieja' ? `<p class="pv-nota ah-vieja">La última lectura de Bonaigua es de las ${fHora.format(p.t)} (${hace(p.edadMin)}): no es «ahora».</p>` : ''}${principal(p)}`}
-    <h3 class="ah-h3">Otras estaciones de la XEMA cerca</h3>
-    ${otras(resto)}
+    <details class="pv-mas"${abierto}>
+      <summary>Otras estaciones cerca y cómo se mide</summary>
+      ${p.estado === 'sin_datos' ? '' : comoSeMide()}
+      <h3 class="ah-h3">Otras estaciones de la XEMA cerca</h3>
+      ${otras(resto)}
+    </details>
     <p class="pv-nota">Fuente: Meteocat · XEMA (dades obertes de la Generalitat de Catalunya). Medida tal cual,
       sin pasar por el modelo COTA; se actualiza sola cada 10 minutos mientras la página está abierta.</p>`;
 }
 
 function titulo(r) {
   if (!r || r.estado === 'sin_datos') return 'Bonaigua, sin lecturas recientes';
-  const partes = [`${dec(r.temp)} °C`];
+  const partes = [`${dec(r.temp)}\u00a0°C`];
   if (r.fase) partes.push(r.fase === 'nieve' ? 'nevando' : r.fase === 'aguanieve' ? 'precipitando' : 'lloviendo');
   else if (r.cielo && ['sol', 'claros', 'cubierto'].includes(r.cielo.id)) partes.push(r.cielo.texto.toLowerCase().replace(' o en sombra', ''));
   if (r.vientoCat) partes.push(r.vientoCat.texto.toLowerCase());

@@ -190,15 +190,17 @@ export function pintaResumenes(cont, pano, estado, luz, sel) {
     const a = sec.cotas.alta;
     // signo menos tipográfico, como en la métrica del libro (−6°)
     const temp = a.temperatura == null ? '—' : `${Math.round(a.temperatura)}°`.replace('-', '−');
+    // La caja es un botón: abre el panel del sector, como la montaña.
     return `<div class="mu-res" data-sector="${s.id}" data-sel="${sel === s.id ? 'si' : 'no'}"
       style="left:${xs[s.id].toFixed(2)}%">
-      <div class="mu-res__caja">
-        <div class="mu-res__cab"><span class="mu-res__nom" translate="no">${esc(s.nombre)}</span>${natur}</div>
-        <div class="mu-res__met">${iconoLineal(iconoSector(sec, luz.esNoche), 22)}
-          <b>${temp}</b><span>${a.m.toLocaleString('es-ES')} m</span></div>
-        <div class="mu-res__cond">${esc(sec.titular)}</div>
-        <div class="mu-res__det">${esc(a.viento_cat.texto)} · visib. ${esc(a.visibilidadCat.texto.toLowerCase())}</div>
-      </div>
+      <button type="button" class="mu-res__caja" data-sector="${s.id}" aria-expanded="${sel === s.id}"
+        aria-controls="panelSector">
+        <span class="mu-res__cab"><span class="mu-res__nom" translate="no">${esc(s.nombre)}</span>${natur}</span>
+        <span class="mu-res__met">${iconoLineal(iconoSector(sec, luz.esNoche), 22)}
+          <b>${temp}</b><span>${a.m.toLocaleString('es-ES')} m</span></span>
+        <span class="mu-res__cond">${esc(sec.titular)}</span>
+        <span class="mu-res__det">${esc(a.viento_cat.texto)} · visib. ${esc(a.visibilidadCat.texto.toLowerCase())}</span>
+      </button>
       <i class="mu-res__palito" aria-hidden="true" hidden></i>
     </div>`;
   }).join('');
@@ -257,76 +259,6 @@ export function ponPalitos(cont, pano, intentos = 3) {
   }
 }
 
-/* ---------------------------------------------------------------- fichas */
-
-const IC_REMONTE = '<svg width="17" height="17" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5l18 4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><path d="M9 7.4v3.2M16 9v3.2" stroke="currentColor" stroke-width="1.5"/><rect x="6.4" y="10.4" width="5.2" height="5" rx="1.2" fill="none" stroke="currentColor" stroke-width="1.6"/><rect x="13.4" y="12" width="5.2" height="5" rx="1.2" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>';
-const IC_PISTA = '<svg width="17" height="17" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l9-15M9 20l10-6" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><circle cx="17.5" cy="5.5" r="1.8" fill="currentColor"/></svg>';
-const IC_NIEVE = '<svg width="17" height="17" viewBox="0 0 24 24" aria-hidden="true"><g stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M12 3v18M4.2 7.5l15.6 9M19.8 7.5l-15.6 9"/></g></svg>';
-const IC_VIENTO = '<svg width="17" height="17" viewBox="0 0 24 24" aria-hidden="true"><g stroke="currentColor" stroke-width="1.7" stroke-linecap="round" fill="none"><path d="M3 9h11a2.6 2.6 0 1 0-2.6-2.6"/><path d="M3 14h7.5a2.4 2.4 0 1 1-2.4 2.4"/></g></svg>';
-
-// «Sin datos» no es cero ni es cerrado: es que no hay parte. El libro de
-// marca lo separa expresamente de abierto, cerrado y en espera.
-const par = (a, total) => a == null
-  ? `<span class="mu-sindato">—</span><small> / ${total}</small>`
-  : `${a}<small> / ${total}</small>`;
-
-export function pintaFichas(cont, pano, estado, operativa, luz, sel) {
-  cont.innerHTML = pano.sectores.map(s => {
-    const sec = estado.sectores[s.id];
-    if (!sec) return '';
-    const op = operativa[s.id] || {};
-    const cotita = (nivel, etq) => {
-      const c = sec.cotas[nivel];
-      return `<div class="mu-cotita">
-        <div class="mu-cotita__n">${etq}</div>
-        <div class="mu-cotita__m">${c.m.toLocaleString('es-ES')} m</div>
-        ${icono(iconoCota(c, luz.esNoche), 22)}
-        <div class="mu-cotita__t">${c.temperatura == null ? '—' : Math.round(c.temperatura) + '°C'}</div>
-        ${c.sensacion != null && c.temperatura - c.sensacion >= 1
-          ? `<div class="mu-cotita__s" title="Sensación térmica por el viento (fórmula, no medida)">sensación ${Math.round(c.sensacion)}°</div>` : ''}
-        <div class="mu-cotita__v">Visib. ${esc(c.visibilidadCat.texto.toLowerCase())}</div>
-      </div>`;
-    };
-    return `<button class="mu-ficha" type="button" data-sector="${s.id}" data-sel="${sel === s.id ? 'si' : 'no'}"
-      aria-expanded="${sel === s.id}" aria-controls="panelSector">
-      <div class="mu-ficha__cab">
-        ${icono(iconoSector(sec, luz.esNoche), 30)}
-        <span class="mu-ficha__nom" translate="no">${esc(s.nombre)}</span>
-        <span class="mu-ficha__tit">${esc(sec.titular)}</span>
-      </div>
-      <div class="mu-ficha__abre">
-        <div class="mu-abre">${IC_REMONTE}<div>
-          <div class="mu-dato__val">${par(op.remontesAbiertos, op.remontesTotal)}</div>
-          <div class="mu-dato__etq">Remontes abiertos</div></div></div>
-        <div class="mu-abre">${IC_PISTA}<div>
-          <div class="mu-dato__val">${par(op.pistasAbiertas, op.pistasTotal)}</div>
-          <div class="mu-dato__etq">Pistas abiertas</div></div></div>
-      </div>
-      <div class="mu-ficha__nieve">
-        <div class="mu-abre">${IC_NIEVE}<div>
-          <div class="mu-dato__etq" style="margin:0 0 2px">Nieve</div>
-          <div style="font-size:12.5px;font-weight:700">${
-            // El espesor por sector sólo lo daría el parte (o un escenario de
-            // demostración); la nieve acumulada medida sale en «El día».
-            op.espesorCm != null ? `${op.espesorCm} cm <span class="mu-natur mu-natur--obs">Observado</span>`
-              : op.estadoNieveOrigen === 'observado' ? `${esc(mayus(op.estadoNieve))} <span class="mu-natur mu-natur--obs">Observado</span>`
-              : op.estadoNieve ? `${esc(mayus(op.estadoNieve))} <span class="mu-natur mu-natur--est">Estimado</span>`
-              : '<span class="mu-sindato">Sin dato</span>'}</div>
-          ${op.espesorCm != null && op.estadoNieve ? `<div style="font-size:11px;color:var(--acero)">${esc(op.estadoNieve)}</div>` : ''}</div></div>
-        <div class="mu-abre">${IC_VIENTO}<div>
-          <div class="mu-dato__etq" style="margin:0 0 2px">Viento a cota media</div>
-          <div style="font-size:12.5px;font-weight:700">${esc(sec.cotas.media.viento_cat.texto)}</div>
-          <div style="font-size:11px;color:var(--acero)">${
-            Math.round(sec.cotas.media.viento ?? 0)} km/h · rachas ${
-            Math.round(sec.cotas.media.rachas ?? 0)}</div></div></div>
-      </div>
-      <div class="mu-ficha__cotas">
-        ${cotita('alta', 'Cota alta')}${cotita('media', 'Cota media')}${cotita('baja', 'Base')}
-      </div>
-    </button>`;
-  }).join('');
-}
-
 /* ----------------------------------------------------------------- panel */
 
 export function pintaPanel(panel, sec, pano, operativa, luz) {
@@ -355,6 +287,17 @@ export function pintaPanel(panel, sec, pano, operativa, luz) {
       <button class="mu-cerrar" type="button" id="cerrarPanel" aria-label="Cerrar">×</button>
     </div>
     ${fila('alta', 'Alta')}${fila('media', 'Media')}${fila('baja', 'Baja')}
+    <div class="mu-cota">
+      <div><div class="mu-cota__n">Nieve</div></div>
+      <div class="mu-cota__d">${
+        // El espesor por sector sólo lo daría el parte (o un escenario de
+        // demostración); la nieve acumulada medida sale en «El día».
+        op.espesorCm != null ? `<b>${op.espesorCm} cm</b>${op.estadoNieve ? ` · ${esc(op.estadoNieve)}` : ''} <span class="mu-natur mu-natur--obs">Observado</span>`
+          : op.estadoNieveOrigen === 'observado' ? `<b>${esc(mayus(op.estadoNieve))}</b> <span class="mu-natur mu-natur--obs">Observado</span>`
+          : op.estadoNieve ? `<b>${esc(mayus(op.estadoNieve))}</b> <span class="mu-natur mu-natur--est">Estimado</span>`
+          : '<span class="mu-sindato">Sin dato</span>'}</div>
+      <div></div>
+    </div>
     <div class="mu-cota" style="grid-template-columns:1fr">
       <div class="mu-cota__d">
         ${sec.inversion ? '<b>Inversión térmica:</b> hace más frío abajo que arriba. ' : ''}

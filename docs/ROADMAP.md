@@ -57,9 +57,15 @@ sigue, por orden, y lo que espera una decisión.
   ~5.400 en móvil (de ~20 pantallas al empezar a ~6,6). Previsión plegada
   con la tira de los próximos días; plan del día resumido; pistas y remontes
   dentro del panel de cada sector (la sección aparte desaparece); los
-  cuatro sectores bajo la montaña en el teléfono. Pendiente de decidir:
-  si «Sector a sector» sigue en la portada ahora que el hero (y en móvil, la
-  rejilla de debajo) ya da los cuatro sectores.
+  cuatro sectores bajo la montaña en el teléfono.
+
+- **Repaso final de experiencia** (2026-10-26): fuera «Sector a sector» (el
+  detalle de cada sector está en su panel, que se abre desde el hero); menú
+  con los nombres de las secciones y el mismo en las tres páginas; la tira de
+  días se puede pulsar; «Ahora» y el hero, más ligeros. Portada en móvil:
+  ~3.700 px, 4,6 pantallas (eran ~20). Cuando llegue el parte (D-05), la
+  apertura por sector irá en los resúmenes del hero y en la rejilla del
+  teléfono, que es lo que se ve sin abrir nada.
 
 ## Siguientes pasos, por orden
 

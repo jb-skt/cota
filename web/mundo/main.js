@@ -2,7 +2,7 @@
  *
  * Un solo estado manda sobre todo: qué fuente (previsión real o escenario),
  * qué hora y qué sector está seleccionado. Cada cambio recalcula el modelo y
- * repinta mapa y fichas desde el mismo objeto.
+ * repinta mapa y resúmenes desde el mismo objeto.
  */
 
 import { cargar, recargaPrevision, indiceDeHora, instanteDe, escenarios, operativaReal, operativaDemo,
@@ -28,7 +28,7 @@ const app = {
   // Qué día resume «El día en la estación».
   dia: null,
   // La previsión: una sección, dos vistas («Por tramos» y «Hora a hora») y
-  // un solo sector y cota, que también cambian el mapa y las fichas. Sector
+  // un solo sector y cota, que también cambian el mapa y los resúmenes. Sector
   // y cota se recuerdan en el navegador (también los lee modelos.html).
   prev: { sector: guardado('cota.vista.sector', 'baqueira'), nivel: guardado('cota.vista.cota', 'media'),
           // tabla: falso, sólo la tira de días; verdadero, la tabla entera.
@@ -156,7 +156,7 @@ function escribeURL() {
   pon('plan', app.ruta.completo ? 'completo' : null);
   pon('aparco', app.ruta.inicio, RUTA_DEFECTO.inicio);
   pon('nivel', app.ruta.nivel, RUTA_DEFECTO.nivel);
-  pon('etapa', app.ruta.sel ? String(app.ruta.sel) : null);
+  pon('etapa', app.ruta.completo && app.ruta.sel ? String(app.ruta.sel) : null);
   const qs = q.toString() ? `?${q}` : '';
   if (qs === location.search) return;   // Safari limita las llamadas a replaceState
   try {
@@ -169,7 +169,7 @@ function escribeURL() {
 // Bloques que se repintan enteros con innerHTML. Si el foco estaba dentro,
 // el botón pulsado desaparece y quien usa teclado vuelve al principio de la
 // página; por eso se anota antes de repintar y se devuelve después.
-const REPINTADOS = ['ahora', 'hoy', 'ruta', 'prevision', 'fichas', 'panelSector', 'resumenes', 'chipsSector'];
+const REPINTADOS = ['ahora', 'hoy', 'ruta', 'prevision', 'panelSector', 'resumenes', 'chipsSector'];
 // Atributos que describen el estado, no la identidad del control.
 const ATR_ESTADO = new Set(['data-sel', 'data-activo']);
 
@@ -249,7 +249,6 @@ function pintaTodo() {
   const notaVida = app.vida.afluencia(fecha, doc.afluencia || null);
   cedeAlTiempo($('escena'), estado);
   ui.pintaResumenes($('resumenes'), app.pano, estado, luz, app.sector);
-  ui.pintaFichas($('fichas'), app.pano, estado, operativa, luz, app.sector);
   ui.pintaChipsSector($('chipsSector'), app.pano, estado, luz, app.sector);
   pintaBloquesPrevision(app.fuente === 'real' && !app.editor ? i : -1);
 
@@ -259,7 +258,6 @@ function pintaTodo() {
   }).format(fecha);
   const esc = app.editor ? { titulo: doc.titulo, descripcion: doc.descripcion }
                          : app.escenarios.find(e => e.id === app.fuente);
-  $('sectoresCuando').textContent = esc ? 'Escenario simulado' : hora;
   // El titular dice de qué momento es la montaña: «ahora» sólo si lo es.
   $('cuandoTit').textContent = esc ? 'simulada' : app.offset === 0 ? 'ahora' : etiquetaHora(doc, i);
   ui.pintaEstado($('estadoDatos'), doc,
@@ -271,12 +269,11 @@ function pintaTodo() {
   // Sin parte oficial por remonte, los vehículos están quietos (libro §15).
   $('notaVida').textContent = `${notaVida} Remontes: sin parte oficial, vehículos quietos.`;
   $('notaEscena').textContent = esc
-    ? 'Escenario simulado sobre el relieve real. Los valores del tiempo son inventados.'
-    : 'Relieve real (IGN MDT05) · proyección oblicua paralela, altura exagerada ' +
-      `${app.pano.proyeccion.exageracion_vertical}×`;
+    ? 'Escenario simulado sobre el relieve real. Los valores del tiempo son inventados.' : '';
 
   $('credito').innerHTML =
-    `Relieve: <b>IGN · MDT05 (5 m)</b>. Pistas y remontes: <b>OpenStreetMap</b> (ODbL). ` +
+    `Relieve: <b>IGN · MDT05 (5 m)</b>, en proyección oblicua paralela con la altura exagerada ` +
+    `${String(app.pano.proyeccion.exageracion_vertical).replace('.', ',')}×. Pistas y remontes: <b>OpenStreetMap</b> (ODbL). ` +
     `Meteorología: <b>${app.prevision ? 'motor COTA (GFS · IFS · ICON-EU)' : 'no disponible'}</b>. ` +
     `Sol y luna calculados para 42,70° N 0,96° E. ` +
     `La posición del astro sobre la panorámica es aproximada: en una proyección ` +
@@ -373,9 +370,10 @@ function pintaPrev({ doc, iAhora, iSel }) {
     pintaPrevision(cont, doc, app.pano, normaliza, op);
     return;
   }
-  if (cont.dataset.vista === 'tramos' && igualQueLoPintado('prevision', doc, firmaTramos({ iAhora }))) return;
+  if (cont.dataset.vista === 'tramos' && !app.prev.irA && igualQueLoPintado('prevision', doc, firmaTramos({ iAhora }))) return;
   pintado.prevision = { doc, firma: firmaTramos({ iAhora }) };
   pintaSemana(cont, doc, app.pano, normaliza, op);
+  app.prev.irA = null;   // ir a un día es una vez, no un estado
 }
 
 /** La tira de días para la vista horaria (la de tramos la pinta semana.js).
@@ -391,7 +389,8 @@ function tiraDe(doc, iAhora) {
 }
 
 /** El sector de la previsión es el de toda la página: lo cambian la tabla,
- *  la rejilla del día, el mapa y las fichas. */
+ *  la rejilla del día, el mapa, los resúmenes del hero y la rejilla del
+ *  teléfono. */
 function ponSectorPrev(id) {
   app.prev.sector = id;
   guarda('cota.vista.sector', id);
@@ -562,9 +561,10 @@ function iniciaEditor() {
 function seleccion(id) {
   if (app.sector === id) { cierraPanel(); return; }
   const a = document.activeElement;
-  app.abridor = a?.closest?.('#zonas') ? `#zonas [data-sector="${id}"]`
-    : a?.closest?.('#chipsSector') ? `#chipsSector [data-sector="${id}"]`
-    : `#fichas .mu-ficha[data-sector="${id}"]`;
+  // Se abre desde la montaña, los resúmenes del hero o, en el teléfono, la
+  // rejilla de debajo: al cerrar, el foco vuelve al mismo sitio.
+  const desde = a?.closest?.('#zonas, #resumenes, #chipsSector');
+  app.abridor = desde ? `#${desde.id} button[data-sector="${id}"]` : null;
   app.sector = id;
   ponSectorPrev(id);
   repinta();
@@ -574,7 +574,7 @@ function seleccion(id) {
 function cierraPanel() {
   const a = document.activeElement;
   const volver = !a || a === document.body || $('panelSector').contains(a)
-    || a.closest?.('#fichas, #zonas, #chipsSector');
+    || a.closest?.('#zonas, #resumenes, #chipsSector');
   app.sector = null;
   repinta();
   if (volver && app.abridor) document.querySelector(app.abridor)?.focus({ preventScroll: true });
@@ -645,15 +645,13 @@ async function inicia() {
   repinta();
   app.mundo.arranca();
 
-  // Interacción de fichas y panel
-  $('fichas').addEventListener('click', e => {
-    const b = e.target.closest('.mu-ficha');
-    if (b) seleccion(b.dataset.sector);
-  });
-  $('chipsSector').addEventListener('click', e => {
-    const b = e.target.closest('.mu-chip-sec');
-    if (b) seleccion(b.dataset.sector);
-  });
+  // Interacción de los resúmenes y el panel
+  for (const id of ['resumenes', 'chipsSector']) {
+    $(id).addEventListener('click', e => {
+      const b = e.target.closest('button[data-sector]');
+      if (b) seleccion(b.dataset.sector);
+    });
+  }
   $('panelSector').addEventListener('click', e => {
     if (e.target.closest('#cerrarPanel')) cierraPanel();
   });

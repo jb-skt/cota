@@ -597,9 +597,17 @@ export function cabeceraPrevision(pano, s, op) {
     </header>`;
 }
 
-/** Los botones de la cabecera, el de plegar la tabla y el de ir a tramos. */
+/** La tira de días se repinta con la sección: que no vuelva al primer día
+ *  si se había deslizado (pulsar un día la repinta). */
+export function guardaTira(cont) {
+  const x = cont.querySelector('.se-tira')?.scrollLeft || 0;
+  return () => { const t = cont.querySelector('.se-tira'); if (t && x) t.scrollLeft = x; };
+}
+
+/** Los botones de la cabecera, el de plegar la tabla, el de ir a tramos y
+ *  los días de la tira (abren la tabla por tramos en ese día). */
 export function conectaControles(cont, s, op) {
-  for (const el of cont.querySelectorAll('.pv-controles, .pv-ir, .pv-plegar')) {
+  for (const el of cont.querySelectorAll('.pv-controles, .pv-ir, .pv-plegar, .se-tira')) {
     el.onclick = e => {
       const b = e.target.closest('button');
       if (!b) return;
@@ -609,6 +617,7 @@ export function conectaControles(cont, s, op) {
         paso: b.dataset.paso ? Number(b.dataset.paso) : op.paso,
         vista: b.dataset.vista || op.vista,
         tabla: b.dataset.tabla ? b.dataset.tabla === '1' : op.tabla,
+        irA: b.dataset.dia || null,
       });
     };
   }
@@ -724,6 +733,7 @@ export function pintaPrevision(cont, doc, pano, normaliza, op) {
   // sector o de cota la tabla se repinta y sigue mirando el mismo momento.
   const antes = cont.querySelector('.pv-tabla-wrap');
   const desdeAhora = antes?.dataset.paso === String(op.paso) ? antes.scrollLeft - xAhora(antes) : 0;
+  const devuelveTira = guardaTira(cont);
 
   cont.innerHTML = `
     ${cabeceraPrevision(pano, s, op)}
@@ -758,6 +768,7 @@ export function pintaPrevision(cont, doc, pano, normaliza, op) {
       <button type="button" class="pv-ir__btn" data-vista="tramos">ver «Por tramos»</button></p>` : ''}`;
 
   conectaControles(cont, s, op);
+  devuelveTira();
   cont.querySelector('.pv-tabla').onclick = e => {
     const b = e.target.closest('button[data-i]');
     if (b) op.alElegirHora(Number(b.dataset.i));

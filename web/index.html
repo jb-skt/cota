@@ -33,12 +33,12 @@
   </a>
 
   <nav class="mu-nav" aria-label="Secciones">
+    <!-- El mismo menú en las tres páginas, con el nombre de cada sección. -->
     <a href="#hero">Estación</a>
     <a href="#ahora">Ahora</a>
-    <a href="#hoy">Hoy</a>
-    <a href="#ruta">Ruta</a>
+    <a href="#hoy">El día</a>
+    <a href="#ruta">Plan</a>
     <a href="#prevision">Previsión</a>
-    <a href="#sectores">Sectores</a>
     <a href="modelos.html">Modelos</a>
     <a href="travesia.html">Travesía</a>
   </nav>
@@ -78,7 +78,7 @@
       <div class="mu-hero__txt">
         <p class="mu-eyebrow">Meteorología y condiciones por sector</p>
         <h1>Baqueira Beret <em id="cuandoTit">ahora</em></h1>
-        <p class="mu-hero__sub">La montaña, de un vistazo · el tiempo sobre el relieve real, por sector y por cota</p>
+        <p class="mu-hero__sub">El tiempo sobre el relieve real, por sector y por cota</p>
       </div>
       <div class="mu-estado" id="estadoDatos"></div>
       <div class="mu-resumenes" id="resumenes"></div>
@@ -173,14 +173,10 @@
        hora» (prevision.js), y el mismo sector y cota que el resto de la página. -->
   <section class="mu-prev" id="prevision" aria-label="Previsión"></section>
 
-  <section class="mu-sectores" id="sectores" aria-labelledby="sectoresTit">
-    <header class="mu-cap">
-      <p class="mu-cap__kick"><span class="mu-natur mu-natur--prev">Previsión</span> <span id="sectoresCuando"></span></p>
-      <h2 class="mu-cap__tit" id="sectoresTit">Sector a sector</h2>
-      <p class="mu-cap__ent">Lo mismo que dibuja la montaña, en sus tres cotas. Elige un sector para ver el detalle: sus cotas, remontes y pistas.</p>
-    </header>
-    <div class="mu-fichas" id="fichas"></div>
-  </section>
+  <!-- «Sector a sector» repetía los resúmenes del hero: el detalle de cada
+       sector (sus tres cotas, la nieve, pistas y remontes) está en su panel,
+       que se abre desde el hero, la montaña o, en el teléfono, la rejilla de
+       debajo. -->
 
   <!-- «Modelos» (qué dice cada modelo, cuánto acierta COTA, Meteocat) tiene
        su propia página, modelos.html: es transparencia, no lo que se mira

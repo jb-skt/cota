@@ -19,7 +19,7 @@ import { iconoCota, iconoLineal } from './ui.js';
 import { cotaNieve, estadoCielo } from './meteo.js';
 import { partes, nombreDia, valoraCota, NIVELES, simbolo, flecha, rumbo, docLargo,
          diasEntre, sensHTML, seEsquia, chipEsquia, cabeceraPrevision,
-         conectaControles } from './prevision.js';
+         conectaControles, guardaTira } from './prevision.js';
 
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c =>
   ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -198,26 +198,39 @@ function columnasTendencia(doc, sector, nivel) {
 export function tiraSemana(cols, hoy) {
   const fechas = [...new Set(cols.filter(c => c.dia).map(c => c.fecha))].slice(0, 7);
   if (!fechas.length) return '';
-  const tarjetas = fechas.map(f => {
+  const dias = fechas.map(f => {
     const deDia = cols.filter(c => c.fecha === f && c.dia);
-    const noche = cols.find(c => c.fecha === f && !c.dia);
-    const antes = cols.find(c => c.fecha === diaAntes(f) && !c.dia);
     const vs = deDia.map(esquiaTramo).filter(Boolean);
-    const v = vs.length ? vs.reduce((a, b) => (b.nivel < a.nivel ? b : a)) : null;
+    return {
+      f, deDia,
+      v: vs.length ? vs.reduce((a, b) => (b.nivel < a.nivel ? b : a)) : null,
+      noche: cols.find(c => c.fecha === f && !c.dia),
+      antes: cols.find(c => c.fecha === diaAntes(f) && !c.dia),
+    };
+  });
+  // Si todos los días tienen la misma pega (fuera de temporada: «sin nieve
+  // acumulada»), se dice una vez debajo y no en cada tarjeta.
+  const motivos = dias.map(d => (d.v && d.v.nivel > 0 ? d.v.motivo : null));
+  const comun = motivos.every(m => m && m === motivos[0]) ? motivos[0] : null;
+  const tarjetas = dias.map(({ f, deDia, v, noche, antes }) => {
     const nieve = [antes, ...deDia].reduce((a, c) => a + (c?.nieve ?? 0), 0);
     const tMax = deDia.map(c => c.temperatura).filter(Number.isFinite);
     const rep = (deDia.find(c => c.id === 't') || deDia[0]).rep.c;
     const d = nombreDia(f, hoy), pp = partes(`${f}T00:00`);
     const nom = ['Hoy', 'Mañana'].includes(d.corto) ? d.corto : `${pp.corto} ${pp.dia}`;
-    return `<li class="se-dia">
+    // Cada día es un botón: abre la tabla por tramos en ese día.
+    return `<li><button type="button" class="se-dia" data-tabla="1" data-vista="tramos" data-dia="${f}">
       <span class="se-dia__nom">${esc(nom)}</span>
       <span class="se-dia__cielo" title="${esc(rep.cielo.texto)}">${iconoLineal(iconoCota(rep, false), 26)}</span>
-      ${v ? `<span class="se-dia__esq" title="${esc(NIVELES[v.nivel].texto + (v.motivo ? ': ' + v.motivo : ''))}">${simbolo(v.nivel)}${NIVELES[v.nivel].texto}</span>` : ''}
+      ${v ? `<span class="se-dia__esq">${simbolo(v.nivel)}${NIVELES[v.nivel].texto}</span>
+        ${v.motivo && !comun ? `<span class="se-dia__por">${esc(v.motivo)}</span>` : ''}` : ''}
       <span class="se-dia__nieve">${nieve >= 0.5 ? `<b>${Math.round(nieve)} cm</b> nieve nueva` : 'Sin nieve nueva'}</span>
       <span class="se-dia__t">${tMax.length ? grados(Math.max(...tMax)) : '—'}<small> / ${noche?.temperatura != null ? grados(noche.temperatura) : '—'}</small></span>
-    </li>`;
+      <span class="mu-oculto">Ver este día en la tabla</span>
+    </button></li>`;
   }).join('');
-  return `<ol class="se-tira" aria-label="Los próximos días">${tarjetas}</ol>`;
+  return `<ol class="se-tira" aria-label="Los próximos días">${tarjetas}</ol>
+    ${comun ? `<p class="pv-nota se-tira__nota">Todos estos días: ${esc(comun)}.</p>` : ''}`;
 }
 
 /** El botón que pliega y despliega la tabla, siempre en el mismo sitio. */
@@ -227,8 +240,8 @@ export const botonTabla = abierta => `<p class="pv-plegar"><button type="button"
 /**
  * Vista «Por tramos» de la previsión.
  * Con la tabla plegada (op.tabla falso), sólo la cabecera y la tira de días.
- * opciones: { sector, nivel, paso, vista, tabla, iAhora,
- *             alCambiar({sector, nivel, paso, vista, tabla}) }
+ * opciones: { sector, nivel, paso, vista, tabla, irA (fecha), iAhora,
+ *             alCambiar({sector, nivel, paso, vista, tabla, irA}) }
  */
 export function pintaSemana(cont, doc, pano, normaliza, op) {
   if (!doc) { cont.innerHTML = ''; return; }
@@ -295,6 +308,7 @@ export function pintaSemana(cont, doc, pano, normaliza, op) {
   const suelo = doc.nieve_suelo;
 
   const L = doc.largo;
+  const devuelveTira = guardaTira(cont);
   cont.innerHTML = `
     ${cabeceraPrevision(pano, s, op)}
     ${tiraSemana(cols, hoy)}
@@ -307,7 +321,7 @@ export function pintaSemana(cont, doc, pano, normaliza, op) {
             <th scope="colgroup" colspan="${cols.length}"><span>Por tramos · días 1 a ${numDia(cols.at(-1).fecha)}</span></th>
             ${tend.length ? `<th scope="colgroup" colspan="${tend.length}" class="pv-tend pv-corte"><span>Tendencia</span></th>` : ''}</tr>
           <tr class="pv-dias-fila"><th scope="col"><span class="mu-oculto">Día</span></th>
-            ${dias.map(d => `<th scope="colgroup" colspan="${d.n}"><span>${esc(diaTxt(d.fecha))}</span></th>`).join('')}
+            ${dias.map(d => `<th scope="colgroup" colspan="${d.n}" data-fecha="${d.fecha}"><span>${esc(diaTxt(d.fecha))}</span></th>`).join('')}
             ${tend.map((t, k) => { const p = partes(`${t.fecha}T00:00`);
               return `<th scope="col" class="pv-tend${k === 0 ? ' pv-corte' : ''}"><span>${esc(`${p.corto} ${p.dia}`)}</span></th>`; }).join('')}</tr>
         </thead>
@@ -327,8 +341,16 @@ export function pintaSemana(cont, doc, pano, normaliza, op) {
       No es el parte de la estación. La cota de nieve es una estimación: el isocero menos 200 m.</p>` : ''}`;
 
   conectaControles(cont, s, op);
+  devuelveTira();
   const wrap = cont.querySelector('.pv-tabla-wrap');
   if (!wrap) return;
   const etq = wrap.querySelector('th[scope="row"]')?.getBoundingClientRect().width;
   if (etq) wrap.style.setProperty('--etq', `${Math.round(etq) + 10}px`);
+  // Se ha pulsado un día de la tira: la tabla empieza en ese día.
+  const k = op.irA ? cols.findIndex(c => c.fecha === op.irA) : -1;
+  const celda = k >= 0 ? wrap.querySelector('tbody tr')?.children[k + 1] : null;
+  if (celda) {
+    wrap.scrollLeft = celda.getBoundingClientRect().left - wrap.getBoundingClientRect().left
+      + wrap.scrollLeft - (etq || 0);
+  }
 }

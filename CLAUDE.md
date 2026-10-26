@@ -61,7 +61,10 @@ meteorológico), `docs/COTA_MOUNTAIN_MODEL.md` (validaciones y su evidencia),
 
 - **Portada** (`web/index.html`): mini mundo (panorama del relieve
   real con el tiempo dibujado encima), «Ahora», «El día en la estación», «Tu plan del
-  día», «Previsión» y sectores (las pistas y remontes, en el panel de cada sector).
+  día» y «Previsión». Cada sector, en su panel (tres cotas, nieve, pistas y
+  remontes), que se abre desde los resúmenes del hero, la montaña o, en el
+  teléfono, la rejilla de debajo. Mismo menú en las tres páginas: Estación ·
+  Ahora · El día · Plan · Previsión · Modelos · Travesía.
   **«Modelos» en su propia página** (`web/modelos.html`) desde el 2026-10-26.
   Fase 1 de la auditoría de experiencia (2026-10-26): los escenarios de
   demostración sólo salen con `?demo`; **una sola valoración «¿Se esquía?»**
@@ -86,6 +89,12 @@ meteorológico), `docs/COTA_MOUNTAIN_MODEL.md` (validaciones y su evidencia),
   dentro del panel de cada sector (`ui.js → inventarioSector`; enlazable con
   `?sector=`). En pantalla estrecha, los **cuatro sectores bajo la montaña**
   (`#chipsSector`, `ui.js → pintaChipsSector`).
+  Repaso final (2026-10-26): fuera «Sector a sector» (repetía el hero; las
+  cajas del hero son botones que abren el panel); los días de la tira abren
+  la tabla por tramos en ese día (`irA`); si todos los días tienen la misma
+  pega se dice una vez; «Ahora» pliega cómo se mide y las otras estaciones;
+  la nota de la proyección del relieve pasa al crédito. Portada en móvil:
+  ~3.700 px (4,6 pantallas).
 - **Horizonte de 14 días**: días 1–3 hora a hora (`horas`/`series`, lo que
   usan el panorama y el plan); días 4–14 en `prevision.json → largo` (bloques
   de 6 h; desde el día 8, «Tendencia» por día). Nunca con un solo modelo. El

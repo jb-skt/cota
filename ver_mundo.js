@@ -32,7 +32,7 @@ async function escenario(pagina, id) {
 }
 
 /** Estado derivado tal y como lo ve la aplicación, para comprobar que el
- *  dibujo y las fichas no se contradicen. */
+ *  dibujo y los resúmenes del hero no se contradicen. */
 async function estado(pagina) {
   return pagina.evaluate(async () => {
     const meteo = await import('./mundo/meteo.js');
@@ -170,15 +170,16 @@ async function estado(pagina) {
     // INVARIANTE 3: de noche no puede haber sol
     if (e.esNoche && e.directa > 0) mal(`${id}: es de noche y la luz directa vale ${e.directa}`);
 
-    // INVARIANTE 4: el titular de la ficha tiene que coincidir con lo que se dibuja
+    // INVARIANTE 4: el titular del resumen del hero tiene que coincidir con lo que se dibuja
     const texto = await pagina.evaluate(() =>
-      [...document.querySelectorAll('.mu-ficha')].map(f => ({
+      [...document.querySelectorAll('#resumenes .mu-res')].map(f => ({
         sector: f.dataset.sector,
-        titular: f.querySelector('.mu-ficha__tit').textContent.trim(),
+        titular: f.querySelector('.mu-res__cond').textContent.trim(),
       })));
+    if (texto.length !== 4) mal(`${id}: ${texto.length} resúmenes de sector en el hero`);
     for (const t of texto) {
       if (t.titular !== e.sectores[t.sector].titular) {
-        mal(`${id}/${t.sector}: la ficha dice "${t.titular}" y el modelo "${e.sectores[t.sector].titular}"`);
+        mal(`${id}/${t.sector}: el resumen dice "${t.titular}" y el modelo "${e.sectores[t.sector].titular}"`);
       }
     }
     await pagina.screenshot({ path: path.join(SALIDA, `${id}.png`) });
@@ -269,17 +270,20 @@ async function estado(pagina) {
 
   console.log('\n6. Panel de sector y teclado');
   await escenario(pagina, 'solNiebla');
-  await pagina.click('.mu-ficha[data-sector="baqueira"]');
+  await pagina.click('#resumenes button[data-sector="baqueira"]');
   await pagina.waitForTimeout(350);
   const panel = await pagina.evaluate(() => {
     const p = document.getElementById('panelSector');
     return { visible: !p.hidden, texto: p.textContent.replace(/\s+/g, ' ').slice(0, 160),
-             inventario: p.querySelector('.mu-lista--panel')?.textContent || '' };
+             inventario: p.querySelector('.mu-lista--panel')?.textContent || '',
+             nieve: [...p.querySelectorAll('.mu-cota__n')].some(n => n.textContent.trim() === 'Nieve') };
   });
   if (panel.visible) ok('el panel de sector se abre sin cambiar de página');
   else mal('el panel de sector no se abre');
   if (/Pistas y remontes/.test(panel.inventario) && /Ver remontes y pistas/.test(panel.inventario)) ok('el panel lleva las pistas y remontes del sector');
   else mal('al panel le faltan las pistas y remontes');
+  if (/Nieve/.test(panel.texto + panel.inventario) || panel.nieve) ok('el panel dice la nieve del sector');
+  else mal('al panel le falta la nieve del sector');
   console.log(`       ${panel.texto}`);
   await pagina.screenshot({ path: path.join(SALIDA, 'panel-sector.png') });
   await pagina.keyboard.press('Escape');
@@ -360,7 +364,7 @@ async function estado(pagina) {
     const esquia = filas.find(f => f.querySelector('th')?.textContent.includes('¿Se esquía?'));
     return {
       unaSeccion: !document.getElementById('semana') && !document.querySelector('.mu-nav a[href="#semana"]'),
-      vistas: [...(s?.querySelectorAll('button[data-vista]') || [])].map(b => b.textContent.trim()),
+      vistas: [...(s?.querySelectorAll('.pv-controles button[data-vista]') || [])].map(b => b.textContent.trim()),
       paso: !!s?.querySelector('button[data-paso]'),
       tramos, tira: s ? s.querySelectorAll('.se-dia').length : 0,
       chips: esquia ? esquia.querySelectorAll('.pv-chip').length : 0,
@@ -378,11 +382,11 @@ async function estado(pagina) {
   if (semana.tira >= 5) ok(`la tira de ${semana.tira} días sigue arriba con la tabla abierta`); else mal(`la tira tiene ${semana.tira} días`);
   if (semana.chips && !semana.chipsSinTexto) ok('«¿Se esquía?» con símbolo y texto, no sólo color');
   else mal('«¿Se esquía?» sin valoración o sin texto accesible');
-  // Elegir un sector en las fichas cambia también la previsión, y cambiar de
+  // Elegir un sector en el hero cambia también la previsión, y cambiar de
   // vista conserva sector y cota.
   await pagina.evaluate(() => document.querySelector('#prevision button[data-nivel="alta"]').click());
   await pagina.waitForTimeout(300);
-  await pagina.click('.mu-ficha[data-sector="bonaigua"]');
+  await pagina.click('#resumenes button[data-sector="bonaigua"]');
   await pagina.waitForTimeout(400);
   await pagina.keyboard.press('Escape');
   await pagina.waitForTimeout(250);
@@ -391,13 +395,36 @@ async function estado(pagina) {
   await vistaPrev('horas');
   const enHoras = await tit();
   await vistaPrev('tramos');
-  if (/^Bonaigua, a 2\.\d{3} m$/.test(enTramos)) ok(`la ficha elegida manda en la previsión: «${enTramos}»`);
+  if (/^Bonaigua, a 2\.\d{3} m$/.test(enTramos)) ok(`el sector elegido en el hero manda en la previsión: «${enTramos}»`);
   else mal(`la previsión no sigue al sector elegido: «${enTramos}»`);
   if (enHoras === enTramos) ok('al cambiar de vista se conservan sector y cota');
   else mal(`al cambiar de vista cambia el punto: «${enTramos}» → «${enHoras}»`);
   const guardado = await pagina.evaluate(() => [localStorage.getItem('cota.vista.sector'), localStorage.getItem('cota.vista.cota')]);
   if (guardado.join('/') === 'bonaigua/alta') ok('sector y cota se recuerdan en el navegador');
   else mal(`sector y cota guardados: ${guardado.join('/')}`);
+  // Un día de la tira abre la tabla por tramos en ese día.
+  await pagina.evaluate(() => document.querySelector('#prevision button[data-tabla="0"]')?.click());
+  await pagina.waitForTimeout(300);
+  const diaPulsado = await pagina.evaluate(() => {
+    const b = document.querySelectorAll('#prevision .se-dia')[3];
+    b?.click();
+    return b?.dataset.dia || null;
+  });
+  await pagina.waitForTimeout(400);
+  const enDia = await pagina.evaluate(f => {
+    const w = document.querySelector('#prevision .se-tabla')?.closest('.pv-tabla-wrap');
+    const th = w?.querySelector(`th[data-fecha="${f}"]`);
+    const etq = w?.querySelector('th[scope="row"]');
+    if (!w || !th || !etq) return null;
+    // El día tiene que quedar a la vista, a la derecha de los rótulos: justo
+    // en el borde si la tabla da para desplazarse tanto (en pantalla ancha
+    // casi cabe entera y se queda donde llega).
+    const t = th.getBoundingClientRect(), e = etq.getBoundingClientRect(), r = w.getBoundingClientRect();
+    const tope = w.scrollLeft >= w.scrollWidth - w.clientWidth - 1;
+    return { izq: Math.round(t.left - e.right), cabe: t.right <= r.right + 2, tope };
+  }, diaPulsado);
+  if (enDia && enDia.izq >= -2 && enDia.cabe && (enDia.izq <= 2 || enDia.tope)) ok(`pulsar un día de la tira abre la tabla en ese día (${diaPulsado})`);
+  else mal(`pulsar un día de la tira no lleva a ese día (${JSON.stringify(enDia)})`);
 
   console.log('\n6d. Una sola valoración y la nieve acumulada una vez');
   const unica = await pagina.evaluate(async () => {
@@ -483,7 +510,8 @@ async function estado(pagina) {
     modo: document.getElementById('escenaWrap').dataset.modo,
     desborda: document.documentElement.scrollWidth > window.innerWidth + 1,
     anchoDoc: document.documentElement.scrollWidth, ventana: window.innerWidth,
-    fichas: document.querySelectorAll('.mu-ficha').length,
+    sectores: !!document.getElementById('sectores'),
+    menu: [...document.querySelectorAll('.mu-nav a')].map(a => a.textContent.trim()).join(' · '),
     demo: !document.getElementById('demo').hidden,
     modelos: !!document.querySelector('[data-cota-modelos]'),
     enlaceModelos: !!document.querySelector('.mu-nav a[href="modelos.html"]'),
@@ -495,13 +523,15 @@ async function estado(pagina) {
   else mal(`modo en móvil: ${m.modo}`);
   if (!m.desborda) ok('sin desbordamiento horizontal de la página');
   else mal(`la página desborda: ${m.anchoDoc} px en una ventana de ${m.ventana}`);
-  if (m.fichas === 4) ok('las cuatro fichas de sector están en móvil');
-  else mal(`${m.fichas} fichas en móvil`);
+  if (!m.sectores) ok('sin «Sector a sector»: el detalle de cada sector, en su panel');
+  else mal('sigue la sección «Sector a sector»');
+  if (m.menu === 'Estación · Ahora · El día · Plan · Previsión · Modelos · Travesía') ok(`menú: ${m.menu}`);
+  else mal(`menú inesperado: ${m.menu}`);
   if (!m.demo) ok('sin escenarios de demostración en la portada');
   else mal('los escenarios de demostración siguen en la portada');
   if (!m.modelos && m.enlaceModelos) ok('«Modelos» fuera de la portada, enlazada en el menú');
   else mal('«Modelos» sigue en la portada o falta su enlace');
-  if (m.enlaces <= 8) ok(`${m.enlaces} enlaces en el menú`); else mal(`${m.enlaces} enlaces en el menú`);
+  if (m.enlaces <= 7) ok(`${m.enlaces} enlaces en el menú`); else mal(`${m.enlaces} enlaces en el menú`);
   if (m.chips === 4) ok('los cuatro sectores se ven bajo la montaña en el teléfono'); else mal(`${m.chips} sectores bajo la montaña en móvil`);
   if (!m.detalle) ok('«Pistas y remontes» ya no es una sección aparte'); else mal('sigue la sección «Pistas y remontes»');
   await movil.screenshot({ path: path.join(SALIDA, 'movil.png'), fullPage: false });
@@ -521,6 +551,9 @@ async function estado(pagina) {
   const pmSector = await pm.evaluate(() => document.querySelector('[data-cota-modelos] [aria-label="Sector"] [aria-checked="true"]')?.textContent.trim() || '');
   if (/Bonaigua/.test(pmSector)) ok('modelos.html se abre en el sector que se miraba en la portada');
   else mal(`modelos.html abre en «${pmSector}», no en Bonaigua`);
+  const pmMenu = await pm.evaluate(() => document.querySelector('.mu-nav a[aria-current="page"]')?.textContent.trim() || '');
+  if (pmMenu === 'Modelos') ok('modelos.html lleva el mismo menú, con «Modelos» marcado');
+  else mal(`modelos.html sin menú o sin la página marcada («${pmMenu}»)`);
   for (const e of erroresPM) mal(`consola en modelos.html: ${e}`);
   await pm.screenshot({ path: path.join(SALIDA, 'modelos.png'), fullPage: false });
 
