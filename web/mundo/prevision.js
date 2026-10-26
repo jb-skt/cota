@@ -578,28 +578,28 @@ const ETQ_COTA = { alta: 'Alta', media: 'Media', baja: 'Base' };
 export function cabeceraPrevision(pano, s, op) {
   return `
     <header class="mu-cap">
-      <p class="mu-cap__kick"><span class="mu-natur mu-natur--prev">Previsión</span> ${op.vista === 'horas' ? 'Hora a hora · días 1 a 3' : 'Por tramos · 14 días'}</p>
+      <p class="mu-cap__kick"><span class="mu-natur mu-natur--prev">Previsión</span> ${!op.tabla ? 'Los próximos días' : op.vista === 'horas' ? 'Hora a hora · días 1 a 3' : 'Por tramos · 14 días'}</p>
       <h2 class="mu-cap__tit">${esc(s.nombre)}, a ${miles(s.cotas[op.nivel].m)} m</h2>
       <div class="pv-controles">
-        <div class="pv-seg" role="group" aria-label="Vista">
+        ${op.tabla ? `<div class="pv-seg" role="group" aria-label="Vista">
           ${VISTAS.map(([id, t]) => `<button type="button" data-vista="${id}" aria-pressed="${id === op.vista}">${t}</button>`).join('')}
-        </div>
+        </div>` : ''}
         <div class="pv-seg" role="group" aria-label="Sector">
           ${pano.sectores.map(x => `<button type="button" data-sector="${x.id}" aria-pressed="${x.id === s.id}" translate="no">${esc(x.nombre)}</button>`).join('')}
         </div>
         <div class="pv-seg" role="group" aria-label="Cota">
           ${['alta', 'media', 'baja'].map(n => `<button type="button" data-nivel="${n}" aria-pressed="${n === op.nivel}">${ETQ_COTA[n]}<small>${miles(s.cotas[n].m)} m</small></button>`).join('')}
         </div>
-        ${op.vista === 'horas' ? `<div class="pv-seg" role="group" aria-label="Intervalo">
+        ${op.tabla && op.vista === 'horas' ? `<div class="pv-seg" role="group" aria-label="Intervalo">
           ${[1, 3].map(p => `<button type="button" data-paso="${p}" aria-pressed="${p === op.paso}">${p === 1 ? 'Cada hora' : 'Cada 3 h'}</button>`).join('')}
         </div>` : ''}
       </div>
     </header>`;
 }
 
-/** Los botones de la cabecera, y cualquier otro con data-vista. */
+/** Los botones de la cabecera, el de plegar la tabla y el de ir a tramos. */
 export function conectaControles(cont, s, op) {
-  for (const el of cont.querySelectorAll('.pv-controles, .pv-ir')) {
+  for (const el of cont.querySelectorAll('.pv-controles, .pv-ir, .pv-plegar')) {
     el.onclick = e => {
       const b = e.target.closest('button');
       if (!b) return;
@@ -608,6 +608,7 @@ export function conectaControles(cont, s, op) {
         nivel: b.dataset.nivel || op.nivel,
         paso: b.dataset.paso ? Number(b.dataset.paso) : op.paso,
         vista: b.dataset.vista || op.vista,
+        tabla: b.dataset.tabla ? b.dataset.tabla === '1' : op.tabla,
       });
     };
   }
@@ -616,8 +617,10 @@ export function conectaControles(cont, s, op) {
 /**
  * Previsión hora a hora de una cota concreta (vista «Hora a hora»).
  *
- * opciones: { sector, nivel, paso, vista, iAhora, iSel,
- *             alCambiar({sector,nivel,paso,vista}), alElegirHora(i) }
+ * Siempre con la tabla abierta. op.arriba es la tira de días y el botón de
+ * plegar (semana.js, los pone main.js: así no hay importación circular).
+ * opciones: { sector, nivel, paso, vista, tabla, arriba, iAhora, iSel,
+ *             alCambiar({sector,nivel,paso,vista,tabla}), alElegirHora(i) }
  */
 export function pintaPrevision(cont, doc, pano, normaliza, op) {
   if (!doc) { cont.innerHTML = ''; return; }
@@ -724,6 +727,7 @@ export function pintaPrevision(cont, doc, pano, normaliza, op) {
 
   cont.innerHTML = `
     ${cabeceraPrevision(pano, s, op)}
+    ${op.arriba || ''}
     <div class="pv-tabla-wrap" tabindex="0" data-paso="${op.paso}" aria-label="Tabla de previsión, desplazable en horizontal${nO ? '; hacia atrás, lo observado en los tres días anteriores' : ''}">
       <table class="pv-tabla" style="--col:${COL}px">
         <colgroup><col class="pv-col-etq">${todas.map(() => '<col>').join('')}</colgroup>

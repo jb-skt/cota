@@ -205,6 +205,25 @@ export function pintaResumenes(cont, pano, estado, luz, sel) {
   ponPalitos(cont, pano);
 }
 
+/** En pantalla estrecha los resúmenes no caben sobre el cielo sin pisarse:
+ *  van debajo de la montaña, en una rejilla de dos por dos. Mismo dato
+ *  (cota alta) y mismo comportamiento que el mapa: pulsar abre el sector. */
+export function pintaChipsSector(cont, pano, estado, luz, sel) {
+  cont.innerHTML = pano.sectores.map(s => {
+    const sec = estado.sectores[s.id];
+    if (!sec) return '';
+    const a = sec.cotas.alta;
+    const temp = a.temperatura == null ? '—' : `${Math.round(a.temperatura)}°`.replace('-', '−');
+    return `<button type="button" class="mu-chip-sec" data-sector="${s.id}" aria-expanded="${sel === s.id}"
+      aria-controls="panelSector">
+      <span class="mu-chip-sec__nom" translate="no">${esc(s.nombre)}</span>
+      <span class="mu-chip-sec__met">${iconoLineal(iconoSector(sec, luz.esNoche), 20)}<b>${temp}</b>
+        <small>${String(a.m).replace(/\B(?=(\d{3})+(?!\d))/g, '.')} m</small></span>
+      <span class="mu-chip-sec__cond">${esc(sec.titular)}</span>
+    </button>`;
+  }).join('');
+}
+
 /** Cada palito sale del pie de la caja y acaba en la cota alta del sector
  *  (la que da la temperatura). Si la caja ya tapa ese punto, no hay palito. */
 export function ponPalitos(cont, pano, intentos = 3) {
@@ -330,7 +349,7 @@ export function pintaPanel(panel, sec, pano, operativa, luz) {
     <div class="mu-panel__cab">
       <div>
         <h2 id="panelTitulo" translate="no">${esc(s.nombre)}</h2>
-        <div class="mu-cota__ref">${esc(sec.titular)} · ${op.remontesTotal} remontes y ${op.pistasTotal} pistas cartografiadas</div>
+        <div class="mu-cota__ref">${esc(sec.titular)}</div>
       </div>
       <span>${icono(iconoSector(sec, luz.esNoche), 32)}</span>
       <button class="mu-cerrar" type="button" id="cerrarPanel" aria-label="Cerrar">×</button>
@@ -342,7 +361,8 @@ export function pintaPanel(panel, sec, pano, operativa, luz) {
         ${sec.capaBaja ? `Capa de nube baja estimada entre <b>${sec.capaBaja.base} m</b> y <b>${sec.capaBaja.techo} m</b>. ` : 'Sin capa de nube baja. '}
         ${sec.cotaNieve != null ? `Cota de nieve estimada en <b>${sec.cotaNieve} m</b> (isocero ${Math.round(sec.congelacion)} m).` : ''}
       </div>
-    </div>`;
+    </div>
+    ${inventarioSector(s, pano, op)}`;
   panel.hidden = false;
 }
 
@@ -360,56 +380,48 @@ const ORDEN_DIF = ['novice', 'easy', 'intermediate', 'advanced', 'expert', 'free
 const COLOR_DIF = { novice: 'verde', easy: 'verde', intermediate: 'azul',
                     advanced: 'roja', expert: 'negra', freeride: 'itinerario' };
 
-/** Inventario por sector: lo que hay, a qué altura y de qué dificultad. El
- *  listado completo queda plegado; quien lo quiere lo abre. */
-export function pintaDetalle(cont, pano, operativa, sel) {
-  const bloques = pano.sectores.map(s => {
-    const op = operativa[s.id] || {};
-    const rem = pano.remontes.filter(r => r.sector === s.id).sort((a, b) => b.cima[2] - a.cima[2]);
-    const vistas = new Set();
-    const pistas = pano.pistas.filter(p => p.sector === s.id && p.nombre)
-      .sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'))
-      .filter(p => (vistas.has(p.nombre) ? false : (vistas.add(p.nombre), true)));
-    const cotas = rem.flatMap(r => [r.base[2], r.cima[2]]);
-    const porDif = ORDEN_DIF.map(d => [d, pistas.filter(p => p.dificultad === d).length])
-      .filter(([, n]) => n);
-    const total = porDif.reduce((a, [, n]) => a + n, 0) || 1;
-    // Libro de marca, cap. 9: el estado nunca se codifica sólo con color.
-    const pastilla = op.origen === 'demo'
-      ? '<span class="mu-pastilla mu-pastilla--si"><i>●</i>Abierto</span>'
-      : '<span class="mu-pastilla mu-pastilla--sindatos"><i>—</i>Sin datos</span>';
-    return `<article class="mu-lista" data-sector="${s.id}"${sel === s.id ? ' data-sel="si"' : ''}>
-      <div class="mu-lista__cab">
-        <h3 translate="no">${esc(s.nombre)}</h3>
-        <span class="mu-lista__ap">Apertura ${pastilla}</span>
-      </div>
-      <dl class="mu-lista__cifras">
-        <div><dt>Remontes</dt><dd>${rem.length}</dd></div>
-        <div><dt>Pistas</dt><dd>${pistas.length}</dd></div>
-        <div><dt>Cotas</dt><dd>${cotas.length ? `${Math.min(...cotas).toLocaleString('es-ES')}–${Math.max(...cotas).toLocaleString('es-ES')} m` : '—'}</dd></div>
-      </dl>
-      <div class="mu-dif" role="img" aria-label="${esc(porDif.map(([d, n]) => difN(d, n)).join(', '))}">
-        ${porDif.map(([d, n]) => `<span class="mu-dif__t mu-dif__t--${COLOR_DIF[d]}" style="flex:${n / total}"></span>`).join('')}
-      </div>
-      <ul class="mu-dif__ley">${porDif.map(([d, n]) =>
-        `<li><i class="mu-dif__p mu-dif__t--${COLOR_DIF[d]}"></i>${esc(difN(d, n))}</li>`).join('')}</ul>
-      <details class="mu-lista__mas">
-        <summary>Ver remontes y pistas</summary>
-        <div class="mu-dato__etq">Remontes, de más alto a más bajo</div>
-        <ul>${rem.map(r => `<li><span>${esc(r.nombre)}</span>
-          <span class="mu-cota__ref">${r.base[2]}→${r.cima[2]} m</span></li>`).join('')}</ul>
-        <div class="mu-dato__etq" style="margin-top:12px">Pistas con nombre</div>
-        <ul>${pistas.map(p => `<li><i class="mu-dif__p mu-dif__t--${COLOR_DIF[p.dificultad] || 'sin'}" aria-hidden="true"></i><span>${esc(p.nombre)}</span>
-          <span class="mu-cota__ref">${esc(DIF[p.dificultad] || p.dificultad || '')}</span></li>`).join('')}</ul>
-      </details>
-    </article>`;
-  }).join('');
-  cont.innerHTML = `<header class="mu-cap">
-      <p class="mu-cap__kick">Inventario de la estación</p>
-      <h2 class="mu-cap__tit">Pistas y remontes</h2>
-      <p class="mu-cap__ent">Trazados y totales de OpenStreetMap y del MDT05. Qué está abierto hoy
-        necesita el parte oficial de la estación, que todavía no está conectado: por eso pone «sin datos»
-        y no «abierto».</p>
-    </header>
-    <div class="mu-listas">${bloques}</div>`;
+/** Inventario de un sector, dentro de su panel: lo que hay, a qué altura y
+ *  de qué dificultad. El listado completo queda plegado; quien lo quiere lo
+ *  abre. Antes era la sección «Pistas y remontes», con los cuatro a la vez. */
+function inventarioSector(s, pano, op) {
+  const rem = pano.remontes.filter(r => r.sector === s.id).sort((a, b) => b.cima[2] - a.cima[2]);
+  const vistas = new Set();
+  const pistas = pano.pistas.filter(p => p.sector === s.id && p.nombre)
+    .sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'))
+    .filter(p => (vistas.has(p.nombre) ? false : (vistas.add(p.nombre), true)));
+  const cotas = rem.flatMap(r => [r.base[2], r.cima[2]]);
+  const porDif = ORDEN_DIF.map(d => [d, pistas.filter(p => p.dificultad === d).length])
+    .filter(([, n]) => n);
+  const total = porDif.reduce((a, [, n]) => a + n, 0) || 1;
+  // Libro de marca, cap. 9: el estado nunca se codifica sólo con color.
+  const pastilla = op.origen === 'demo'
+    ? '<span class="mu-pastilla mu-pastilla--si"><i>●</i>Abierto</span>'
+    : '<span class="mu-pastilla mu-pastilla--sindatos"><i>—</i>Sin datos</span>';
+  return `<section class="mu-lista mu-lista--panel" aria-label="Pistas y remontes">
+    <div class="mu-lista__cab">
+      <h3>Pistas y remontes</h3>
+      <span class="mu-lista__ap">Apertura ${pastilla}</span>
+    </div>
+    <dl class="mu-lista__cifras">
+      <div><dt>Remontes</dt><dd>${rem.length}</dd></div>
+      <div><dt>Pistas</dt><dd>${pistas.length}</dd></div>
+      <div><dt>Cotas</dt><dd>${cotas.length ? `${Math.min(...cotas).toLocaleString('es-ES')}–${Math.max(...cotas).toLocaleString('es-ES')} m` : '—'}</dd></div>
+    </dl>
+    <div class="mu-dif" role="img" aria-label="${esc(porDif.map(([d, n]) => difN(d, n)).join(', '))}">
+      ${porDif.map(([d, n]) => `<span class="mu-dif__t mu-dif__t--${COLOR_DIF[d]}" style="flex:${n / total}"></span>`).join('')}
+    </div>
+    <ul class="mu-dif__ley">${porDif.map(([d, n]) =>
+      `<li><i class="mu-dif__p mu-dif__t--${COLOR_DIF[d]}"></i>${esc(difN(d, n))}</li>`).join('')}</ul>
+    <details class="mu-lista__mas">
+      <summary>Ver remontes y pistas</summary>
+      <div class="mu-dato__etq">Remontes, de más alto a más bajo</div>
+      <ul>${rem.map(r => `<li><span>${esc(r.nombre)}</span>
+        <span class="mu-cota__ref">${r.base[2]}→${r.cima[2]} m</span></li>`).join('')}</ul>
+      <div class="mu-dato__etq" style="margin-top:12px">Pistas con nombre</div>
+      <ul>${pistas.map(p => `<li><i class="mu-dif__p mu-dif__t--${COLOR_DIF[p.dificultad] || 'sin'}" aria-hidden="true"></i><span>${esc(p.nombre)}</span>
+        <span class="mu-cota__ref">${esc(DIF[p.dificultad] || p.dificultad || '')}</span></li>`).join('')}</ul>
+    </details>
+    <p class="mu-cota__ref">Trazados y totales de OpenStreetMap y del MDT05. Qué está abierto necesita el
+      parte oficial de la estación, que todavía no está conectado: por eso pone «sin datos» y no «abierto».</p>
+  </section>`;
 }

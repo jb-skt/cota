@@ -18,7 +18,7 @@
 import { iconoCota, iconoLineal } from './ui.js';
 import { cotaNieve, estadoCielo } from './meteo.js';
 import { partes, nombreDia, valoraCota, NIVELES, simbolo, flecha, rumbo, docLargo,
-         diasEntre, sensHTML, dato, seEsquia, chipEsquia, cabeceraPrevision,
+         diasEntre, sensHTML, seEsquia, chipEsquia, cabeceraPrevision,
          conectaControles } from './prevision.js';
 
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c =>
@@ -189,8 +189,46 @@ function columnasTendencia(doc, sector, nivel) {
 }
 
 /**
+ * Los próximos días de un vistazo, como el calendario de OpenSnow: una
+ * tarjeta por día con «¿Se esquía?» (el mejor tramo de día), la nieve nueva
+ * que se esquía ese día (la de la noche anterior, la mañana y la tarde) y
+ * máxima de día y mínima de esa noche. Va arriba de la previsión y es lo
+ * único que se ve con la tabla plegada.
+ */
+export function tiraSemana(cols, hoy) {
+  const fechas = [...new Set(cols.filter(c => c.dia).map(c => c.fecha))].slice(0, 7);
+  if (!fechas.length) return '';
+  const tarjetas = fechas.map(f => {
+    const deDia = cols.filter(c => c.fecha === f && c.dia);
+    const noche = cols.find(c => c.fecha === f && !c.dia);
+    const antes = cols.find(c => c.fecha === diaAntes(f) && !c.dia);
+    const vs = deDia.map(esquiaTramo).filter(Boolean);
+    const v = vs.length ? vs.reduce((a, b) => (b.nivel < a.nivel ? b : a)) : null;
+    const nieve = [antes, ...deDia].reduce((a, c) => a + (c?.nieve ?? 0), 0);
+    const tMax = deDia.map(c => c.temperatura).filter(Number.isFinite);
+    const rep = (deDia.find(c => c.id === 't') || deDia[0]).rep.c;
+    const d = nombreDia(f, hoy), pp = partes(`${f}T00:00`);
+    const nom = ['Hoy', 'Mañana'].includes(d.corto) ? d.corto : `${pp.corto} ${pp.dia}`;
+    return `<li class="se-dia">
+      <span class="se-dia__nom">${esc(nom)}</span>
+      <span class="se-dia__cielo" title="${esc(rep.cielo.texto)}">${iconoLineal(iconoCota(rep, false), 26)}</span>
+      ${v ? `<span class="se-dia__esq" title="${esc(NIVELES[v.nivel].texto + (v.motivo ? ': ' + v.motivo : ''))}">${simbolo(v.nivel)}${NIVELES[v.nivel].texto}</span>` : ''}
+      <span class="se-dia__nieve">${nieve >= 0.5 ? `<b>${Math.round(nieve)} cm</b> nieve nueva` : 'Sin nieve nueva'}</span>
+      <span class="se-dia__t">${tMax.length ? grados(Math.max(...tMax)) : '—'}<small> / ${noche?.temperatura != null ? grados(noche.temperatura) : '—'}</small></span>
+    </li>`;
+  }).join('');
+  return `<ol class="se-tira" aria-label="Los próximos días">${tarjetas}</ol>`;
+}
+
+/** El botón que pliega y despliega la tabla, siempre en el mismo sitio. */
+export const botonTabla = abierta => `<p class="pv-plegar"><button type="button" class="pv-ir__btn" data-tabla="${abierta ? 0 : 1}"
+  aria-expanded="${abierta}">${abierta ? 'Plegar la tabla' : 'Ver la tabla completa: por tramos u hora a hora'}</button></p>`;
+
+/**
  * Vista «Por tramos» de la previsión.
- * opciones: { sector, nivel, paso, vista, iAhora, alCambiar({sector, nivel, paso, vista}) }
+ * Con la tabla plegada (op.tabla falso), sólo la cabecera y la tira de días.
+ * opciones: { sector, nivel, paso, vista, tabla, iAhora,
+ *             alCambiar({sector, nivel, paso, vista, tabla}) }
  */
 export function pintaSemana(cont, doc, pano, normaliza, op) {
   if (!doc) { cont.innerHTML = ''; return; }
@@ -254,30 +292,14 @@ export function pintaSemana(cont, doc, pano, normaliza, op) {
       tend.map((t, k) => tdT(k, acuerdoHTML(t.D.acuerdo?.[t.k])))],
   ];
 
-  // Resumen de arriba: lo que se busca antes de leer la tabla.
-  const suma = (a, b) => cols.filter(c => numDia(c.fecha) >= a && numDia(c.fecha) <= b)
-    .reduce((x, c) => x + c.nieve, 0);
-  const n13 = suma(1, 3), n47 = suma(4, 7);
   const suelo = doc.nieve_suelo;
-  const mejor = cols.find(c => esquiaTramo(c)?.nivel === 0);
-  const sinNieve = cols.filter(c => c.dia).every(c => c.suelo && c.suelo.estado !== 'hay');
-  const cm = v => (v >= 0.5 ? `${Math.round(v)} cm` : 'Nada');
-  const tramoTxt = c => `${nombreDia(c.fecha, hoy).corto === 'Hoy' ? 'Hoy' : nombreDia(c.fecha, hoy).corto === 'Mañana' ? 'Mañana' : `${partes(`${c.fecha}T00:00`).corto} ${partes(`${c.fecha}T00:00`).dia}`}, ${TRAMOS.find(x => x.id === c.id).etq.toLowerCase()}`;
-
-  const resumen = `
-    <div class="pv-resumen se-resumen">
-      ${dato(iconoLineal('nieve', 16), 'Nieve prevista · días 1 a 3', cm(n13), `${esc(s.nombre)}, ${miles(m)} m`)}
-      ${dato(iconoLineal('nieve', 16), 'Días 4 a 7', cm(n47), 'Bloques de 6 h: menos detalle')}
-      ${dato(iconoLineal('despejado', 16), 'Mejor tramo para esquiar', mejor ? esc(tramoTxt(mejor)) : 'Ninguno',
-        mejor ? esc(`${mejor.rep.c.cielo.texto}, ${mejor.viento.viento_cat.texto.toLowerCase()}, ${grados(mejor.temperatura)}`)
-          : sinNieve ? 'Sin nieve acumulada en toda la semana' : 'Ningún tramo con ● en 7 días')}
-    </div>`;
 
   const L = doc.largo;
   cont.innerHTML = `
     ${cabeceraPrevision(pano, s, op)}
-    ${resumen}
-    <div class="pv-tabla-wrap" tabindex="0" aria-label="La semana por tramos, desplazable en horizontal">
+    ${tiraSemana(cols, hoy)}
+    ${botonTabla(op.tabla)}
+    ${op.tabla ? `<div class="pv-tabla-wrap" tabindex="0" aria-label="La semana por tramos, desplazable en horizontal">
       <table class="pv-tabla se-tabla" style="--col:${COL}px">
         <colgroup><col class="pv-col-etq">${cols.map(() => '<col>').join('')}${tend.map(() => '<col class="pv-col-tend">').join('')}</colgroup>
         <thead>
@@ -302,10 +324,11 @@ export function pintaSemana(cont, doc, pano, normaliza, op) {
       su hora central, con menos detalle; desde el día ${L?.dia_tendencia ?? 8}, la tendencia, un valor por día.
       «¿Se esquía?» es la valoración COTA del tiempo y, además, de la nieve acumulada: la medida ahora en
       ${esc(suelo?.estacion?.nombre || 'Bonaigua')} más la prevista hasta ese tramo, sin restar la que se funda.
-      No es el parte de la estación. La cota de nieve es una estimación: el isocero menos 200 m.</p>`;
+      No es el parte de la estación. La cota de nieve es una estimación: el isocero menos 200 m.</p>` : ''}`;
 
   conectaControles(cont, s, op);
   const wrap = cont.querySelector('.pv-tabla-wrap');
+  if (!wrap) return;
   const etq = wrap.querySelector('th[scope="row"]')?.getBoundingClientRect().width;
   if (etq) wrap.style.setProperty('--etq', `${Math.round(etq) + 10}px`);
 }

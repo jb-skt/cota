@@ -61,7 +61,7 @@ meteorológico), `docs/COTA_MOUNTAIN_MODEL.md` (validaciones y su evidencia),
 
 - **Portada** (`web/index.html`): mini mundo (panorama del relieve
   real con el tiempo dibujado encima), «Ahora», «El día en la estación», «Tu plan del
-  día», «Previsión», sectores, pistas y remontes.
+  día», «Previsión» y sectores (las pistas y remontes, en el panel de cada sector).
   **«Modelos» en su propia página** (`web/modelos.html`) desde el 2026-10-26.
   Fase 1 de la auditoría de experiencia (2026-10-26): los escenarios de
   demostración sólo salen con `?demo`; **una sola valoración «¿Se esquía?»**
@@ -77,6 +77,15 @@ meteorológico), `docs/COTA_MOUNTAIN_MODEL.md` (validaciones y su evidencia),
   mapa y las fichas; se guarda en `localStorage` (`cota.vista.sector`,
   `cota.vista.cota`) y `modelos.html` abre ahí. URL: `prev_sector`,
   `prev_cota`, `prev_paso`, `prev_vista`.
+  Fase 3 (2026-10-26): la portada pasa de ~20 a ~6,6 pantallas en móvil.
+  «Previsión» abre **plegada**: la tira de los próximos días
+  (`semana.js → tiraSemana`, «¿Se esquía?», nieve nueva, máx./mín.) y un
+  botón para la tabla (`app.prev.tabla`, URL `prev_tabla=1`). **El plan
+  abre resumido** (titular + «Ver el plan completo», `app.ruta.completo`,
+  URL `plan=completo`; `etapa` también lo abre). **Pistas y remontes** van
+  dentro del panel de cada sector (`ui.js → inventarioSector`; enlazable con
+  `?sector=`). En pantalla estrecha, los **cuatro sectores bajo la montaña**
+  (`#chipsSector`, `ui.js → pintaChipsSector`).
 - **Horizonte de 14 días**: días 1–3 hora a hora (`horas`/`series`, lo que
   usan el panorama y el plan); días 4–14 en `prevision.json → largo` (bloques
   de 6 h; desde el día 8, «Tendencia» por día). Nunca con un solo modelo. El

@@ -273,10 +273,13 @@ async function estado(pagina) {
   await pagina.waitForTimeout(350);
   const panel = await pagina.evaluate(() => {
     const p = document.getElementById('panelSector');
-    return { visible: !p.hidden, texto: p.textContent.replace(/\s+/g, ' ').slice(0, 160) };
+    return { visible: !p.hidden, texto: p.textContent.replace(/\s+/g, ' ').slice(0, 160),
+             inventario: p.querySelector('.mu-lista--panel')?.textContent || '' };
   });
   if (panel.visible) ok('el panel de sector se abre sin cambiar de página');
   else mal('el panel de sector no se abre');
+  if (/Pistas y remontes/.test(panel.inventario) && /Ver remontes y pistas/.test(panel.inventario)) ok('el panel lleva las pistas y remontes del sector');
+  else mal('al panel le faltan las pistas y remontes');
   console.log(`       ${panel.texto}`);
   await pagina.screenshot({ path: path.join(SALIDA, 'panel-sector.png') });
   await pagina.keyboard.press('Escape');
@@ -285,8 +288,18 @@ async function estado(pagina) {
   else mal('Escape no cierra el panel');
 
   console.log('\n6b. Previsión «Hora a hora»: tres días hacia atrás');
+  const plegada = await pagina.evaluate(() => ({
+    tabla: !!document.querySelector('#prevision .pv-tabla'),
+    dias: document.querySelectorAll('#prevision .se-dia').length,
+    boton: !!document.querySelector('#prevision button[data-tabla="1"]'),
+  }));
+  if (!plegada.tabla && plegada.dias >= 5 && plegada.boton) ok(`la previsión abre plegada: ${plegada.dias} días en la tira y un botón para la tabla`);
+  else mal(`la previsión no abre plegada (tabla: ${plegada.tabla}, días: ${plegada.dias})`);
   const vistaPrev = async v => {
-    await pagina.evaluate(x => document.querySelector(`#prevision button[data-vista="${x}"]`)?.click(), v);
+    await pagina.evaluate(x => {
+      document.querySelector('#prevision button[data-tabla="1"]')?.click();
+      document.querySelector(`#prevision button[data-vista="${x}"]`)?.click();
+    }, v);
     await pagina.waitForTimeout(400);
   };
   await vistaPrev('horas');
@@ -349,7 +362,7 @@ async function estado(pagina) {
       unaSeccion: !document.getElementById('semana') && !document.querySelector('.mu-nav a[href="#semana"]'),
       vistas: [...(s?.querySelectorAll('button[data-vista]') || [])].map(b => b.textContent.trim()),
       paso: !!s?.querySelector('button[data-paso]'),
-      tramos, resumen: s ? s.querySelectorAll('.pv-dato').length : 0,
+      tramos, tira: s ? s.querySelectorAll('.se-dia').length : 0,
       chips: esquia ? esquia.querySelectorAll('.pv-chip').length : 0,
       chipsSinTexto: esquia ? [...esquia.querySelectorAll('.pv-chip')].filter(c => !c.querySelector('.mu-oculto')?.textContent).length : 0,
     };
@@ -362,7 +375,7 @@ async function estado(pagina) {
   const deDia = semana.tramos.filter(t => t !== 'Día');
   if (deDia.length >= 15 && deDia.every(t => ['Mañ.', 'Tarde', 'Noche'].includes(t))) ok(`${deDia.length} tramos por día y ${semana.tramos.length - deDia.length} de tendencia`);
   else mal(`tramos inesperados: ${semana.tramos.slice(0, 6).join(', ')}… (${deDia.length})`);
-  if (semana.resumen === 3) ok('resumen de tres datos arriba (la nieve acumulada va en «El día»)'); else mal(`el resumen tiene ${semana.resumen} datos`);
+  if (semana.tira >= 5) ok(`la tira de ${semana.tira} días sigue arriba con la tabla abierta`); else mal(`la tira tiene ${semana.tira} días`);
   if (semana.chips && !semana.chipsSinTexto) ok('«¿Se esquía?» con símbolo y texto, no sólo color');
   else mal('«¿Se esquía?» sin valoración o sin texto accesible');
   // Elegir un sector en las fichas cambia también la previsión, y cambiar de
@@ -408,6 +421,24 @@ async function estado(pagina) {
   else mal(`sin nieve acumulada, ${unica.celdas - unica.celdasMalas} de ${unica.celdas} horas de la rejilla no son ✕`);
   if (unica.nieveAcumulada === 1) ok('la nieve acumulada sale una sola vez en la página');
   else mal(`la nieve acumulada sale ${unica.nieveAcumulada} veces`);
+
+  console.log('\n6e. Plan del día resumido');
+  const plan0 = await pagina.evaluate(() => ({
+    linea: !!document.querySelector('#ruta .rt-linea'),
+    boton: document.querySelector('#ruta button[data-completo="1"]')?.textContent.trim() || '',
+  }));
+  if (!plan0.linea && /Ver el plan completo/.test(plan0.boton)) ok(`el plan abre resumido: «${plan0.boton}»`);
+  else mal('el plan no abre resumido');
+  await pagina.evaluate(() => document.querySelector('#ruta button[data-completo="1"]')?.click());
+  await pagina.waitForFunction(() => document.querySelector('#ruta .rt-linea'), null, { timeout: 15000 }).catch(() => {});
+  const plan1 = await pagina.evaluate(() => ({
+    linea: !!document.querySelector('#ruta .rt-linea'), mapa: !!document.querySelector('#ruta .rt-mapa'),
+    plegar: !!document.querySelector('#ruta button[data-completo="0"]'),
+  }));
+  if (plan1.linea && plan1.mapa && plan1.plegar) ok('«Ver el plan completo» despliega etapas y mapa, y se puede plegar');
+  else mal(`el plan no se despliega (etapas: ${plan1.linea}, mapa: ${plan1.mapa})`);
+  await pagina.evaluate(() => document.querySelector('#ruta button[data-completo="0"]')?.click());
+  await pagina.waitForTimeout(300);
 
   console.log('\n7. Transición a lo largo del día');
   // El encargo pide un vídeo de las transiciones. Aquí se deja la secuencia
@@ -457,6 +488,8 @@ async function estado(pagina) {
     modelos: !!document.querySelector('[data-cota-modelos]'),
     enlaceModelos: !!document.querySelector('.mu-nav a[href="modelos.html"]'),
     enlaces: document.querySelectorAll('.mu-nav a').length,
+    chips: [...document.querySelectorAll('#chipsSector .mu-chip-sec')].filter(b => b.offsetParent).length,
+    detalle: !!document.getElementById('detalle'),
   }));
   if (m.modo === 'recorrer') ok('en móvil el panorama se recorre en horizontal');
   else mal(`modo en móvil: ${m.modo}`);
@@ -468,7 +501,9 @@ async function estado(pagina) {
   else mal('los escenarios de demostración siguen en la portada');
   if (!m.modelos && m.enlaceModelos) ok('«Modelos» fuera de la portada, enlazada en el menú');
   else mal('«Modelos» sigue en la portada o falta su enlace');
-  if (m.enlaces <= 9) ok(`${m.enlaces} enlaces en el menú`); else mal(`${m.enlaces} enlaces en el menú`);
+  if (m.enlaces <= 8) ok(`${m.enlaces} enlaces en el menú`); else mal(`${m.enlaces} enlaces en el menú`);
+  if (m.chips === 4) ok('los cuatro sectores se ven bajo la montaña en el teléfono'); else mal(`${m.chips} sectores bajo la montaña en móvil`);
+  if (!m.detalle) ok('«Pistas y remontes» ya no es una sección aparte'); else mal('sigue la sección «Pistas y remontes»');
   await movil.screenshot({ path: path.join(SALIDA, 'movil.png'), fullPage: false });
 
   console.log('\n8b. Página «Modelos»');

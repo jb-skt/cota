@@ -12,7 +12,7 @@ import { construyeSVG, construyeZonas, Superficie } from './panorama.js';
 import { Mundo } from './cielo.js';
 import * as ui from './ui.js';
 import { pintaDia, pintaPrevision, partes } from './prevision.js';
-import { pintaSemana } from './semana.js';
+import { pintaSemana, tramosDeLaSemana, tiraSemana, botonTabla } from './semana.js';
 import { iniciaAhora } from './ahora.js';
 import { pintaRuta, ENTRADAS, NIVELES_ESQUI } from './ruta.js';
 import { Vida, cedeAlTiempo } from './vida.js';
@@ -31,11 +31,14 @@ const app = {
   // un solo sector y cota, que también cambian el mapa y las fichas. Sector
   // y cota se recuerdan en el navegador (también los lee modelos.html).
   prev: { sector: guardado('cota.vista.sector', 'baqueira'), nivel: guardado('cota.vista.cota', 'media'),
-          paso: 1, vista: 'tramos' },
+          // tabla: falso, sólo la tira de días; verdadero, la tabla entera.
+          paso: 1, vista: 'tramos', tabla: false },
   // Ruta del día: dónde aparca y qué nivel tiene. Se recuerda en el
   // navegador, porque es de la persona, no del día.
   ruta: { inicio: guardado('cota.ruta.inicio', 'baqueira'),
-          nivel: guardado('cota.ruta.nivel', 'intermedio'), sel: 0 },
+          nivel: guardado('cota.ruta.nivel', 'intermedio'), sel: 0,
+          // En la portada el plan va resumido; «completo» lo despliega.
+          completo: false },
   pistasSol: null,
 };
 
@@ -124,6 +127,9 @@ function leeURL() {
   app.prev.nivel = vale('prev_cota', COTAS_PREV) ?? app.prev.nivel;
   app.prev.paso = Number(vale('prev_paso', ['1', '3']) ?? app.prev.paso);
   app.prev.vista = vale('prev_vista', ['tramos', 'horas']) ?? app.prev.vista;
+  // Un enlace a la vista horaria es un enlace a la tabla abierta.
+  app.prev.tabla = q.get('prev_tabla') === '1' || app.prev.vista === 'horas' || app.prev.tabla;
+  app.ruta.completo = q.get('plan') === 'completo' || q.has('etapa') || app.ruta.completo;
   // Un enlace compartido manda en esta visita, pero no pisa lo que la
   // persona tiene guardado como su aparcamiento y su nivel.
   app.ruta.inicio = vale('aparco', ENTRADAS.map(e => e.id)) ?? app.ruta.inicio;
@@ -146,6 +152,8 @@ function escribeURL() {
   pon('prev_cota', app.prev.nivel, PV_DEFECTO.nivel);
   pon('prev_paso', String(app.prev.paso), String(PV_DEFECTO.paso));
   pon('prev_vista', app.prev.vista, PV_DEFECTO.vista);
+  pon('prev_tabla', app.prev.tabla && app.prev.vista !== 'horas' ? '1' : null);
+  pon('plan', app.ruta.completo ? 'completo' : null);
   pon('aparco', app.ruta.inicio, RUTA_DEFECTO.inicio);
   pon('nivel', app.ruta.nivel, RUTA_DEFECTO.nivel);
   pon('etapa', app.ruta.sel ? String(app.ruta.sel) : null);
@@ -161,7 +169,7 @@ function escribeURL() {
 // Bloques que se repintan enteros con innerHTML. Si el foco estaba dentro,
 // el botón pulsado desaparece y quien usa teclado vuelve al principio de la
 // página; por eso se anota antes de repintar y se devuelve después.
-const REPINTADOS = ['ahora', 'hoy', 'ruta', 'prevision', 'fichas', 'detalle', 'panelSector', 'resumenes'];
+const REPINTADOS = ['ahora', 'hoy', 'ruta', 'prevision', 'fichas', 'panelSector', 'resumenes', 'chipsSector'];
 // Atributos que describen el estado, no la identidad del control.
 const ATR_ESTADO = new Set(['data-sel', 'data-activo']);
 
@@ -242,7 +250,7 @@ function pintaTodo() {
   cedeAlTiempo($('escena'), estado);
   ui.pintaResumenes($('resumenes'), app.pano, estado, luz, app.sector);
   ui.pintaFichas($('fichas'), app.pano, estado, operativa, luz, app.sector);
-  ui.pintaDetalle($('detalle'), app.pano, operativa, app.sector);
+  ui.pintaChipsSector($('chipsSector'), app.pano, estado, luz, app.sector);
   pintaBloquesPrevision(app.fuente === 'real' && !app.editor ? i : -1);
 
   // subtítulo: qué se está mirando y de dónde sale
@@ -308,7 +316,7 @@ function igualQueLoPintado(bloque, doc, firma) {
   return !!u && u.doc === doc && u.firma === firma && $(bloque).childElementCount > 0;
 }
 const firmaPlan = ({ iAhora }) => JSON.stringify([app.dia, iAhora, app.ruta, laminaDeMediodia()]);
-const firmaTramos = ({ iAhora }) => JSON.stringify([iAhora, app.prev.sector, app.prev.nivel]);
+const firmaTramos = ({ iAhora }) => JSON.stringify([iAhora, app.prev.sector, app.prev.nivel, app.prev.tabla]);
 
 /** Lo mismo que calcula pintaTodo para estos bloques, para repintar uno solo. */
 function contextoBloques() {
@@ -336,6 +344,7 @@ function pintaPlan({ doc, iAhora }) {
       if (v.inicio) { app.ruta.inicio = v.inicio; guarda('cota.ruta.inicio', v.inicio); }
       if (v.nivel) { app.ruta.nivel = v.nivel; guarda('cota.ruta.nivel', v.nivel); }
       if (v.sel != null) app.ruta.sel = v.sel;
+      if (v.completo != null) app.ruta.completo = v.completo;
       if (v.fecha) repinta('hoy', 'ruta'); else repinta('ruta');
     },
     // El plan se calcula aparte (ruta_calculo.js): cuando llega, sólo él.
@@ -359,10 +368,26 @@ function pintaPrev({ doc, iAhora, iSel }) {
     },
     alElegirHora: verHora,
   };
-  if (app.prev.vista === 'horas') { pintaPrevision(cont, doc, app.pano, normaliza, op); return; }
+  if (app.prev.tabla && app.prev.vista === 'horas') {
+    op.arriba = tiraDe(doc, iAhora) + botonTabla(true);
+    pintaPrevision(cont, doc, app.pano, normaliza, op);
+    return;
+  }
   if (cont.dataset.vista === 'tramos' && igualQueLoPintado('prevision', doc, firmaTramos({ iAhora }))) return;
   pintado.prevision = { doc, firma: firmaTramos({ iAhora }) };
   pintaSemana(cont, doc, app.pano, normaliza, op);
+}
+
+/** La tira de días para la vista horaria (la de tramos la pinta semana.js).
+ *  Se guarda la última: cambiar de hora no la cambia. */
+let tiraHecha = null;
+function tiraDe(doc, iAhora) {
+  const clave = JSON.stringify([iAhora, app.prev.sector, app.prev.nivel]);
+  if (tiraHecha?.doc !== doc || tiraHecha.clave !== clave) {
+    const cols = tramosDeLaSemana(doc, iAhora, app.prev.sector, app.prev.nivel, normaliza);
+    tiraHecha = { doc, clave, html: tiraSemana(cols, partes(doc.horas[iAhora]).fecha) };
+  }
+  return tiraHecha.html;
 }
 
 /** El sector de la previsión es el de toda la página: lo cambian la tabla,
@@ -538,7 +563,8 @@ function seleccion(id) {
   if (app.sector === id) { cierraPanel(); return; }
   const a = document.activeElement;
   app.abridor = a?.closest?.('#zonas') ? `#zonas [data-sector="${id}"]`
-                                       : `#fichas .mu-ficha[data-sector="${id}"]`;
+    : a?.closest?.('#chipsSector') ? `#chipsSector [data-sector="${id}"]`
+    : `#fichas .mu-ficha[data-sector="${id}"]`;
   app.sector = id;
   ponSectorPrev(id);
   repinta();
@@ -548,7 +574,7 @@ function seleccion(id) {
 function cierraPanel() {
   const a = document.activeElement;
   const volver = !a || a === document.body || $('panelSector').contains(a)
-    || a.closest?.('#fichas, #zonas');
+    || a.closest?.('#fichas, #zonas, #chipsSector');
   app.sector = null;
   repinta();
   if (volver && app.abridor) document.querySelector(app.abridor)?.focus({ preventScroll: true });
@@ -622,6 +648,10 @@ async function inicia() {
   // Interacción de fichas y panel
   $('fichas').addEventListener('click', e => {
     const b = e.target.closest('.mu-ficha');
+    if (b) seleccion(b.dataset.sector);
+  });
+  $('chipsSector').addEventListener('click', e => {
+    const b = e.target.closest('.mu-chip-sec');
     if (b) seleccion(b.dataset.sector);
   });
   $('panelSector').addEventListener('click', e => {

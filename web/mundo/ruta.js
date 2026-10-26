@@ -1074,7 +1074,7 @@ export function pintaRuta(cont, doc, pano, sol, normaliza, op) {
   // Si el plan pintado es este mismo y sólo cambia el tramo abierto, se
   // cambia el tramo y nada más. Rehacerlo entero (lista, mapa SVG y lámina
   // del relieve) entre plegar un tramo y desplegar otro hacía saltar fotogramas.
-  const pintada = `${clave}|${op.lamina}`;
+  const pintada = `${clave}|${op.lamina}|${op.completo ? 'completo' : 'resumen'}`;
   const lineaPintada = cont.querySelector('.rt-linea');
   if (!calculando && ruta && lineaPintada && cont.dataset.pintada === pintada) {
     for (const el of cont.querySelectorAll('.rt-bloque, .rt-capa, .rt-marca')) {
@@ -1114,6 +1114,11 @@ export function pintaRuta(cont, doc, pano, sol, normaliza, op) {
     </header>`;
 
   const controles = () => {
+    const plegar = cont.querySelector('.rt-plegar');
+    if (plegar) plegar.onclick = e => {
+      const b = e.target.closest('button[data-completo]');
+      if (b) op.alCambiar({ completo: b.dataset.completo === '1' });
+    };
     cont.querySelector('.rt-controles').onclick = e => {
       const b = e.target.closest('button');
       if (!b) return;
@@ -1142,8 +1147,26 @@ export function pintaRuta(cont, doc, pano, sol, normaliza, op) {
   const vieneDeEspera = cont.classList.contains('rt-calculando');
   cont.classList.remove('rt-calculando');
 
+  // En la portada, el plan resumido: el titular (recorrido, subidas y pistas)
+  // y un botón para verlo entero (etapas, mapa y criterio). Desplegado
+  // ocupaba unas tres pantallas de teléfono.
+  const plegar = bloques.length ? `<p class="pv-plegar rt-plegar"><button type="button" class="pv-ir__btn"
+    data-completo="${op.completo ? 0 : 1}" aria-expanded="${!!op.completo}">${op.completo ? 'Plegar el plan'
+    : `Ver el plan completo: ${bloques.length} ${bloques.length === 1 ? 'etapa' : 'etapas'} y mapa`}</button></p>` : '';
+  if (!op.completo) {
+    cont.innerHTML = `${cabecera}
+      <div role="tabpanel" id="ruta-panel" aria-labelledby="ruta-dia-${fecha}"${vieneDeEspera ? ' class="rt-aparece"' : ''}>
+      ${bloques.length ? plegar : '<p class="pv-nota">No hay pistas de este nivel con datos para este día.</p>'}</div>`;
+    cont.dataset.pintada = '';
+    controles();
+    const wa = trabajador(doc, pano, sol);
+    if (wa) adelanta(wa, doc, dias, fecha, op);
+    return;
+  }
+
   cont.innerHTML = `${cabecera}
     <div role="tabpanel" id="ruta-panel" aria-labelledby="ruta-dia-${fecha}"${vieneDeEspera ? ' class="rt-aparece"' : ''}>
+    ${plegar}
     ${bloques.length ? `<div class="rt-cuerpo">
       <ol class="rt-linea">${ruta.items.map(x => itemHtml(x, sel)).join('')}</ol>
       <div class="rt-mapa-wrap">${mapa(pano, sol, ruta, sel, op.lamina)}

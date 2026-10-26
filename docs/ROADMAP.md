@@ -51,10 +51,15 @@ sigue, por orden, y lo que espera una decisión.
   una sola sección con el conmutador «Por tramos | Hora a hora» (en móvil,
   de ~2.900 px a ~1.300); la vista horaria ya no repite los días 4–14. Un
   solo sector y cota para toda la página, recordado en el navegador y
-  compartido con `modelos.html`. Pendiente (fase 3): páginas por sector
-  (fichas + pistas y remontes), tira de 7 días y plan resumido en la portada
-  (el plan es hoy el bloque más largo: ~2.500 px en móvil), y los sectores
-  visibles en el hero en móvil.
+  compartido con `modelos.html`.
+
+- **Auditoría de experiencia, fase 3** (2026-10-26): portada de ~9.100 px a
+  ~5.400 en móvil (de ~20 pantallas al empezar a ~6,6). Previsión plegada
+  con la tira de los próximos días; plan del día resumido; pistas y remontes
+  dentro del panel de cada sector (la sección aparte desaparece); los
+  cuatro sectores bajo la montaña en el teléfono. Pendiente de decidir:
+  si «Sector a sector» sigue en la portada ahora que el hero (y en móvil, la
+  rejilla de debajo) ya da los cuatro sectores.
 
 ## Siguientes pasos, por orden
 

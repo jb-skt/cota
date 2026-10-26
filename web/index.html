@@ -40,7 +40,6 @@
     <a href="#prevision">Previsión</a>
     <a href="#sectores">Sectores</a>
     <a href="modelos.html">Modelos</a>
-    <a href="#detalle">Pistas y remontes</a>
     <a href="travesia.html">Travesía</a>
   </nav>
 
@@ -90,6 +89,10 @@
       <div class="mu-norte" aria-hidden="true">N<span>↑</span></div>
     </div>
   </section>
+
+  <!-- En pantalla estrecha los resúmenes no caben sobre el cielo: van aquí,
+       debajo de la montaña (ui.js → pintaChipsSector). -->
+  <div class="mu-chips-sector" id="chipsSector" role="group" aria-label="Sectores"></div>
 
   <div class="mu-barra">
     <div class="mu-grupo">
@@ -174,7 +177,7 @@
     <header class="mu-cap">
       <p class="mu-cap__kick"><span class="mu-natur mu-natur--prev">Previsión</span> <span id="sectoresCuando"></span></p>
       <h2 class="mu-cap__tit" id="sectoresTit">Sector a sector</h2>
-      <p class="mu-cap__ent">Lo mismo que dibuja la montaña, en sus tres cotas. Elige un sector para ver el detalle.</p>
+      <p class="mu-cap__ent">Lo mismo que dibuja la montaña, en sus tres cotas. Elige un sector para ver el detalle: sus cotas, remontes y pistas.</p>
     </header>
     <div class="mu-fichas" id="fichas"></div>
   </section>
@@ -182,7 +185,6 @@
   <!-- «Modelos» (qué dice cada modelo, cuánto acierta COTA, Meteocat) tiene
        su propia página, modelos.html: es transparencia, no lo que se mira
        antes de subir. -->
-  <section class="mu-detalle" id="detalle" aria-label="Pistas y remontes"></section>
   <p class="mu-credito" id="credito"></p>
 </main>
 
