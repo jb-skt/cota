@@ -119,3 +119,44 @@ manda y la infraestructura no compite con él.
   niebla, nube baja o alguna cota dentro de la nube, sus pistas, remontes,
   rótulos y vehículos bajan al 35 %.
 - Con `prefers-reduced-motion` nada se mueve; fuera de pantalla no se anima.
+
+---
+
+### La atmósfera (`web/mundo/cielo.js`)
+
+Todo lo que se pinta encima del relieve sale de un dato del motor; lo que es
+convención está dicho aquí y en el código.
+
+- **Nubes con textura**: ruido fractal (fBm) con semilla, tres formas según la
+  altura (cúmulo para niebla y capa baja, estrato para la nube media, cirro
+  para la alta). Lo que tiene nube encima queda en sombra: volumen, no
+  borrones planos. Con semilla, la misma previsión se ve igual en cada carga.
+- **Color según la luz**, con tokens del libro (Hielo, Niebla #C4D2DD,
+  Acero, Piedra): blancas arriba y gris azulado en la base de día, cálidas al
+  atardecer, masa oscura de noche (sólo la luna las aclara). Antes la niebla
+  salía casi blanca también de noche.
+- **Precipitación con viento real**: la componente del viento de la cota media
+  sobre el eje de la pantalla (azimut 170°) inclina lo que cae, dividida por la
+  velocidad de caída (copo ~1 m/s, aguanieve ~2,5, gota ~6,5) y por la
+  exageración vertical. Con el mismo viento la nieve viaja de lado y la lluvia
+  casi no se inclina. Tres planos de profundidad; lo lejano se vela.
+- **Mixta por altitud** (libro §11): la fase cambia a medio camino entre la
+  última cota con nieve y la primera con lluvia, según la fase que el motor da
+  en cada cota (la misma que leen las fichas). Un copo que cruza esa línea cae
+  como gota. Fuera del área donde precipita, la partícula se desvanece.
+- **Ventisca en las crestas**: con viento efectivo ≥ 40 km/h en la cota alta
+  (umbral de «Viento fuerte») y nieve suelta: nevando arriba o con ≥ 10 cm de
+  nieve acumulada medida (`prevision.json → nieve_suelo`). Sin dato de nieve
+  acumulada no se supone. El umbral de arrastre es convención.
+- **Velo de visibilidad**: ley de Koschmieder, contraste ∝ exp(−3,912·d/V),
+  con d la profundidad real del píxel y V la mejor visibilidad del sector (la
+  niebla y la capa ya se pintan aparte). Por encima de 15 km no se pinta (la
+  lámina ya trae su perspectiva aérea) y el tope es 0,6 de opacidad, para que
+  el primer plano siga legible: convención.
+- **Estrellas** con el cielo despejado: se apagan por columna donde hay nube y
+  con luna se ven menos.
+- **Las nubes altas viajan con el viento** de la cota alta, en su sentido en
+  pantalla y más deprisa cuanto más sopla.
+
+Coste medido con `ver_mundo.js` en el escenario «Temporal»: ~1 ms de dibujo
+por fotograma con 230 partículas (límite de la prueba: 4 ms).

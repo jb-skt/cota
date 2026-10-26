@@ -1,10 +1,12 @@
 /* COTA · motor visual atmosférico.
  *
  * Capas, de atrás a delante:
- *   1. cielo      · degradado, sol o luna, nubosidad alta y media   (animado)
+ *   1. cielo      · degradado, estrellas, sol o luna, nubosidad alta
+ *                   y media, que viajan con el viento               (animado)
  *   2. terreno    · sombreado por la posición real del sol          (estático)
  *   3. SVG        · perfiles, curvas, pistas, remontes, rótulos     (estático)
- *   4. atmósfera  · nube baja, niebla de valle, precipitación       (animado)
+ *   4. atmósfera  · sombra de nube, velo de visibilidad, nube baja,
+ *                   niebla de valle, ventisca, precipitación        (animado)
  *
  * Las capas estáticas sólo se redibujan cuando cambia la hora o el escenario.
  * En cada fotograma se mueven dos lienzos y poco más: la portada tiene que ir
@@ -17,30 +19,195 @@
 const COLOR = {
   noche: '#071729', navy: '#0B1F33', tecnico: '#176CE9',
   glaciar: '#67C8EB', hielo: '#F4F8FB', pizarra: '#7893A8', naranja: '#FF6B2C',
+  // Libro de marca, §02: «Niebla · capas atmosféricas», Acero y Piedra.
+  niebla: '#C4D2DD', acero: '#587083', piedra: '#37465B',
 };
 
-const mezclaColor = (a, b, t) => {
-  const pa = [parseInt(a.slice(1, 3), 16), parseInt(a.slice(3, 5), 16), parseInt(a.slice(5, 7), 16)];
-  const pb = [parseInt(b.slice(1, 3), 16), parseInt(b.slice(3, 5), 16), parseInt(b.slice(5, 7), 16)];
-  return `rgb(${pa.map((v, i) => Math.round(v + (pb[i] - v) * t)).join(',')})`;
-};
+const RAD = Math.PI / 180;
 
-function borrón(tam) {
+const rgbDe = c => typeof c === 'string'
+  ? [parseInt(c.slice(1, 3), 16), parseInt(c.slice(3, 5), 16), parseInt(c.slice(5, 7), 16)]
+  : c;
+const mezclaRGB = (a, b, t) => {
+  const pa = rgbDe(a), pb = rgbDe(b);
+  return pa.map((v, i) => Math.round(v + (pb[i] - v) * t));
+};
+const mezclaColor = (a, b, t) => `rgb(${mezclaRGB(a, b, t).join(',')})`;
+
+/* --------------------------------------------------- textura de las nubes
+ *
+ * Ruido de valor con semilla sumado en octavas (fBm), la base de las nubes
+ * de las skills de efectos atmosféricos (feTurbulence en SVG hace lo mismo).
+ * Con semilla, cada carga dibuja las mismas nubes: antes eran borrones al
+ * azar y la montaña cambiaba de aspecto al recargar sin que cambiara el dato.
+ */
+function hash(ix, iy, s) {
+  let h = (Math.imul(ix, 374761393) + Math.imul(iy, 668265263) + Math.imul(s, 1442695041)) | 0;
+  h = Math.imul(h ^ (h >>> 13), 1274126177);
+  return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+}
+
+function ruidoValor(x, y, s) {
+  const ix = Math.floor(x), iy = Math.floor(y);
+  const fx = x - ix, fy = y - iy;
+  const u = fx * fx * (3 - 2 * fx), v = fy * fy * (3 - 2 * fy);
+  const a = hash(ix, iy, s), b = hash(ix + 1, iy, s);
+  const c = hash(ix, iy + 1, s), d = hash(ix + 1, iy + 1, s);
+  return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v;
+}
+
+function fbm(x, y, s, octavas = 5) {
+  let v = 0, amp = 0.5, f = 1, tot = 0;
+  for (let i = 0; i < octavas; i++) {
+    v += amp * ruidoValor(x * f, y * f, s + i * 17);
+    tot += amp; amp *= 0.5; f *= 2;
+  }
+  return v / tot;
+}
+
+const suave = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+
+/** Forma de una nube: cuánto tapa cada píxel (`forma`) y cuánta luz le llega
+ *  (`luz`). Tres tipos, por la altura a la que viven:
+ *    cúmulo  · bancos de niebla y capa baja: base plana, cima en coliflor
+ *    estrato · nube media: lámina estirada en horizontal
+ *    cirro   · nube alta: hebras finas
+ *  La luz viene de arriba: lo que tiene nube encima queda en sombra, que es
+ *  lo que da volumen (las nubes nunca son blancas planas). */
+function formaNube(tipo, semilla) {
+  const [w, h] = tipo === 'cumulo' ? [128, 96] : tipo === 'estrato' ? [192, 64] : [256, 48];
+  const dens = new Float32Array(w * h);
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      const dx = (x / w - 0.5) * 2, dy = (y / h - 0.55) * 2;
+      let d;
+      if (tipo === 'cumulo') {
+        const r = Math.hypot(dx, dy > 0 ? dy * 1.7 : dy * 0.95);
+        d = fbm(x / w * 4, y / h * 3, semilla) - r * 0.62 + 0.18;
+      } else if (tipo === 'estrato') {
+        const r = Math.hypot(dx * 0.95, dy * 1.25);
+        d = fbm(x / w * 5, y / h * 1.6, semilla) - r * 0.6 + 0.16;
+      } else {
+        const torsion = fbm(x / w * 2, y / h * 2, semilla + 5) * 1.4;
+        const hebra = fbm(x / w * 1.4 + torsion, y / h * 7, semilla);
+        d = hebra - Math.hypot(dx * 0.9, dy * 1.1) * 0.55 + 0.05;
+      }
+      dens[y * w + x] = d;
+    }
+  }
+  const forma = new Float32Array(w * h), luz = new Float32Array(w * h);
+  const [a0, a1] = tipo === 'cirro' ? [0.36, 0.62] : [0.3, 0.52];
+  const sube = Math.round(h * 0.1);
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      const i = y * w + x;
+      forma[i] = suave(a0, a1, dens[i]) * (tipo === 'cirro' ? 0.7 : 1);
+      // nube por encima de este píxel = sombra propia; más la caída general
+      // de la cima a la base
+      const encima = y >= sube ? dens[i - sube * w] : 0;
+      luz[i] = Math.max(0, Math.min(1, 0.92 - (y / h) * 0.55 - Math.max(0, encima - 0.4) * 0.9));
+    }
+  }
+  const c = document.createElement('canvas');
+  c.width = w; c.height = h;
+  return { w, h, forma, luz, canvas: c };
+}
+
+/** Pinta una forma con los colores del momento: lo iluminado en `claro`, la
+ *  base en `sombra`. */
+function tiñe(f, tono) {
+  const g = f.canvas.getContext('2d');
+  const img = g.createImageData(f.w, f.h);
+  const d = img.data, [r1, g1, b1] = tono.sombra, [r2, g2, b2] = tono.claro;
+  for (let i = 0; i < f.forma.length; i++) {
+    const l = f.luz[i], k = i * 4;
+    d[k] = r1 + (r2 - r1) * l;
+    d[k + 1] = g1 + (g2 - g1) * l;
+    d[k + 2] = b1 + (b2 - b1) * l;
+    d[k + 3] = f.forma[i] * 255;
+  }
+  g.putImageData(img, 0, 0);
+}
+
+/** Colores de la atmósfera según la luz, con los tokens del libro de marca.
+ *  Una nube a mediodía es blanca arriba y gris azulado en la base; al
+ *  atardecer coge el tono cálido del sol bajo; de noche no brilla: es una
+ *  masa oscura que sólo aclara la luna. Antes la niebla salía casi blanca
+ *  también de noche, como si estuviera iluminada. */
+function tonoAtmos(luz) {
+  const nub = Math.min(1, luz.nubosidadMedia / 100);
+  const plomo = nub * nub * 0.5;              // cielo cerrado: bases plomizas
+  // `gota`: la lluvia se ve más oscura que el fondo claro de nube y niebla
+  // contra el que cae; en blanco, como el copo, desaparecía.
+  let claro, sombra, velo, copo, gota;
+  if (luz.esNoche) {
+    const lunar = luz.lunaVisible ? 0.35 * luz.luna.iluminacion : 0;
+    claro = mezclaRGB(COLOR.piedra, COLOR.pizarra, lunar);
+    sombra = mezclaRGB(COLOR.navy, COLOR.noche, 0.4);
+    velo = mezclaRGB(COLOR.piedra, COLOR.navy, 0.4 - lunar * 0.5);
+    copo = mezclaRGB(COLOR.niebla, COLOR.pizarra, 0.5 - lunar);
+    gota = mezclaRGB(COLOR.pizarra, COLOR.niebla, 0.3);
+  } else if (luz.crepusculo) {
+    claro = mezclaRGB(COLOR.hielo, COLOR.naranja, 0.3 * (1 - nub * 0.7));
+    sombra = mezclaRGB(COLOR.niebla, COLOR.piedra, 0.4 + plomo * 0.4);
+    velo = mezclaRGB(COLOR.niebla, COLOR.acero, 0.3);
+    copo = mezclaRGB(COLOR.hielo, COLOR.niebla, 0.4);
+    gota = mezclaRGB(COLOR.acero, COLOR.piedra, 0.3);
+  } else {
+    claro = rgbDe(COLOR.hielo);
+    sombra = mezclaRGB(COLOR.niebla, COLOR.acero, 0.15 + plomo);
+    velo = mezclaRGB(COLOR.hielo, COLOR.niebla, 0.3 + nub * 0.45);
+    copo = rgbDe(COLOR.hielo);
+    gota = mezclaRGB(COLOR.niebla, COLOR.acero, 0.65);
+  }
+  return { claro, sombra, velo, copo, gota, clave: [claro, sombra].join('|') };
+}
+
+/** Punto blando para la nieve que levanta el viento. */
+function punto(tam) {
   const c = document.createElement('canvas');
   c.width = c.height = tam;
   const g = c.getContext('2d');
-  for (let i = 0; i < 5; i++) {
-    const r = tam * (0.22 + Math.random() * 0.2);
-    const x = tam / 2 + (Math.random() - 0.5) * tam * 0.44;
-    const y = tam / 2 + (Math.random() - 0.5) * tam * 0.3;
-    const grad = g.createRadialGradient(x, y, 0, x, y, r);
-    grad.addColorStop(0, 'rgba(255,255,255,0.5)');
-    grad.addColorStop(0.5, 'rgba(255,255,255,0.22)');
-    grad.addColorStop(1, 'rgba(255,255,255,0)');
-    g.fillStyle = grad;
-    g.beginPath(); g.arc(x, y, r, 0, 7); g.fill();
-  }
+  const grad = g.createRadialGradient(tam / 2, tam / 2, 0, tam / 2, tam / 2, tam / 2);
+  grad.addColorStop(0, 'rgba(255,255,255,0.9)');
+  grad.addColorStop(0.45, 'rgba(255,255,255,0.35)');
+  grad.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = grad;
+  g.fillRect(0, 0, tam, tam);
   return c;
+}
+
+/* ------------------------------------------------- viento y fase del agua */
+
+/** Velocidades de caída (m/s): un copo cae a ~1 m/s, el aguanieve a ~2,5 y
+ *  la lluvia a 6–7. Con el mismo viento, la nieve viaja de lado y la lluvia
+ *  casi no se inclina: por eso una nevada con viento se ve tan distinta. */
+const CAIDA = { nieve: 1.0, agua: 2.5, lluvia: 6.5 };
+
+/** Componente del viento sobre el eje de la pantalla, en m/s; positiva hacia
+ *  la derecha. `direccion` es de dónde VIENE (convenio meteorológico): el
+ *  aire va hacia direccion + 180°. La componente hacia el fondo no se ve en
+ *  una vista de frente y no se dibuja. */
+function vientoEnPantalla(c, azDer) {
+  if (!c || c.viento == null || c.direccion == null) return null;
+  return (c.viento / 3.6) * Math.cos((c.direccion + 180 - azDer) * RAD);
+}
+
+/** Altitud a la que la precipitación cambia de nieve a lluvia en un sector,
+ *  según la fase que el motor da en cada cota (la misma que leen las fichas):
+ *  a medio camino entre la última cota con nieve y la primera con lluvia.
+ *  Todo nieve o todo lluvia: la línea queda fuera del dibujo. */
+function cotaDeFase(s) {
+  if (!s) return null;
+  const c = ['alta', 'media', 'baja'].map(n => s.cotas[n]).filter(x => x.tipoPrecip !== 'ninguna');
+  if (!c.length) return null;
+  let nieve = null;
+  for (const x of c) {
+    if (x.tipoPrecip === 'nieve') { nieve = x; continue; }
+    if (x.tipoPrecip === 'aguanieve') return x.m;
+    return nieve ? (nieve.m + x.m) / 2 : 9000;
+  }
+  return -1000;
 }
 
 /** Interpolación suave de un valor por sector a lo largo del eje horizontal.
@@ -85,8 +252,22 @@ export class Mundo {
     this.imgs = [...escena.querySelectorAll('.mu-lamina')];
     this.imgActiva = 0;
     this.laminaActual = null;
-    this.sprites = [borrón(192), borrón(192), borrón(192)];
+    this.formas = {
+      cumulo: [formaNube('cumulo', 11), formaNube('cumulo', 23), formaNube('cumulo', 37)],
+      estrato: [formaNube('estrato', 41), formaNube('estrato', 53)],
+      cirro: [formaNube('cirro', 61), formaNube('cirro', 73)],
+    };
+    this.sprites = this.formas.cumulo.map(f => f.canvas);
+    this.punto = punto(32);
     this.particulas = [];
+    this.ventisca = [];
+    // Un cubo por tipo (nieve, agua, lluvia) × profundidad × nivel de alfa:
+    // se rellenan en cada fotograma sin crear nada y se pintan de una vez.
+    this._cubos = Array.from({ length: 3 * 3 * 4 }, () => []);
+    this._estrellas = Array.from({ length: 160 }, (_, i) => ({
+      x: hash(i, 1, 7), y: Math.pow(hash(i, 2, 7), 1.4) * 0.72,
+      r: 0.5 + hash(i, 3, 7) * 0.9, b: 0.35 + hash(i, 4, 7) * 0.65, f: hash(i, 5, 7) * 6.28,
+    }));
     this.animando = false;
     this.reducido = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     this.t0 = 0;
@@ -113,9 +294,17 @@ export class Mundo {
 
   /** Nuevo estado meteorológico: recalcula capas estáticas y los campos que
    *  usará la animación. Es el único punto de entrada desde la aplicación. */
-  aplica(estado, luz) {
+  aplica(estado, luz, contexto = {}) {
     this.estado = estado;
     this.luz = luz;
+    // Nieve acumulada medida (cm) o null si no hay dato: sin dato no se
+    // dibuja nieve levantada por el viento salvo que esté nevando.
+    this.nieveAcumulada = contexto.nieveAcumuladaCm ?? null;
+    this.tono = tonoAtmos(luz);
+    if (this.tono.clave !== this._claveTono) {
+      this._claveTono = this.tono.clave;
+      for (const lista of Object.values(this.formas)) lista.forEach(f => tiñe(f, this.tono));
+    }
     this._eligeLamina(luz);
     this._prepara();
     this._pinta(performance.now());
@@ -170,6 +359,7 @@ export class Mundo {
     const nc = this.pano.raster.ancho;
     const A = this.pano.ancho;
     const S = id => est.sectores[id];
+    const azDer = this.pano.proyeccion.azimut_pantalla_derecha;
 
     this.campos = {
       nubAlta: porColumna(sectores, id => S(id)?.cotas.alta.nubosidadAlta ?? 0, nc, A),
@@ -180,21 +370,51 @@ export class Mundo {
       nieblaTecho: porColumna(sectores, id => S(id)?.niebla?.techo ?? null, nc, A),
       nieblaDens: porColumna(sectores, id => S(id)?.niebla?.densidad ?? 0, nc, A),
       nubTotal: porColumna(sectores, id => S(id)?.cotas.alta.nubosidad ?? 0, nc, A),
-      nieve: porColumna(sectores, id => {
+      // Intensidad: la mayor de las cotas donde precipita. La fase ya no va
+      // por columna sino por altura (cotaFase): en el mismo sector puede
+      // nevar arriba y llover abajo.
+      precip: porColumna(sectores, id => {
         const s = S(id); if (!s) return 0;
-        const c = [s.cotas.alta, s.cotas.media];
-        return c.some(x => x.tipoPrecip === 'nieve') ? s.cotas.alta.intensidadPrecip : 0;
+        return Math.max(...['alta', 'media', 'baja'].map(n =>
+          s.cotas[n].tipoPrecip !== 'ninguna' ? s.cotas[n].intensidadPrecip : 0));
       }, nc, A),
-      lluvia: porColumna(sectores, id => {
-        const s = S(id); if (!s) return 0;
-        return ['lluvia', 'aguanieve'].includes(s.cotas.baja.tipoPrecip) ? s.cotas.baja.intensidadPrecip : 0;
+      cotaFase: porColumna(sectores, id => cotaDeFase(S(id)), nc, A),
+      vientoU: porColumna(sectores, id => vientoEnPantalla(S(id)?.cotas.media, azDer), nc, A),
+      vientoUAlta: porColumna(sectores, id => vientoEnPantalla(S(id)?.cotas.alta, azDer), nc, A),
+      // racha por encima del medio, m/s: cuánto se agita lo que cae
+      racheo: porColumna(sectores, id => {
+        const c = S(id)?.cotas.media;
+        return c?.rachas != null && c?.viento != null ? Math.max(0, c.rachas - c.viento) / 3.6 : null;
+      }, nc, A),
+      // fuerza efectiva en la cresta, la misma regla de vientoEnCristiano
+      fuerzaAlta: porColumna(sectores, id => {
+        const c = S(id)?.cotas.alta;
+        return c?.viento != null ? Math.max(c.viento, (c.rachas ?? 0) * 0.72) : null;
+      }, nc, A),
+      nevandoAlta: porColumna(sectores, id => S(id)?.cotas.alta.tipoPrecip === 'nieve' ? 1 : 0, nc, A),
+      // La mejor visibilidad del sector: la niebla y la capa ya se dibujan
+      // aparte; esto es lo que la nevada o la calima quitan a todo el sector.
+      visibilidad: porColumna(sectores, id => {
+        const v = ['alta', 'media', 'baja'].map(n => S(id)?.cotas[n].visibilidad).filter(x => x != null);
+        return v.length ? Math.max(...v) : null;
       }, nc, A),
     };
+    const nf = this.pano.raster.alto;
+    const fila = new Float32Array(nc);
+    for (let x = 0; x < nc; x++) {
+      const m = this.campos.cotaFase[x];
+      fila[x] = m >= 8000 ? -1 : m <= 0 ? 2 : this.sup.filaDeAltitud(x, m) / nf;
+    }
+    this.faseFila = this._suaviza(this._mediana(fila, 9), 8);
+    const ua = this.campos.vientoUAlta;
+    this.vientoAlto = ua.reduce((a, b) => a + b, 0) / Math.max(1, ua.length);
 
     this._preparaSombraNube();
+    this._preparaVelo();
     this._preparaNiebla();
     this._preparaCapa();
     this._preparaParticulas();
+    this._preparaVentisca();
   }
 
   /** Lienzo de una capa, limpio y del tamaño del relieve. Se reutiliza:
@@ -316,6 +536,47 @@ export class Mundo {
     g.globalCompositeOperation = 'source-over';
   }
 
+  /** Velo de visibilidad. Con 40 km de visibilidad se ve todo; con 3 km, en
+   *  plena nevada, las crestas del fondo desaparecen y el primer plano
+   *  aguanta. Es la ley de Koschmieder: el contraste cae como
+   *  exp(−3,912 · d / V), con d la distancia y V la visibilidad. La distancia
+   *  sale de la profundidad de cada píxel (Superficie.profundidad), medida
+   *  desde el borde delantero del dibujo. Por encima de 15 km no se pinta
+   *  nada: la lámina ya lleva su perspectiva aérea de día claro, y se resta
+   *  para no contarla dos veces. Tope de opacidad 0,6, convención: es una
+   *  vista para leer la montaña, y el primer plano tiene que seguir ahí. */
+  _preparaVelo() {
+    const nc = this.pano.raster.ancho, nf = this.pano.raster.alto;
+    const VIS_LIMPIA = 15000;
+    const vis = this.campos.visibilidad;
+    this.hayVelo = vis.some(v => v > 0 && v < VIS_LIMPIA * 0.95);
+    if (!this.hayVelo) return;
+    const c = this._lienzo('_veloOff', nc, nf);
+    const g = c.getContext('2d');
+    const prof = this.sup.profundidad();
+    const pr = this.pano.proyeccion;
+    const fondo = pr.v_max - pr.v_min;
+    const img = g.createImageData(nc, nf);
+    const d = img.data, [r, gg, b] = this.tono.velo;
+    const k = new Float32Array(nc);
+    for (let x = 0; x < nc; x++) {
+      const v = vis[x] > 0 ? vis[x] : VIS_LIMPIA;
+      k[x] = Math.max(0, 3.912 * (1 / Math.max(150, v) - 1 / VIS_LIMPIA));
+    }
+    for (let y = 0; y < nf; y++) {
+      for (let x = 0; x < nc; x++) {
+        const i = y * nc + x;
+        if (!k[x] || this.sup.datos[i * 4] === 0) continue;     // cielo
+        const dist = prof[i] * fondo;
+        const a = Math.min(0.6, 1 - Math.exp(-k[x] * dist));
+        if (a < 0.01) continue;
+        const o = i * 4;
+        d[o] = r; d[o + 1] = gg; d[o + 2] = b; d[o + 3] = a * 255;
+      }
+    }
+    g.putImageData(img, 0, 0);
+  }
+
   /** Banco de nubes apoyado en una línea de altitud.
    *
    *  La primera versión rellenaba de blanco todo lo que quedaba por debajo
@@ -368,10 +629,11 @@ export class Mundo {
     // Velo tenue por debajo de la línea: el fondo del valle pierde contraste,
     // pero se sigue viendo. Tope de opacidad 0,46, no 1.
     const inf = new Float32Array(nc).fill(nf + 6);
+    const v = this.tono.velo.join(',');
     this._rellena(g, nc, nf, borde, inf, [
-      [0, 'rgba(242,248,253,0)'],
-      [0.2, 'rgba(238,246,252,0.55)'],
-      [1, 'rgba(232,242,250,0.8)'],
+      [0, `rgba(${v},0)`],
+      [0.2, `rgba(${v},0.55)`],
+      [1, `rgba(${v},0.8)`],
     ], dens, 0.46);
     // Y encima el banco de nubes propiamente dicho.
     this._nubesEnLinea(g, nc, nf, borde, dens,
@@ -398,51 +660,123 @@ export class Mundo {
     const bordeSup = this._suaviza(this._mediana(sup, 7), 6);
     // Primero el velo y luego las nubes: _rellena termina con un recorte
     // destination-in que borraría cualquier cosa pintada antes.
+    // Arriba la cara iluminada de la capa, abajo su base en sombra.
+    const cl = this.tono.claro.join(','), so = mezclaRGB(this.tono.claro, this.tono.sombra, 0.6).join(',');
     this._rellena(g, nc, nf, bordeSup,
       this._suaviza(this._mediana(inf, 7), 6), [
-      [0, 'rgba(250,253,255,0)'],
-      [0.3, 'rgba(246,251,254,0.8)'],
-      [0.75, 'rgba(238,246,252,0.6)'],
-      [1, 'rgba(232,242,249,0)'],
+      [0, `rgba(${cl},0)`],
+      [0.3, `rgba(${cl},0.8)`],
+      [0.75, `rgba(${so},0.6)`],
+      [1, `rgba(${so},0)`],
     ], this._suaviza(intens, 9), 0.8);
     this._nubesEnLinea(g, nc, nf, bordeSup, this._suaviza(intens, 8),
       { cuantas: 22, solape: 2.4, alto: 0.16, alfaMax: 0.56 });
   }
 
   _preparaParticulas() {
-    const { nieve, lluvia } = this.campos;
+    const { precip } = this.campos;
     const nc = this.pano.raster.ancho;
-    const total = nieve.reduce((a, b) => a + b, 0) / nc;
-    const totalLl = lluvia.reduce((a, b) => a + b, 0) / nc;
-    const n = Math.round(Math.min(230, (total * 190 + totalLl * 120)));
-    this.particulas.length = 0;
-    for (let i = 0; i < n; i++) this.particulas.push(this._nuevaParticula(true));
+    const total = precip.reduce((a, b) => a + b, 0) / nc;
+    const n = Math.round(Math.min(260, total * 230));
+    // Se reutilizan los objetos: crear y tirar cientos en cada cambio de
+    // hora es presión de memoria que se nota en el Mac de 2017.
+    while (this.particulas.length < n) this.particulas.push({});
+    this.particulas.length = n;
+    for (const p of this.particulas) this._nuevaParticula(p, true);
   }
 
-  _nuevaParticula(inicial) {
+  /** Inclinación de lo que cae: píxeles de desplazamiento lateral por píxel
+   *  de caída. Viento entre velocidad de caída, y entre la exageración
+   *  vertical del dibujo, que estira la caída pero no el viento. */
+  _inclinacion(col, tipo) {
+    const u = this.campos.vientoU[col] || 0;
+    const e = this.pano.proyeccion.exageracion_vertical;
+    return Math.max(-3, Math.min(3, u / CAIDA[tipo] / e));
+  }
+
+  _faseEn(p, col) {
+    const f = this.faseFila[col];
+    return p.y < f ? 'nieve' : p.y < f + 0.03 ? 'agua' : 'lluvia';
+  }
+
+  _nuevaParticula(p, inicial) {
     const nc = this.pano.raster.ancho;
-    const { nieve, lluvia } = this.campos;
+    const { precip } = this.campos;
     // Se sortea la columna con probabilidad proporcional a la intensidad:
     // así la precipitación cae donde el dato dice que cae.
     let x = 0, intento = 0;
     do { x = Math.floor(Math.random() * nc); intento++; }
-    while (intento < 24 && Math.random() > Math.max(nieve[x], lluvia[x]));
-    const esNieve = nieve[x] >= lluvia[x];
+    while (intento < 24 && Math.random() > precip[x]);
     const techo = this.campos.capaBase[x] > 0
       ? this.sup.filaDeAltitud(x, this.campos.capaBase[x]) : 0;
     const y0 = Math.max(0, Math.min(0.9, techo / this.pano.raster.alto));
-    return {
-      // Al poblar por primera vez se reparten ENTRE la base de la nube y el
-      // suelo, no por todo el alto: si no, el primer medio segundo salían
-      // copos cayendo por encima de las cumbres, fuera de la nube.
-      x: x / nc,
-      y: inicial ? y0 + Math.random() * (1 - y0) : y0,
-      y0,
-      esNieve,
-      v: esNieve ? 0.035 + Math.random() * 0.04 : 0.18 + Math.random() * 0.1,
-      r: esNieve ? 1.1 + Math.random() * 1.3 : 0.7,
-      fase: Math.random() * 6.28,
-    };
+    p.y0 = y0;
+    // Al poblar por primera vez se reparten ENTRE la base de la nube y el
+    // suelo, no por todo el alto: si no, el primer medio segundo salían
+    // copos cayendo por encima de las cumbres, fuera de la nube.
+    p.y = inicial ? y0 + Math.random() * (1 - y0) : y0;
+    // Con viento, el copo nace a barlovento: la mitad de su caída queda
+    // encima de la columna sorteada y no se va entera al sector de al lado.
+    const aspecto = this.atmos.height / Math.max(1, this.atmos.width);
+    const inc = this._inclinacion(x, this._faseEn(p, x));
+    p.x = x / nc - (inicial ? 0 : inc * (1 - y0) * aspecto * 0.5);
+    // Tres planos: cerca (grande, rápido), medio y lejos (pequeño, lento y
+    // velado). Sin profundidad, la nevada es una cortina plana.
+    const r = Math.random();
+    p.k = r < 0.25 ? 0 : r < 0.7 ? 1 : 2;
+    p.vNieve = 0.035 + Math.random() * 0.04;
+    p.vLluvia = 0.18 + Math.random() * 0.1;
+    p.r = 1.1 + Math.random() * 1.3;
+    p.fase = Math.random() * 6.28;
+    return p;
+  }
+
+  /** Nieve levantada por el viento en las crestas (ventisca). Hace falta
+   *  viento fuerte en la cota alta (≥ 40 km/h, el umbral de «Viento fuerte»
+   *  de vientoEnCristiano) y nieve suelta: que esté nevando arriba o que el
+   *  sensor mida nieve acumulada (≥ 10 cm, el ruido del sensor). Sin dato de
+   *  nieve acumulada no se supone que la haya. El umbral de arrastre es
+   *  convención: en la realidad depende de lo reciente y suelta que esté. */
+  _preparaVentisca() {
+    const nc = this.pano.raster.ancho;
+    const { fuerzaAlta, nevandoAlta } = this.campos;
+    const suelo = this.nieveAcumulada != null && this.nieveAcumulada >= 10;
+    const peso = new Float32Array(nc);
+    let suma = 0;
+    for (let x = 0; x < nc; x++) {
+      if (this.sup.crestaY[x] < 0) continue;
+      const suelta = suelo || nevandoAlta[x] > 0.5;
+      const f = fuerzaAlta[x] - 40;
+      if (!suelta || f < 0) continue;
+      peso[x] = Math.min(1, 0.25 + f / 40);
+      suma += peso[x];
+    }
+    this.pesoVentisca = peso;
+    const n = suma ? Math.round(Math.min(110, 20 + (suma / nc) * 160)) : 0;
+    while (this.ventisca.length < n) this.ventisca.push({});
+    this.ventisca.length = n;
+    for (const p of this.ventisca) this._nuevaVentisca(p, true);
+  }
+
+  _nuevaVentisca(p, inicial) {
+    const nc = this.pano.raster.ancho, nf = this.pano.raster.alto;
+    let x = 0, intento = 0;
+    do { x = Math.floor(Math.random() * nc); intento++; }
+    while (intento < 40 && Math.random() > this.pesoVentisca[x]);
+    const f = this.pesoVentisca[x];
+    const u = this.campos.vientoUAlta[x] || 0;
+    const fuerza = Math.max(1, this.campos.fuerzaAlta[x] / 3.6);
+    // Sale a sotavento de la cresta, en la dirección del viento en pantalla;
+    // si el viento sopla hacia el fondo, la nube de nieve sube.
+    const lado = u / fuerza;
+    p.x = x / nc; p.y = (this.sup.crestaY[x] + 1) / nf;
+    // Hasta ~0,1 del ancho (algo más de 1 km) antes de deshacerse.
+    p.vx = lado * (0.014 + f * 0.022) + (Math.random() - 0.5) * 0.004;
+    p.vy = -(0.006 + Math.random() * 0.014) * (1.2 - Math.abs(lado) * 0.6);
+    p.max = 1.3 + Math.random() * 1.5;
+    p.vida = inicial ? Math.random() * p.max : 0;
+    p.f = f;
+    return p;
   }
 
   /* --------------------------------------------------------- fotogramas */
@@ -509,6 +843,8 @@ export class Mundo {
     g.fillStyle = gh;
     g.fillRect(0, 0, W, horizonte);
 
+    if (luz.esNoche) this._pintaEstrellas(g, W, horizonte, ts);
+
     // Sol o luna. El azimut real se mapea sobre el eje de la panorámica; es
     // una aproximación declarada: en una proyección paralela el sol no tiene
     // una posición exacta en pantalla.
@@ -550,26 +886,54 @@ export class Mundo {
     this._pintaNubesAltas(g, W, horizonte, ts);
   }
 
+  /** Estrellas con el cielo despejado. Se apagan donde hay nube (por
+   *  columna, el mismo dato que oscurece el cielo) y con luna llena se ven
+   *  menos, como en la montaña de verdad. Fijas por semilla. */
+  _pintaEstrellas(g, W, horizonte, ts) {
+    const { nubTotal } = this.campos;
+    const nc = nubTotal.length;
+    const luna = this.luz.lunaVisible ? 1 - 0.6 * this.luz.luna.iluminacion : 1;
+    const t = this.reducido ? 0 : ts * 0.001;
+    g.fillStyle = COLOR.hielo;
+    for (const e of this._estrellas) {
+      const nub = nubTotal[Math.min(nc - 1, Math.floor(e.x * nc))];
+      const a = Math.max(0, 1 - nub / 45) * luna * e.b * (0.8 + 0.2 * Math.sin(t * 1.3 + e.f));
+      if (a < 0.04) continue;
+      g.globalAlpha = a;
+      // nunca por debajo de un píxel del lienzo, que va a ~0,6 de la pantalla
+      const s = Math.max(1, e.r * W / 700);
+      g.fillRect(e.x * W - s / 2, e.y * horizonte - s / 2, s, s);
+    }
+    g.globalAlpha = 1;
+  }
+
   _pintaNubesAltas(g, W, horizonte, ts) {
     const { nubAlta, nubMedia } = this.campos;
     const nc = nubAlta.length;
-    const t = this.reducido ? 0 : ts * 0.000006;
+    // Las nubes viajan con el viento de arriba, hacia donde sopla en
+    // pantalla y más deprisa cuanto más sopla. Antes iban siempre a la
+    // derecha, a la misma velocidad.
+    const sentido = this.vientoAlto < 0 ? -1 : 1;
+    const ritmo = 0.4 + Math.min(1.6, Math.abs(this.vientoAlto) / 8);
+    const t = this.reducido ? 0 : ts * 0.000006 * ritmo * sentido;
     g.save();
     for (let capa = 0; capa < 2; capa++) {
       const campo = capa === 0 ? nubAlta : nubMedia;
       const vel = capa === 0 ? 0.55 : 1.0;
       const base = capa === 0 ? horizonte * 0.22 : horizonte * 0.46;
-      const sprite = this.sprites[capa];
+      const formas = capa === 0 ? this.formas.cirro : this.formas.estrato;
       for (let k = 0; k < 16; k++) {
-        const u = (k / 16 + t * vel) % 1;
+        const u = ((k / 16 + t * vel) % 1 + 1) % 1;
         const col = Math.min(nc - 1, Math.floor(u * nc));
         const cob = campo[col] / 100;
         if (cob < 0.08) continue;
+        const f = formas[k % formas.length];
         const x = u * (W * 1.2) - W * 0.1;
         const y = base + Math.sin(k * 2.4) * horizonte * 0.08;
-        const s = W * (capa === 0 ? 0.17 : 0.22) * (0.7 + cob * 0.7);
-        g.globalAlpha = Math.min(0.5, cob * (capa === 0 ? 0.42 : 0.55));
-        g.drawImage(sprite, x - s / 2, y - s / 4, s, s / 2);
+        const s = W * (capa === 0 ? 0.22 : 0.24) * (0.7 + cob * 0.7);
+        const alto = s * f.h / f.w;
+        g.globalAlpha = Math.min(0.75, cob * (capa === 0 ? 0.6 : 0.8));
+        g.drawImage(f.canvas, x - s / 2, y - alto / 2, s, alto);
       }
     }
     g.restore();
@@ -581,6 +945,7 @@ export class Mundo {
     const t = this.reducido ? 0 : ts * 0.001;
 
     if (this.haySombraNube) g.drawImage(this._sombraOff, 0, 0, W, H);
+    if (this.hayVelo) g.drawImage(this._veloOff, 0, 0, W, H);
     if (this.hayCapa) {
       // deriva lenta y respiración vertical: la capa está viva, no vibra
       const dx = Math.sin(t * 0.05) * W * 0.012;
@@ -595,38 +960,97 @@ export class Mundo {
       const dy = Math.sin(t * 0.06) * H * 0.004;
       g.drawImage(this._nieblaOff, 0, dy, W, H);
     }
+    if (this.ventisca.length) this._pintaVentisca(g, W, H);
     if (this.particulas.length) this._pintaPrecipitacion(g, W, H, t);
   }
 
+  _pintaVentisca(g, W, H) {
+    const dt = this.reducido ? 0 : 0.016 * 2;
+    const tam = W / 70;
+    for (const p of this.ventisca) {
+      p.vida += dt;
+      if (p.vida > p.max) this._nuevaVentisca(p, false);
+      const e = p.vida / p.max;
+      // sube con el remolino y vuelve a caer: la nieve pesa
+      const x = (p.x + p.vx * p.vida) * W;
+      const y = (p.y + p.vy * p.vida + 0.012 * p.vida * p.vida) * H;
+      const s = tam * (0.35 + e * 1.4);
+      g.globalAlpha = 0.3 * p.f * Math.sin(Math.PI * Math.min(1, e * 1.15));
+      g.drawImage(this.punto, x - s / 2, y - s / 2, s, s);
+    }
+    g.globalAlpha = 1;
+  }
+
+  /** Nieve, aguanieve y lluvia. Cada partícula cae con la velocidad de su
+   *  fase y el viento de su columna la inclina; al cruzar la cota donde el
+   *  motor cambia de fase, el copo se funde y cae como gota. Fuera del área
+   *  donde precipita se desvanece: el viento la puede sacar del sector, pero
+   *  el dato no dice que allí precipite. */
   _pintaPrecipitacion(g, W, H, t) {
-    const nieve = [], lluvia = [];
+    const nc = this.pano.raster.ancho;
+    const { precip, racheo } = this.campos;
+    const aspecto = H / W;
+    const cubos = this._cubos;
+    for (const c of cubos) c.length = 0;
+    const PROF = [1.35, 1, 0.68];
     for (const p of this.particulas) {
+      const col = Math.max(0, Math.min(nc - 1, Math.round(p.x * nc)));
+      const fase = this._faseEn(p, col);
+      const vy = (fase === 'nieve' ? p.vNieve : fase === 'agua' ? p.vLluvia * 0.5 : p.vLluvia) * PROF[p.k];
+      const inc = this._inclinacion(col, fase);
       if (!this.reducido) {
-        p.y += p.v * 0.016;
-        if (p.y > 1.02) { Object.assign(p, this._nuevaParticula(false)); p.y = p.y0; }
+        p.y += vy * 0.016;
+        p.x += vy * 0.016 * inc * aspecto;
+        if (p.y > 1.02 || p.x < -0.06 || p.x > 1.06) { this._nuevaParticula(p, false); continue; }
       }
-      (p.esNieve ? nieve : lluvia).push(p);
+      const alfa = Math.min(1, precip[col] * 3);
+      const q = Math.round(alfa * 3);
+      if (!q) continue;
+      p._inc = inc; p._vy = vy; p._fase = fase;
+      const tipo = fase === 'nieve' ? 0 : fase === 'agua' ? 1 : 2;
+      cubos[(tipo * 3 + p.k) * 4 + q].push(p);
     }
-    if (nieve.length) {
-      g.fillStyle = 'rgba(255,255,255,0.86)';
-      g.beginPath();
-      for (const p of nieve) {
-        const x = (p.x + Math.sin(t * 0.7 + p.fase) * 0.006) * W;
-        const y = p.y * H;
-        g.moveTo(x + p.r, y);
-        g.arc(x, y, p.r, 0, 7);
+    const velo = this.tono.velo;
+    const grosor = Math.max(1, W / 700);
+    for (let tipo = 0; tipo < 3; tipo++) {
+      const propio = tipo === 0 ? this.tono.copo : tipo === 1 ? mezclaRGB(this.tono.copo, this.tono.gota, 0.5) : this.tono.gota;
+      for (let k = 0; k < 3; k++) {
+        // lo lejano se tiñe del velo del aire, como el relieve
+        const col = (k === 2 ? mezclaRGB(propio, velo, 0.45) : propio).join(',');
+        const base = [0.9, 0.8, 0.55][k];
+        for (let q = 1; q < 4; q++) {
+          const lista = cubos[(tipo * 3 + k) * 4 + q];
+          if (!lista.length) continue;
+          const a = base * q / 3;
+          if (tipo === 0) {
+            g.fillStyle = `rgba(${col},${a * 0.95})`;
+            g.beginPath();
+            for (const p of lista) {
+              // el remolino crece con las rachas
+              const giro = 0.004 + Math.min(0.012, (racheo[Math.round(p.x * (nc - 1))] || 0) * 0.0012);
+              const x = (p.x + Math.sin(t * 0.7 + p.fase) * giro) * W;
+              const y = p.y * H, r = p.r * PROF[p.k] * (k === 2 ? 0.75 : 1);
+              g.moveTo(x + r, y);
+              g.arc(x, y, r, 0, 7);
+            }
+            g.fill();
+          } else {
+            // La gota se ve como un trazo: lo que recorre mientras el ojo la
+            // mira. Va en la dirección real de caída, inclinada por el viento.
+            g.strokeStyle = `rgba(${col},${a * (tipo === 1 ? 0.8 : 0.7)})`;
+            g.lineWidth = [1.3, 1, 0.7][k] * grosor;
+            g.beginPath();
+            for (const p of lista) {
+              const x = p.x * W, y = p.y * H;
+              const largo = H * (tipo === 1 ? 0.009 : 0.02) * PROF[p.k];
+              const n = Math.hypot(1, p._inc);
+              g.moveTo(x, y);
+              g.lineTo(x - (p._inc / n) * largo, y - largo / n);
+            }
+            g.stroke();
+          }
+        }
       }
-      g.fill();
-    }
-    if (lluvia.length) {
-      g.strokeStyle = 'rgba(214,232,244,0.6)';
-      g.lineWidth = 0.9;
-      g.beginPath();
-      for (const p of lluvia) {
-        const x = p.x * W, y = p.y * H;
-        g.moveTo(x, y); g.lineTo(x + W * 0.002, y + H * 0.018);
-      }
-      g.stroke();
     }
   }
 }

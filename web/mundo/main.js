@@ -225,7 +225,9 @@ function pintaTodo() {
     ? operativaDemo(app.pano)
     : operativaReal(app.pano, app.nieve, doc);
 
-  app.mundo.aplica(estado, luz);
+  // La nieve acumulada medida decide si el viento puede levantar nieve en
+  // las crestas; los escenarios no la traen y sólo cuenta lo que nieva.
+  app.mundo.aplica(estado, luz, { nieveAcumuladaCm: doc.nieve_suelo?.cm ?? null });
   // Esquiadores del instante mirado y, encima, que el tiempo mande.
   const notaVida = app.vida.afluencia(fecha, doc.afluencia || null);
   cedeAlTiempo($('escena'), estado);
