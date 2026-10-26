@@ -42,6 +42,15 @@ sigue, por orden, y lo que espera una decisión.
   última lectura para corregir las primeras horas de la previsión, medido
   antes con el archivo de verificación.
 
+- **Auditoría de experiencia, fase 1** (2026-10-26): la portada pasa de ~20
+  pantallas a ~11,5 en móvil. Fuera los escenarios de demostración (con
+  `?demo`), «Modelos» a `modelos.html`, una sola valoración «¿Se esquía?» y la
+  nieve acumulada una vez. Pendiente (fases 2 y 3): una sola tabla de
+  previsión con conmutador «Por tramos | Hora a hora» en vez de Previsión +
+  Semana, un selector global de sector y cota, páginas por sector (fichas +
+  pistas y remontes), tira de 7 días y plan resumido en la portada, y los
+  sectores visibles en el hero en móvil.
+
 ## Siguientes pasos, por orden
 
 1. **Validar en temporada lo que hoy es convención.** El plan del día y el

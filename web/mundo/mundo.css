@@ -514,6 +514,8 @@ input, select, textarea { font-size: 16px; }
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 @media (min-width: 900px) { .pv-resumen { grid-template-columns: 1.25fr repeat(4, minmax(0, 1fr)); } }
+/* Con nieve, «El día» lleva además la nieve acumulada: seis datos. */
+@media (min-width: 900px) { .pv-resumen--6 { grid-template-columns: 1.25fr repeat(5, minmax(0, 1fr)); } }
 .pv-franja, .pv-dato { border-radius: 12px; padding: 14px 15px 13px; min-width: 0; }
 .pv-dato { background: var(--papel); border: 1px solid var(--linea); }
 .pv-franja { grid-column: 1 / -1; color: var(--marino); border: 1px solid; }
@@ -654,7 +656,7 @@ input, select, textarea { font-size: 16px; }
    «Observado» del libro, no un color nuevo. */
 .mu-ahora { background: var(--carta); }
 .ah-datos { margin-bottom: 10px; }
-@media (min-width: 900px) { .ah-datos { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
+@media (min-width: 900px) { .ah-datos { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 .ah-sd { color: var(--sindatos); font-weight: 600; }
 .ah-vieja { color: #A35F00; font-weight: 600; }
 .ah-h3 { margin: 18px 0 8px; font-size: 11px; letter-spacing: 1.8px; text-transform: uppercase; font-weight: 800; color: var(--acero); }
@@ -669,7 +671,7 @@ input, select, textarea { font-size: 16px; }
    define). Los tramos de bloques de 6 h llevan el fondo de papel, como la
    tendencia: mismo dato, menos detalle. */
 .se-resumen { margin-bottom: 14px; }
-@media (min-width: 900px) { .se-resumen { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+@media (min-width: 900px) { .se-resumen { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 .se-tabla td.se-bloque { background: var(--papel); }
 .se-tramo { font-size: 10.5px; font-weight: 700; color: var(--acero); }
 .se-acuerdo { display: inline-flex; }

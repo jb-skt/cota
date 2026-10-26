@@ -23,7 +23,7 @@
 
 import { posicionSolar } from './meteo.js';
 import { instanteDe } from './datos.js';
-import { partes, valoraCota, diasDisponibles, sueloDelDia, textoSuelo, NIVELES, DIA_ESQUI } from './prevision.js';
+import { partes, valoraCota, diasDisponibles, sueloDelDia, NIVELES, DIA_ESQUI } from './prevision.js';
 import { espera } from './afluencia.js';
 import { pestanasDia } from './ui.js';
 
@@ -1104,7 +1104,7 @@ export function pintaRuta(cont, doc, pano, sol, normaliza, op) {
         ? '<span class="mu-natur mu-natur--sim">Simulado</span> Tu plan del día · así sería con nieve'
         : '<span class="mu-natur mu-natur--est">Estimado</span> Tu plan del día · recomendación COTA'}</p>
       <h2 class="mu-cap__tit">${calculando ? 'Calculando el plan…' : esc(ruta?.titular || 'Sin plan para este día')}</h2>
-      ${simulado ? `<p class="pv-nota rt-simulado">${esc(`${suelo.estado === 'poca' ? 'Poca nieve para esquiar' : 'No hay nieve para esquiar'} (nieve acumulada: ${textoSuelo(suelo)}). Este recorrido es una simulación con el tiempo previsto de ese día, como si la estación estuviera innivada y abierta: no es una recomendación para ir.`)}</p>` : ''}
+      ${simulado ? `<p class="pv-nota rt-simulado">${esc(`${suelo.estado === 'poca' ? 'Poca nieve para esquiar' : 'No hay nieve para esquiar'}. Este recorrido es una simulación con el tiempo previsto de ese día, como si la estación estuviera innivada y abierta: no es una recomendación para ir.`)}</p>` : ''}
       <div class="pv-controles rt-controles">
         ${pestanasDia('ruta', dias, fecha)}
         <div class="rt-grupo"><span class="rt-grupo__etq">Aparco en</span>${seg('Aparco en', ENTRADAS, op.inicio, 'inicio')}</div>

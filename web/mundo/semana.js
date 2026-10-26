@@ -16,7 +16,7 @@
 import { iconoCota, iconoLineal } from './ui.js';
 import { cotaNieve, estadoCielo } from './meteo.js';
 import { partes, nombreDia, valoraCota, NIVELES, simbolo, flecha, rumbo, docLargo,
-         diasEntre, sensHTML, dato } from './prevision.js';
+         diasEntre, sensHTML, dato, seEsquia, chipEsquia } from './prevision.js';
 
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c =>
   ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -151,15 +151,9 @@ function estadoSuelo(cm, u) {
   return { cm: Math.round(cm), estado: cm < u.sin_nieve ? 'sin_nieve' : cm < u.esquiable ? 'poca' : 'hay' };
 }
 
-/** ¿Se esquía en el tramo? El tiempo (la valoración de siempre) y, encima,
- *  la nieve acumulada: sin nieve, ✕; con poca, como mucho ▲. */
-function seEsquia(c) {
-  if (!c.valor) return null;
-  let { nivel, motivo } = c.valor;
-  if (c.suelo?.estado === 'sin_nieve') { nivel = 2; motivo = 'sin nieve acumulada'; }
-  else if (c.suelo?.estado === 'poca' && nivel < 1) { nivel = 1; motivo = 'poca nieve acumulada'; }
-  return { nivel, motivo };
-}
+/** ¿Se esquía en el tramo? La misma valoración que el resto de la web
+ *  (prevision.js → seEsquia): el tiempo y, encima, la nieve acumulada. */
+const esquiaTramo = c => seEsquia(c.valor, c.suelo);
 
 /* --------------------------------------------------------------- pintado */
 
@@ -176,7 +170,6 @@ function acuerdoHTML(a) {
   return `<span class="se-acuerdo" title="${x.texto}"><svg viewBox="0 0 12 12" aria-hidden="true">${x.svg}</svg><span class="mu-oculto">${x.texto}</span></span>`;
 }
 
-const chip = v => `<span class="pv-chip pv-chip--${NIVELES[v.nivel].id}" title="${esc(NIVELES[v.nivel].texto + (v.motivo ? ': ' + v.motivo : ''))}">${simbolo(v.nivel)}<span class="mu-oculto">${NIVELES[v.nivel].texto}${v.motivo ? ', ' + v.motivo : ''}</span></span>`;
 
 const cifra = (v, unidad, dec = 0) => (v == null || v < (dec ? 0.05 : 0.5) ? NADA
   : `<span class="pv-mm">${dec && v < 10 ? v.toFixed(1).replace('.', ',') : Math.round(v)}</span><span class="mu-oculto"> ${unidad}</span>`);
@@ -250,8 +243,8 @@ export function pintaSemana(cont, doc, pano, normaliza, op) {
     ['Rachas <small>km/h</small>', cols.map((c, k) => td(k,
         `<span class="pv-racha${(c.rachas ?? 0) >= 60 ? ' is-fuerte' : ''}">${Math.round(c.rachas ?? 0)}</span>`)),
       tend.map((t, k) => tdT(k, `<span class="pv-racha${(t.D.rachas[t.k] ?? 0) >= 60 ? ' is-fuerte' : ''}">${Math.round(t.D.rachas[t.k] ?? 0)}</span>`))],
-    ['¿Se esquía?', cols.map((c, k) => { const v = seEsquia(c);
-        return td(k, v ? chip(v) : sinValor('De noche no se valora')); }),
+    ['¿Se esquía?', cols.map((c, k) => { const v = esquiaTramo(c);
+        return td(k, v ? chipEsquia(v) : sinValor('De noche no se valora')); }),
       tend.map((t, k) => tdT(k, sinValor('Sin valoración a más de una semana')))],
     ['Modelos', cols.map((c, k) => td(k, acuerdoHTML(c.acuerdo))),
       tend.map((t, k) => tdT(k, acuerdoHTML(t.D.acuerdo?.[t.k])))],
@@ -262,15 +255,13 @@ export function pintaSemana(cont, doc, pano, normaliza, op) {
     .reduce((x, c) => x + c.nieve, 0);
   const n13 = suma(1, 3), n47 = suma(4, 7);
   const suelo = doc.nieve_suelo;
-  const mejor = cols.find(c => seEsquia(c)?.nivel === 0);
+  const mejor = cols.find(c => esquiaTramo(c)?.nivel === 0);
   const sinNieve = cols.filter(c => c.dia).every(c => c.suelo && c.suelo.estado !== 'hay');
   const cm = v => (v >= 0.5 ? `${Math.round(v)} cm` : 'Nada');
   const tramoTxt = c => `${nombreDia(c.fecha, hoy).corto === 'Hoy' ? 'Hoy' : nombreDia(c.fecha, hoy).corto === 'Mañana' ? 'Mañana' : `${partes(`${c.fecha}T00:00`).corto} ${partes(`${c.fecha}T00:00`).dia}`}, ${TRAMOS.find(x => x.id === c.id).etq.toLowerCase()}`;
 
   const resumen = `
     <div class="pv-resumen se-resumen">
-      ${dato(iconoLineal('nieve', 16), 'Nieve acumulada', suelo?.cm == null ? 'Sin dato' : `${suelo.cm} cm`,
-        suelo?.cm == null ? 'El sensor no ha dado lecturas' : `<span class="mu-natur mu-natur--obs">Observado</span> Sensor XEMA de ${esc(suelo.estacion.nombre)}, ${miles(suelo.estacion.m)} m`)}
       ${dato(iconoLineal('nieve', 16), 'Nieve prevista · días 1 a 3', cm(n13), `${esc(s.nombre)}, ${miles(m)} m · hora a hora`)}
       ${dato(iconoLineal('nieve', 16), 'Días 4 a 7', cm(n47), 'Bloques de 6 h: menos detalle')}
       ${dato(iconoLineal('despejado', 16), 'Mejor tramo para esquiar', mejor ? esc(tramoTxt(mejor)) : 'Ninguno',

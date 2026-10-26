@@ -84,6 +84,20 @@ export function valoraSector(sec) {
   return a.nivel >= m.nivel ? a : m;
 }
 
+/** «¿Se esquía?», la única valoración de la web (El día, Previsión y
+ *  Semana): la del tiempo (valoraCota o valoraSector) y, encima, la nieve
+ *  acumulada de sueloDelDia: sin nieve, ✕; con poca, como mucho ▲. «Sin
+ *  datos» de nieve no la cambia: no es «sin nieve». */
+export function seEsquia(v, suelo) {
+  if (!v) return null;
+  if (suelo?.estado === 'sin_nieve') return { nivel: 2, motivo: 'sin nieve acumulada' };
+  if (suelo?.estado === 'poca' && v.nivel < 1) return { nivel: 1, motivo: 'poca nieve acumulada' };
+  return v;
+}
+
+/** La pastilla de «¿Se esquía?»: símbolo y texto, no sólo color. */
+export const chipEsquia = v => `<span class="pv-chip pv-chip--${NIVELES[v.nivel].id}" title="${esc(NIVELES[v.nivel].texto + (v.motivo ? ': ' + v.motivo : ''))}">${simbolo(v.nivel)}<span class="mu-oculto">${NIVELES[v.nivel].texto}${v.motivo ? ', ' + v.motivo : ''}</span></span>`;
+
 /** La estación entera: el nivel que alcanzan al menos tres de los cuatro
  *  sectores. Un sector con niebla no estropea el día si los otros tres
  *  están bien, y así lo vería cualquiera que conozca la estación. */
@@ -235,13 +249,12 @@ export function sueloDelDia(doc, fecha, iAhora, normaliza) {
            cm: Math.round(cm), medido: s.cm, nueva, s };
 }
 
-/** «0 cm en el sensor de Bonaigua, a 2.262 m», con la prevista si la hay. */
-export function textoSuelo(suelo) {
-  const e = suelo.s.estacion;
-  const prevista = suelo.nueva >= 1 ? `; con la nieve prevista, unos ${suelo.cm} cm` : '';
-  // es-ES no agrupa los números de cuatro cifras: el punto se pone a mano.
-  const m = String(Math.round(e.m)).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
-  return `${suelo.medido} cm en el sensor de ${e.nombre}, a ${m} m${prevista}`;
+/** El mismo suelo con más nieve prevista encima: días 4 a 7, que no están
+ *  en las horas de sueloDelDia. */
+export function sueloMas(suelo, cm) {
+  if (!suelo || suelo.estado === 'sin_datos') return suelo;
+  const u = suelo.s.umbrales_cm, t = suelo.cm + cm;
+  return { ...suelo, cm: Math.round(t), estado: t < u.sin_nieve ? 'sin_nieve' : t < u.esquiable ? 'poca' : 'hay' };
 }
 
 /** La frase que leería un amigo que conoce la estación. Sin nieve en el
@@ -249,10 +262,10 @@ export function textoSuelo(suelo) {
 function titular(r, dia, suelo) {
   const cuando = dia.largo === 'hoy' ? 'Hoy' : dia.largo[0].toUpperCase() + dia.largo.slice(1);
   if (suelo.estado === 'sin_nieve') {
-    return `${cuando} no se puede esquiar: no hay nieve acumulada (${textoSuelo(suelo)}).`;
+    return `${cuando} no se puede esquiar: no hay nieve acumulada.`;
   }
   if (suelo.estado === 'poca') {
-    return `${cuando}, poca nieve para esquiar (${textoSuelo(suelo)}): sólo se esquiaría donde la estación tenga nieve fabricada, y COTA no tiene su parte.`;
+    return `${cuando}, poca nieve para esquiar: sólo se esquiaría donde la estación tenga nieve fabricada, y COTA no tiene su parte.`;
   }
   const sinDato = suelo.estado === 'sin_datos' ? ' Sin dato de nieve acumulada.' : '';
   return titularTiempo(r, cuando) + sinDato;
@@ -286,6 +299,7 @@ export const IC = {
   termo: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4.5a2 2 0 0 1 4 0v9.2a4 4 0 1 1-4 0z" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M12 10v6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
   viento: '<svg viewBox="0 0 24 24" aria-hidden="true"><g stroke="currentColor" stroke-width="1.7" stroke-linecap="round" fill="none"><path d="M3 9h11a2.6 2.6 0 1 0-2.6-2.6"/><path d="M3 14h7.5a2.4 2.4 0 1 1-2.4 2.4"/></g></svg>',
   gota: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5c3 4 5.5 7.1 5.5 10.2a5.5 5.5 0 0 1-11 0C6.5 10.6 9 7.5 12 3.5z" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>',
+  nieve: '<svg viewBox="0 0 24 24" aria-hidden="true"><g stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M12 3v18M4.2 7.5l15.6 9M19.8 7.5l-15.6 9"/></g></svg>',
   ojo: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12S6 5.8 12 5.8 21.5 12 21.5 12 18 18.2 12 18.2 2.5 12 2.5 12z" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="12" cy="12" r="2.6" fill="currentColor"/></svg>',
 };
 
@@ -319,8 +333,14 @@ export function pintaDia(cont, doc, pano, normaliza, op) {
   const franjaEtq = sinNieve ? 'Nieve acumulada' : 'Mejor momento para subir';
   const franjaTxt = sinNieve ? (suelo.estado === 'poca' ? `Poca · ${suelo.cm} cm` : `Sin nieve · ${suelo.cm} cm`)
     : !f ? 'Ninguna' : f.n === 1 ? `A las ${f.desde} h` : `${f.desde}–${f.hasta} h`;
+  // La nieve acumulada sale una sola vez en la portada: aquí. Sin nieve es
+  // lo primero que hay que saber; con nieve, va al lado del mejor momento.
+  // es-ES no agrupa los números de cuatro cifras: el punto se pone a mano.
+  const nieveDonde = suelo.cm != null && suelo.s?.estacion
+    ? `Nieve natural medida en ${suelo.s.estacion.nombre} (${String(Math.round(suelo.s.estacion.m)).replace(/\B(?=(\d{3})+(?!\d))/g, '.')} m)${suelo.nueva >= 1 ? ', más la prevista' : ''}. No es el parte de la estación`
+    : 'El sensor de nieve no ha dado lecturas';
   const franjaPie = sinNieve
-    ? `Nieve natural medida en ${suelo.s.estacion.nombre}${suelo.nueva >= 1 ? ', más la prevista' : ''}. No es el parte de la estación`
+    ? nieveDonde
     : r.buena
     ? (r.buena.n === r.horas.length ? 'Todo el día en buenas condiciones' : `${r.buena.n} h seguidas en buenas condiciones`)
     : r.pasable ? `Sin horas buenas; ésta es la menos mala` : 'Ninguna hora aceptable';
@@ -345,7 +365,7 @@ export function pintaDia(cont, doc, pano, normaliza, op) {
   const cab = r.horas.map(h => `<th scope="col"><span>${h.hora}</span></th>`).join('');
   const fila = id => `<tr><th scope="row">${esc(nombre[id])}</th>${r.horas.map(h => {
     const sec = h.estado.sectores[id];
-    const v = valoraSector(sec);
+    const v = seEsquia(valoraSector(sec), suelo);
     const etq = `${nombre[id]}, ${h.hora} h: ${NIVELES[v.nivel].texto}${v.motivo ? `, ${v.motivo}` : ''}`;
     return `<td><button type="button" class="pv-celda pv-celda--${NIVELES[v.nivel].id}${h.i === op.iSel ? ' is-sel' : ''}"
       data-i="${h.i}" data-sector="${id}" title="${esc(etq)}" aria-label="${esc(etq)}">${simbolo(v.nivel)}</button></td>`;
@@ -358,12 +378,13 @@ export function pintaDia(cont, doc, pano, normaliza, op) {
       ${pestanasDia('hoy', dias, fecha)}
     </header>
     <div role="tabpanel" id="hoy-panel" aria-labelledby="hoy-dia-${fecha}">
-    <div class="pv-resumen">
+    <div class="pv-resumen${sinNieve ? '' : ' pv-resumen--6'}">
       <div class="pv-franja pv-franja--${NIVELES[nivelFranja].id}">
         <div class="pv-dato__etq">${franjaEtq}</div>
         <div class="pv-franja__val">${simbolo(nivelFranja)}${franjaTxt}</div>
         <div class="pv-dato__pie">${franjaPie}</div>
       </div>
+      ${sinNieve ? '' : dato(IC.nieve, 'Nieve acumulada', suelo.cm == null ? 'Sin dato' : `${suelo.cm} cm`, nieveDonde)}
       ${dato(IC.termo, 'Temperatura', r.tAlta ? `${grados(r.tAlta[0])} a ${grados(r.tAlta[1])}` : '—',
              `En cotas altas · en la base ${r.tBaja ? `${grados(r.tBaja[0])} a ${grados(r.tBaja[1])}` : '—'}`)}
       ${dato(IC.viento, 'Rachas arriba', r.racha ? `${Math.round(r.racha.kmh)} km/h` : '—',
@@ -373,9 +394,9 @@ export function pintaDia(cont, doc, pano, normaliza, op) {
     </div>
     <div class="pv-mapa">
       <div class="pv-mapa__cab">
-        <h3>Hora a hora, por sector</h3>
+        <h3>¿Se esquía? Hora a hora, por sector</h3>
         <p class="pv-leyenda">${NIVELES.map((n, k) => `<span>${simbolo(k)}${n.texto}</span>`).join('')}
-          <span class="pv-leyenda__nota">Valoración COTA del tiempo en cotas media y alta: viento, precipitación y niebla. No mira la nieve ni es el parte de la estación.</span></p>
+          <span class="pv-leyenda__nota">Valoración COTA del tiempo en cotas media y alta (viento, precipitación y niebla) y de la nieve acumulada. No es el parte de la estación.</span></p>
       </div>
       <div class="pv-mapa__scroll">
         <table class="pv-rejilla">
@@ -564,7 +585,7 @@ export const diasEntre = (a, b) => Math.round((Date.UTC(...b.split('-').map((v, 
  * tabla por horas. Sin semáforo ni visibilidad en la tendencia: a más de una
  * semana sería precisión que no hay.
  */
-function tablaLargo(doc, s, nivel, normaliza) {
+function tablaLargo(doc, s, nivel, normaliza, suelo0) {
   const L = doc.largo;
   const largo = doc.sectores[s.id]?.cotas[nivel]?.largo;
   if (!L || !largo) return '';
@@ -582,6 +603,10 @@ function tablaLargo(doc, s, nivel, normaliza) {
     cols6.push({ k, fin, dia: L.dia[k], sec: c, c: c.cotas[nivel], noche: medio < 8 || medio > 19,
                  mm: largo.series.precipitacion[k] ?? 0, cm: largo.series.nieve[k] ?? 0 });
   });
+  // «¿Se esquía?» suma la nieve de los bloques a la acumulada al final de las
+  // horas, como hace «Semana» tramo a tramo.
+  let acum = 0;
+  for (const c of cols6) { acum += c.cm; c.suelo = sueloMas(suelo0, acum); }
   const D = largo.dias;
   const colsT = L.dias.map((f, k) => ({ f, k }))
     .filter(({ f, k }) => numDia(f) >= desdeT && D.tMax[k] != null);
@@ -632,8 +657,7 @@ function tablaLargo(doc, s, nivel, normaliza) {
     ['Visibilidad <small>km</small>', cols6.map((c, k) => td6(k,
       `<span class="pv-vis pv-vis--${c.c.visibilidadCat.id}" title="${esc(c.c.visibilidadCat.texto)}">${km(c.c.visibilidad)}</span>`)),
       colsT.map((c, k) => tdT(k, sinValor('La visibilidad no se resume por día')))],
-    ['Para esquiar', cols6.map((c, k) => { const v = valoraCota(c.c);
-      return td6(k, `<span class="pv-chip pv-chip--${NIVELES[v.nivel].id}" title="${esc(NIVELES[v.nivel].texto + (v.motivo ? ': ' + v.motivo : ''))}">${simbolo(v.nivel)}<span class="mu-oculto">${NIVELES[v.nivel].texto}${v.motivo ? ', ' + v.motivo : ''}</span></span>`); }),
+    ['¿Se esquía?', cols6.map((c, k) => td6(k, chipEsquia(seEsquia(valoraCota(c.c), c.suelo)))),
       colsT.map((c, k) => tdT(k, sinValor('Sin valoración a más de una semana')))],
   ];
 
@@ -678,6 +702,12 @@ export function pintaPrevision(cont, doc, pano, normaliza, op) {
   cont._pintado = { doc, firma };
   const s = pano.sectores.find(x => x.id === op.sector) || pano.sectores[0];
   const cols = columnas(doc, op.iAhora, s.id, op.nivel, op.paso, normaliza);
+  // «¿Se esquía?» con la nieve acumulada de cada día, como en «El día».
+  const suelos = new Map();
+  const sueloDe = f => {
+    if (!suelos.has(f)) suelos.set(f, sueloDelDia(doc, f, op.iAhora, normaliza));
+    return suelos.get(f);
+  };
   if (!cols.length) { cont.innerHTML = ''; return; }
   const m = s.cotas[op.nivel].m;
   const ETQ = { alta: 'Alta', media: 'Media', baja: 'Base' };
@@ -753,8 +783,8 @@ export function pintaPrevision(cont, doc, pano, normaliza, op) {
     // la cifra dice más (0,3 km es niebla; 20+ es día limpio).
     ['Visibilidad <small>km</small>', sinMedir('la estación no la mide'), cols.map((c, k) => td(c, k,
       `<span class="pv-vis pv-vis--${c.c.visibilidadCat.id}" title="${esc(c.c.visibilidadCat.texto)}">${km(c.c.visibilidad)}</span>`))],
-    ['Para esquiar', sinMedir('la valoración es de la previsión'), cols.map((c, k) => td(c, k,
-      `<span class="pv-chip pv-chip--${NIVELES[c.valor.nivel].id}" title="${esc(NIVELES[c.valor.nivel].texto + (c.valor.motivo ? ': ' + c.valor.motivo : ''))}">${simbolo(c.valor.nivel)}<span class="mu-oculto">${NIVELES[c.valor.nivel].texto}${c.valor.motivo ? ', ' + c.valor.motivo : ''}</span></span>`))],
+    ['¿Se esquía?', sinMedir('la valoración es de la previsión'), cols.map((c, k) => td(c, k,
+      chipEsquia(seEsquia(c.valor, sueloDe(c.p.fecha)))))],
   ];
 
   // El desplazamiento se mide desde «Ahora», no desde el borde: al cambiar de
@@ -804,7 +834,7 @@ export function pintaPrevision(cont, doc, pano, normaliza, op) {
       : `lo que midió la estación ${esc(est.nombre)} de la XEMA (Meteocat), a ${miles(est.m)} m, en los tres días anteriores.
       Es un punto y una altitud concretos, no la cota elegida, y no se baja de cota. Viento llevado a 10 m;
       precipitación en mm, sin distinguir si fue nieve. «Sin datos» es que la estación no lo mide o aún no lo ha publicado.`}</p>` : ''}
-    ${doc.largo ? tablaLargo(doc, s, op.nivel, normaliza) : ''}`;
+    ${doc.largo ? tablaLargo(doc, s, op.nivel, normaliza, sueloDe(partes(doc.horas.at(-1)).fecha)) : ''}`;
 
   cont.querySelector('.pv-controles').onclick = e => {
     const b = e.target.closest('button');

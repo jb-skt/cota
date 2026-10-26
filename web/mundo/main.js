@@ -588,6 +588,10 @@ async function inicia() {
   }
 
   app.perillas = Object.fromEntries(app.pano.sectores.map(s => [s.id, { ...PERILLAS_DEFECTO }]));
+  // Los escenarios de demostración son datos inventados: fuera de la
+  // portada. Salen con ?demo, o sin previsión, cuando lo que se ve ya es un
+  // escenario y hay que poder saber cuál.
+  $('demo').hidden = !new URLSearchParams(location.search).has('demo') && !!app.prevision;
   leeURL();
   controles();
   iniciaEditor();

@@ -157,7 +157,6 @@ function principal(r) {
         r.viento == null ? 'El anemómetro no ha dado lectura'
           : `${esc(r.vientoCat.texto)} · rachas de ${Math.round(r.racha ?? r.viento)} km/h`)}
       ${dato('Precipita', precip, precipPie)}
-      ${dato('Nieve acumulada', r.nieve == null ? SD : `${r.nieve} cm`, 'Mediana de las últimas horas del sensor')}
       ${dato('Cielo', r.cielo ? esc(r.cielo.texto) : SD,
         r.cielo && !['noche', 'bajo'].includes(r.cielo.id) ? 'Deducido de la radiación solar medida' : 'Sin radiación que medir')}
     </div>

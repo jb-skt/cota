@@ -77,7 +77,8 @@ async function estado(pagina) {
   pagina.on('pageerror', e => errores.push(String(e)));
 
   const t0 = Date.now();
-  await pagina.goto(URL, { waitUntil: 'networkidle' });
+  // Con ?demo: los escenarios de demostración ya no están en la portada.
+  await pagina.goto(URL + (URL.includes('?') ? '&' : '?') + 'demo', { waitUntil: 'networkidle' });
   await pagina.waitForFunction(
     () => [...document.querySelectorAll('.mu-lamina')].some(i => i.complete && i.naturalWidth > 600),
     null, { timeout: 25000 });
@@ -320,7 +321,7 @@ async function estado(pagina) {
     };
   });
   if (ahora.obs && ahora.menu) ok('rotulado «Observado» y en el menú'); else mal('al bloque «Ahora» le falta la píldora o el enlace del menú');
-  if (ahora.datos === 5) ok(`XEMA leída: «${ahora.tit}»`);
+  if (ahora.datos === 4) ok(`XEMA leída: «${ahora.tit}»`);
   else if (/sin conexión|sin lecturas/.test(ahora.tit)) aviso(`sin XEMA ahora mismo, y lo dice: «${ahora.tit}»`);
   else mal(`el bloque «Ahora» no enseña datos ni dice por qué: «${ahora.tit}»`);
 
@@ -342,9 +343,32 @@ async function estado(pagina) {
   const deDia = semana.tramos.filter(t => t !== 'Día');
   if (deDia.length >= 15 && deDia.every(t => ['Mañ.', 'Tarde', 'Noche'].includes(t))) ok(`${deDia.length} tramos por día y ${semana.tramos.length - deDia.length} de tendencia`);
   else mal(`tramos inesperados en la semana: ${semana.tramos.slice(0, 6).join(', ')}… (${deDia.length})`);
-  if (semana.resumen === 4) ok('resumen de cuatro datos arriba'); else mal(`el resumen tiene ${semana.resumen} datos`);
+  if (semana.resumen === 3) ok('resumen de tres datos arriba (la nieve acumulada va en «El día»)'); else mal(`el resumen tiene ${semana.resumen} datos`);
   if (semana.chips && !semana.chipsSinTexto) ok('«¿Se esquía?» con símbolo y texto, no sólo color');
   else mal('«¿Se esquía?» sin valoración o sin texto accesible');
+
+  console.log('\n6d. Una sola valoración y la nieve acumulada una vez');
+  const unica = await pagina.evaluate(async () => {
+    const doc = await fetch('datos/prevision.json').then(r => r.json());
+    const filas = [...document.querySelectorAll('main tbody th[scope="row"]')].map(t => t.textContent.trim());
+    const celdas = [...document.querySelectorAll('#hoy .pv-celda')];
+    const textos = [...document.querySelectorAll('main .pv-dato__etq, main .pv-franja .pv-dato__etq')]
+      .map(e => e.textContent.trim());
+    return {
+      paraEsquiar: filas.filter(f => f.startsWith('Para esquiar')).length,
+      seEsquia: filas.filter(f => f.startsWith('¿Se esquía?')).length,
+      sinNieve: doc.nieve_suelo?.estado === 'sin_nieve',
+      celdas: celdas.length, celdasMalas: celdas.filter(c => c.classList.contains('pv-celda--mala')).length,
+      nieveAcumulada: textos.filter(t => /nieve acumulada/i.test(t)).length,
+    };
+  });
+  if (!unica.paraEsquiar && unica.seEsquia >= 2) ok(`«¿Se esquía?» en ${unica.seEsquia} tablas, ninguna «Para esquiar»`);
+  else mal(`valoraciones con nombres distintos: ${unica.paraEsquiar} «Para esquiar», ${unica.seEsquia} «¿Se esquía?»`);
+  if (!unica.sinNieve) ok('hay nieve acumulada: la rejilla del día valora el tiempo');
+  else if (unica.celdas && unica.celdas === unica.celdasMalas) ok('sin nieve acumulada, la rejilla del día no dice «Buena»');
+  else mal(`sin nieve acumulada, ${unica.celdas - unica.celdasMalas} de ${unica.celdas} horas de la rejilla no son ✕`);
+  if (unica.nieveAcumulada === 1) ok('la nieve acumulada sale una sola vez en la página');
+  else mal(`la nieve acumulada sale ${unica.nieveAcumulada} veces`);
 
   console.log('\n7. Transición a lo largo del día');
   // El encargo pide un vídeo de las transiciones. Aquí se deja la secuencia
@@ -390,6 +414,9 @@ async function estado(pagina) {
     desborda: document.documentElement.scrollWidth > window.innerWidth + 1,
     anchoDoc: document.documentElement.scrollWidth, ventana: window.innerWidth,
     fichas: document.querySelectorAll('.mu-ficha').length,
+    demo: !document.getElementById('demo').hidden,
+    modelos: !!document.querySelector('[data-cota-modelos]'),
+    enlaceModelos: !!document.querySelector('.mu-nav a[href="modelos.html"]'),
   }));
   if (m.modo === 'recorrer') ok('en móvil el panorama se recorre en horizontal');
   else mal(`modo en móvil: ${m.modo}`);
@@ -397,7 +424,25 @@ async function estado(pagina) {
   else mal(`la página desborda: ${m.anchoDoc} px en una ventana de ${m.ventana}`);
   if (m.fichas === 4) ok('las cuatro fichas de sector están en móvil');
   else mal(`${m.fichas} fichas en móvil`);
+  if (!m.demo) ok('sin escenarios de demostración en la portada');
+  else mal('los escenarios de demostración siguen en la portada');
+  if (!m.modelos && m.enlaceModelos) ok('«Modelos» fuera de la portada, enlazada en el menú');
+  else mal('«Modelos» sigue en la portada o falta su enlace');
   await movil.screenshot({ path: path.join(SALIDA, 'movil.png'), fullPage: false });
+
+  console.log('\n8b. Página «Modelos»');
+  const pm = await contexto.newPage();
+  const erroresPM = [];
+  pm.on('console', x => { if (x.type() === 'error') erroresPM.push(x.text()); });
+  pm.on('pageerror', e => erroresPM.push(String(e)));
+  await pm.goto(URL.replace(/\/?(\?.*)?$/, '/modelos.html'), { waitUntil: 'networkidle' });
+  await pm.waitForFunction(() => (document.querySelector('[data-cota-modelos]')?.innerText || '').length > 500,
+    null, { timeout: 15000 }).catch(() => {});
+  const pmTexto = await pm.evaluate(() => document.querySelector('[data-cota-modelos]')?.innerText || '');
+  if (/COTA dice/i.test(pmTexto) && /Acierta/i.test(pmTexto)) ok('modelos.html pinta la comparativa y «¿Acierta?»');
+  else mal(`modelos.html no se ha pintado: «${pmTexto.slice(0, 80)}»`);
+  for (const e of erroresPM) mal(`consola en modelos.html: ${e}`);
+  await pm.screenshot({ path: path.join(SALIDA, 'modelos.png'), fullPage: false });
 
   console.log('\n9. Errores de consola');
   if (errores.length === 0) ok('ninguno');

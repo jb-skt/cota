@@ -59,9 +59,15 @@ meteorológico), `docs/COTA_MOUNTAIN_MODEL.md` (validaciones y su evidencia),
 
 ## Estado (2026-10-15)
 
-- **Una sola página** (`web/index.html`): mini mundo (panorama del relieve
-  real con el tiempo dibujado encima), «El día en la estación», «Tu plan del
-  día», previsión por cota, la semana de un vistazo, sectores, «Modelos», pistas y remontes.
+- **Portada** (`web/index.html`): mini mundo (panorama del relieve
+  real con el tiempo dibujado encima), «Ahora», «El día en la estación», «Tu plan del
+  día», previsión por cota, la semana de un vistazo, sectores, pistas y remontes.
+  **«Modelos» en su propia página** (`web/modelos.html`) desde el 2026-10-26.
+  Fase 1 de la auditoría de experiencia (2026-10-26): los escenarios de
+  demostración sólo salen con `?demo`; **una sola valoración «¿Se esquía?»**
+  (tiempo + nieve acumulada, `prevision.js → seEsquia`) en El día, Previsión
+  y Semana; la **nieve acumulada sale una sola vez**, en «El día» (las fichas
+  de sector dicen sólo el estado: el espesor por sector exige el parte).
 - **Horizonte de 14 días**: días 1–3 hora a hora (`horas`/`series`, lo que
   usan el panorama y el plan); días 4–14 en `prevision.json → largo` (bloques
   de 6 h; desde el día 8, «Tendencia» por día). Nunca con un solo modelo. El

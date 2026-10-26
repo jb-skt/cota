@@ -8,6 +8,7 @@ import { CATEGORIAS } from './datos.js';
 
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c =>
   ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const mayus = t => (t ? t[0].toUpperCase() + t.slice(1) : t);
 
 /* ----------------------------------------------------- teclado y pestañas */
 
@@ -264,7 +265,7 @@ export function pintaFichas(cont, pano, estado, operativa, luz, sel) {
         <div class="mu-cotita__t">${c.temperatura == null ? '—' : Math.round(c.temperatura) + '°C'}</div>
         ${c.sensacion != null && c.temperatura - c.sensacion >= 1
           ? `<div class="mu-cotita__s" title="Sensación térmica por el viento (fórmula, no medida)">sensación ${Math.round(c.sensacion)}°</div>` : ''}
-        <div class="mu-cotita__v">${esc(c.visibilidadCat.texto)}</div>
+        <div class="mu-cotita__v">Visib. ${esc(c.visibilidadCat.texto.toLowerCase())}</div>
       </div>`;
     };
     return `<button class="mu-ficha" type="button" data-sector="${s.id}" data-sel="${sel === s.id ? 'si' : 'no'}"
@@ -286,11 +287,13 @@ export function pintaFichas(cont, pano, estado, operativa, luz, sel) {
         <div class="mu-abre">${IC_NIEVE}<div>
           <div class="mu-dato__etq" style="margin:0 0 2px">Nieve</div>
           <div style="font-size:12.5px;font-weight:700">${
-            op.espesorCm != null ? `${op.espesorCm} cm${op.estadoNieveOrigen === 'observado' ? ` · ${esc(op.estadoNieve)}` : ''} <span class="mu-natur mu-natur--obs">Observado</span>`
-              : '<span class="mu-sindato">Espesor sin parte</span>'}</div>
-          ${op.espesorNota ? `<div style="font-size:11px;color:var(--acero)">${esc(op.espesorNota)}</div>` : ''}
-          ${op.estadoNieveOrigen === 'observado' ? '' : `<div style="font-size:11px;color:var(--acero)">${
-            op.estadoNieve ? `${esc(op.estadoNieve)} <span class="mu-natur mu-natur--est">Estimado</span>` : 'Estado sin dato'}</div>`}</div></div>
+            // El espesor por sector sólo lo daría el parte (o un escenario de
+            // demostración); la nieve acumulada medida sale en «El día».
+            op.espesorCm != null ? `${op.espesorCm} cm <span class="mu-natur mu-natur--obs">Observado</span>`
+              : op.estadoNieveOrigen === 'observado' ? `${esc(mayus(op.estadoNieve))} <span class="mu-natur mu-natur--obs">Observado</span>`
+              : op.estadoNieve ? `${esc(mayus(op.estadoNieve))} <span class="mu-natur mu-natur--est">Estimado</span>`
+              : '<span class="mu-sindato">Sin dato</span>'}</div>
+          ${op.espesorCm != null && op.estadoNieve ? `<div style="font-size:11px;color:var(--acero)">${esc(op.estadoNieve)}</div>` : ''}</div></div>
         <div class="mu-abre">${IC_VIENTO}<div>
           <div class="mu-dato__etq" style="margin:0 0 2px">Viento a cota media</div>
           <div style="font-size:12.5px;font-weight:700">${esc(sec.cotas.media.viento_cat.texto)}</div>

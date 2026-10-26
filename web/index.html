@@ -11,7 +11,6 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@300;400;600&family=Instrument+Sans:wght@400;500;600;700&display=swap">
 <link rel="stylesheet" href="mundo/mundo.css">
-<link rel="stylesheet" href="modelos.css">
 </head>
 <body>
 
@@ -41,7 +40,7 @@
     <a href="#prevision">Previsión</a>
     <a href="#semana">Semana</a>
     <a href="#sectores">Sectores</a>
-    <a href="#modelos">Modelos</a>
+    <a href="modelos.html">Modelos</a>
     <a href="#detalle">Pistas y remontes</a>
     <a href="travesia.html">Travesía</a>
   </nav>
@@ -99,8 +98,9 @@
       <div class="mu-seg" role="group" aria-labelledby="etqTiempo" id="segTiempo"></div>
     </div>
     <!-- Herramientas de demostración: útiles para enseñar el motor, pero no
-         es lo que viene a buscar quien mira el tiempo. Plegadas. -->
-    <details class="mu-demo" id="demo">
+         es lo que viene a buscar quien mira el tiempo, y son datos
+         inventados. Fuera de la portada: sólo con ?demo (main.js). -->
+    <details class="mu-demo" id="demo" hidden>
       <summary>Escenarios de demostración <small>datos inventados</small></summary>
       <div class="mu-demo__cuerpo">
         <div class="mu-grupo">
@@ -179,10 +179,9 @@
     <div class="mu-fichas" id="fichas"></div>
   </section>
 
-  <!-- Qué dicen GFS, IFS e ICON-EU en cada cota, y qué dice el modelo COTA.
-       Datos del Weather Engine propio (datos/modelos.json), no de Open-Meteo:
-       ver export_modelos.py y docs/COTA_MOUNTAIN_MODEL.md §5.8. -->
-  <section class="mu-modelos" id="modelos" aria-label="Qué dicen los modelos" data-cota-modelos></section>
+  <!-- «Modelos» (qué dice cada modelo, cuánto acierta COTA, Meteocat) tiene
+       su propia página, modelos.html: es transparencia, no lo que se mira
+       antes de subir. -->
   <section class="mu-detalle" id="detalle" aria-label="Pistas y remontes"></section>
   <p class="mu-credito" id="credito"></p>
 </main>
@@ -194,7 +193,6 @@
 
 <div class="mu-panel" id="panelSector" hidden role="dialog" aria-modal="false" aria-labelledby="panelTitulo" tabindex="-1"></div>
 
-<script src="modelos.js" defer></script>
 <script type="module" src="mundo/main.js"></script>
 </body>
 </html>
