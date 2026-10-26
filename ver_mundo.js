@@ -284,7 +284,12 @@ async function estado(pagina) {
   if (await pagina.evaluate(() => document.getElementById('panelSector').hidden)) ok('Escape cierra el panel');
   else mal('Escape no cierra el panel');
 
-  console.log('\n6b. Tabla de previsión: tres días hacia atrás');
+  console.log('\n6b. Previsión «Hora a hora»: tres días hacia atrás');
+  const vistaPrev = async v => {
+    await pagina.evaluate(x => document.querySelector(`#prevision button[data-vista="${x}"]`)?.click(), v);
+    await pagina.waitForTimeout(400);
+  };
+  await vistaPrev('horas');
   const atras = await pagina.evaluate(() => {
     const w = document.querySelector('#prevision .pv-tabla-wrap');
     const td = w?.querySelector('td.pv-ahora');
@@ -325,27 +330,61 @@ async function estado(pagina) {
   else if (/sin conexión|sin lecturas/.test(ahora.tit)) aviso(`sin XEMA ahora mismo, y lo dice: «${ahora.tit}»`);
   else mal(`el bloque «Ahora» no enseña datos ni dice por qué: «${ahora.tit}»`);
 
-  console.log('\n6c. La semana de un vistazo');
+  console.log('\n6c. Previsión «Por tramos» y un solo sector para toda la página');
+  const horas = await pagina.evaluate(() => ({
+    largo: !!document.querySelector('#prevision .pv-tabla--largo'),
+    ir: !!document.querySelector('#prevision .pv-ir button[data-vista="tramos"]'),
+    paso: !!document.querySelector('#prevision button[data-paso]'),
+  }));
+  if (!horas.largo && horas.ir) ok('«Hora a hora» sin la tabla de los días 4 a 14: enlaza a «Por tramos»');
+  else mal('«Hora a hora» repite los días 4 a 14 o no enlaza a «Por tramos»');
+  if (horas.paso) ok('«Cada hora | Cada 3 h» sólo en la vista horaria'); else mal('falta «Cada hora | Cada 3 h» en la vista horaria');
+  await vistaPrev('tramos');
   const semana = await pagina.evaluate(() => {
-    const s = document.querySelector('#semana');
+    const s = document.querySelector('#prevision');
     const filas = [...(s?.querySelectorAll('.se-tabla tbody tr') || [])];
     const tramos = filas[0] ? [...filas[0].querySelectorAll('td')].map(td => td.textContent.trim()) : [];
     const esquia = filas.find(f => f.querySelector('th')?.textContent.includes('¿Se esquía?'));
     return {
-      enMenu: !!document.querySelector('.mu-nav a[href="#semana"]'),
+      unaSeccion: !document.getElementById('semana') && !document.querySelector('.mu-nav a[href="#semana"]'),
+      vistas: [...(s?.querySelectorAll('button[data-vista]') || [])].map(b => b.textContent.trim()),
+      paso: !!s?.querySelector('button[data-paso]'),
       tramos, resumen: s ? s.querySelectorAll('.pv-dato').length : 0,
       chips: esquia ? esquia.querySelectorAll('.pv-chip').length : 0,
       chipsSinTexto: esquia ? [...esquia.querySelectorAll('.pv-chip')].filter(c => !c.querySelector('.mu-oculto')?.textContent).length : 0,
-      suelo: document.querySelector('#semana .pv-dato')?.textContent || '',
     };
   });
-  if (semana.enMenu) ok('«Semana» en el menú'); else mal('falta «Semana» en el menú');
+  if (semana.unaSeccion) ok('una sola sección de previsión: sin «Semana» aparte ni en el menú');
+  else mal('sigue habiendo una sección «Semana» aparte');
+  if (semana.vistas.join('|') === 'Por tramos|Hora a hora') ok('conmutador «Por tramos | Hora a hora»');
+  else mal(`conmutador de vistas inesperado: ${semana.vistas.join(' | ')}`);
+  if (!semana.paso) ok('por tramos no enseña «Cada hora | Cada 3 h»'); else mal('«Cada 3 h» en la vista por tramos');
   const deDia = semana.tramos.filter(t => t !== 'Día');
   if (deDia.length >= 15 && deDia.every(t => ['Mañ.', 'Tarde', 'Noche'].includes(t))) ok(`${deDia.length} tramos por día y ${semana.tramos.length - deDia.length} de tendencia`);
-  else mal(`tramos inesperados en la semana: ${semana.tramos.slice(0, 6).join(', ')}… (${deDia.length})`);
+  else mal(`tramos inesperados: ${semana.tramos.slice(0, 6).join(', ')}… (${deDia.length})`);
   if (semana.resumen === 3) ok('resumen de tres datos arriba (la nieve acumulada va en «El día»)'); else mal(`el resumen tiene ${semana.resumen} datos`);
   if (semana.chips && !semana.chipsSinTexto) ok('«¿Se esquía?» con símbolo y texto, no sólo color');
   else mal('«¿Se esquía?» sin valoración o sin texto accesible');
+  // Elegir un sector en las fichas cambia también la previsión, y cambiar de
+  // vista conserva sector y cota.
+  await pagina.evaluate(() => document.querySelector('#prevision button[data-nivel="alta"]').click());
+  await pagina.waitForTimeout(300);
+  await pagina.click('.mu-ficha[data-sector="bonaigua"]');
+  await pagina.waitForTimeout(400);
+  await pagina.keyboard.press('Escape');
+  await pagina.waitForTimeout(250);
+  const tit = () => pagina.evaluate(() => document.querySelector('#prevision .mu-cap__tit')?.textContent || '');
+  const enTramos = await tit();
+  await vistaPrev('horas');
+  const enHoras = await tit();
+  await vistaPrev('tramos');
+  if (/^Bonaigua, a 2\.\d{3} m$/.test(enTramos)) ok(`la ficha elegida manda en la previsión: «${enTramos}»`);
+  else mal(`la previsión no sigue al sector elegido: «${enTramos}»`);
+  if (enHoras === enTramos) ok('al cambiar de vista se conservan sector y cota');
+  else mal(`al cambiar de vista cambia el punto: «${enTramos}» → «${enHoras}»`);
+  const guardado = await pagina.evaluate(() => [localStorage.getItem('cota.vista.sector'), localStorage.getItem('cota.vista.cota')]);
+  if (guardado.join('/') === 'bonaigua/alta') ok('sector y cota se recuerdan en el navegador');
+  else mal(`sector y cota guardados: ${guardado.join('/')}`);
 
   console.log('\n6d. Una sola valoración y la nieve acumulada una vez');
   const unica = await pagina.evaluate(async () => {
@@ -362,7 +401,7 @@ async function estado(pagina) {
       nieveAcumulada: textos.filter(t => /nieve acumulada/i.test(t)).length,
     };
   });
-  if (!unica.paraEsquiar && unica.seEsquia >= 2) ok(`«¿Se esquía?» en ${unica.seEsquia} tablas, ninguna «Para esquiar»`);
+  if (!unica.paraEsquiar && unica.seEsquia >= 1) ok(`«¿Se esquía?» en ${unica.seEsquia === 1 ? 'la tabla' : `${unica.seEsquia} tablas`}, ninguna «Para esquiar»`);
   else mal(`valoraciones con nombres distintos: ${unica.paraEsquiar} «Para esquiar», ${unica.seEsquia} «¿Se esquía?»`);
   if (!unica.sinNieve) ok('hay nieve acumulada: la rejilla del día valora el tiempo');
   else if (unica.celdas && unica.celdas === unica.celdasMalas) ok('sin nieve acumulada, la rejilla del día no dice «Buena»');
@@ -417,6 +456,7 @@ async function estado(pagina) {
     demo: !document.getElementById('demo').hidden,
     modelos: !!document.querySelector('[data-cota-modelos]'),
     enlaceModelos: !!document.querySelector('.mu-nav a[href="modelos.html"]'),
+    enlaces: document.querySelectorAll('.mu-nav a').length,
   }));
   if (m.modo === 'recorrer') ok('en móvil el panorama se recorre en horizontal');
   else mal(`modo en móvil: ${m.modo}`);
@@ -428,6 +468,7 @@ async function estado(pagina) {
   else mal('los escenarios de demostración siguen en la portada');
   if (!m.modelos && m.enlaceModelos) ok('«Modelos» fuera de la portada, enlazada en el menú');
   else mal('«Modelos» sigue en la portada o falta su enlace');
+  if (m.enlaces <= 9) ok(`${m.enlaces} enlaces en el menú`); else mal(`${m.enlaces} enlaces en el menú`);
   await movil.screenshot({ path: path.join(SALIDA, 'movil.png'), fullPage: false });
 
   console.log('\n8b. Página «Modelos»');
@@ -441,6 +482,10 @@ async function estado(pagina) {
   const pmTexto = await pm.evaluate(() => document.querySelector('[data-cota-modelos]')?.innerText || '');
   if (/COTA dice/i.test(pmTexto) && /Acierta/i.test(pmTexto)) ok('modelos.html pinta la comparativa y «¿Acierta?»');
   else mal(`modelos.html no se ha pintado: «${pmTexto.slice(0, 80)}»`);
+  // Se abre en el sector de la portada (el contexto comparte localStorage).
+  const pmSector = await pm.evaluate(() => document.querySelector('[data-cota-modelos] [aria-label="Sector"] [aria-checked="true"]')?.textContent.trim() || '');
+  if (/Bonaigua/.test(pmSector)) ok('modelos.html se abre en el sector que se miraba en la portada');
+  else mal(`modelos.html abre en «${pmSector}», no en Bonaigua`);
   for (const e of erroresPM) mal(`consola en modelos.html: ${e}`);
   await pm.screenshot({ path: path.join(SALIDA, 'modelos.png'), fullPage: false });
 

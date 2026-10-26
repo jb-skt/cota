@@ -1,4 +1,4 @@
-/* COTA · la semana de un vistazo.
+/* COTA · previsión por tramos (antes «La semana de un vistazo»).
  *
  * Toda la previsión en una tabla, como se lee un parte de montaña: una
  * columna por tramo del día (mañana, tarde y noche) y una fila por variable,
@@ -6,9 +6,11 @@
  * snow-forecast; lo que añade COTA es el sector, «¿se esquía?» con la nieve
  * acumulada y el acuerdo entre modelos.
  *
- * No tiene datos propios: agrupa en tramos lo mismo que enseña «Previsión»
- * (días 1–3 hora a hora, días 4–7 en bloques de 6 h) y, desde el día 8, la
- * misma «Tendencia» por día. Ni colores nuevos ni escalas inventadas: el libro
+ * Es la vista «Por tramos» de la sección «Previsión»; la otra, «Hora a
+ * hora», está en prevision.js, con la misma cabecera (cabeceraPrevision) y
+ * el mismo sector y cota. No tiene datos propios: agrupa en tramos las horas
+ * de los días 1–3 y los bloques de 6 h de los días 4–7 y, desde el día 8,
+ * enseña la «Tendencia» por día. Ni colores nuevos ni escalas inventadas: el libro
  * de marca no define escalas de temperatura ni de nieve, así que manda la
  * cifra, con las clases que ya usan las tablas de previsión.
  */
@@ -16,7 +18,8 @@
 import { iconoCota, iconoLineal } from './ui.js';
 import { cotaNieve, estadoCielo } from './meteo.js';
 import { partes, nombreDia, valoraCota, NIVELES, simbolo, flecha, rumbo, docLargo,
-         diasEntre, sensHTML, dato, seEsquia, chipEsquia } from './prevision.js';
+         diasEntre, sensHTML, dato, seEsquia, chipEsquia, cabeceraPrevision,
+         conectaControles } from './prevision.js';
 
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c =>
   ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -186,11 +189,12 @@ function columnasTendencia(doc, sector, nivel) {
 }
 
 /**
- * La semana de un vistazo.
- * opciones: { sector, nivel, iAhora, alCambiar({sector, nivel}) }
+ * Vista «Por tramos» de la previsión.
+ * opciones: { sector, nivel, paso, vista, iAhora, alCambiar({sector, nivel, paso, vista}) }
  */
 export function pintaSemana(cont, doc, pano, normaliza, op) {
   if (!doc) { cont.innerHTML = ''; return; }
+  cont.dataset.vista = 'tramos';
   const s = pano.sectores.find(x => x.id === op.sector) || pano.sectores[0];
   const m = s.cotas[op.nivel].m;
   const cols = tramosDeLaSemana(doc, op.iAhora, s.id, op.nivel, normaliza);
@@ -262,28 +266,16 @@ export function pintaSemana(cont, doc, pano, normaliza, op) {
 
   const resumen = `
     <div class="pv-resumen se-resumen">
-      ${dato(iconoLineal('nieve', 16), 'Nieve prevista · días 1 a 3', cm(n13), `${esc(s.nombre)}, ${miles(m)} m · hora a hora`)}
+      ${dato(iconoLineal('nieve', 16), 'Nieve prevista · días 1 a 3', cm(n13), `${esc(s.nombre)}, ${miles(m)} m`)}
       ${dato(iconoLineal('nieve', 16), 'Días 4 a 7', cm(n47), 'Bloques de 6 h: menos detalle')}
       ${dato(iconoLineal('despejado', 16), 'Mejor tramo para esquiar', mejor ? esc(tramoTxt(mejor)) : 'Ninguno',
         mejor ? esc(`${mejor.rep.c.cielo.texto}, ${mejor.viento.viento_cat.texto.toLowerCase()}, ${grados(mejor.temperatura)}`)
           : sinNieve ? 'Sin nieve acumulada en toda la semana' : 'Ningún tramo con ● en 7 días')}
     </div>`;
 
-  const ETQ = { alta: 'Alta', media: 'Media', baja: 'Base' };
   const L = doc.largo;
   cont.innerHTML = `
-    <header class="mu-cap">
-      <p class="mu-cap__kick"><span class="mu-natur mu-natur--prev">Previsión</span> La semana de un vistazo</p>
-      <h2 class="mu-cap__tit">${esc(s.nombre)}, a ${miles(m)} m</h2>
-      <div class="pv-controles">
-        <div class="pv-seg" role="group" aria-label="Sector">
-          ${pano.sectores.map(x => `<button type="button" data-sector="${x.id}" aria-pressed="${x.id === s.id}" translate="no">${esc(x.nombre)}</button>`).join('')}
-        </div>
-        <div class="pv-seg" role="group" aria-label="Cota">
-          ${['alta', 'media', 'baja'].map(n => `<button type="button" data-nivel="${n}" aria-pressed="${n === op.nivel}">${ETQ[n]}<small>${miles(s.cotas[n].m)} m</small></button>`).join('')}
-        </div>
-      </div>
-    </header>
+    ${cabeceraPrevision(pano, s, op)}
     ${resumen}
     <div class="pv-tabla-wrap" tabindex="0" aria-label="La semana por tramos, desplazable en horizontal">
       <table class="pv-tabla se-tabla" style="--col:${COL}px">
@@ -312,11 +304,7 @@ export function pintaSemana(cont, doc, pano, normaliza, op) {
       ${esc(suelo?.estacion?.nombre || 'Bonaigua')} más la prevista hasta ese tramo, sin restar la que se funda.
       No es el parte de la estación. La cota de nieve es una estimación: el isocero menos 200 m.</p>`;
 
-  cont.querySelector('.pv-controles').onclick = e => {
-    const b = e.target.closest('button');
-    if (!b) return;
-    op.alCambiar({ sector: b.dataset.sector || s.id, nivel: b.dataset.nivel || op.nivel });
-  };
+  conectaControles(cont, s, op);
   const wrap = cont.querySelector('.pv-tabla-wrap');
   const etq = wrap.querySelector('th[scope="row"]')?.getBoundingClientRect().width;
   if (etq) wrap.style.setProperty('--etq', `${Math.round(etq) + 10}px`);

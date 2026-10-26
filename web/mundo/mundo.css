@@ -448,8 +448,7 @@ input, select, textarea { font-size: 16px; }
    fotogramas llegaba tarde (medido con la GPU de un Mac de 2017); así, el 5 %.
    El tamaño es una estimación hasta la primera vez que se pintan; luego el
    navegador recuerda el real («auto»). */
-#prevision { content-visibility: auto; contain-intrinsic-size: auto 1400px; }
-#semana    { content-visibility: auto; contain-intrinsic-size: auto 900px; }
+#prevision { content-visibility: auto; contain-intrinsic-size: auto 1100px; }
 #sectores  { content-visibility: auto; contain-intrinsic-size: auto 800px; }
 #modelos   { content-visibility: auto; contain-intrinsic-size: auto 3500px; }
 #detalle   { content-visibility: auto; contain-intrinsic-size: auto 650px; }
@@ -694,6 +693,9 @@ input, select, textarea { font-size: 16px; }
 .pv-curva--obs circle { stroke: var(--acero); }
 .pv-barra--obs { background: #8AA8C2; }
 .pv-nota { margin: 10px 0 0; font-size: 11.5px; line-height: 1.5; color: var(--acero); max-width: 90ch; }
+/* «Ver Por tramos» desde la vista horaria: enlace de texto en azul señal. */
+.pv-ir__btn { font: inherit; font-weight: 600; color: var(--senal); background: none; border: 0; padding: 0;
+  text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
 
 /* ======================================================== sectores */
 .mu-sectores .mu-fichas { max-width: none; }

@@ -10,12 +10,13 @@
  * aquí abajo y en ningún otro sitio.
  */
 
-import { icono, iconoCota, iconoLineal, pestanasDia } from './ui.js';
-import { cotaNieve, estadoCielo, sensacionTermica, vientoEnCristiano } from './meteo.js';
+import { icono, iconoCota, pestanasDia } from './ui.js';
+import { sensacionTermica, vientoEnCristiano } from './meteo.js';
 
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c =>
   ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-const miles = n => Math.round(n).toLocaleString('es-ES');
+// es-ES no agrupa los números de cuatro cifras: el punto se pone a mano.
+const miles = n => String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
 const grados = t => (t == null ? '—' : `${Math.round(t)}°`);
 /** Sensación térmica en una celda. Destacada (cifra en negrita, no sólo
  *  color) cuando el viento la baja 3 °C o más, o cuando pasa de −15 °C. */
@@ -249,14 +250,6 @@ export function sueloDelDia(doc, fecha, iAhora, normaliza) {
            cm: Math.round(cm), medido: s.cm, nueva, s };
 }
 
-/** El mismo suelo con más nieve prevista encima: días 4 a 7, que no están
- *  en las horas de sueloDelDia. */
-export function sueloMas(suelo, cm) {
-  if (!suelo || suelo.estado === 'sin_datos') return suelo;
-  const u = suelo.s.umbrales_cm, t = suelo.cm + cm;
-  return { ...suelo, cm: Math.round(t), estado: t < u.sin_nieve ? 'sin_nieve' : t < u.esquiable ? 'poca' : 'hay' };
-}
-
 /** La frase que leería un amigo que conoce la estación. Sin nieve en el
  *  suelo no hay día de esquí, haga el tiempo que haga. */
 function titular(r, dia, suelo) {
@@ -335,9 +328,8 @@ export function pintaDia(cont, doc, pano, normaliza, op) {
     : !f ? 'Ninguna' : f.n === 1 ? `A las ${f.desde} h` : `${f.desde}–${f.hasta} h`;
   // La nieve acumulada sale una sola vez en la portada: aquí. Sin nieve es
   // lo primero que hay que saber; con nieve, va al lado del mejor momento.
-  // es-ES no agrupa los números de cuatro cifras: el punto se pone a mano.
   const nieveDonde = suelo.cm != null && suelo.s?.estacion
-    ? `Nieve natural medida en ${suelo.s.estacion.nombre} (${String(Math.round(suelo.s.estacion.m)).replace(/\B(?=(\d{3})+(?!\d))/g, '.')} m)${suelo.nueva >= 1 ? ', más la prevista' : ''}. No es el parte de la estación`
+    ? `Nieve natural medida en ${suelo.s.estacion.nombre} (${miles(suelo.s.estacion.m)} m)${suelo.nueva >= 1 ? ', más la prevista' : ''}. No es el parte de la estación`
     : 'El sensor de nieve no ha dado lecturas';
   const franjaPie = sinNieve
     ? nieveDonde
@@ -572,134 +564,73 @@ export function docLargo(doc) {
   return { ...doc, horas: L.horas, horas_utc: L.horas_utc, sectores };
 }
 
-// En un bloque de 6 h manda la fase que decide el motor con la temperatura
-// en la cota (la regla de intensidad por hora no vale para un total de 6 h).
-export const FASE = { nieve: 'nieve', mixta: 'aguanieve', lluvia: 'lluvia' };
 
 export const diasEntre = (a, b) => Math.round((Date.UTC(...b.split('-').map((v, k) => (k === 1 ? v - 1 : +v)))
   - Date.UTC(...a.split('-').map((v, k) => (k === 1 ? v - 1 : +v)))) / 864e5);
 
-/**
- * Días 4 a 14 en una sola tabla: bloques de 6 h hasta el día 7 y, desde el
- * día 8, una columna por día rotulada «Tendencia». Mismo sector y cota que la
- * tabla por horas. Sin semáforo ni visibilidad en la tendencia: a más de una
- * semana sería precisión que no hay.
- */
-function tablaLargo(doc, s, nivel, normaliza, suelo0) {
-  const L = doc.largo;
-  const largo = doc.sectores[s.id]?.cotas[nivel]?.largo;
-  if (!L || !largo) return '';
-  const hoy = doc.horas[0].slice(0, 10);
-  const numDia = f => diasEntre(hoy, f) + 1;
-  const desdeT = L.dia_tendencia ?? 8;
-  const d6 = docLargo(doc);
+/* ------------------------------------------- cabecera común de la previsión */
 
-  const cols6 = [];
-  L.horas.forEach((h, k) => {
-    if (numDia(L.dia[k]) >= desdeT || largo.series.temperatura[k] == null) return;
-    const c = normaliza(d6, k).sectores[s.id];
-    const fin = partes(h).hora;
-    const medio = (fin + 21) % 24;                 // el bloque acaba en `fin`
-    cols6.push({ k, fin, dia: L.dia[k], sec: c, c: c.cotas[nivel], noche: medio < 8 || medio > 19,
-                 mm: largo.series.precipitacion[k] ?? 0, cm: largo.series.nieve[k] ?? 0 });
-  });
-  // «¿Se esquía?» suma la nieve de los bloques a la acumulada al final de las
-  // horas, como hace «Semana» tramo a tramo.
-  let acum = 0;
-  for (const c of cols6) { acum += c.cm; c.suelo = sueloMas(suelo0, acum); }
-  const D = largo.dias;
-  const colsT = L.dias.map((f, k) => ({ f, k }))
-    .filter(({ f, k }) => numDia(f) >= desdeT && D.tMax[k] != null);
-  if (!cols6.length && !colsT.length) return '';
+// Una sola previsión con dos vistas: por tramos (días 1 a 14, semana.js) y
+// hora a hora (días 1 a 3, aquí). Mismo sector, misma cota, misma cabecera.
+const VISTAS = [['tramos', 'Por tramos'], ['horas', 'Hora a hora']];
+const ETQ_COTA = { alta: 'Alta', media: 'Media', baja: 'Base' };
 
-  const grupos = [];
-  for (const c of cols6) {
-    const ult = grupos.at(-1);
-    if (ult && ult.dia === c.dia) ult.n++;
-    else grupos.push({ dia: c.dia, n: 1 });
-  }
-  const p = f => partes(`${f}T00:00`);
-  const corte = (k, lista) => (k > 0 && lista[k].dia !== lista[k - 1].dia ? 'pv-corte' : '');
-  const td6 = (k, html, extra = '') => `<td class="${corte(k, cols6)}${extra}">${html}</td>`;
-  const tdT = (k, html) => `<td class="pv-tend${k === 0 ? ' pv-corte' : ''}">${html}</td>`;
-  const sinValor = t => `<span class="pv-nada" title="${t}">—</span>`;
-
-  const tipoDia = k => ((D.nieve[k] ?? 0) >= 0.5 ? 'nieve' : (D.precipitacion[k] ?? 0) >= 0.5 ? 'lluvia' : 'ninguna');
-  const filas = [
-    ['Hasta las', cols6.map((c, k) => td6(k, hh(c.fin))), colsT.map((c, k) => tdT(k, '<small>día</small>'))],
-    ['Cielo', cols6.map((c, k) => td6(k, `<span title="${esc(c.c.cielo.texto)}">${iconoLineal(iconoCota(c.c, c.noche), 24)}</span>`)),
-      colsT.map((c, k) => {
-        const tipo = tipoDia(c.k);
-        const id = tipo !== 'ninguna' ? tipo : estadoCielo(D.nubosidad[c.k]).id;
-        return tdT(k, `<span title="${esc(estadoCielo(D.nubosidad[c.k]).texto)}">${iconoLineal(id, 24)}</span>`);
-      })],
-    ['Temperatura', cols6.map((c, k) => td6(k, `<span class="pv-t">${grados(c.c.temperatura)}</span>`)),
-      colsT.map((c, k) => tdT(k, `<span class="pv-t">${grados(D.tMax[c.k])}</span><small> / ${grados(D.tMin[c.k])}</small>
-        <small class="pv-margen" title="Entre qué valores se mueven los modelos ese día">${grados(D.tMinModelos[c.k])} a ${grados(D.tMaxModelos[c.k])}</small>`))],
-    [FILA_SENS, cols6.map((c, k) => td6(k, sensHTML(c.c.sensacion, c.c.temperatura))),
-      colsT.map((c, k) => tdT(k, sinValor('La sensación térmica no se resume por día')))],
-    ['Viento <small>km/h</small>', cols6.map((c, k) => td6(k,
-      `<span class="pv-viento pv-viento--${c.c.viento_cat.id}">${flecha(c.c.direccion)}${Math.round(c.c.viento ?? 0)}</span><small>${rumbo(c.c.direccion)}</small>`)),
-      colsT.map((c, k) => tdT(k, `${Math.round(D.viento[c.k] ?? 0)}<small>máx.</small>`))],
-    ['Rachas <small>km/h</small>', cols6.map((c, k) => td6(k,
-      `<span class="pv-racha${(c.c.rachas ?? 0) >= 60 ? ' is-fuerte' : ''}">${Math.round(c.c.rachas ?? 0)}</span>`)),
-      colsT.map((c, k) => tdT(k, `<span class="pv-racha${(D.rachas[c.k] ?? 0) >= 60 ? ' is-fuerte' : ''}">${Math.round(D.rachas[c.k] ?? 0)}</span>`))],
-    ['Precipitación <small>lluvia mm · nieve cm</small>',
-      // Sin fase, el motor la da por inapreciable (por debajo de su umbral).
-      cols6.map((c, k) => td6(k, c.c.fase ? precipHTML(c.mm, c.cm, FASE[c.c.fase])
-        : '<span class="pv-nada">·</span>', ' pv-td-precip')),
-      colsT.map((c, k) => tdT(k, tipoDia(c.k) === 'ninguna' ? '<span class="pv-nada">·</span>'
-        : precipHTML(D.precipitacion[c.k] ?? 0, D.nieve[c.k] ?? 0, tipoDia(c.k))))],
-    ['Cota de nieve <small>m</small>', cols6.map((c, k) => td6(k,
-      c.sec.cotaNieve == null ? '—' : `<span class="pv-cn${c.sec.cotaNieve <= s.cotas[nivel].m ? ' is-debajo' : ''}">${miles(c.sec.cotaNieve)}</span>`)),
-      colsT.map((c, k) => { const cn = cotaNieve(D.congelacion[c.k]);
-        return tdT(k, cn == null ? '—' : `<span class="pv-cn${cn <= s.cotas[nivel].m ? ' is-debajo' : ''}">${miles(cn)}</span>`); })],
-    ['Visibilidad <small>km</small>', cols6.map((c, k) => td6(k,
-      `<span class="pv-vis pv-vis--${c.c.visibilidadCat.id}" title="${esc(c.c.visibilidadCat.texto)}">${km(c.c.visibilidad)}</span>`)),
-      colsT.map((c, k) => tdT(k, sinValor('La visibilidad no se resume por día')))],
-    ['¿Se esquía?', cols6.map((c, k) => td6(k, chipEsquia(seEsquia(valoraCota(c.c), c.suelo)))),
-      colsT.map((c, k) => tdT(k, sinValor('Sin valoración a más de una semana')))],
-  ];
-
+export function cabeceraPrevision(pano, s, op) {
   return `
-    <div class="pv-largo">
-      <h3 class="pv-largo__tit">Días ${L.primer_dia ?? 4} a ${numDia(colsT.length ? colsT.at(-1).f : cols6.at(-1).dia)}</h3>
-      <div class="pv-tabla-wrap" tabindex="0" aria-label="Previsión de los días siguientes, desplazable en horizontal">
-        <table class="pv-tabla pv-tabla--largo" style="--col:${COL}px">
-          <colgroup><col class="pv-col-etq">${cols6.map(() => '<col>').join('')}${colsT.map(() => '<col class="pv-col-tend">').join('')}</colgroup>
-          <thead>
-            <tr class="pv-tramos-fila"><th scope="col"><span class="mu-oculto">Tramo</span></th>
-              ${cols6.length ? `<th scope="colgroup" colspan="${cols6.length}"><span>Cada 6 h</span></th>` : ''}
-              ${colsT.length ? `<th scope="colgroup" colspan="${colsT.length}" class="pv-tend pv-corte"><span>Tendencia</span></th>` : ''}</tr>
-            <tr class="pv-dias-fila"><th scope="col"><span class="mu-oculto">Día</span></th>
-              ${grupos.map(g => `<th scope="colgroup" colspan="${g.n}"><span>${esc(`${p(g.dia).largo} ${p(g.dia).dia}`)}</span></th>`).join('')}
-              ${colsT.map((c, k) => `<th scope="col" class="pv-tend${k === 0 ? ' pv-corte' : ''}"><span>${esc(`${p(c.f).corto} ${p(c.f).dia}`)}</span></th>`).join('')}</tr>
-          </thead>
-          <tbody>${filas.map(([etq, a, b]) => `<tr><th scope="row">${etq}</th>${a.join('')}${b.join('')}</tr>`).join('')}</tbody>
-        </table>
+    <header class="mu-cap">
+      <p class="mu-cap__kick"><span class="mu-natur mu-natur--prev">Previsión</span> ${op.vista === 'horas' ? 'Hora a hora · días 1 a 3' : 'Por tramos · 14 días'}</p>
+      <h2 class="mu-cap__tit">${esc(s.nombre)}, a ${miles(s.cotas[op.nivel].m)} m</h2>
+      <div class="pv-controles">
+        <div class="pv-seg" role="group" aria-label="Vista">
+          ${VISTAS.map(([id, t]) => `<button type="button" data-vista="${id}" aria-pressed="${id === op.vista}">${t}</button>`).join('')}
+        </div>
+        <div class="pv-seg" role="group" aria-label="Sector">
+          ${pano.sectores.map(x => `<button type="button" data-sector="${x.id}" aria-pressed="${x.id === s.id}" translate="no">${esc(x.nombre)}</button>`).join('')}
+        </div>
+        <div class="pv-seg" role="group" aria-label="Cota">
+          ${['alta', 'media', 'baja'].map(n => `<button type="button" data-nivel="${n}" aria-pressed="${n === op.nivel}">${ETQ_COTA[n]}<small>${miles(s.cotas[n].m)} m</small></button>`).join('')}
+        </div>
+        ${op.vista === 'horas' ? `<div class="pv-seg" role="group" aria-label="Intervalo">
+          ${[1, 3].map(p => `<button type="button" data-paso="${p}" aria-pressed="${p === op.paso}">${p === 1 ? 'Cada hora' : 'Cada 3 h'}</button>`).join('')}
+        </div>` : ''}
       </div>
-      <p class="pv-nota">Hasta el día ${desdeT - 1}, bloques de 6 h: la hora es cuándo acaba el bloque, y la lluvia
-        y la nieve son el total del bloque. Desde el día ${desdeT}, <strong>tendencia</strong>: un valor por día para ver si
-        viene un cambio de tiempo, no para planificar. Máxima y mínima salen de cuatro valores cada 6 h; debajo, entre qué
-        temperaturas se mueven los modelos ese día. COTA todavía no ha medido cuánto acierta a estos plazos: lo está midiendo.</p>
-    </div>`;
+    </header>`;
+}
+
+/** Los botones de la cabecera, y cualquier otro con data-vista. */
+export function conectaControles(cont, s, op) {
+  for (const el of cont.querySelectorAll('.pv-controles, .pv-ir')) {
+    el.onclick = e => {
+      const b = e.target.closest('button');
+      if (!b) return;
+      op.alCambiar({
+        sector: b.dataset.sector || s.id,
+        nivel: b.dataset.nivel || op.nivel,
+        paso: b.dataset.paso ? Number(b.dataset.paso) : op.paso,
+        vista: b.dataset.vista || op.vista,
+      });
+    };
+  }
 }
 
 /**
- * Previsión horaria de una cota concreta.
+ * Previsión hora a hora de una cota concreta (vista «Hora a hora»).
  *
- * opciones: { sector, nivel, paso, iAhora, iSel, alCambiar({sector,nivel,paso}), alElegirHora(i) }
+ * opciones: { sector, nivel, paso, vista, iAhora, iSel,
+ *             alCambiar({sector,nivel,paso,vista}), alElegirHora(i) }
  */
 export function pintaPrevision(cont, doc, pano, normaliza, op) {
   if (!doc) { cont.innerHTML = ''; return; }
   // Si sólo cambia la hora mirada, la tabla es la misma: se mueve el
   // resaltado y no se rehace (rehacerla costaba cientos de milisegundos).
   const firma = JSON.stringify([op.sector, op.nivel, op.paso, op.iAhora]);
-  if (cont._pintado?.doc === doc && cont._pintado.firma === firma && cont.querySelector('.pv-tabla')) {
+  if (cont._pintado?.doc === doc && cont._pintado.firma === firma && cont.dataset.vista === 'horas'
+      && cont.querySelector('.pv-tabla')) {
     for (const c of cont.querySelectorAll('td[data-c]')) c.classList.toggle('is-sel', esSel(Number(c.dataset.c), op));
     return;
   }
   cont._pintado = { doc, firma };
+  cont.dataset.vista = 'horas';
   const s = pano.sectores.find(x => x.id === op.sector) || pano.sectores[0];
   const cols = columnas(doc, op.iAhora, s.id, op.nivel, op.paso, normaliza);
   // «¿Se esquía?» con la nieve acumulada de cada día, como en «El día».
@@ -710,7 +641,6 @@ export function pintaPrevision(cont, doc, pano, normaliza, op) {
   };
   if (!cols.length) { cont.innerHTML = ''; return; }
   const m = s.cotas[op.nivel].m;
-  const ETQ = { alta: 'Alta', media: 'Media', baja: 'Base' };
   // Los tres días anteriores, a la izquierda de «Ahora»: lo medido en la
   // XEMA, en su estación y su altitud, que no son las de la cota elegida.
   const obs = columnasObservadas(doc, op.iAhora, op.paso);
@@ -793,21 +723,7 @@ export function pintaPrevision(cont, doc, pano, normaliza, op) {
   const desdeAhora = antes?.dataset.paso === String(op.paso) ? antes.scrollLeft - xAhora(antes) : 0;
 
   cont.innerHTML = `
-    <header class="mu-cap">
-      <p class="mu-cap__kick"><span class="mu-natur mu-natur--prev">Previsión</span> Próximas horas</p>
-      <h2 class="mu-cap__tit">${esc(s.nombre)}, a ${miles(m)} m</h2>
-      <div class="pv-controles">
-        <div class="pv-seg" role="group" aria-label="Sector">
-          ${pano.sectores.map(x => `<button type="button" data-sector="${x.id}" aria-pressed="${x.id === s.id}" translate="no">${esc(x.nombre)}</button>`).join('')}
-        </div>
-        <div class="pv-seg" role="group" aria-label="Cota">
-          ${['alta', 'media', 'baja'].map(n => `<button type="button" data-nivel="${n}" aria-pressed="${n === op.nivel}">${ETQ[n]}<small>${miles(s.cotas[n].m)} m</small></button>`).join('')}
-        </div>
-        <div class="pv-seg" role="group" aria-label="Intervalo">
-          ${[1, 3].map(p => `<button type="button" data-paso="${p}" aria-pressed="${p === op.paso}">${p === 1 ? 'Cada hora' : 'Cada 3 h'}</button>`).join('')}
-        </div>
-      </div>
-    </header>
+    ${cabeceraPrevision(pano, s, op)}
     <div class="pv-tabla-wrap" tabindex="0" data-paso="${op.paso}" aria-label="Tabla de previsión, desplazable en horizontal${nO ? '; hacia atrás, lo observado en los tres días anteriores' : ''}">
       <table class="pv-tabla" style="--col:${COL}px">
         <colgroup><col class="pv-col-etq">${todas.map(() => '<col>').join('')}</colgroup>
@@ -834,17 +750,10 @@ export function pintaPrevision(cont, doc, pano, normaliza, op) {
       : `lo que midió la estación ${esc(est.nombre)} de la XEMA (Meteocat), a ${miles(est.m)} m, en los tres días anteriores.
       Es un punto y una altitud concretos, no la cota elegida, y no se baja de cota. Viento llevado a 10 m;
       precipitación en mm, sin distinguir si fue nieve. «Sin datos» es que la estación no lo mide o aún no lo ha publicado.`}</p>` : ''}
-    ${doc.largo ? tablaLargo(doc, s, op.nivel, normaliza, sueloDe(partes(doc.horas.at(-1)).fecha)) : ''}`;
+    ${doc.largo ? `<p class="pv-nota pv-ir">Del día 4 en adelante, con menos detalle:
+      <button type="button" class="pv-ir__btn" data-vista="tramos">ver «Por tramos»</button></p>` : ''}`;
 
-  cont.querySelector('.pv-controles').onclick = e => {
-    const b = e.target.closest('button');
-    if (!b) return;
-    op.alCambiar({
-      sector: b.dataset.sector || s.id,
-      nivel: b.dataset.nivel || op.nivel,
-      paso: b.dataset.paso ? Number(b.dataset.paso) : op.paso,
-    });
-  };
+  conectaControles(cont, s, op);
   cont.querySelector('.pv-tabla').onclick = e => {
     const b = e.target.closest('button[data-i]');
     if (b) op.alElegirHora(Number(b.dataset.i));

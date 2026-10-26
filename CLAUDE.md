@@ -61,13 +61,22 @@ meteorológico), `docs/COTA_MOUNTAIN_MODEL.md` (validaciones y su evidencia),
 
 - **Portada** (`web/index.html`): mini mundo (panorama del relieve
   real con el tiempo dibujado encima), «Ahora», «El día en la estación», «Tu plan del
-  día», previsión por cota, la semana de un vistazo, sectores, pistas y remontes.
+  día», «Previsión», sectores, pistas y remontes.
   **«Modelos» en su propia página** (`web/modelos.html`) desde el 2026-10-26.
   Fase 1 de la auditoría de experiencia (2026-10-26): los escenarios de
   demostración sólo salen con `?demo`; **una sola valoración «¿Se esquía?»**
   (tiempo + nieve acumulada, `prevision.js → seEsquia`) en El día, Previsión
   y Semana; la **nieve acumulada sale una sola vez**, en «El día» (las fichas
   de sector dicen sólo el estado: el espesor por sector exige el parte).
+  Fase 2 (2026-10-26): **una sola «Previsión»** (`#prevision`) con dos vistas,
+  «Por tramos» (`semana.js`, por defecto, días 1–14) y «Hora a hora»
+  (`prevision.js`, días 1–3 con lo observado hacia atrás; sin tabla de días
+  4–14, que ya están en tramos), con la misma cabecera
+  (`prevision.js → cabeceraPrevision`). **Un solo sector y cota** para toda la
+  página (`main.js → app.prev`): lo cambian la tabla, la rejilla del día, el
+  mapa y las fichas; se guarda en `localStorage` (`cota.vista.sector`,
+  `cota.vista.cota`) y `modelos.html` abre ahí. URL: `prev_sector`,
+  `prev_cota`, `prev_paso`, `prev_vista`.
 - **Horizonte de 14 días**: días 1–3 hora a hora (`horas`/`series`, lo que
   usan el panorama y el plan); días 4–14 en `prevision.json → largo` (bloques
   de 6 h; desde el día 8, «Tendencia» por día). Nunca con un solo modelo. El
@@ -94,8 +103,8 @@ meteorológico), `docs/COTA_MOUNTAIN_MODEL.md` (validaciones y su evidencia),
   retraso (20–50 min, una cada media hora) que la API de Meteocat, y ésta es
   abierta, sin clave ni cupo y con CORS. El cielo se deduce de la radiación
   medida (rotulado). Sin conexión o sin lecturas, lo dice.
-- **La semana de un vistazo** (2026-10-22, `web/mundo/semana.js`, sección
-  `#semana`, «Semana» en el menú): toda la previsión en una tabla por tramos
+- **Por tramos** (2026-10-22 como «La semana de un vistazo»; desde el
+  2026-10-26 es la vista por defecto de «Previsión», `web/mundo/semana.js`): toda la previsión en una tabla por tramos
   (mañana 9–13, tarde 13–17, noche 17–9) hasta el día 7 y la tendencia hasta
   el 14, por sector y cota, con «¿Se esquía?» (tiempo + nieve acumulada) y
   el acuerdo entre modelos. Inspirada en snow-forecast. Sin escalas de color

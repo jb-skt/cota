@@ -720,6 +720,7 @@ const ModelosPantalla = (() => {
   }
   function pon(k, v) {
     st[k] = v;            // al cambiar de punto se conserva la hora elegida
+    if (GUARDA[k]) { try { localStorage.setItem(GUARDA[k], aGuardado(k, v)); } catch { /* modo privado */ } }
     pinta();
     escribeURL();
   }
@@ -731,7 +732,20 @@ const ModelosPantalla = (() => {
   const DEFECTO = {sector: st.sector, cota: st.cota, variable: st.variable, tabla: st.tabla};
   const VALIDOS = {sector: SECTORES.map(x => x[0]), cota: COTAS.map(x => x[0]),
                    variable: Object.keys(VARS), tabla: [true, false]};
+  // El sector y la cota de la portada (main.js los guarda): se abre donde se
+  // estaba mirando. Allí la cota más baja se llama «baja»; aquí, «base».
+  const GUARDA = {sector: 'cota.vista.sector', cota: 'cota.vista.cota'};
+  const deGuardado = (k, v) => (k === 'cota' && v === 'baja' ? 'base' : v);
+  const aGuardado = (k, v) => (k === 'cota' && v === 'base' ? 'baja' : v);
+  function leeGuardado() {
+    for (const [k, clave] of Object.entries(GUARDA)) {
+      let v = null;
+      try { v = deGuardado(k, localStorage.getItem(clave)); } catch { /* modo privado */ }
+      if (VALIDOS[k].includes(v)) st[k] = v;
+    }
+  }
   function leeURL() {
+    leeGuardado();
     const q = new URLSearchParams(location.search);
     for (const [k, c] of Object.entries(URL_CLAVES)) {
       if (!q.has(c)) continue;

@@ -45,11 +45,16 @@ sigue, por orden, y lo que espera una decisión.
 - **Auditoría de experiencia, fase 1** (2026-10-26): la portada pasa de ~20
   pantallas a ~11,5 en móvil. Fuera los escenarios de demostración (con
   `?demo`), «Modelos» a `modelos.html`, una sola valoración «¿Se esquía?» y la
-  nieve acumulada una vez. Pendiente (fases 2 y 3): una sola tabla de
-  previsión con conmutador «Por tramos | Hora a hora» en vez de Previsión +
-  Semana, un selector global de sector y cota, páginas por sector (fichas +
-  pistas y remontes), tira de 7 días y plan resumido en la portada, y los
-  sectores visibles en el hero en móvil.
+  nieve acumulada una vez.
+
+- **Auditoría de experiencia, fase 2** (2026-10-26): Previsión y Semana son
+  una sola sección con el conmutador «Por tramos | Hora a hora» (en móvil,
+  de ~2.900 px a ~1.300); la vista horaria ya no repite los días 4–14. Un
+  solo sector y cota para toda la página, recordado en el navegador y
+  compartido con `modelos.html`. Pendiente (fase 3): páginas por sector
+  (fichas + pistas y remontes), tira de 7 días y plan resumido en la portada
+  (el plan es hoy el bloque más largo: ~2.500 px en móvil), y los sectores
+  visibles en el hero en móvil.
 
 ## Siguientes pasos, por orden
 
