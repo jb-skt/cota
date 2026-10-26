@@ -130,7 +130,18 @@ function resume(t) {
 /** Columnas por tramo, en orden, con la nieve acumulada de cada una:
  *  la medida ahora más la prevista hasta ese tramo (sin restar la que se
  *  funda, como en «El día en la estación»). */
+const TRAMOS_HECHOS = new WeakMap();
 export function tramosDeLaSemana(doc, iAhora, sector, nivel, normaliza) {
+  // La tira y la tabla piden lo mismo: se calcula una vez por documento,
+  // hora, sector y cota (abrir y plegar la tabla no lo rehace).
+  let hechos = TRAMOS_HECHOS.get(doc);
+  if (!hechos) TRAMOS_HECHOS.set(doc, hechos = new Map());
+  const clave = `${iAhora}|${sector}|${nivel}`;
+  if (!hechos.has(clave)) hechos.set(clave, calculaTramos(doc, iAhora, sector, nivel, normaliza));
+  return hechos.get(clave);
+}
+
+function calculaTramos(doc, iAhora, sector, nivel, normaliza) {
   const porClave = new Map();
   for (const m of muestras(doc, iAhora, sector, nivel, normaliza)) {
     const clave = `${m.fecha}|${m.id}`;
@@ -342,15 +353,9 @@ export function pintaSemana(cont, doc, pano, normaliza, op) {
 
   conectaControles(cont, s, op);
   devuelveTira();
+  // Se ha pulsado un día de la tira: la tabla empieza en ese día. Cada
+  // tramo mide COL (table-layout: fixed): es una cuenta, sin medir nada.
   const wrap = cont.querySelector('.pv-tabla-wrap');
-  if (!wrap) return;
-  const etq = wrap.querySelector('th[scope="row"]')?.getBoundingClientRect().width;
-  if (etq) wrap.style.setProperty('--etq', `${Math.round(etq) + 10}px`);
-  // Se ha pulsado un día de la tira: la tabla empieza en ese día.
-  const k = op.irA ? cols.findIndex(c => c.fecha === op.irA) : -1;
-  const celda = k >= 0 ? wrap.querySelector('tbody tr')?.children[k + 1] : null;
-  if (celda) {
-    wrap.scrollLeft = celda.getBoundingClientRect().left - wrap.getBoundingClientRect().left
-      + wrap.scrollLeft - (etq || 0);
-  }
+  const k = wrap && op.irA ? cols.findIndex(c => c.fecha === op.irA) : -1;
+  if (k >= 0) wrap.scrollLeft = k * COL;
 }

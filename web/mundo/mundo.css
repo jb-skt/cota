@@ -880,8 +880,8 @@ input, select, textarea { font-size: 16px; }
   .pv-tabla col.pv-col-etq { width: 86px; }
   .pv-tabla th[scope="row"] { white-space: normal; padding: 0 6px 0 10px; font-size: 11px; line-height: 1.2; }
   .pv-tabla th[scope="row"] small { display: block; }
-  .pv-dias-fila th[scope="colgroup"] span { left: var(--etq, 94px); }
-  .pv-obs-sd span, .pv-tramos-fila th[scope="colgroup"] span { left: var(--etq, 94px); }
+  .pv-dias-fila th[scope="colgroup"] span { left: var(--etq, 96px); }
+  .pv-obs-sd span, .pv-tramos-fila th[scope="colgroup"] span { left: var(--etq, 96px); }
   .mu-hero { scroll-margin-top: 100px; }
   /* la píldora de estado se comía el titular a 390 px */
   .mu-hero__txt { max-width: 100%; padding-right: 128px; }

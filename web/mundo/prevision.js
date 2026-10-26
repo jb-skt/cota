@@ -34,13 +34,21 @@ const DIAS = ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'];
 const DIAS_LARGOS = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
 
 /** «2026-10-15T14:00» en sus partes, sin pasar por Date: es hora de pared
- *  de Madrid y Date la reinterpretaría en la zona del navegador. */
+ *  de Madrid y Date la reinterpretaría en la zona del navegador. Se pide
+ *  miles de veces por pintado con las mismas horas: se guarda (congelado,
+ *  para que nadie lo cambie por error). */
+const PARTES = new Map();
 export function partes(iso) {
-  const [f, h] = iso.split('T');
-  const [y, m, d] = f.split('-').map(Number);
-  const dow = new Date(Date.UTC(y, m - 1, d)).getUTCDay();
-  return { fecha: f, hora: Number(h.slice(0, 2)), dia: d, mes: m,
-           corto: DIAS[dow], largo: DIAS_LARGOS[dow] };
+  let r = PARTES.get(iso);
+  if (!r) {
+    const [f, h] = iso.split('T');
+    const [y, m, d] = f.split('-').map(Number);
+    const dow = new Date(Date.UTC(y, m - 1, d)).getUTCDay();
+    r = Object.freeze({ fecha: f, hora: Number(h.slice(0, 2)), dia: d, mes: m,
+                        corto: DIAS[dow], largo: DIAS_LARGOS[dow] });
+    PARTES.set(iso, r);
+  }
+  return r;
 }
 
 const hh = h => `${String(h).padStart(2, '0')} h`;
@@ -544,11 +552,16 @@ function precipHTML(mm, cm, tipo) {
   return `<span class="pv-mm">${dec(mm)} mm</span>${tipo === 'aguanieve' ? '<small class="pv-fase">aguanieve</small>' : ''}`;
 }
 
+const LARGOS = new WeakMap();
+
 /** El tramo largo con la forma de un documento de horas, para que
  *  normaliza() saque cielo, fase, viento y visibilidad con las mismas reglas.
  *  La precipitación del bloque se pasa a mm/h (lo que esperan esas reglas);
  *  los totales se leen aparte, de la serie original. */
 export function docLargo(doc) {
+  // Siempre el mismo objeto para el mismo documento: así normaliza() lo
+  // reconoce y no recalcula los bloques de 6 h en cada pintado.
+  if (LARGOS.has(doc)) return LARGOS.get(doc);
   const L = doc.largo;
   const porHora = v => (v == null ? null : v / L.paso_h);
   const sectores = {};
@@ -561,7 +574,9 @@ export function docLargo(doc) {
     }
     sectores[id] = { ...sec, cotas };
   }
-  return { ...doc, horas: L.horas, horas_utc: L.horas_utc, sectores };
+  const d6 = { ...doc, horas: L.horas, horas_utc: L.horas_utc, sectores };
+  LARGOS.set(doc, d6);
+  return d6;
 }
 
 
@@ -774,12 +789,11 @@ export function pintaPrevision(cont, doc, pano, normaliza, op) {
     if (b) op.alElegirHora(Number(b.dataset.i));
   };
   // Al abrir, «Ahora» pegado a los rótulos: lo pasado queda a la izquierda.
+  // (Los rótulos de día y tramo se pegan a la columna de rótulos con --etq,
+  // fijo en el CSS: medirlo aquí y escribirlo en el contenedor obligaba a
+  // recalcular el estilo de las ~2.800 celdas y a maquetar otra vez.)
   const wrap = cont.querySelector('.pv-tabla-wrap');
   wrap.scrollLeft = xAhora(wrap) + desdeAhora;
-  // Los rótulos de día y de tramo se quedan pegados justo a la derecha de la
-  // columna de rótulos, que mide lo que su texto más largo.
-  const etq = wrap.querySelector('th[scope="row"]')?.getBoundingClientRect().width;
-  if (etq) wrap.style.setProperty('--etq', `${Math.round(etq) + 10}px`);
 }
 
 /** ¿La columna que empieza en la hora `i` contiene la hora mirada? */
@@ -788,7 +802,8 @@ function esSel(i, op) {
 }
 
 /** Cuánto hay que desplazar la tabla para que «Ahora» quede junto a la
- *  columna de rótulos (0 si no hay tramo observado). */
+ *  columna de rótulos (0 si no hay tramo observado). Se mide: fijar el
+ *  desplazamiento ya obliga a maquetar, así que medir no añade otra vez. */
 function xAhora(wrap) {
   const td = wrap.querySelector('td.pv-ahora');
   const etq = wrap.querySelector('th[scope="row"]');

@@ -247,9 +247,25 @@ const CAMPOS = ['temperatura', 'rocio', 'viento', 'rachas', 'direccion',
   'precipitacion', 'fase', 'nieve', 'nubosidad', 'nubosidadBaja',
   'nubosidadMedia', 'nubosidadAlta', 'visibilidad', 'congelacion', 'miembros'];
 
+// Un mismo pintado pide el estado de la misma hora muchas veces (El día, la
+// nieve acumulada, los tramos, la tabla, la tira, el plan): se calcula una
+// vez por documento y hora. Los documentos no cambian después de crearse
+// (una previsión nueva o un escenario del editor son documentos nuevos), y
+// el WeakMap suelta los viejos. Nadie modifica el estado devuelto: lo
+// comprueba ver_mundo.js congelándolo.
+const ESTADOS = new WeakMap();
+
 /** Convierte prevision.json en el estado de la estación a una hora. */
 export function normaliza(doc, indiceHora) {
   const i = Math.max(0, Math.min(indiceHora, doc.horas.length - 1));
+  let porHora = ESTADOS.get(doc);
+  if (!porHora) ESTADOS.set(doc, porHora = new Map());
+  let e = porHora.get(i);
+  if (!e) porHora.set(i, e = calculaEstado(doc, i));
+  return e;
+}
+
+function calculaEstado(doc, i) {
   const sectores = {};
   for (const [id, sec] of Object.entries(doc.sectores)) {
     const cotas = {};

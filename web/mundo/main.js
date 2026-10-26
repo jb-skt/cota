@@ -323,7 +323,17 @@ function contextoBloques() {
   return { doc, iAhora: indiceDeHora(doc, new Date()), iSel };
 }
 
+// «El día» sólo depende del día elegido y de la hora actual; la hora mirada
+// sólo cambia el resaltado de la rejilla. Rehacerlo en cada cambio de
+// «Momento» costaba maquetarlo entero.
+const firmaHoy = ({ iAhora }) => JSON.stringify([app.dia, iAhora]);
+
 function pintaHoy({ doc, iAhora, iSel }) {
+  if (igualQueLoPintado('hoy', doc, firmaHoy({ iAhora }))) {
+    for (const b of $('hoy').querySelectorAll('.pv-celda')) b.classList.toggle('is-sel', Number(b.dataset.i) === iSel);
+    return;
+  }
+  pintado.hoy = { doc, firma: firmaHoy({ iAhora }) };
   pintaDia($('hoy'), doc, app.pano, normaliza, {
     fecha: app.dia, iAhora, iSel,
     alElegirDia: f => { app.dia = f; repinta('hoy', 'ruta'); },
