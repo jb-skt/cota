@@ -191,7 +191,39 @@ export class Vista3D {
 
   async capa(id, visible) {
     await this.listo;
+    // Los refugios son marcadores HTML, no una capa del mapa.
+    if (id === 'refugios') { this.cont.dataset.refugios = visible ? 'si' : 'no'; return; }
     this.mapa.setLayoutProperty(id, 'visibility', visible ? 'visible' : 'none');
+  }
+
+  /** Refugios (OSM): un marcador por refugio; al tocarlo, su ficha. */
+  async ponRefugios(lista, alElegir) {
+    await this.listo;
+    const ml = window.maplibregl;
+    this.refugios = new Map();
+    for (const r of lista) {
+      const el = document.createElement('button');
+      el.type = 'button';
+      el.className = `tr3-refugio tr3-refugio--${r.tipo}`;
+      const nombre = r.nombre || 'Refugio sin nombre';
+      el.title = `${nombre}${r.ele ? ` · ${r.ele.toLocaleString('es-ES')} m` : ''}`;
+      el.setAttribute('aria-label', `Refugio: ${el.title}`);
+      el.innerHTML = `<i></i><span>${nombre.replace(/[&<>"]/g, '')}</span>`;
+      el.addEventListener('click', e => { e.stopPropagation(); alElegir(r.id); });
+      this.refugios.set(r.id, el);
+      new ml.Marker({ element: el, anchor: 'left' }).setLngLat([r.lon, r.lat]).addTo(this.mapa);
+    }
+  }
+
+  async marcaRefugio(id) {
+    await this.listo;
+    for (const [k, el] of this.refugios || []) el.classList.toggle('is-sel', k === id);
+  }
+
+  /** Un punto, de cerca y en perspectiva. */
+  async vuelaA(lat, lon) {
+    await this.listo;
+    this.mapa.flyTo({ center: [lon, lat], zoom: 14, pitch: 60, duration: 1800, essential: true });
   }
 
   redimensiona() { this.mapa?.resize(); }

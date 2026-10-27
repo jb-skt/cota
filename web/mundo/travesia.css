@@ -205,3 +205,31 @@ body.tr-armazon { display: flex; flex-direction: column; height: 100dvh; overflo
 .tr-aviso a, .tr-capas-que summary { color: var(--senal-texto); }
 .tr-cifra small, .tr-tabla thead th { color: var(--acero); }
 .tr-lado a { color: var(--senal-texto); }
+
+/* Refugios (OSM). El libro no tiene icono de refugio: casita en marino,
+   llena (guardado), con filete (libre) o discontinua (cabaña). */
+#capaSVG .refugio path { fill: var(--marino); stroke: #fff; }
+#capaSVG .refugio--libre path { fill: #fff; stroke: var(--marino); }
+#capaSVG .refugio--cabana path { fill: #fff; stroke: var(--marino); stroke-dasharray: 2 1.5; }
+#capaSVG .refugio text { display: none; fill: var(--marino); font-weight: 650; paint-order: stroke; stroke: #fff; }
+#capaSVG .refugio.is-sel text { display: block; }
+#capaSVG .refugio.is-sel path { fill: var(--senal); stroke: #fff; }
+.tr-mapa[data-refugios="no"] #capaSVG .refugio, [data-refugios="no"] .tr3-refugio { display: none; }
+.tr3-refugio { display: flex; align-items: center; gap: 4px; background: none; border: 0; padding: 4px; cursor: pointer; min-width: 24px; min-height: 24px; }
+.tr3-refugio i { width: 12px; height: 12px; background: var(--marino); border: 1.5px solid #fff; clip-path: polygon(50% 0, 100% 45%, 100% 100%, 0 100%, 0 45%); }
+.tr3-refugio--libre i { background: #fff; outline: 1.5px solid var(--marino); }
+.tr3-refugio--cabana i { background: #fff; outline: 1.5px dashed var(--marino); }
+.tr3-refugio span { display: none; font: 600 11.5px var(--fuente-datos); color: var(--marino); background: rgba(255,255,255,.9); padding: 1px 6px; border-radius: 5px; white-space: nowrap; }
+.tr3-refugio:hover span, .tr3-refugio:focus-visible span, .tr3-refugio.is-sel span { display: inline; }
+.tr3-refugio.is-sel i { background: var(--senal); }
+.tr-ref { display: inline-block; width: 12px; height: 12px; background: var(--marino); clip-path: polygon(50% 0, 100% 45%, 100% 100%, 0 100%, 0 45%); vertical-align: -1px; margin-right: 4px; }
+.tr-ref--libre { background: var(--acero); }
+.tr-ref--cabana { background: var(--niebla); }
+.tr-ref--cima { clip-path: polygon(50% 0, 100% 100%, 0 100%); }
+.tr-refs { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.tr-refs button { width: 100%; text-align: left; font: inherit; background: var(--papel); border: 1px solid var(--linea); border-radius: 8px; padding: 8px 10px; min-height: 48px; cursor: pointer; display: grid; grid-template-columns: auto 1fr; column-gap: 6px; align-items: center; }
+.tr-refs button span { font-weight: 650; color: var(--marino); }
+.tr-refs button small { grid-column: 2; color: var(--acero); font-size: 11.5px; }
+.tr-ref-datos { margin: 8px 0; display: grid; gap: 6px; font-size: 13.5px; }
+.tr-ref-datos dt { font-size: 10px; letter-spacing: 1.1px; text-transform: uppercase; font-weight: 750; color: var(--acero); }
+.tr-ref-datos dd { margin: 2px 0 0; }
