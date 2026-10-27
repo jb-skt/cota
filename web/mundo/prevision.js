@@ -12,6 +12,7 @@
 
 import { iconoCota, iconoLineal, pestanasDia } from './ui.js';
 import { sensacionTermica, vientoEnCristiano } from './meteo.js';
+import { pastilla, iconoEstado } from './parte.js';
 
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c =>
   ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -263,10 +264,18 @@ function proximaPrecip(doc, iDesde, normaliza) {
  *  nieve nueva prevista desde ahora hasta el final de ese día. No resta lo
  *  que se funda: para días futuros es una estimación que sólo puede sumar.
  *  Es nieve natural en un punto, no el parte de la estación.
- *  estado: sin_nieve | poca | hay | sin_datos («sin datos» no es «sin nieve»). */
-export function sueloDelDia(doc, fecha, iAhora, normaliza) {
+ *  estado: sin_nieve | poca | hay | sin_datos («sin datos» no es «sin nieve»).
+ *
+ *  `parteHoy` ({ fecha, pistas, hora }, parte.js): si ese día la estación
+ *  tiene pistas abiertas según su parte, hay nieve en pista aunque el sensor
+ *  de nieve natural marque poca (nieve producida, pistas pisadas). */
+export function sueloDelDia(doc, fecha, iAhora, normaliza, parteHoy = null) {
   const s = doc.nieve_suelo;
-  if (!s || s.cm == null) return { estado: 'sin_datos', cm: null, medido: null, nueva: 0, s };
+  const abierta = parteHoy?.fecha === fecha && parteHoy.pistas > 0;
+  if (!s || s.cm == null) {
+    return abierta ? { estado: 'hay', cm: null, medido: null, nueva: 0, s, parte: parteHoy }
+                   : { estado: 'sin_datos', cm: null, medido: null, nueva: 0, s };
+  }
   let nueva = 0;
   for (let i = Math.max(0, iAhora); i < doc.horas.length; i++) {
     if (partes(doc.horas[i]).fecha > fecha) break;
@@ -274,8 +283,9 @@ export function sueloDelDia(doc, fecha, iAhora, normaliza) {
     nueva += Math.max(...secs.map(x => x.cotas.alta.nieve ?? 0));
   }
   const cm = s.cm + nueva, u = s.umbrales_cm;
-  return { estado: cm < u.sin_nieve ? 'sin_nieve' : cm < u.esquiable ? 'poca' : 'hay',
-           cm: Math.round(cm), medido: s.cm, nueva, s };
+  const estado = cm < u.sin_nieve ? 'sin_nieve' : cm < u.esquiable ? 'poca' : 'hay';
+  return { estado: abierta ? 'hay' : estado, cm: Math.round(cm), medido: s.cm, nueva, s,
+           parte: abierta && estado !== 'hay' ? parteHoy : null };
 }
 
 /** La frase que leería un amigo que conoce la estación. Sin nieve en el
@@ -334,6 +344,28 @@ export function dato(icono_, etq, valor, pie) {
   </div>`;
 }
 
+/** «La estación hoy»: los totales del parte oficial, en la métrica compacta
+ *  del libro de marca (cap. 9, «Información de referencia»): punto de estado,
+ *  etiqueta y cifra, y la hora del parte. Sólo el día del parte. */
+function estacionHoy(e) {
+  const par = c => (c && c.total ? `${c.abiertos}<small>/${c.total}</small>` : '—');
+  const est = c => (!c || !c.total ? 'sin_datos' : c.abiertos === 0 ? 'cerrado' : 'abierto');
+  const fila = (etq, c, extra = '') => `<div class="pv-parte__m">${pastilla(est(c))}<span>${etq}${extra}</span><strong>${par(c)}</strong></div>`;
+  return `<section class="pv-parte" aria-label="La estación hoy, según su parte">
+    <div class="pv-parte__cab"><h3>La estación hoy</h3>
+      <span class="mu-natur ${e.vig.demo ? 'mu-natur--sim">Demo' : 'mu-natur--obs">Parte oficial'}</span></div>
+    <div class="pv-parte__rej">
+      ${fila('Kilómetros esquiables', e.km)}
+      ${fila('Remontes', e.remontes)}
+      ${fila('Pistas', e.pistas)}
+      ${fila('Accesos', e.accesos, e.cadenas.length ? ` <small>· cadenas: ${esc(e.cadenas.join(', '))}</small>` : '')}
+      ${fila('Aparcamientos', e.aparcamientos)}
+      <div class="pv-parte__m">${iconoEstado(e.vig.demo ? 'sin_datos' : 'abierto')}<span>Última actualización</span><strong>${e.vig.demo ? 'Demo' : esc(e.vig.hora)}</strong></div>
+    </div>
+    <p class="pv-leyenda__nota">${esc(e.vig.texto)} El estado de cada remonte y pista, en el panel de su sector.</p>
+  </section>`;
+}
+
 /**
  * Bloque «El día en Baqueira»: frase, mejor franja, cuatro datos y la
  * valoración hora a hora por sector.
@@ -349,7 +381,9 @@ export function pintaDia(cont, doc, pano, normaliza, op) {
   const r = resumenDia(doc, fecha, op.iAhora, normaliza);
   if (!r) { cont.innerHTML = ''; return; }
 
-  const suelo = sueloDelDia(doc, fecha, op.iAhora, normaliza);
+  const est = op.parte?.resumen;                     // parte.js → resumenEstacion
+  const parteHoy = est && { fecha: est.vig.fecha, pistas: est.pistas?.abiertos ?? 0, hora: est.vig.hora, demo: !!est.vig.demo };
+  const suelo = sueloDelDia(doc, fecha, op.iAhora, normaliza, parteHoy);
   const sinNieve = suelo.estado === 'sin_nieve' || suelo.estado === 'poca';
   const f = r.buena || r.pasable;
   const nivelFranja = sinNieve ? (suelo.estado === 'poca' ? 1 : 2) : r.buena ? 0 : r.pasable ? 1 : 2;
@@ -358,7 +392,9 @@ export function pintaDia(cont, doc, pano, normaliza, op) {
     : !f ? 'Ninguna' : f.n === 1 ? `A las ${f.desde} h` : `${f.desde}–${f.hasta} h`;
   // La nieve acumulada sale una sola vez en la portada: aquí. Sin nieve es
   // lo primero que hay que saber; con nieve, va al lado del mejor momento.
-  const nieveDonde = suelo.cm != null && suelo.s?.estacion
+  const nieveDonde = suelo.parte
+    ? `${suelo.parte.pistas} pistas abiertas según ${suelo.parte.demo ? 'el parte de demostración' : `el parte de las ${suelo.parte.hora}`}: hay nieve en pista${suelo.cm != null ? `, aunque el sensor de nieve natural de ${suelo.s?.estacion?.nombre || 'Bonaigua'} marque ${suelo.cm} cm` : ''}`
+    : suelo.cm != null && suelo.s?.estacion
     ? `Nieve natural medida en ${suelo.s.estacion.nombre} (${miles(suelo.s.estacion.m)} m)${suelo.nueva >= 1 ? ', más la prevista' : ''}. No es el parte de la estación`
     : 'El sensor de nieve no ha dado lecturas';
   const franjaPie = sinNieve
@@ -406,7 +442,7 @@ export function pintaDia(cont, doc, pano, normaliza, op) {
         <div class="pv-franja__val">${franjaTxt}</div>
         <div class="pv-dato__pie">${franjaPie}</div>
       </div>
-      ${sinNieve ? '' : dato(IC.nieve, 'Nieve acumulada', suelo.cm == null ? 'Sin dato' : `${suelo.cm} cm`, nieveDonde)}
+      ${sinNieve ? '' : dato(IC.nieve, 'Nieve acumulada', suelo.cm == null ? 'Sin dato' : `${suelo.cm} cm`, esc(nieveDonde))}
       ${dato(IC.termo, 'Temperatura', r.tAlta ? `${grados(r.tAlta[0])} a ${grados(r.tAlta[1])}` : '—',
              `En cotas altas · en la base ${r.tBaja ? `${grados(r.tBaja[0])} a ${grados(r.tBaja[1])}` : '—'}`)}
       ${dato(IC.viento, 'Rachas arriba', r.racha ? `${Math.round(r.racha.kmh)} km/h` : '—',
@@ -414,6 +450,7 @@ export function pintaDia(cont, doc, pano, normaliza, op) {
       ${dato(IC.gota, 'Precipitación', precipVal, esc(precipPie))}
       ${dato(IC.ojo, 'Visibilidad', visVal, visPie)}
     </div>
+    ${est && est.vig.fecha === fecha ? estacionHoy(est) : ''}
     <div class="pv-mapa">
       <div class="pv-mapa__cab">
         <h3>Cómo cambiará el tiempo</h3>

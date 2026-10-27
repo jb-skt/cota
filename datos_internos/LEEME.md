@@ -17,6 +17,7 @@ motivo, y exponían interioridades del modelo.
 | `edificios.json` | `construccion/osm_paisaje.py` | `construccion/relieve_render.py` |
 | `travesia_osm.json` | consulta Overpass del 2026-10-15 (cimas, itinerarios de travesía y pueblos), ampliada al oeste de 0,78 E (Vielha) el 2026-10-22 | `construccion/travesia.py` |
 | `travesia_c2c.json` | `construccion/travesia_c2c.py` (API de camptocamp, CC BY-SA) | `construccion/travesia.py` |
+| `cruce_parte.json` | a mano (2026-10-27): excepciones del cruce entre el parte de Baqueira y OSM; sólo nombres, ningún estado | `cota/parte.py → cruza_grupo` (vía `pipeline/parte.py`) |
 
 **Se versionan a propósito.** `bosque.json` y `edificios.json` salen de
 Overpass, que ya ha fallado varias veces (riesgo R-01), y su caché no está en

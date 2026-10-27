@@ -92,6 +92,10 @@ jobs:
           # sale igual si falla (pipeline/meteocat.py).
           python -m pipeline.meteocat \
             || echo "::warning::Meteocat no se ha podido actualizar."
+          # La respuesta cruda del parte de Baqueira, sólo con la fuente
+          # aprobada (pipeline/parte.py): la base para verificar con sus sensores.
+          python -m pipeline.parte --archiva \
+            || echo "::warning::No se ha podido archivar el parte de Baqueira."
           python -m medicion.verificacion_consenso --salida verificacion/resultado.json \
             --web web/datos/acierto.json \
             || echo "::warning::La verificación contra la XEMA ha fallado; el archivo se guarda igual."

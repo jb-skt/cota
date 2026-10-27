@@ -351,6 +351,37 @@ FUENTES: dict[str, Fuente] = {
               "como modelo numérico comparable a IFS o GFS.",
     ),
 
+    # ------------------------------------------- PENDIENTES DE AUTORIZACIÓN
+    # Preparada y sin conectar (D-05). El día que Baqueira autorice: pasar
+    # `estado` a APROBADA, poner en `evidencia` el texto de la autorización y
+    # sus condiciones en `atribucion_requerida`/`redistribucion`, y seguir
+    # docs/PARTE.md → «El día de la autorización».
+    "baqueira_parte": Fuente(
+        provider_id="baqueira_parte",
+        cita="Parte oficial de Baqueira Beret",
+        nombre="Parte de Baqueira Beret (apertura y sensores)",
+        organismo="Baqueira Beret, S.A.",
+        url_base="https://www.baqueira.es/bb-content/headless",
+        licencia="Sin licencia: aviso legal de la web, §5",
+        estado=PENDIENTE,
+        atribucion_requerida="Por definir en la autorización.",
+        redistribucion=("Prohibida sin autorización expresa: el aviso legal "
+                        "dice que el acceso gratuito no da licencia para "
+                        "reproducir ni distribuir, y protege sus bases de datos."),
+        autenticacion=("Ninguna desde su web; fuera de ella responde 403 "
+                       "(comprobado el 2026-10-27). La autorización tiene que "
+                       "traer una vía de acceso."),
+        formato="JSON (Spotlio): resumen, cuatro zonas y un sensor por zona",
+        actualizacion="Continua en temporada; la estación da la hora de su última sincronización",
+        verificado_en="2026-10-27",
+        evidencia=("Aviso legal de baqueira.es (§5), leído el 2026-10-22. "
+                   "Pendiente de pedir autorización (D-05)."),
+        notas=("Conector, cruce con OSM, filtro de sensores y pintado de la "
+               "web preparados: cota/parte.py, pipeline/parte.py, "
+               "web/mundo/parte.js. Mientras esté PENDIENTE no se hace "
+               "ninguna petición y la web dice «sin datos»."),
+    ),
+
     # ------------------------------------------------- USO RESTRINGIDO
     "open_meteo": Fuente(
         provider_id="open_meteo",

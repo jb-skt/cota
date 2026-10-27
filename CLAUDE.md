@@ -12,7 +12,7 @@ trabajo, el código, los comentarios y los textos de la app van en español).
 
 Documentación: `README.md` (qué es y cómo se ejecuta), `docs/ROADMAP.md`
 (siguientes pasos y decisiones pendientes), `docs/MOTOR.md` (motor
-meteorológico), `docs/COTA_MOUNTAIN_MODEL.md` (validaciones y su evidencia),
+meteorológico), `docs/PARTE.md` (el parte de Baqueira, preparado y sin conectar), `docs/COTA_MOUNTAIN_MODEL.md` (validaciones y su evidencia),
 `docs/PANORAMA.md` (el mini mundo), `docs/TRAVESIA.md` (piloto, público), `datos_internos/LEEME.md`.
 
 ---
@@ -147,7 +147,15 @@ meteorológico), `docs/COTA_MOUNTAIN_MODEL.md` (validaciones y su evidencia),
   `web/datos/pistas_sol.json`), con sol por ladera (horizonte real del MDT05),
   viento, tiempos y colas (`web/mundo/afluencia.js`, estimadas; preparado para
   medidas en `prevision.json → afluencia`).
-- Sin parte oficial: apertura de pistas y remontes = «sin datos».
+- **Parte de Baqueira preparado y sin conectar** (2026-10-28, `docs/PARTE.md`):
+  `cota/parte.py` (normaliza, cruza con OSM, filtra sensores),
+  `pipeline/parte.py` (en `actualiza.sh`; `--archiva` en el workflow) y
+  `web/mundo/parte.js` (vigencia de 90 min, pintado en hero, panel, «La
+  estación hoy», plan y vehículos). Candado: `cota/registro.py →
+  baqueira_parte` PENDIENTE; mientras, `parte.json` dice
+  `pendiente_autorizacion`, no se pide nada a la estación y la apertura es
+  «sin datos». Ver con `?demo=parte` (parte inventado, rotulado «Demo»).
+  Fuera de su web la estación responde 403: no saltarse el bloqueo.
 - **Ahora mismo · Observado** (2026-10-22, `web/mundo/ahora.js`, sección
   `#ahora`): lo que mide la XEMA en Bonaigua (y Lac Redon, Sasseuva, Bonabé),
   pedido por el NAVEGADOR al portal de datos abiertos cada 10 min, sin pasar

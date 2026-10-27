@@ -1,0 +1,163 @@
+# El parte de Baqueira (D-05)
+
+Preparado el 27-28 de octubre de 2026 y **sin conectar**: falta la autorización
+de la estación. Todo lo de este documento ya está hecho y probado; el día que
+llegue la autorización se activa con los pasos de «El día de la autorización».
+
+Para verlo antes: **`/?demo=parte`** y **`/plan.html?demo=parte`**. Es un parte
+inventado sobre el inventario real de OSM, rotulado «Demo» en todas partes.
+
+## Por qué no está conectado
+
+- El aviso legal de baqueira.es (§5) dice que el acceso gratuito no da
+  licencia para reproducir ni distribuir sus contenidos, y protege sus bases
+  de datos. Sin autorización expresa no se publica nada.
+- Fuera de su web, los JSON responden **403** (comprobado el 2026-10-27 desde
+  este Mac). No se intenta saltar el bloqueo: **la autorización tiene que
+  traer una vía de acceso**.
+- Mientras tanto, `cota/registro.py → baqueira_parte` está **pendiente**,
+  `pipeline/parte.py` no hace ninguna petición y escribe
+  `web/datos/parte.json` con `"estado": "pendiente_autorizacion"`. La web
+  dice «sin datos» y el plan supone todo abierto, como antes.
+
+## Qué publica la estación
+
+Leído en su web el 2026-10-27, como visitante (página «Estado de la estación»):
+
+| Ruta (`https://www.baqueira.es/bb-content/headless/…`) | Qué trae |
+|---|---|
+| `spotlio/summary` | Totales: km (abiertos/total), km pisados, pistas, remontes, accesos, aparcamientos |
+| `spotlio/Baqueira`, `Beret`, `Baciver`, `Bonaigua` | Cada pista, remonte, acceso y aparcamiento: `id`, `name`, `status` (`open`/`close`), `subtype` (dificultad o tipo), `tread` (pisado), `chains` (cadenas), `free` |
+| `meteo/sensor/<uuid>` | Un sensor por zona: lecturas del aparato (temperatura, humedad, viento, luz, lluvia…), lo que enseña su web (`spotlio_temperature`, `spotlio_wind_dir`, `spotlio_humidity`), viento en palabras, visibilidad, tipo de nieve, espesor, nieve base, nieve nueva, riesgo de aludes y `last_update` |
+
+Inventario: 132 pistas, 36 remontes, 5 accesos y 7 aparcamientos.
+
+### Lo que se vio en los sensores (27-10-2026, 23:35)
+
+- **Bonaigua** daba −6.388,8 °C y 255 % de humedad: códigos de error del aparato.
+- **«Baqueira 1800» y «Beret»** daban exactamente las mismas lecturas en todo: o
+  es el mismo aparato o una copia.
+- Cielo «soleado» a medianoche, nieve «fresca» con 0 cm, riesgo de aludes 0:
+  valores por defecto, no medidas.
+- Los cuatro llevan la misma hora: es la de la sincronización, no la de la medida.
+- Lo que su web enseña (7°, 7°, 3°, 4°) son los campos `spotlio_*`, no las
+  lecturas del aparato. **No sabemos de dónde salen.**
+
+Por eso `cota/parte.py → sensores` publica sólo los campos que la estación
+enseña, filtra lo que está fuera de rango, marca los sensores gemelos y los
+deja **fuera de la verificación** (`apto_verificacion`).
+
+## Cómo se cruza con el mapa
+
+Cada pista y remonte del parte se busca en los trazados de OSM
+(`pistas_sol.json` y `panorama.json`) con `cota/parte.py → cruza_grupo`:
+
+1. excepción manual (`datos_internos/cruce_parte.json`);
+2. el mismo nombre (sin acentos ni signos), mejor en el mismo sector;
+3. variante numerada: «Muntanyó 1» = «Muntanyó», «Muntanyó 2» = «Muntanyó BIS»;
+4. números romanos: «TC Baqueira» = «TC Baqueira I» y «II»;
+5. segunda pasada, una o dos letras de diferencia («Cabirol» / «Cabrirol»),
+   sólo contra trazados libres, del mismo sector, con los mismos números y,
+   en remontes, la misma sigla. Sin esas condiciones «Lebre 2» acababa en
+   «Lebre» y el TCD Cap del Port en el TS Cap del Port.
+
+Medido con el inventario del 27-10-2026:
+
+| | Cruzados | Sin trazado / sin cruzar |
+|---|---|---|
+| Remontes | 34 de 36 | TCD Cap del Port (no está en OSM) · TQ Fernández Ochoa y TQ Pla de Beret, por confirmar |
+| Pistas | 101 de 132 | 31: casi todas no están en OSM (2200, Blanqueta, Bosque, Glacièr, Pastors, Marmòtes, Esmeligàs, Funpark…) |
+
+Lo que no se cruza sale en la lista del panel con su estado y «sin trazado en
+el mapa», cuenta en los totales y no se dibuja ni entra en el plan. Lo dudoso
+está en `cruce_parte.json → por_confirmar` y **no se aplica** hasta que alguien
+lo compruebe en el plano de la estación.
+
+## Qué cambia en la web
+
+| Sitio | Sin parte (hoy) | Con parte vigente |
+|---|---|---|
+| Resúmenes del hero y rejilla del teléfono | Como siempre | Estado del sector (símbolo + palabra) y remontes/pistas abiertos |
+| Panel de sector · nieve | Estado estimado o «sin dato» | Espesor, base, nueva y tipo del sensor del sector, rotulado «Parte» y con la hora |
+| Panel de sector · tiempo | — | «Según la estación»: temperatura, viento, visibilidad y riesgo de aludes del parte, aparte de la previsión |
+| Panel de sector · pistas y remontes | Inventario de OSM, «Apertura: sin datos» | Inventario de la estación con el estado de cada elemento, dificultad oficial, pisado, cadenas |
+| «El día» | — | «La estación hoy»: km, remontes, pistas, accesos (cadenas), aparcamientos y hora del parte |
+| «El día» · nieve | Sensor de Bonaigua (XEMA) | Si la estación tiene pistas abiertas, no se dice «sin nieve» aunque el sensor natural marque poca |
+| Mini mundo | Vehículos quietos | Se mueven los de los remontes abiertos (libro §15) |
+| Plan del día (su día) | Supone todo abierto | Sin remontes ni tramos cerrados o en espera; aparcamiento cerrado rotulado; estación cerrada → «Simulado» |
+| Plan del día (otros días) | Supone todo abierto | Igual, y lo dice |
+| Crédito | «Apertura: sin parte oficial» | «Apertura: parte oficial de Baqueira Beret (HH:MM)» |
+
+Estados del libro de marca, cap. 9: **Abierto** (`open`), **Cerrado**
+(`close`), **En espera** (`standby`, `delayed`, `forecast`…: el plan no cuenta
+con ellos) y **Sin datos** (lo que no se reconoce, que se guarda tal cual en
+`estado_fuente`). Siempre con el icono `i-status-*` del libro además del color.
+
+### La apertura caduca
+
+Un parte de hace más de **90 minutos** (`parte.js → VIGENCIA_MIN`) ya no dice qué
+está abierto: se enseña el inventario con «sin datos · último parte HH:MM».
+La nieve del parte vale el mismo día.
+
+Esto importa porque la actualización corre cuatro veces al día (05:10, 11:40,
+17:10 y 23:10 UTC): la de la mañana es antes de que abran los remontes, así que
+**con sólo `parte.json` la apertura estará casi siempre caducada en horario de
+esquí**. Para tenerla al día hay dos caminos, a decidir con la estación:
+
+1. **En directo desde el navegador** (lo mejor y gratis): que la estación abra
+   CORS para el dominio de COTA. Se pone su base en `parte.js → PARTE_DIRECTO`
+   y la web superpone el estado de cada elemento, por su `id`, cada 5 min
+   (`superpone`). El inventario y el cruce siguen saliendo de `parte.json`.
+2. **Un trabajo frecuente** en GitHub Actions (cada 20–30 min de 8 a 17 h en
+   temporada) que sólo corra `pipeline.parte` y publique. Cuesta minutos de
+   Actions: hoy se gastan ~1.300 de 2.000 al mes; cada 30 min serían ~20
+   ejecuciones al día y no caben sin plan de pago o repositorio público.
+
+## El día de la autorización
+
+1. Guardar la autorización (correo o documento) y anotar sus condiciones.
+2. `cota/registro.py → baqueira_parte`: `estado=APROBADA`, la autorización en
+   `evidencia`, las condiciones en `atribucion_requerida` y `redistribucion`,
+   la vía de acceso en `autenticacion`.
+3. Vía de acceso:
+   - con **clave o cabecera**: añadirla en `pipeline/parte.py → descarga`
+     (secreto en `.env` y en el repositorio, nunca en el código);
+   - con **IP permitida**: GitHub Actions no tiene IP fija; habría que pedir
+     el fichero de otra forma;
+   - con **CORS para el dominio**: `parte.js → PARTE_DIRECTO`.
+4. Correr `.venv/bin/python -m pipeline.parte` y mirar el resumen del cruce;
+   revisar `cruce_parte.json → por_confirmar` con el plano y pasar a
+   `pistas`/`remontes` lo confirmado.
+5. `tests/test_parte.py → test_hoy_la_fuente_sigue_pendiente` falla a
+   propósito: borrarlo en el mismo commit que aprueba la fuente.
+6. Comprobar en `/` y `/plan.html` (sin `?demo`) con el parte real.
+
+## Qué pedirle a Baqueira
+
+- Autorización para leer el parte (apertura, sensores) y mostrarlo en COTA con
+  su cita, y para **archivarlo** en privado para verificar el modelo.
+- Una **vía de acceso**: CORS para el dominio, una clave o un fichero.
+- **Dónde está cada sensor** (coordenadas y altitud) y qué son los campos
+  `spotlio_*` frente a las lecturas del aparato. Sin eso no se puede verificar
+  el modelo contra ellos.
+- Los valores posibles de `status`, `snowType`, `wind_intensity` y `visibility`.
+- Si los sensores de Bonaigua (código de error) y Baqueira 1800/Beret (lecturas
+  idénticas) funcionan.
+
+## Verificación con los sensores
+
+Con la fuente aprobada, cada actualización archiva la respuesta cruda en la rama
+`verificacion` (`verificacion/baqueira/AAAA/MM/…json.gz`, `pipeline.parte
+--archiva`). Para medir el modelo contra ellos falta la posición y la altitud
+de cada sensor: entonces se añaden como puntos en `cota/estaciones.py`, igual
+que los termómetros de la XEMA, y `medicion/verificacion_consenso.py` los mide
+sólo si `apto_verificacion` es cierto.
+
+## Decisión pendiente que abre el parte
+
+**¿Dificultad oficial en el plan?** La dificultad de OSM es incoherente en
+Baqueira: «Dera Reina 1» y «Dera Reina 2» son azules las dos para la estación
+y en OSM una es `easy` y otra `intermediate`; «Lebre» (azul) está como
+`intermediate`. El parte trae la dificultad oficial de cada pista. Hoy el panel
+la enseña, pero el plan sigue usando la de OSM para decidir por dónde baja cada
+nivel. Usar la oficial cambia los planes: es decisión de Javier.

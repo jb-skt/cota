@@ -84,6 +84,12 @@ sigue, por orden, y lo que espera una decisión.
    autorización (D-05). Mientras tanto, la nieve acumulada sale de la XEMA
    de Bonaigua (nieve natural en un punto), y sin nieve la web ya no dice que
    se puede esquiar.
+   **Preparado el 2026-10-28** (`docs/PARTE.md`): conector, cruce con OSM
+   (34/36 remontes y 101/132 pistas), filtro de sensores, archivo para
+   verificar y todos los visuales (hero, panel, «La estación hoy», plan,
+   vehículos), con candado en el registro de fuentes. Se ve con
+   `?demo=parte`. Fuera de su web la estación responde 403: la autorización
+   tiene que traer una vía de acceso.
 3. **Afluencia real.** El módulo `web/mundo/afluencia.js` está listo para
    colas medidas por remonte y hora en `prevision.json → afluencia`. Falta la
    fuente: webcams públicas de la estación, tornos o el parte.
@@ -126,7 +132,8 @@ sigue, por orden, y lo que espera una decisión.
 | # | Decisión | Contexto |
 |---|---|---|
 | D-04 | ¿Contorno blanco en las pistas? | El libro pide gris de bajo contraste en el mini mundo; hoy el filete blanco sólo sale con la capa de dificultad |
-| D-05 | ¿Se pide a Baqueira autorización para leer su parte? | Lo publica en JSON, pero su aviso legal prohíbe reproducirlo sin autorización expresa. Sin él no hay apertura real ni espesor en pistas |
+| D-05 | ¿Se pide a Baqueira autorización para leer su parte? | Lo publica en JSON, pero su aviso legal prohíbe reproducirlo sin autorización expresa. Todo preparado y sin conectar; qué pedirles y los pasos del día de la autorización en `docs/PARTE.md` |
+| D-18 | ¿Dificultad oficial del parte en el plan? | La de OSM es incoherente en Baqueira (Dera Reina 1 y 2, azules, salen `easy` e `intermediate`). Cambia los planes. `docs/PARTE.md` |
 | D-07 | ¿Se corrige el sesgo frío del GFS (−0,9 °C)? | Medido con 637 casos de octubre: hace falta una temporada para fijarlo |
 | D-08 | ¿Se busca bajar de 1,26 °C de error? | Exige AROME u observación local, no más código |
 | D-09 | ¿Observación por debajo de 1.400 m? | No hay estación abierta entre 1.029 y 1.691 m: la inversión de valle no se puede medir |

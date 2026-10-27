@@ -53,4 +53,7 @@ find datos_cota/cache_http -type f -mtime +2 -delete 2>/dev/null || true
 "$PY" -m pipeline.export_prevision
 "$PY" -m pipeline.export_modelos
 "$PY" -m pipeline.nieve --exportar
+# El parte de Baqueira (pipeline/parte.py). Mientras la estación no lo
+# autorice no pide nada y escribe «pendiente»; si falla, la previsión sale igual.
+"$PY" -m pipeline.parte || echo "::warning::El parte de Baqueira no se ha podido actualizar."
 "$PY" -m pipeline.comprueba_publicacion
