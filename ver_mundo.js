@@ -608,7 +608,9 @@ async function estado(pagina) {
   await pagina.selectOption('#comparar select[data-cmp="b"]', 'bonaigua');
   await pagina.waitForTimeout(300);
   if (/Bonaigua/.test(await pagina.evaluate(() => document.querySelector('#comparar thead').textContent))) ok('se elige el segundo sector'); else mal('no cambia el sector B');
-  // Trazabilidad y razones
+  // Trazabilidad y razones: el detalle se pinta al entrar en la vista.
+  await pagina.evaluate(() => document.querySelector('#hojaSector .mu-hs__exp')?.scrollIntoView({ block: 'start' }));
+  await pagina.waitForFunction(() => document.querySelector('#hojaSector .mu-proc'), null, { timeout: 5000 }).catch(() => {});
   const traza = await pagina.evaluate(() => ({
     filas: document.querySelectorAll('#hojaSector .mu-proc tbody tr').length,
     tipos: [...new Set([...document.querySelectorAll('#hojaSector .mu-proc .mu-natur')].map(x => x.textContent))],

@@ -280,6 +280,8 @@ function bloqueNieve(datos) {
  * ctx: { doc, pano, estado, i, iAhora, sector, nivel, suelo, operativa, luz,
  *        normaliza, haceCuanto }
  */
+let turnoDetalle = 0;
+
 export function pintaHojaSector(cont, ctx) {
   const { doc, pano, estado, sector, nivel, suelo, operativa, luz } = ctx;
   const s = pano.sectores.find(x => x.id === sector) || pano.sectores[0];
@@ -328,7 +330,29 @@ export function pintaHojaSector(cont, ctx) {
       <p class="mu-hs__cta"><button type="button" class="mu-hs__btn" data-estado="expandido">Ver detalle</button>
         <button type="button" class="mu-hs__btn mu-hs__btn--2" data-accion="comparar">Comparar con otro sector</button></p>
     </div>
-    <div class="mu-hs__exp">
+    <div class="mu-hs__exp" aria-busy="true"></div>`;
+  // El detalle (evolución, cotas con el inventario, razones, viento,
+  // visibilidad, nieve, procedencia y fuentes) es lo más pesado de la hoja y
+  // casi siempre está fuera de la vista: se pinta justo después del
+  // siguiente fotograma, para que cambiar de hora responda en el acto. Si
+  // llega otro cambio antes, sólo se pinta el último.
+  const exp = cont.querySelector('.mu-hs__exp');
+  const turno = ++turnoDetalle;
+  if (ctx.conDetalle === false) { exp.dataset.pendiente = ''; return { v, c }; }
+  // Y sólo cuando entra en la vista (en el escritorio suele quedar debajo,
+  // dentro del panel): mientras no se mira, cambiar de hora no lo rehace.
+  const cuandoSeVea = f => {
+    if (typeof IntersectionObserver === 'undefined') { requestAnimationFrame(() => setTimeout(f, 0)); return; }
+    const io = new IntersectionObserver(es => {
+      if (!es.some(e => e.isIntersecting)) return;
+      io.disconnect();
+      setTimeout(f, 0);
+    }, { rootMargin: '300px 0px' });
+    io.observe(exp);
+  };
+  cuandoSeVea(() => {
+    if (turno !== turnoDetalle || !exp.isConnected) return;
+    exp.innerHTML = `
       ${horas}
       <h3 class="mu-hs__sub">Por cota</h3>
       <div class="mu-hs__cotas" id="panelSector"></div>
@@ -344,11 +368,12 @@ export function pintaHojaSector(cont, ctx) {
       <p class="mu-hs__nota">Motor COTA: GFS, IFS e ICON-EU bajados a la cota real, consenso por mediana.
         ${pasadas ? `Pasadas: ${esc(pasadas)}.` : ''} Previsión generada ${esc(ctx.haceCuanto)}.
         Punto: ${esc(c.ref)} (${miles(c.m)} m). Nieve acumulada: Meteocat XEMA, Bonaigua.
-        La valoración es una convención COTA y no es el parte de la estación: sin parte, la apertura de pistas y remontes es «sin datos».</p>
-    </div>`;
-  // El desglose por cota, el inventario de pistas y remontes y los enlaces
-  // de siempre del panel de sector, sin su cabecera (aquí ya hay una).
-  pintaPanel(cont.querySelector('#panelSector'), sec, pano, operativa, luz, { cabecera: false, simulado: ctx.simulado });
+        La valoración es una convención COTA y no es el parte de la estación: sin parte, la apertura de pistas y remontes es «sin datos».</p>`;
+    exp.removeAttribute('aria-busy');
+    // El desglose por cota, el inventario de pistas y remontes y los enlaces
+    // de siempre del panel de sector, sin su cabecera (aquí ya hay una).
+    pintaPanel(exp.querySelector('#panelSector'), sec, pano, operativa, luz, { cabecera: false, simulado: ctx.simulado });
+  });
   return { v, c };
 }
 

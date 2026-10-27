@@ -325,7 +325,18 @@ const COLOR_DIF = { novice: 'verde', easy: 'verde', intermediate: 'azul',
 /** Inventario de un sector, dentro de su panel: lo que hay, a qué altura y
  *  de qué dificultad. El listado completo queda plegado; quien lo quiere lo
  *  abre. Antes era la sección «Pistas y remontes», con los cuatro a la vez. */
+// El inventario sólo depende del sector y de si es un escenario: no cambia
+// con la hora, y rehacerlo en cada cambio costaba ~19 ms (medido).
+const INVENTARIOS = new WeakMap();
 function inventarioSector(s, pano, op) {
+  let porPano = INVENTARIOS.get(pano);
+  if (!porPano) INVENTARIOS.set(pano, porPano = new Map());
+  const clave = `${s.id}|${op.origen === 'demo'}`;
+  if (!porPano.has(clave)) porPano.set(clave, inventarioHtml(s, pano, op));
+  return porPano.get(clave);
+}
+
+function inventarioHtml(s, pano, op) {
   const rem = pano.remontes.filter(r => r.sector === s.id).sort((a, b) => b.cima[2] - a.cima[2]);
   const vistas = new Set();
   const pistas = pano.pistas.filter(p => p.sector === s.id && p.nombre)

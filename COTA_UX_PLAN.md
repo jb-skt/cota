@@ -319,12 +319,30 @@ discrepancias), `mundo.css`.
   hora siguen en caché; el plan (y su alternativa) en el Worker; la
   comparación de modelos se carga bajo demanda. Sin llamadas duplicadas:
   una petición de previsión cada 30 min y la XEMA cada 10.
-- **Medida inestable**: el coste de dibujo del cielo por software osciló
-  entre 4,2 y 9,5 ms por fotograma en ejecuciones seguidas (línea base con
-  la máquina libre: 2,6 ms) con el umbral de la prueba en 4 ms. `cielo.js`
-  no ha cambiado y el lienzo es ahora más pequeño (675×349 frente a
-  1008×521): se atribuye a la carga de la máquina, pero **hay que medirlo
-  con la GPU real** antes de publicar (ver `CLAUDE.md`, «Fluidez»).
+- **Medido con la GPU real** (2026-10-27; Intel Iris Plus 640 por ANGLE/Metal,
+  Playwright `channel: 'chromium'`; base = `main` 3ad5b5d con la misma
+  `prevision.json`; mediana de 3 rondas):
+
+  | | Base | Rama |
+  |---|---|---|
+  | Dibujo del cielo, Hoy (escritorio / móvil) | 0,22–0,28 / 0,23–0,26 ms | 0,20–0,23 / 0,21–0,47 ms |
+  | Dibujo, escenario «temporal» | 1,55–1,94 ms | 1,74–2,15 ms |
+  | Fotogramas (sin tope): fps · p95 · > 33 ms | 75–79 · 18–22 ms · 0–0,7 % | 73–79 · 18–24 ms · 0–0,9 % |
+  | Trabajo por cambio de hora antes de pintar (escritorio / móvil) | 21–23 / 19–21 ms | 30–32 / 24–27 ms |
+  | Ídem, total con lo aplazado | 26–30 / 22–28 ms | 70 / 28–31 ms |
+
+  Animación: sin regresión. Cambio de hora: la primera versión de la rama
+  tardaba bastante más (196 ms hasta el segundo fotograma frente a 72; 70 ms
+  de trabajo frente a 24). Arreglado: el detalle del sector se pinta después
+  del fotograma y sólo cuando entra en la vista; en el teléfono, sólo con la
+  hoja expandida; no se pintan las piezas ocultas (resúmenes en el móvil,
+  etiquetas en el escritorio); el inventario de pistas va en caché; lo que
+  queda fuera de la vista en la hoja no se maqueta. Queda +7–8 ms antes de
+  pintar (lejos de los 50 ms de una tarea larga). La latencia por Event
+  Timing en modo sin pantalla resultó demasiado ruidosa para concluir nada.
+- La prueba de `ver_mundo.js` del coste de dibujo por software (umbral de
+  4 ms) oscila con la carga de la máquina (3,9–9,5 ms): con GPU real el
+  dibujo cuesta lo mismo que en la base.
 
 ### Errores conocidos y límites
 

@@ -1401,3 +1401,13 @@ p.mu-hs__lee { margin: 8px 0 0; font-size: 13px; line-height: 1.45; color: var(-
   .pv-ir__btn { display: inline-flex; align-items: center; }
   .mu-marca { min-height: 48px; min-width: 48px; }
 }
+
+/* Rendimiento (medido con la GPU real): cambiar de hora rehacía y maquetaba
+   la hoja entera aunque casi todo quedara fuera de la vista (196 ms de
+   respuesta frente a 72 en la base). Lo que no se ve no se maqueta hasta
+   que se ve, como ya hacían las secciones largas de la portada. */
+.mu-hoja .mu-hs__exp, .mu-hoja #hoy, .mu-hoja #ahora, .mu-hoja .mu-barra, .mu-hoja .mu-pie {
+  content-visibility: auto; contain-intrinsic-size: auto 900px;
+}
+/* Hueco del detalle mientras no se ha pintado: así entra en la vista al bajar. */
+.mu-hs__exp[aria-busy="true"] { min-height: 400px; }

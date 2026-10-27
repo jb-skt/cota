@@ -213,6 +213,8 @@ function ponHoja(estado) {
   $('hojaReducir').hidden = estado !== 'expandido';
   $('hojaCerrar').hidden = estado === 'cerrado';
   if (estado !== 'expandido') $('hojaScroll').scrollTop = 0;
+  // El detalle se dejó sin pintar mientras la hoja no estaba expandida.
+  else if ($('hojaSector').querySelector('.mu-hs__exp[data-pendiente]')) repinta();
 }
 
 const subeHoja = () => ponHoja(ESTADOS_HOJA[Math.min(2, ESTADOS_HOJA.indexOf(app.hoja) + 1)]);
@@ -419,11 +421,16 @@ function pintaTodo() {
     // Sin parte oficial por remonte, los vehículos están quietos (libro §15).
     $('notaVida').textContent = `${notaVida} Remontes: sin parte oficial, vehículos quietos.`;
   }
-  ui.pintaResumenes($('resumenes'), app.pano, estado, luz, sector, nivel);
-  pintaEtiquetas($('etiquetasMapa'), app.pano, estado, nivel, sector, suelo);
+  // Resúmenes sobre el cielo en el escritorio, etiquetas en el teléfono: la
+  // otra pieza está oculta y pintarla costaba en cada cambio de hora.
+  if (esMovil()) pintaEtiquetas($('etiquetasMapa'), app.pano, estado, nivel, sector, suelo);
+  else ui.pintaResumenes($('resumenes'), app.pano, estado, luz, sector, nivel);
   if (app.lista) pintaLista($('listaSectores'), app.pano, estado, nivel, sector, suelo, luz);
   pintaHojaSector($('hojaSector'), { doc: real ? doc : null, pano: app.pano, estado, i: real ? i : -1, iAhora,
-    sector, nivel, suelo, operativa, luz, normaliza, haceCuanto: haceCuanto(doc.generado_en), simulado: !real });
+    sector, nivel, suelo, operativa, luz, normaliza, haceCuanto: haceCuanto(doc.generado_en), simulado: !real,
+    // En el teléfono el detalle sólo se ve con la hoja expandida: hasta
+    // entonces no se pinta.
+    conDetalle: !esMovil() || app.hoja === 'expandido' });
   if (app.comparar) {
     pintaComparar($('comparar'), { pano: app.pano, estado, nivel, a: app.comparar.a, b: app.comparar.b, suelo, operativa });
   }
