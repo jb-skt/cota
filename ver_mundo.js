@@ -295,13 +295,11 @@ async function estado(pagina) {
   const plegada = await pagina.evaluate(() => ({
     tabla: !!document.querySelector('#prevision .pv-tabla'),
     dias: document.querySelectorAll('#prevision .se-dia').length,
-    boton: !!document.querySelector('#prevision button[data-tabla="1"]'),
   }));
-  if (!plegada.tabla && plegada.dias >= 5 && plegada.boton) ok(`la previsión abre plegada: ${plegada.dias} días en la tira y un botón para la tabla`);
-  else mal(`la previsión no abre plegada (tabla: ${plegada.tabla}, días: ${plegada.dias})`);
+  if (plegada.tabla && plegada.dias >= 5) ok(`la previsión abre con la tabla entera y ${plegada.dias} días en la tira`);
+  else mal(`la previsión no abre entera (tabla: ${plegada.tabla}, días: ${plegada.dias})`);
   const vistaPrev = async v => {
     await pagina.evaluate(x => {
-      document.querySelector('#prevision button[data-tabla="1"]')?.click();
       document.querySelector(`#prevision button[data-vista="${x}"]`)?.click();
     }, v);
     await pagina.waitForTimeout(400);
@@ -403,8 +401,6 @@ async function estado(pagina) {
   if (guardado.join('/') === 'bonaigua/alta') ok('sector y cota se recuerdan en el navegador');
   else mal(`sector y cota guardados: ${guardado.join('/')}`);
   // Un día de la tira abre la tabla por tramos en ese día.
-  await pagina.evaluate(() => document.querySelector('#prevision button[data-tabla="0"]')?.click());
-  await pagina.waitForTimeout(300);
   const diaPulsado = await pagina.evaluate(() => {
     const b = document.querySelectorAll('#prevision .se-dia')[3];
     b?.click();
@@ -450,23 +446,19 @@ async function estado(pagina) {
   if (unica.nieveAcumulada === 1) ok('la nieve acumulada sale una sola vez en la página');
   else mal(`la nieve acumulada sale ${unica.nieveAcumulada} veces`);
 
-  console.log('\n6e. Plan del día resumido');
-  const plan0 = await pagina.evaluate(() => ({
-    linea: !!document.querySelector('#ruta .rt-linea'),
-    boton: document.querySelector('#ruta button[data-completo="1"]')?.textContent.trim() || '',
-  }));
-  if (!plan0.linea && /Ver el plan completo/.test(plan0.boton)) ok(`el plan abre resumido: «${plan0.boton}»`);
-  else mal('el plan no abre resumido');
-  await pagina.evaluate(() => document.querySelector('#ruta button[data-completo="1"]')?.click());
+  console.log('\n6e. Plan del día, siempre completo');
   await pagina.waitForFunction(() => document.querySelector('#ruta .rt-linea'), null, { timeout: 15000 }).catch(() => {});
   const plan1 = await pagina.evaluate(() => ({
     linea: !!document.querySelector('#ruta .rt-linea'), mapa: !!document.querySelector('#ruta .rt-mapa'),
-    plegar: !!document.querySelector('#ruta button[data-completo="0"]'),
+    boton: !!document.querySelector('#ruta button[data-completo]'),
   }));
-  if (plan1.linea && plan1.mapa && plan1.plegar) ok('«Ver el plan completo» despliega etapas y mapa, y se puede plegar');
-  else mal(`el plan no se despliega (etapas: ${plan1.linea}, mapa: ${plan1.mapa})`);
-  await pagina.evaluate(() => document.querySelector('#ruta button[data-completo="0"]')?.click());
-  await pagina.waitForTimeout(300);
+  if (plan1.linea && plan1.mapa && !plan1.boton) ok('el plan sale completo (etapas y mapa), sin botón para desplegarlo');
+  else mal(`plan: etapas ${plan1.linea}, mapa ${plan1.mapa}, botón de desplegar ${plan1.boton}`);
+  const tablaAbierta = await pagina.evaluate(() => ({
+    tabla: !!document.querySelector('#prevision .pv-tabla'), boton: !!document.querySelector('#prevision button[data-tabla="0"], #prevision .pv-plegar'),
+  }));
+  if (tablaAbierta.tabla && !tablaAbierta.boton) ok('la tabla de previsión sale entera, sin botón para desplegarla');
+  else mal(`tabla de previsión: ${JSON.stringify(tablaAbierta)}`);
 
   console.log('\n7. Transición a lo largo del día');
   // El encargo pide un vídeo de las transiciones. Aquí se deja la secuencia

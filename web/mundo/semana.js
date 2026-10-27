@@ -243,10 +243,6 @@ export function tiraSemana(cols, hoy) {
     ${comun ? `<p class="pv-nota se-tira__nota">Todos estos días: ${esc(comun)}.</p>` : ''}`;
 }
 
-/** El botón que pliega y despliega la tabla, siempre en el mismo sitio. */
-export const botonTabla = abierta => `<p class="pv-plegar"><button type="button" class="pv-ir__btn" data-tabla="${abierta ? 0 : 1}"
-  aria-expanded="${abierta}">${abierta ? 'Plegar la tabla' : 'Ver la tabla completa: por tramos u hora a hora'}</button></p>`;
-
 /**
  * Vista «Por tramos» de la previsión.
  * Con la tabla plegada (op.tabla falso), sólo la cabecera y la tira de días.
@@ -322,7 +318,6 @@ export function pintaSemana(cont, doc, pano, normaliza, op) {
   cont.innerHTML = `
     ${cabeceraPrevision(pano, s, op)}
     ${tiraSemana(cols, hoy)}
-    ${botonTabla(op.tabla)}
     ${op.tabla ? `<div class="pv-tabla-wrap" tabindex="0" aria-label="La semana por tramos, desplazable en horizontal">
       <table class="pv-tabla se-tabla" style="--col:${COL}px">
         <colgroup><col class="pv-col-etq">${cols.map(() => '<col>').join('')}${tend.map(() => '<col class="pv-col-tend">').join('')}</colgroup>

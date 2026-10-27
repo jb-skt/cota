@@ -617,7 +617,7 @@ const ETQ_COTA = { alta: 'Alta', media: 'Media', baja: 'Base' };
 export function cabeceraPrevision(pano, s, op) {
   return `
     <header class="mu-cap">
-      <p class="mu-cap__kick"><span class="mu-natur mu-natur--prev">Previsión</span> ${!op.tabla ? 'Anticípate a lo que viene' : op.vista === 'horas' ? 'Hora a hora · días 1 a 3' : 'Por tramos · 14 días'}</p>
+      <p class="mu-cap__kick"><span class="mu-natur mu-natur--prev">Previsión</span> Anticípate a lo que viene · ${op.vista === 'horas' ? 'hora a hora, días 1 a 3' : 'por tramos, 14 días'}</p>
       <h2 class="mu-cap__tit">${esc(s.nombre)}, a ${miles(s.cotas[op.nivel].m)} m</h2>
       <div class="pv-controles">
         ${op.tabla ? `<div class="pv-seg" role="group" aria-label="Vista">

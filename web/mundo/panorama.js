@@ -102,25 +102,18 @@ export function construyeSVG(pano, svg) {
   svg.innerHTML = partes.join('');
 }
 
-/** Capa de interacción: una zona por sector, accesible con ratón y teclado. */
-export function construyeZonas(pano, contenedor, alSeleccionar, alPasar) {
+/** Una zona por sector sobre la montaña, sólo para marcarlo: el mapa no
+ *  se pulsa (el panel del sector se abre desde su tarjeta). */
+export function construyeZonas(pano, contenedor) {
   contenedor.innerHTML = '';
+  contenedor.setAttribute('aria-hidden', 'true');
   for (const s of pano.sectores) {
-    const b = document.createElement('button');
-    b.type = 'button';
-    b.className = 'mu-zona';
-    b.dataset.sector = s.id;
-    b.style.left = `${(s.bx0 / pano.ancho) * 100}%`;
-    b.style.width = `${((s.bx1 - s.bx0) / pano.ancho) * 100}%`;
-    b.setAttribute('aria-label', `Sector ${s.nombre}`);
-    b.setAttribute('aria-controls', 'panelSector');
-    b.setAttribute('aria-expanded', 'false');
-    b.addEventListener('click', () => alSeleccionar(s.id));
-    b.addEventListener('pointerenter', () => alPasar(s.id));
-    b.addEventListener('focus', () => alPasar(s.id));
-    b.addEventListener('pointerleave', () => alPasar(null));
-    b.addEventListener('blur', () => alPasar(null));
-    contenedor.appendChild(b);
+    const z = document.createElement('div');
+    z.className = 'mu-zona';
+    z.dataset.sector = s.id;
+    z.style.left = `${(s.bx0 / pano.ancho) * 100}%`;
+    z.style.width = `${((s.bx1 - s.bx0) / pano.ancho) * 100}%`;
+    contenedor.appendChild(z);
   }
 }
 

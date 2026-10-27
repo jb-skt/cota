@@ -12,7 +12,7 @@ import { construyeSVG, construyeZonas, Superficie } from './panorama.js';
 import { Mundo } from './cielo.js';
 import * as ui from './ui.js';
 import { pintaDia, pintaPrevision, partes } from './prevision.js';
-import { pintaSemana, tramosDeLaSemana, tiraSemana, botonTabla } from './semana.js';
+import { pintaSemana, tramosDeLaSemana, tiraSemana } from './semana.js';
 import { iniciaAhora } from './ahora.js';
 import { pintaRuta, ENTRADAS, NIVELES_ESQUI } from './ruta.js';
 import { Vida, cedeAlTiempo } from './vida.js';
@@ -31,14 +31,14 @@ const app = {
   // un solo sector y cota, que también cambian el mapa y los resúmenes. Sector
   // y cota se recuerdan en el navegador (también los lee modelos.html).
   prev: { sector: guardado('cota.vista.sector', 'baqueira'), nivel: guardado('cota.vista.cota', 'media'),
-          // tabla: falso, sólo la tira de días; verdadero, la tabla entera.
-          paso: 1, vista: 'tramos', tabla: false },
+          // La tabla se ve siempre entera, sin botón para desplegarla.
+          paso: 1, vista: 'tramos', tabla: true },
   // Ruta del día: dónde aparca y qué nivel tiene. Se recuerda en el
   // navegador, porque es de la persona, no del día.
   ruta: { inicio: guardado('cota.ruta.inicio', 'baqueira'),
           nivel: guardado('cota.ruta.nivel', 'intermedio'), sel: 0,
-          // En la portada el plan va resumido; «completo» lo despliega.
-          completo: false },
+          // El plan se ve siempre completo: etapas, mapa y criterio.
+          completo: true },
   pistasSol: null,
 };
 
@@ -152,11 +152,13 @@ function escribeURL() {
   pon('prev_cota', app.prev.nivel, PV_DEFECTO.nivel);
   pon('prev_paso', String(app.prev.paso), String(PV_DEFECTO.paso));
   pon('prev_vista', app.prev.vista, PV_DEFECTO.vista);
-  pon('prev_tabla', app.prev.tabla && app.prev.vista !== 'horas' ? '1' : null);
-  pon('plan', app.ruta.completo ? 'completo' : null);
+  // prev_tabla y plan=completo ya no hacen falta: todo va desplegado. Se
+  // siguen leyendo para que los enlaces viejos valgan.
+  pon('prev_tabla', null);
+  pon('plan', null);
   pon('aparco', app.ruta.inicio, RUTA_DEFECTO.inicio);
   pon('nivel', app.ruta.nivel, RUTA_DEFECTO.nivel);
-  pon('etapa', app.ruta.completo && app.ruta.sel ? String(app.ruta.sel) : null);
+  pon('etapa', app.ruta.sel ? String(app.ruta.sel) : null);
   const qs = q.toString() ? `?${q}` : '';
   if (qs === location.search) return;   // Safari limita las llamadas a replaceState
   try {
@@ -279,10 +281,7 @@ function pintaTodo() {
     `La posición del astro sobre la panorámica es aproximada: en una proyección ` +
     `paralela no existe una posición exacta en pantalla.`;
 
-  for (const z of $('zonas').children) {
-    z.dataset.sel = z.dataset.sector === app.sector ? 'si' : 'no';
-    z.setAttribute('aria-expanded', String(z.dataset.sector === app.sector));
-  }
+  for (const z of $('zonas').children) z.dataset.sel = z.dataset.sector === app.sector ? 'si' : 'no';
   if (app.sector) ui.pintaPanel($('panelSector'), estado.sectores[app.sector],
                                 app.pano, operativa, luz);
   else $('panelSector').hidden = true;
@@ -380,7 +379,7 @@ function pintaPrev({ doc, iAhora, iSel }) {
     alElegirHora: verHora,
   };
   if (app.prev.tabla && app.prev.vista === 'horas') {
-    op.arriba = tiraDe(doc, iAhora) + botonTabla(true);
+    op.arriba = tiraDe(doc, iAhora);
     pintaPrevision(cont, doc, app.pano, normaliza, op);
     return;
   }
@@ -585,9 +584,9 @@ function iniciaEditor() {
 function seleccion(id) {
   if (app.sector === id) { cierraPanel(); return; }
   const a = document.activeElement;
-  // Se abre desde la montaña, los resúmenes del hero o, en el teléfono, la
-  // rejilla de debajo: al cerrar, el foco vuelve al mismo sitio.
-  const desde = a?.closest?.('#zonas, #resumenes, #chipsSector');
+  // Se abre desde las tarjetas del hero o, en el teléfono, la rejilla de
+  // debajo (el mapa no se pulsa): al cerrar, el foco vuelve al mismo sitio.
+  const desde = a?.closest?.('#resumenes, #chipsSector');
   app.abridor = desde ? `#${desde.id} button[data-sector="${id}"]` : null;
   app.sector = id;
   ponSectorPrev(id);
@@ -598,7 +597,7 @@ function seleccion(id) {
 function cierraPanel() {
   const a = document.activeElement;
   const volver = !a || a === document.body || $('panelSector').contains(a)
-    || a.closest?.('#zonas, #resumenes, #chipsSector');
+    || a.closest?.('#resumenes, #chipsSector');
   app.sector = null;
   repinta();
   if (volver && app.abridor) document.querySelector(app.abridor)?.focus({ preventScroll: true });
@@ -638,15 +637,17 @@ async function inicia() {
   app.mundo = new Mundo($('escena'), app.pano, app.sup, paquete.laminas);
   window.__mundo = app.mundo;   // sonda para ver_mundo.js / perfilado
 
-  construyeZonas(app.pano, $('zonas'), seleccion, id => {
+  construyeZonas(app.pano, $('zonas'));
+  // Pasar por la tarjeta de un sector lo ilumina en la montaña.
+  const marcaZona = id => {
     for (const z of $('zonas').children) {
       if (z.dataset.sel !== 'si') z.dataset.activo = z.dataset.sector === id ? 'si' : 'no';
     }
-    for (const c of $('resumenes').children) {
-      c.style.transform = c.dataset.sector === id
-        ? 'translateX(-50%) translateY(-3px)' : 'translateX(-50%)';
-    }
-  });
+  };
+  for (const tipo of ['pointerover', 'focusin']) {
+    $('resumenes').addEventListener(tipo, e => marcaZona(e.target.closest('[data-sector]')?.dataset.sector ?? null));
+  }
+  for (const tipo of ['pointerleave', 'focusout']) $('resumenes').addEventListener(tipo, () => marcaZona(null));
 
   if (!app.prevision) {
     // Se conserva el relieve y se dice que no hay meteorología. Nunca se

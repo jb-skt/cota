@@ -200,7 +200,7 @@ input, select, textarea { font-size: 16px; }
 .mu-escena[data-curvas="no"] .pa-curvas,
 .mu-escena[data-pistas="no"] .pa-pistas { display: none; }
 
-.mu-zonas { position: absolute; inset: 0; z-index: 5; }
+.mu-zonas { position: absolute; inset: 0; z-index: 5; pointer-events: none; }
 .mu-zona { position: absolute; top: 0; bottom: 0; background: none; border: 0; padding: 0; transition: background .2s; }
 .mu-zona[data-activo="si"] { background: rgba(255,255,255,.08); }
 .mu-zona[data-sel="si"] {
