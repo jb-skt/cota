@@ -25,8 +25,7 @@ DATOS = RAIZ / "web" / "datos"
 
 
 def _artefactos_json():
-    return sorted(list(DATOS.glob("*.json")) + list(DATOS.glob("*.geojson"))
-                  + list((DATOS / "relieve").glob("*.json")))
+    return sorted(list(DATOS.glob("**/*.json")) + list(DATOS.glob("*.geojson")))
 
 
 class GeneradoEn(unittest.TestCase):
@@ -94,7 +93,12 @@ class SoloLoQueCargaElNavegador(unittest.TestCase):
 
     # Lo que el navegador NO carga y aun así se publica, con su motivo. Añadir
     # algo aquí debe ser una decisión, no un descuido.
-    PUBLICO_SIN_LECTOR: dict[str, str] = {}
+    PUBLICO_SIN_LECTOR: dict[str, str] = {
+        "formigal-panticosa/prevision.json": (
+            "Segunda estación, fase 1 (docs/ROADMAP.md, paso 7): la previsión "
+            "se genera y se publica antes de tener página, para medir su coste y "
+            "comprobarla en producción. La leerá la web de Formigal en la fase 2."),
+    }
 
     def test_las_entradas_de_construccion_no_se_publican(self):
         for nombre in ("bosque.json", "edificios.json", "pesos_modelos.json",
@@ -112,11 +116,14 @@ class SoloLoQueCargaElNavegador(unittest.TestCase):
             for p in list((RAIZ / "web").glob("*.js")) + list((RAIZ / "web").glob("*.html"))
             + list((RAIZ / "web" / "mundo").glob("*.js")))
         huerfanos = []
-        for f in DATOS.glob("*.json"):
-            if f.name in self.PUBLICO_SIN_LECTOR:
+        for f in DATOS.glob("**/*.json"):
+            relativo = f.relative_to(DATOS).as_posix()
+            if relativo in self.PUBLICO_SIN_LECTOR:
                 continue
-            if f.name not in fuentes:
-                huerfanos.append(f.name)
+            # En una subcarpeta se busca la ruta entera: `prevision.json` de
+            # otra estación no lo pide quien pide el de Baqueira.
+            if (relativo if "/" in relativo else f.name) not in fuentes:
+                huerfanos.append(relativo)
         for f in DATOS.glob("*.geojson"):
             if f.name not in fuentes:
                 huerfanos.append(f.name)

@@ -36,11 +36,20 @@ hacia atrás, rotulado «Observado» y nunca mezclado con la previsión.
 Lo que falta en un modelo no se rellena con otro: cuenta con los que lo
 tengan, y `miembros` dice cuántos son.
 
+Otras estaciones del catálogo (`cota/estaciones.py`) con `--estacion`: la
+misma previsión, en `web/datos/<estacion>/prevision.json`. Sus nombres y
+referencias salen del catálogo y no del panorama, y sin estación de
+observación abierta no hay `observado` y la nieve acumulada es «sin datos»
+(nunca se toma la de otra estación). La ingesta es una sola para todas: los
+modelos ya bajan todos los puntos del catálogo (`cota/ingesta.py`).
+
 Uso:
   .venv/bin/python -m pipeline.export_prevision
+  .venv/bin/python -m pipeline.export_prevision --estacion formigal-panticosa
 """
 from __future__ import annotations
 
+import argparse
 import json
 import math
 import sqlite3
@@ -62,7 +71,7 @@ RAIZ = Path(__file__).resolve().parent.parent
 BD = RAIZ / "datos_cota" / "cota.sqlite"
 DESTINO = RAIZ / "web" / "datos" / "prevision.json"
 PANORAMA = RAIZ / "web" / "datos" / "panorama.json"
-ZONA = ZoneInfo("Europe/Madrid")
+PILOTO = "baqueira-beret"     # la de la web: sus nombres salen del panorama
 
 DIAS = 3                      # hoy y los dos siguientes, de 00 a 23 h locales
 DIAS_LARGO = 14               # con los días 4–14 a paso de 6 h (ver `largo`)
@@ -338,7 +347,29 @@ SERIES = ("temperatura", "rocio", "viento", "rachas", "direccion", "precipitacio
           "nubosidadAlta", "visibilidad", "congelacion", "miembros", "acuerdo")
 
 
-def main() -> None:
+def destino_de(estacion: str) -> Path:
+    """La piloto sigue en `web/datos/prevision.json`, que es lo que lee la web;
+    las demás, cada una en su carpeta."""
+    return DESTINO if estacion == PILOTO else RAIZ / "web" / "datos" / estacion / "prevision.json"
+
+
+def sin_observacion(estacion) -> dict:
+    """`nieve_suelo` de una estación sin sensor de nieve abierto: «sin datos».
+    Mismas claves que `pipeline/observado.py → nieve_en_suelo`."""
+    return {"estacion": None, "fuente": None, "umbrales_cm": None,
+            "metodo": (f"{estacion.nombre} no tiene todavía una estación de observación "
+                       "abierta que COTA pueda usar (cota/registro.py). Sin sensor no se "
+                       "da espesor de nieve acumulada."),
+            "lecturas": 0, "cm": None, "estado": "sin_datos", "hasta": None}
+
+
+def main(estacion: str = PILOTO) -> None:
+    est = catalogo()[estacion]
+    destino = destino_de(estacion)
+    if not any(p.altitud_m is not None for p in est.puntos):
+        raise SystemExit(f"{est.nombre} no tiene ningún punto con altitud verificada: "
+                         "sin la cota real no hay previsión que publicar.")
+    zona = ZoneInfo(est.zona_horaria)
     cx = sqlite3.connect(f"file:{BD}?mode=ro", uri=True)
     ahora = datetime.now(timezone.utc)
     pasadas = {m: r for m, r in ultimas_pasadas(cx).items()
@@ -347,12 +378,12 @@ def main() -> None:
         raise SystemExit("No hay ninguna pasada reciente en el Weather Engine: "
                          "no se publica una previsión vieja como si fuera de hoy.")
 
-    hoy = ahora.astimezone(ZONA).replace(hour=0, minute=0, second=0, microsecond=0)
+    hoy = ahora.astimezone(zona).replace(hour=0, minute=0, second=0, microsecond=0)
     # Con zoneinfo, sumar horas a una fecha local no cruza bien el cambio de
     # hora; se pasa por UTC, que es lo que de verdad avanza de hora en hora.
     utc0 = hoy.astimezone(timezone.utc)
     instantes = [utc0 + timedelta(hours=k) for k in range(24 * DIAS)]
-    locales = [t.astimezone(ZONA) for t in instantes]
+    locales = [t.astimezone(zona) for t in instantes]
 
     # Días 4–14: bloques de 6 h que acaban a las 00, 06, 12 y 18 UTC, que es
     # donde los tres modelos tienen paso publicado. Cada bloque cuenta para el
@@ -362,7 +393,7 @@ def main() -> None:
     t6 = utc0.replace(hour=utc0.hour - utc0.hour % PASO_LARGO_H) + timedelta(hours=PASO_LARGO_H)
     instantes6, dia_de = [], []
     while True:
-        dia = (t6 - timedelta(hours=PASO_LARGO_H / 2)).astimezone(ZONA).date().isoformat()
+        dia = (t6 - timedelta(hours=PASO_LARGO_H / 2)).astimezone(zona).date().isoformat()
         if dia > fechas_largo[-1]:
             break
         if dia >= fechas_largo[0]:
@@ -371,15 +402,21 @@ def main() -> None:
         t6 += timedelta(hours=PASO_LARGO_H)
     ultimo_largo = -1
 
-    pano = json.loads(PANORAMA.read_text())
-    nombres = {s["id"]: s["nombre"] for s in pano["sectores"]}
-    refs = {(s["id"], n): s["cotas"][n]["ref"] for s in pano["sectores"]
-            for n in ("alta", "media", "baja")}
     nivel_de = {"alta": "alta", "media": "media", "base": "baja"}
+    if estacion == PILOTO:
+        pano = json.loads(PANORAMA.read_text())
+        nombres = {s["id"]: s["nombre"] for s in pano["sectores"]}
+        refs = {(s["id"], n): s["cotas"][n]["ref"] for s in pano["sectores"]
+                for n in ("alta", "media", "baja")}
+    else:
+        nombres = dict(est.sectores)
+        refs = {(p.sector, nivel_de[p.exposicion]):
+                p.nombre.removeprefix(f"{nombres.get(p.sector, '')} · ")
+                for p in est.puntos}
 
     sectores: dict[str, dict] = {}
     ultima_con_dato = -1
-    for p in catalogo()["baqueira-beret"].puntos:
+    for p in est.puntos:
         if p.altitud_m is None:
             continue
         por_modelo = {}
@@ -437,7 +474,7 @@ def main() -> None:
     citas = [FUENTES[PROVEEDOR[m]].cita for m in MODELOS if m in pasadas]
     salida = {
         "generado_en": _iso(ahora),
-        "zona_horaria": "Europe/Madrid",
+        "zona_horaria": est.zona_horaria,
         "origen": "cota",
         "horas": [t.strftime("%Y-%m-%dT%H:%M") for t in locales[:n]],
         "horas_utc": [_iso(t) for t in instantes[:n]],
@@ -465,7 +502,7 @@ def main() -> None:
         },
         "largo": {
             "paso_h": PASO_LARGO_H,
-            "horas": [t.astimezone(ZONA).strftime("%Y-%m-%dT%H:%M") for t in instantes6[:n6]],
+            "horas": [t.astimezone(zona).strftime("%Y-%m-%dT%H:%M") for t in instantes6[:n6]],
             "horas_utc": [_iso(t) for t in instantes6[:n6]],
             "dia": dia_de[:n6],
             "dias": fechas_largo[:nd],
@@ -498,21 +535,31 @@ def main() -> None:
             },
         },
         "sectores": sectores,
-        "observado": observado(ahora),
     }
-    # Sin nieve no hay «día de esquí»: la web lo lee de aquí (prevision.js).
-    salida["nieve_suelo"] = nieve_en_suelo(salida["observado"])
-    escribe_json(DESTINO, salida, separators=(",", ":"))
-    print(f"Guardado {DESTINO.relative_to(RAIZ)} · {len(sectores)} sectores · "
+    if estacion == PILOTO:
+        # La XEMA de Bonaigua es de Baqueira: a otra estación no se le presta.
+        salida["observado"] = observado(ahora)
+        # Sin nieve no hay «día de esquí»: la web lo lee de aquí (prevision.js).
+        salida["nieve_suelo"] = nieve_en_suelo(salida["observado"])
+    else:
+        salida = {"estacion": {"id": est.id, "nombre": est.nombre,
+                               "fuente": est.fuente}, **salida}
+        salida["observado"] = None
+        salida["nieve_suelo"] = sin_observacion(est)
+    escribe_json(destino, salida, separators=(",", ":"))
+    print(f"Guardado {destino.relative_to(RAIZ)} · {len(sectores)} sectores · "
           f"{n} horas ({salida['horas'][0]} → {salida['horas'][-1]}) · "
-          f"{DESTINO.stat().st_size / 1024:.0f} KB")
+          f"{destino.stat().st_size / 1024:.0f} KB")
     print(f"  tramo largo: {n6} bloques de {PASO_LARGO_H} h · {nd} días "
           f"({', '.join(salida['largo']['dias'][:1] + salida['largo']['dias'][-1:])})")
     obs = salida["observado"]
-    print(f"  observado: XEMA {obs['estacion']['nombre']} · "
-          f"{sum(v is not None for v in obs['series']['temperatura'])} de "
-          f"{len(obs['horas'])} horas con temperatura"
-          + (f" · {obs['error']}" if obs.get("error") else ""))
+    if obs is None:
+        print("  observado: sin estación de observación abierta")
+    else:
+        print(f"  observado: XEMA {obs['estacion']['nombre']} · "
+              f"{sum(v is not None for v in obs['series']['temperatura'])} de "
+              f"{len(obs['horas'])} horas con temperatura"
+              + (f" · {obs['error']}" if obs.get("error") else ""))
     ns = salida["nieve_suelo"]
     print(f"  nieve acumulada: {ns['estado']} · "
           f"{'—' if ns['cm'] is None else ns['cm']} cm ({ns['lecturas']} lecturas)")
@@ -521,4 +568,7 @@ def main() -> None:
 
 
 if __name__ == "__main__":
-    main()
+    ap = argparse.ArgumentParser(description="Exporta la previsión de una estación")
+    ap.add_argument("--estacion", default=PILOTO,
+                    help=f"id de cota/estaciones.py (por defecto {PILOTO})")
+    main(ap.parse_args().estacion)

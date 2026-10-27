@@ -54,3 +54,13 @@ find datos_cota/cache_http -type f -mtime +2 -delete 2>/dev/null || true
 "$PY" -m pipeline.export_modelos
 "$PY" -m pipeline.nieve --exportar
 "$PY" -m pipeline.comprueba_publicacion
+
+# Segunda estación, fase 1 (sólo previsión, sin página todavía): misma
+# ingesta, otra exportación. Nunca bloquea Baqueira. Si no pasa la
+# comprobación no se publica: mejor ningún fichero que uno roto o de otro día.
+formigal=web/datos/formigal-panticosa/prevision.json
+if ! { "$PY" -m pipeline.export_prevision --estacion formigal-panticosa \
+       && "$PY" -m pipeline.comprueba_publicacion --estacion formigal-panticosa; }; then
+  echo "::warning::La previsión de Formigal-Panticosa no se publica en esta actualización."
+  rm -f "$formigal"
+fi

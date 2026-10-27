@@ -108,8 +108,71 @@ sigue, por orden, y lo que espera una decisión.
    techo de 1,26 °C (D-08).
 6. **Mapa con zoom y desplazamiento** sobre el panorama (requisito de Javier
    del 2026-10-11; el visor 3D de MapLibre se retiró).
-7. **Segunda estación** (Formigal-Panticosa o Grandvalira): descriptor de
-   estación, MDT de su ámbito, OSM, proyección del panorama.
+7. **Segunda estación: Formigal-Panticosa.** Se elige antes que Grandvalira
+   porque el MDT05 del IGN la cubre (Andorra necesitaría otro modelo del
+   terreno). Tres fases; la web de Baqueira no se toca en ninguna.
+
+   **Fase 1 · previsión del motor por sector y cota** (2026-10-27, rama
+   `formigal-fase1`, sin publicar en `main`):
+   - Cinco valles con tres cotas cada uno (Sextas · Tres Hombres,
+     Izas-Sarrios, Anayet, Portalet, Panticosa; nombres de Wikipedia). Cada
+     cota es una estación de remonte real de OSM con su altitud medida en el
+     MDT05, con el mismo criterio que Baqueira (alta = llegada más alta, baja
+     = base más baja, media = la más cercana al punto medio):
+     `construccion/estacion_formigal.py` → `datos_internos/formigal-panticosa/puntos.json`
+     → `cota/estaciones.py`. Cotas: Sextas 1.503–1.888–2.222 m, Izas
+     1.783–2.015–2.263, Anayet 1.709–1.906–2.140, Portalet 1.745–2.037–2.224,
+     Panticosa 1.146–1.691–2.202. Comprobado: Culivillas da 1.906 m en el MDT05
+     y 1.907 en el `ele` de OSM; la base de Sextas, 1.503 m (la estación anuncia
+     1.500–1.510). El reparto de remontes por valle es de COTA
+     (`SECTOR_DE`, remonte a remonte con su identificador OSM).
+   - **Una sola ingesta para todo el Pirineo**: `actualiza.sh` ya bajaba
+     todos los puntos del catálogo. El recorte del GFS sigue siendo de 60
+     celdas (Formigal ya caía dentro); IFS e ICON-EU bajan el campo entero.
+     La descarga no cambia.
+   - `python -m pipeline.export_prevision --estacion formigal-panticosa` →
+     `web/datos/formigal-panticosa/prevision.json` (mismo formato; 5
+     sectores, 72 h + 11 días a 6 h). La salida de Baqueira es idéntica
+     byte a byte salvo `generado_en` (comparada con la de `main` sobre la
+     misma base). `comprueba_publicacion --estacion` aplica las mismas
+     reglas. En `actualiza.sh` va detrás de Baqueira y nunca la bloquea; si
+     falla, ese fichero no se publica.
+   - **Sin observación**: `observado` = null y `nieve_suelo` «sin datos». La
+     XEMA es sólo de Cataluña. Lo más cercano es el SAIH Ebro (Sarrios-Formigal
+     N014, 1.800 m, dentro de la estación; Izas N002, 2.080 m; Bachimaña N004,
+     sobre Panticosa), pendiente en `cota/registro.py → saih_ebro` (D-18). Sarrios
+     no mide altura de nieve. AEMET sin mirar: falta `AEMET_API_KEY`.
+   - Coste: ver «Riesgos → Minutos de GitHub Actions».
+
+   **Fase 2 · relieve y panorama** (lo que falta):
+   - El MDT05 del ámbito ya está bajado (`cache/dem/mosaico_formigal-panticosa.npz`,
+     42,68–42,84 N / 0,48–0,20 O; no versionado, se rehace con
+     `construccion/estacion_formigal.py`). Al norte de la frontera vale 0: para
+     las crestas del Portalet hará falta el RGE ALTI del IGN francés.
+   - `construccion/panorama.py`, `relieve_render.py`, `solar.py` y
+     `export_mapa.py` tienen fijos el origen, el ángulo, las anclas de sector y
+     el bbox de Baqueira: hay que sacarlos a un descriptor por estación.
+     Decisión: Formigal y Panticosa están a ~8 km; ¿un panorama o dos?
+   - OSM de pistas (`piste:type=downhill`), bosque y edificios del ámbito;
+     `pistas_geojson.py` filtra por un círculo centrado en Baqueira.
+   - `pipeline/nieve.py` (estado de la nieve por zona) usa las zonas solares
+     de Baqueira; `export_modelos.py` («Modelos») y la comparación con
+     Meteocat son sólo de Baqueira (el equivalente sería la predicción
+     municipal de AEMET para Sallent de Gállego, id 22204).
+   - La web carga un único `datos/prevision.json`: hace falta elegir
+     estación (ruta o selector) sin tocar la portada de Baqueira; el buscador
+     de la cabecera es el sitio natural (paso 9).
+
+   **Fase 3 · plan del día** (lo que falta):
+   - `construccion/rutas_sol.py` (grafo pistas–remontes con sol) y
+     `web/mundo/ruta.js` tienen fijos sectores, aparcamientos (1500, Orri,
+     Beret, Bonaigua), horario y tiempos de remonte de Baqueira.
+     Formigal-Panticosa necesita sus aparcamientos (Formigal, Anayet,
+     Portalet, Panticosa: sin fuente todavía), su horario (temporada) y la
+     unión Formigal–Panticosa (no hay remonte entre ambas en OSM).
+   - `web/mundo/afluencia.js` (colas estimadas) y la verificación
+     (`puntos_verificacion`, sólo XEMA): si se aprueba el SAIH, Sarrios
+     sería el primer punto de verificación en Aragón.
 8. **Pendientes del libro de marca**: proporción cromática. Hecho el
    2026-10-26: escala tipográfica por tokens (`--tipo-h1/h2/label`) e iconos
    del libro en toda la previsión, el panel y «El día» (falta la luna: el
@@ -135,6 +198,8 @@ sigue, por orden, y lo que espera una decisión.
 | D-14 | Factores de fusión del modelo de nieve | r ≈ 0,39 con cualquiera: congelados en 0,150 / 0,00050 |
 | D-15 | ¿Gradiente sólo con niveles por encima del terreno del modelo? | Hoy no se puede medir: de 925/900/850/700 hPa sólo 700 queda por encima del terreno de los tres modelos (1.760–2.306 m). Exige ingerir 600 o 500 hPa (~coste de dos campos más por paso) |
 | D-17 | Renovar la clave de Meteocat | Caduca el 31-10-2027: contestar al correo de renovación del SMC (la actualización avisa desde el 1-9-2027). Las fechas de temporada ya no hacen falta: desde el 2026-10-22 se consulta todo el año |
+| D-18 | ¿Se pide al SAIH Ebro permiso para leer sus telenivómetros? | Única observación abierta dentro de Formigal-Panticosa (Sarrios N014). El aviso legal de la CHE autoriza reproducir citando el origen, pero es genérico; su JSON no está documentado y la web sirve una cadena de certificados incompleta. Ver `cota/registro.py → saih_ebro` |
+| D-19 | ¿Se publica la previsión de Formigal antes de tener página? | La fase 1 la deja en `web/datos/formigal-panticosa/prevision.json` (se despliega con la web aunque nadie la lea todavía; excepción declarada en `tests/test_artefactos.py`). La alternativa es generarla fuera de `web/` hasta la fase 2 |
 
 ## Riesgos
 

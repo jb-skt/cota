@@ -240,7 +240,7 @@ más de dos días.
 - Un 429 espera `Retry-After` o 10–40 s antes de reintentar.
 - Un modelo caído no tumba la actualización: el consenso sale con los demás.
 - `comprueba_publicacion` exige: previsión que empieza hoy, ≥ 36 h, 4
-  sectores, temperaturas plausibles, mediana de ≥ 2 modelos y pasadas de
+  sectores (5 en Formigal-Panticosa, con `--estacion`), temperaturas plausibles, mediana de ≥ 2 modelos y pasadas de
   menos de 36 h. Si no, no se publica y la web conserva la última buena.
 
 ## Trampas conocidas

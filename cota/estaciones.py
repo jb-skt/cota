@@ -3,11 +3,10 @@
 Cada coordenada lleva su fuente. Donde no hay fuente verificada para la
 altitud, el campo va a `None` y se declara: es preferible a inventar una cota.
 
-Baqueira es el único caso con altitudes verificadas, porque su pipeline ya
-descargó el MDT05 del IGN y las cotas salen de estaciones de remonte reales.
-Formigal-Panticosa y Grandvalira tienen coordenadas de OpenStreetMap y
-**altitud pendiente**: resolverlo es trabajo del paso 3 (modelos digitales del
-terreno de España, Francia y Andorra), no de esta fase.
+Baqueira y Formigal-Panticosa tienen altitudes verificadas: sus cotas son
+estaciones de remonte reales de OpenStreetMap con la altura medida sobre el
+MDT05 del IGN. Grandvalira tiene coordenadas de OpenStreetMap y **altitud
+pendiente**: Andorra no está en el MDT05 y hace falta otro modelo del terreno.
 """
 from __future__ import annotations
 
@@ -41,6 +40,9 @@ class Estacion:
     puntos: tuple[Punto, ...]
     fuente: str
     nota: str = ""
+    # (id, nombre) de cada sector, en orden. Baqueira no lo necesita: sus
+    # nombres salen del panorama.
+    sectores: tuple[tuple[str, str], ...] = ()
 
     @property
     def bbox(self) -> tuple[float, float, float, float]:
@@ -80,22 +82,49 @@ def _baqueira_desde_panorama() -> tuple[Punto, ...]:
     return tuple(puntos)
 
 
-# Coordenadas obtenidas de Nominatim/OpenStreetMap el 2026-10-14 y anotadas con
-# su identificador OSM para que cualquiera pueda comprobarlas.
+NIVEL_A_EXPOSICION = {"alta": "alta", "media": "media", "baja": "base"}
+
+
+def _formigal_desde_construccion() -> tuple[tuple[Punto, ...], tuple[tuple[str, str], ...]]:
+    """Las cotas de Formigal-Panticosa: cinco valles × tres cotas, cada una
+    una estación de remonte real de OSM con su altitud del MDT05 del IGN.
+
+    Las calcula `construccion/estacion_formigal.py` y se versionan en
+    `datos_internos/formigal-panticosa/puntos.json` (que no se publica). Sin
+    el fichero no hay puntos: nunca una altitud inventada.
+    """
+    ruta = RAIZ / "datos_internos" / "formigal-panticosa" / "puntos.json"
+    if not ruta.exists():
+        return (), ()
+    doc = json.loads(ruta.read_text())
+    puntos = tuple(
+        Punto(id=f"formigal-panticosa-{s['id']}-{nivel}",
+              nombre=f"{s['nombre']} · {c['ref']}",
+              lat=c["lat"], lon=c["lon"], altitud_m=float(c["m"]),
+              sector=s["id"], exposicion=NIVEL_A_EXPOSICION[nivel],
+              fuente_coordenada=f"OpenStreetMap {c['osm']} (estación de remonte)",
+              fuente_altitud="IGN MDT05 (5 m)")
+        for s in doc["sectores"] for nivel in ("alta", "media", "baja")
+        for c in (s["cotas"][nivel],))
+    return puntos, tuple((s["id"], s["nombre"]) for s in doc["sectores"])
+
+
+_FORMIGAL_PUNTOS, _FORMIGAL_SECTORES = _formigal_desde_construccion()
+
+
 FORMIGAL = Estacion(
     id="formigal-panticosa",
     nombre="Formigal-Panticosa",
     pais="ES", region="Huesca / Pirineo aragonés",
     zona_horaria="Europe/Madrid",
-    fuente="OpenStreetMap vía Nominatim, consultado 2026-10-14",
-    nota=("Altitudes SIN VERIFICAR. Hacen falta el MDT del IGN para este "
-          "ámbito y las coordenadas de sus remontes. Trabajo del paso 3."),
-    puntos=(
-        Punto("formigal-nucleo", "Formigal (núcleo)", 42.77413, -0.36086, None,
-              "formigal", "base", "OSM node/454456009", "sin verificar"),
-        Punto("panticosa-nucleo", "Panticosa (núcleo)", 42.72370, -0.28439, None,
-              "panticosa", "base", "OSM relation/340482", "sin verificar"),
-    ),
+    fuente="OpenStreetMap (remontes) + IGN MDT05 (altitud) + Wikipedia (valles)",
+    nota=("Cinco valles (Sextas · Tres Hombres, Izas-Sarrios, Anayet, Portalet "
+          "y Panticosa) con tres cotas cada uno: estaciones de remonte reales "
+          "con su altura medida sobre el MDT05. El reparto de remontes por valle "
+          "es de COTA (construccion/estacion_formigal.py → SECTOR_DE). Fase 1: "
+          "sólo previsión; sin mini mundo ni plan del día."),
+    puntos=_FORMIGAL_PUNTOS,
+    sectores=_FORMIGAL_SECTORES,
 )
 
 GRANDVALIRA = Estacion(

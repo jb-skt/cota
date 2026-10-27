@@ -1,0 +1,663 @@
+{
+ "estacion": "formigal-panticosa",
+ "fuente_coordenadas": "OpenStreetMap (ODbL), estaciones de remonte",
+ "fuente_altitud": "IGN MDT05 (CC BY 4.0), muestreado en el nodo de la estación",
+ "fuente_sectores": "Wikipedia, «Formigal Ski Resort» (2026-10-27): los cinco valles; reparto de remontes de COTA (construccion/estacion_formigal.py → SECTOR_DE)",
+ "criterio": "alta = la llegada más alta del sector; baja = la base más baja; media = la estación más cercana al punto medio",
+ "fuera": [],
+ "sectores": [
+  {
+   "id": "sextas",
+   "nombre": "Sextas · Tres Hombres",
+   "remontes": 6,
+   "cotas": {
+    "alta": {
+     "lat": 42.75221,
+     "lon": -0.39347,
+     "m": 2222,
+     "ref": "Tramacastilla · llegada",
+     "osm": "way/22952034"
+    },
+    "media": {
+     "lat": 42.76162,
+     "lon": -0.38537,
+     "m": 1888,
+     "ref": "Sallent · llegada",
+     "osm": "way/37898416"
+    },
+    "baja": {
+     "lat": 42.77388,
+     "lon": -0.37125,
+     "m": 1503,
+     "ref": "Furco · base",
+     "osm": "way/32515060"
+    }
+   }
+  },
+  {
+   "id": "izas",
+   "nombre": "Izas-Sarrios",
+   "remontes": 8,
+   "cotas": {
+    "alta": {
+     "lat": 42.76084,
+     "lon": -0.41509,
+     "m": 2263,
+     "ref": "Pico Royo · llegada",
+     "osm": "way/991481068"
+    },
+    "media": {
+     "lat": 42.75703,
+     "lon": -0.41005,
+     "m": 2015,
+     "ref": "Sarrios · llegada",
+     "osm": "way/22952031"
+    },
+    "baja": {
+     "lat": 42.76393,
+     "lon": -0.39359,
+     "m": 1783,
+     "ref": "Collado · base",
+     "osm": "way/22552830"
+    }
+   }
+  },
+  {
+   "id": "anayet",
+   "nombre": "Anayet",
+   "remontes": 3,
+   "cotas": {
+    "alta": {
+     "lat": 42.76336,
+     "lon": -0.40653,
+     "m": 2140,
+     "ref": "Anayet · llegada",
+     "osm": "way/22555292"
+    },
+    "media": {
+     "lat": 42.77554,
+     "lon": -0.40632,
+     "m": 1906,
+     "ref": "Culivillas · llegada",
+     "osm": "way/28458963"
+    },
+    "baja": {
+     "lat": 42.78073,
+     "lon": -0.40847,
+     "m": 1709,
+     "ref": "Garmet · base",
+     "osm": "way/22555892"
+    }
+   }
+  },
+  {
+   "id": "portalet",
+   "nombre": "Portalet",
+   "remontes": 3,
+   "cotas": {
+    "alta": {
+     "lat": 42.78484,
+     "lon": -0.43695,
+     "m": 2224,
+     "ref": "Ratrack · llegada",
+     "osm": "way/405475161"
+    },
+    "media": {
+     "lat": 42.78569,
+     "lon": -0.42289,
+     "m": 2037,
+     "ref": "Batallero · llegada",
+     "osm": "way/22556232"
+    },
+    "baja": {
+     "lat": 42.79707,
+     "lon": -0.41524,
+     "m": 1745,
+     "ref": "Batallero · base",
+     "osm": "way/22556232"
+    }
+   }
+  },
+  {
+   "id": "panticosa",
+   "nombre": "Panticosa",
+   "remontes": 10,
+   "cotas": {
+    "alta": {
+     "lat": 42.69363,
+     "lon": -0.27202,
+     "m": 2202,
+     "ref": "Javier Escartín · llegada",
+     "osm": "way/23494348"
+    },
+    "media": {
+     "lat": 42.70773,
+     "lon": -0.26854,
+     "m": 1691,
+     "ref": "Fobas · base",
+     "osm": "way/23494325"
+    },
+    "baja": {
+     "lat": 42.72174,
+     "lon": -0.2804,
+     "m": 1146,
+     "ref": "Telecabina Panticosa · base",
+     "osm": "way/23494302"
+    }
+   }
+  }
+ ],
+ "remontes": [
+  {
+   "osm": "way/22552226",
+   "nombre": "Crestas",
+   "tipo": "chair_lift",
+   "sector": "sextas",
+   "ele_osm": null,
+   "base": {
+    "lat": 42.76365,
+    "lon": -0.37711,
+    "m": 1728
+   },
+   "cima": {
+    "lat": 42.75352,
+    "lon": -0.38788,
+    "m": 2168
+   }
+  },
+  {
+   "osm": "way/22552461",
+   "nombre": "Cantal",
+   "tipo": "chair_lift",
+   "sector": "izas",
+   "ele_osm": null,
+   "base": {
+    "lat": 42.76315,
+    "lon": -0.39205,
+    "m": 1789
+   },
+   "cima": {
+    "lat": 42.76146,
+    "lon": -0.38612,
+    "m": 1890
+   }
+  },
+  {
+   "osm": "way/22552830",
+   "nombre": "Collado",
+   "tipo": "chair_lift",
+   "sector": "izas",
+   "ele_osm": null,
+   "base": {
+    "lat": 42.76393,
+    "lon": -0.39359,
+    "m": 1783
+   },
+   "cima": {
+    "lat": 42.76575,
+    "lon": -0.40532,
+    "m": 2102
+   }
+  },
+  {
+   "osm": "way/22555292",
+   "nombre": "Anayet",
+   "tipo": "chair_lift",
+   "sector": "anayet",
+   "ele_osm": null,
+   "base": {
+    "lat": 42.77934,
+    "lon": -0.41407,
+    "m": 1742
+   },
+   "cima": {
+    "lat": 42.76336,
+    "lon": -0.40653,
+    "m": 2140
+   }
+  },
+  {
+   "osm": "way/22555892",
+   "nombre": "Garmet",
+   "tipo": "chair_lift",
+   "sector": "anayet",
+   "ele_osm": null,
+   "base": {
+    "lat": 42.78073,
+    "lon": -0.40847,
+    "m": 1709
+   },
+   "cima": {
+    "lat": 42.78557,
+    "lon": -0.42215,
+    "m": 2038
+   }
+  },
+  {
+   "osm": "way/22556232",
+   "nombre": "Batallero",
+   "tipo": "chair_lift",
+   "sector": "portalet",
+   "ele_osm": null,
+   "base": {
+    "lat": 42.79707,
+    "lon": -0.41524,
+    "m": 1745
+   },
+   "cima": {
+    "lat": 42.78569,
+    "lon": -0.42289,
+    "m": 2037
+   }
+  },
+  {
+   "osm": "way/22560208",
+   "nombre": "Espelunciecha",
+   "tipo": "chair_lift",
+   "sector": "portalet",
+   "ele_osm": null,
+   "base": {
+    "lat": 42.79779,
+    "lon": -0.4152,
+    "m": 1746
+   },
+   "cima": {
+    "lat": 42.7942,
+    "lon": -0.43767,
+    "m": 2181
+   }
+  },
+  {
+   "osm": "way/22560358",
+   "nombre": "Escarra",
+   "tipo": "drag_lift",
+   "sector": "izas",
+   "ele_osm": null,
+   "base": {
+    "lat": 42.75553,
+    "lon": -0.4089,
+    "m": 1982
+   },
+   "cima": {
+    "lat": 42.7513,
+    "lon": -0.41748,
+    "m": 2249
+   }
+  },
+  {
+   "osm": "way/22821087",
+   "nombre": "Huegas",
+   "tipo": "drag_lift",
+   "sector": "izas",
+   "ele_osm": null,
+   "base": {
+    "lat": 42.75642,
+    "lon": -0.40672,
+    "m": 1955
+   },
+   "cima": {
+    "lat": 42.75146,
+    "lon": -0.4071,
+    "m": 2121
+   }
+  },
+  {
+   "osm": "way/22952031",
+   "nombre": "Sarrios",
+   "tipo": "chair_lift",
+   "sector": "izas",
+   "ele_osm": null,
+   "base": {
+    "lat": 42.7634,
+    "lon": -0.39378,
+    "m": 1783
+   },
+   "cima": {
+    "lat": 42.75703,
+    "lon": -0.41005,
+    "m": 2015
+   }
+  },
+  {
+   "osm": "way/22952034",
+   "nombre": "Tramacastilla",
+   "tipo": "drag_lift",
+   "sector": "sextas",
+   "ele_osm": null,
+   "base": {
+    "lat": 42.75864,
+    "lon": -0.38525,
+    "m": 1940
+   },
+   "cima": {
+    "lat": 42.75221,
+    "lon": -0.39347,
+    "m": 2222
+   }
+  },
+  {
+   "osm": "way/23494302",
+   "nombre": "Telecabina Panticosa",
+   "tipo": "gondola",
+   "sector": "panticosa",
+   "ele_osm": null,
+   "base": {
+    "lat": 42.72174,
+    "lon": -0.2804,
+    "m": 1146
+   },
+   "cima": {
+    "lat": 42.70283,
+    "lon": -0.27455,
+    "m": 1852
+   }
+  },
+  {
+   "osm": "way/23494306",
+   "nombre": "Petrosos",
+   "tipo": "chair_lift",
+   "sector": "panticosa",
+   "ele_osm": null,
+   "base": {
+    "lat": 42.71164,
+    "lon": -0.27749,
+    "m": 1524
+   },
+   "cima": {
+    "lat": 42.7031,
+    "lon": -0.27598,
+    "m": 1843
+   }
+  },
+  {
+   "osm": "way/23494325",
+   "nombre": "Fobas",
+   "tipo": "chair_lift",
+   "sector": "panticosa",
+   "ele_osm": null,
+   "base": {
+    "lat": 42.70773,
+    "lon": -0.26854,
+    "m": 1691
+   },
+   "cima": {
+    "lat": 42.70331,
+    "lon": -0.27456,
+    "m": 1853
+   }
+  },
+  {
+   "osm": "way/23494326",
+   "nombre": "Fobas II",
+   "tipo": "drag_lift",
+   "sector": "panticosa",
+   "ele_osm": null,
+   "base": {
+    "lat": 42.70132,
+    "lon": -0.27931,
+    "m": 1766
+   },
+   "cima": {
+    "lat": 42.69926,
+    "lon": -0.27301,
+    "m": 1916
+   }
+  },
+  {
+   "osm": "way/23494330",
+   "nombre": "Mandilar",
+   "tipo": "drag_lift",
+   "sector": "panticosa",
+   "ele_osm": null,
+   "base": {
+    "lat": 42.70294,
+    "lon": -0.27129,
+    "m": 1805
+   },
+   "cima": {
+    "lat": 42.6995,
+    "lon": -0.27244,
+    "m": 1920
+   }
+  },
+  {
+   "osm": "way/23494347",
+   "nombre": "Sabocos",
+   "tipo": "chair_lift",
+   "sector": "panticosa",
+   "ele_osm": null,
+   "base": {
+    "lat": 42.70231,
+    "lon": -0.27533,
+    "m": 1834
+   },
+   "cima": {
+    "lat": 42.69611,
+    "lon": -0.26364,
+    "m": 1934
+   }
+  },
+  {
+   "osm": "way/23494348",
+   "nombre": "Javier Escartín",
+   "tipo": "chair_lift",
+   "sector": "panticosa",
+   "ele_osm": null,
+   "base": {
+    "lat": 42.69616,
+    "lon": -0.26418,
+    "m": 1931
+   },
+   "cima": {
+    "lat": 42.69363,
+    "lon": -0.27202,
+    "m": 2202
+   }
+  },
+  {
+   "osm": "way/23494349",
+   "nombre": "Corona de Aragón",
+   "tipo": "chair_lift",
+   "sector": "panticosa",
+   "ele_osm": null,
+   "base": {
+    "lat": 42.69522,
+    "lon": -0.26375,
+    "m": 1940
+   },
+   "cima": {
+    "lat": 42.69061,
+    "lon": -0.26438,
+    "m": 2110
+   }
+  },
+  {
+   "osm": "way/23494350",
+   "nombre": "O'Fonil",
+   "tipo": "drag_lift",
+   "sector": "panticosa",
+   "ele_osm": null,
+   "base": {
+    "lat": 42.69595,
+    "lon": -0.26346,
+    "m": 1933
+   },
+   "cima": {
+    "lat": 42.69464,
+    "lon": -0.2623,
+    "m": 1956
+   }
+  },
+  {
+   "osm": "way/23494351",
+   "nombre": "Ibón de Sabocos",
+   "tipo": "drag_lift",
+   "sector": "panticosa",
+   "ele_osm": null,
+   "base": {
+    "lat": 42.69336,
+    "lon": -0.26043,
+    "m": 1931
+   },
+   "cima": {
+    "lat": 42.69439,
+    "lon": -0.26227,
+    "m": 1955
+   }
+  },
+  {
+   "osm": "way/28458963",
+   "nombre": "Culivillas",
+   "tipo": "chair_lift",
+   "sector": "anayet",
+   "ele_osm": "1907",
+   "base": {
+    "lat": 42.78035,
+    "lon": -0.40836,
+    "m": 1709
+   },
+   "cima": {
+    "lat": 42.77554,
+    "lon": -0.40632,
+    "m": 1906
+   }
+  },
+  {
+   "osm": "way/32514271",
+   "nombre": "Telesquí Cubilares",
+   "tipo": "drag_lift",
+   "sector": "izas",
+   "ele_osm": null,
+   "base": {
+    "lat": 42.76365,
+    "lon": -0.39371,
+    "m": 1783
+   },
+   "cima": {
+    "lat": 42.76372,
+    "lon": -0.39515,
+    "m": 1803
+   }
+  },
+  {
+   "osm": "way/32515060",
+   "nombre": "Furco",
+   "tipo": "chair_lift",
+   "sector": "sextas",
+   "ele_osm": null,
+   "base": {
+    "lat": 42.77388,
+    "lon": -0.37125,
+    "m": 1503
+   },
+   "cima": {
+    "lat": 42.7683,
+    "lon": -0.37083,
+    "m": 1602
+   }
+  },
+  {
+   "osm": "way/37898416",
+   "nombre": "Sallent",
+   "tipo": "chair_lift",
+   "sector": "sextas",
+   "ele_osm": null,
+   "base": {
+    "lat": 42.77481,
+    "lon": -0.37267,
+    "m": 1504
+   },
+   "cima": {
+    "lat": 42.76162,
+    "lon": -0.38537,
+    "m": 1888
+   }
+  },
+  {
+   "osm": "way/405475161",
+   "nombre": "Ratrack",
+   "tipo": "drag_lift",
+   "sector": "portalet",
+   "ele_osm": null,
+   "base": {
+    "lat": 42.79141,
+    "lon": -0.43972,
+    "m": 2144
+   },
+   "cima": {
+    "lat": 42.78484,
+    "lon": -0.43695,
+    "m": 2224
+   }
+  },
+  {
+   "osm": "way/895734470",
+   "nombre": "Lanuza",
+   "tipo": "chair_lift",
+   "sector": "izas",
+   "ele_osm": null,
+   "base": {
+    "lat": 42.76241,
+    "lon": -0.3936,
+    "m": 1793
+   },
+   "cima": {
+    "lat": 42.75306,
+    "lon": -0.4213,
+    "m": 2239
+   }
+  },
+  {
+   "osm": "way/991481068",
+   "nombre": "Pico Royo",
+   "tipo": "chair_lift",
+   "sector": "izas",
+   "ele_osm": null,
+   "base": {
+    "lat": 42.75548,
+    "lon": -0.41037,
+    "m": 1984
+   },
+   "cima": {
+    "lat": 42.76084,
+    "lon": -0.41509,
+    "m": 2263
+   }
+  },
+  {
+   "osm": "way/1131034253",
+   "nombre": "Tramacastilla",
+   "tipo": "drag_lift",
+   "sector": "sextas",
+   "ele_osm": null,
+   "base": {
+    "lat": 42.75871,
+    "lon": -0.38518,
+    "m": 1939
+   },
+   "cima": {
+    "lat": 42.75864,
+    "lon": -0.38525,
+    "m": 1940
+   }
+  },
+  {
+   "osm": "way/1131034254",
+   "nombre": "Tramacastilla",
+   "tipo": "drag_lift",
+   "sector": "sextas",
+   "ele_osm": null,
+   "base": {
+    "lat": 42.76117,
+    "lon": -0.38253,
+    "m": 1827
+   },
+   "cima": {
+    "lat": 42.75871,
+    "lon": -0.38518,
+    "m": 1939
+   }
+  }
+ ],
+ "generado_en": "2026-10-27T22:40:27Z"
+}

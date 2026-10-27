@@ -40,8 +40,8 @@ ETIQUETA_COTA = {
 
 
 class Dem:
-    def __init__(self):
-        d = np.load(RAIZ / "cache" / "dem" / "mosaico.npz")
+    def __init__(self, ruta=RAIZ / "cache" / "dem" / "mosaico.npz"):
+        d = np.load(ruta)
         self.z = d["elev"]
         self.lat_max = float(d["lat_max"]); self.lat_min = float(d["lat_min"])
         self.lon_min = float(d["lon_min"]); self.lon_max = float(d["lon_max"])

@@ -5,9 +5,13 @@ Publicar sin mirar es la forma de que una pasada rota o a medias acabe en
 pantalla. Esto comprueba lo mínimo que tiene que ser verdad para que la web
 diga algo útil, y si no lo es sale con error: el workflow no despliega y la
 web se queda con la última versión buena, que enseña de qué hora es.
+
+Con `--estacion` comprueba la previsión de otra estación del catálogo
+(`web/datos/<estacion>/prevision.json`) con las mismas reglas.
 """
 from __future__ import annotations
 
+import argparse
 import json
 import sys
 from datetime import datetime, timedelta, timezone
@@ -17,11 +21,23 @@ from zoneinfo import ZoneInfo
 DATOS = Path(__file__).resolve().parent.parent / "web" / "datos"
 MIN_HORAS = 36          # la web enseña hoy y mañana como mínimo
 MIN_MIEMBROS = 2        # un consenso de un solo modelo no es un consenso
+PILOTO = "baqueira-beret"
 
 
-def fallos(ahora: datetime | None = None) -> list[str]:
+def ruta_de(estacion: str = PILOTO) -> Path:
+    return DATOS / "prevision.json" if estacion == PILOTO else DATOS / estacion / "prevision.json"
+
+
+def sectores_esperados(estacion: str) -> int:
+    if estacion == PILOTO:
+        return 4
+    from cota.estaciones import catalogo
+    return len(catalogo()[estacion].sectores)
+
+
+def fallos(ahora: datetime | None = None, estacion: str = PILOTO) -> list[str]:
     mal: list[str] = []
-    p = json.loads((DATOS / "prevision.json").read_text())
+    p = json.loads(ruta_de(estacion).read_text())
     ahora = ahora or datetime.now(timezone.utc)
     hoy = ahora.astimezone(ZoneInfo(p["zona_horaria"])).strftime("%Y-%m-%d")
 
@@ -29,8 +45,9 @@ def fallos(ahora: datetime | None = None) -> list[str]:
         mal.append(f"la previsión no empieza hoy ({hoy}): {p['horas'][:1]}")
     if len(p["horas"]) < MIN_HORAS:
         mal.append(f"sólo {len(p['horas'])} horas (mínimo {MIN_HORAS})")
-    if len(p["sectores"]) != 4:
-        mal.append(f"{len(p['sectores'])} sectores en vez de 4")
+    esperados = sectores_esperados(estacion)
+    if len(p["sectores"]) != esperados:
+        mal.append(f"{len(p['sectores'])} sectores en vez de {esperados}")
 
     # Los huecos se cuentan desde la hora en curso. Las horas de hoy que ya
     # han pasado pueden quedar antes de la primera pasada (a las 17:10 UTC
@@ -78,7 +95,7 @@ def fallos(ahora: datetime | None = None) -> list[str]:
         if edad > timedelta(hours=36):
             mal.append(f"pasada de {modelo} de hace {edad}")
 
-    for f in ("modelos.json", "nieve_zonas.json"):
+    for f in (("modelos.json", "nieve_zonas.json") if estacion == PILOTO else ()):
         try:
             json.loads((DATOS / f).read_text())
         except (OSError, ValueError) as e:
@@ -87,12 +104,15 @@ def fallos(ahora: datetime | None = None) -> list[str]:
 
 
 if __name__ == "__main__":
-    m = fallos()
+    ap = argparse.ArgumentParser(description="Comprueba la previsión antes de publicarla")
+    ap.add_argument("--estacion", default=PILOTO)
+    estacion = ap.parse_args().estacion
+    m = fallos(estacion=estacion)
     if m:
-        print("NO SE PUBLICA:")
+        print(f"NO SE PUBLICA ({estacion}):")
         for x in m:
             print("  -", x)
         sys.exit(1)
-    p = json.loads((DATOS / "prevision.json").read_text())
-    print(f"Se puede publicar · {len(p['horas'])} horas · "
+    p = json.loads(ruta_de(estacion).read_text())
+    print(f"Se puede publicar ({estacion}) · {len(p['horas'])} horas · "
           f"{len(p.get('largo', {}).get('dias', []))} días más a 6 h · pasadas {p['pasadas']}")

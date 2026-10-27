@@ -351,6 +351,55 @@ FUENTES: dict[str, Fuente] = {
               "como modelo numérico comparable a IFS o GFS.",
     ),
 
+    # ------------------------------------------------- PENDIENTES
+    "saih_ebro": Fuente(
+        provider_id="saih_ebro",
+        cita="SAIH Ebro · Confederación Hidrográfica del Ebro (datos provisionales)",
+        nombre="SAIH Ebro · telenivómetros (observación en Formigal-Panticosa)",
+        organismo="Confederación Hidrográfica del Ebro (MITECO)",
+        url_base="https://www.saihebro.com/tiempo-real/mapa-telenivometros-TN1-pirineos",
+        licencia=("Aviso legal de la CHE (Ley 37/2007): reproducción autorizada "
+                  "citando el origen, salvo que se indique lo contrario"),
+        estado=PENDIENTE,
+        atribucion_requerida="Citar SAIH Ebro / Confederación Hidrográfica del Ebro.",
+        redistribucion=("Autorizada citando el origen según el aviso genérico; sin "
+                        "licencia específica para los datos ni para su uso automático"),
+        autenticacion="Ninguna para el tiempo real de la web",
+        formato=("JSON interno de la web (api/ficha/procesarTablaValoresActuales"
+                 "?estacion=N014, getDatosMinigraficaSenal?tag=…), sin documentar"),
+        actualizacion="Cada 15 min (temperatura, viento, presión); el equivalente en agua, más espaciado",
+        verificado_en="2026-10-27",
+        evidencia=(
+            "Es la única observación abierta encontrada DENTRO de Formigal-Panticosa "
+            "(la XEMA es sólo de Cataluña). Mirado el 2026-10-27: "
+            "N014 Sarrios-Formigal (Sallent de Gállego; UTM 30 713384/4737624 → "
+            "42,7615 N −0,3922; 1.800 m, junto al núcleo de El Cantal, sector "
+            "Izas-Sarrios) publica temperatura, viento, racha, dirección, presión y "
+            "equivalente en agua de la nieve, pero NO altura de nieve. "
+            "N002 Izas (Canfranc; 710242,6/4735937 → 42,7471 N −0,4312; 2.080 m, "
+            "al oeste del sector de Izas) tiene la señal de altura de nieve, vacía "
+            "ese día. N004 Bachimaña (Panticosa, sobre el balneario) marcaba 119 cm "
+            "con 0,4 mm de agua: incoherente en octubre; hay que medir el ruido antes "
+            "de fiarse. Aviso legal: https://www.chebro.es/web/guest/aviso-legal — "
+            "«Salvo que se indique lo contrario, la reproducción queda autorizada "
+            "siempre que se cite su origen»; los datos «se ofrecen únicamente a "
+            "título informativo y no tienen carácter oficial» y el SAIH los rotula "
+            "«provisionales y sujetos a revisión». AEMET (licencia aprobada) no se ha "
+            "podido mirar: sin AEMET_API_KEY en .env no hay inventario de estaciones."),
+        notas=(
+            "PENDIENTE por tres motivos: (1) el aviso de la CHE es el genérico del "
+            "portal, no una licencia de datos; hay que confirmar por escrito con el "
+            "SAIH Ebro que se puede leer su API interna de forma automática y "
+            "republicar; (2) www.saihebro.com sirve la cadena de certificados "
+            "incompleta y la descarga desde Python falla con certifi: hay que "
+            "añadir el certificado intermedio a mano, no desactivar la "
+            "verificación; (3) Sarrios no mide altura de nieve, así que aunque se "
+            "apruebe, la nieve acumulada de Formigal sigue siendo «sin datos» hasta "
+            "validar Izas o Bachimaña (medir su ruido como se hizo con Bonaigua). "
+            "Mientras tanto, la previsión de Formigal sale sin `observado` y con "
+            "`nieve_suelo` «sin datos» (pipeline/export_prevision.py)."),
+    ),
+
     # ------------------------------------------------- USO RESTRINGIDO
     "open_meteo": Fuente(
         provider_id="open_meteo",
