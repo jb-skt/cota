@@ -59,6 +59,21 @@ meteorológico), `docs/COTA_MOUNTAIN_MODEL.md` (validaciones y su evidencia),
 
 ## Estado (2026-10-15)
 
+- **Map-first** (2026-10-27, rama `ux-map-first`, sin desplegar; detalle y
+  pendientes en `COTA_UX_PLAN.md`): la portada es un armazón. El mapa se
+  queda siempre (`#mapaCol`); «Ahora», «El día», «Plan» y «Previsión» son
+  pantallas en una hoja (`#hoja`) al lado (escritorio) o encima dejando la
+  montaña a la vista (teléfono), elegidas por el ancla de siempre
+  (`#ahora`, `#hoy`, `#ruta`, `#prevision`; `#hero`/`#mapa` = sólo mapa;
+  `main.js → ponPantalla`). Sólo se pinta la pantalla abierta. Barra de
+  pestañas del libro (abajo en el teléfono). «Momento» flota sobre el mapa.
+  Bajo la montaña, «¿Se esquía?» (`prevision.js → pintaDecision`): frase
+  del día y sectores agrupados por su valoración, sin desempates
+  inventados. Panel de sector con enlaces a su previsión y su día. Alto
+  contraste en Ajustes (`cota.contraste`), 48 px con el dedo, `web/sw.js`
+  (la red primero, copia si falla) con aviso «Sin conexión». La página no
+  se desplaza entera: para mover la vista, `ui.js → desplaza`.
+
 - **Portada** (`web/index.html`): mini mundo (panorama del relieve
   real con el tiempo dibujado encima), «Ahora», «El día en la estación», «Tu plan del
   día» y «Previsión». Cada sector, en su panel (tres cotas, nieve, pistas y
@@ -173,7 +188,8 @@ meteorológico), `docs/COTA_MOUNTAIN_MODEL.md` (validaciones y su evidencia),
 
 ```
 web/                 lo que se publica (Vercel despliega esta carpeta)
-  index.html         la página
+  index.html         la portada: armazón map-first (mapa + hoja de pantallas)
+  sw.js              sin conexión: la red primero, la última copia si falla
   mundo/             módulos ES: main, datos, meteo, ahora, prevision, semana, ruta, afluencia,
                      vida, ui, panorama, cielo
   modelos.js/.css    sección «Modelos»

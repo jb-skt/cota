@@ -25,7 +25,7 @@ import { posicionSolar } from './meteo.js';
 import { instanteDe } from './datos.js';
 import { partes, valoraCota, diasDisponibles, sueloDelDia, NIVELES, DIA_ESQUI } from './prevision.js';
 import { espera } from './afluencia.js';
-import { pestanasDia } from './ui.js';
+import { pestanasDia, desplaza } from './ui.js';
 
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c =>
   ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -977,6 +977,19 @@ function pide(w, clave, op, urgente) {
   w.postMessage({ tipo: 'calcula', version: versionDatos, clave, op, urgente });
 }
 
+/** Pide el plan al Worker sin pintarlo: el plan tiene su propia pantalla y
+ *  así, al abrirla, ya está hecho. Sin Worker no hace nada (el cálculo en la
+ *  página se deja para cuando se abra). */
+export function precalculaRuta(doc, pano, sol, op) {
+  if (!doc || !sol?.tramos) return;
+  const dias = diasDisponibles(doc, op.iAhora);
+  if (!dias.length) return;
+  const fecha = dias.some(d => d.fecha === op.fecha) ? op.fecha : dias[0].fecha;
+  const w = trabajador(doc, pano, sol);
+  if (w) pide(w, claveDe(doc, fecha, op.iAhora, op.nivel, op.inicio, op.afluencia),
+    { fecha, iAhora: op.iAhora, nivel: op.nivel, inicio: op.inicio, afluencia: op.afluencia }, false);
+}
+
 /** Lo que probablemente se pulse después, en ese orden. */
 function adelanta(w, doc, dias, fecha, op) {
   const pon = (f, nivel, inicio) => pide(w, claveDe(doc, f, op.iAhora, nivel, inicio, op.afluencia),
@@ -1027,7 +1040,7 @@ function animaCuerpo(cuerpo, abre, ancla = null) {
   const sigue = () => {
     if (!siguiendo) return;
     const d = ancla.getBoundingClientRect().top - top0;
-    if (Math.abs(d) >= 1) window.scrollBy({ top: d, behavior: 'instant' });
+    if (Math.abs(d) >= 1) desplaza(ancla, d);
     requestAnimationFrame(sigue);
   };
   if (ancla) requestAnimationFrame(sigue);
@@ -1041,7 +1054,7 @@ function animaCuerpo(cuerpo, abre, ancla = null) {
       if (abre) { a.cancel(); cuerpo.style.overflow = ''; } else a.finish();
       if (ancla) {   // el último paso, por si el tope cortó la animación
         const d = ancla.getBoundingClientRect().top - top0;
-        if (Math.abs(d) >= 1) window.scrollBy({ top: d, behavior: 'instant' });
+        if (Math.abs(d) >= 1) desplaza(ancla, d);
       }
     });
 }

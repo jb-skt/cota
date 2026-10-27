@@ -260,7 +260,7 @@ export function sueloDelDia(doc, fecha, iAhora, normaliza) {
 
 /** La frase que leería un amigo que conoce la estación. Sin nieve en el
  *  suelo no hay día de esquí, haga el tiempo que haga. */
-function titular(r, dia, suelo) {
+export function titular(r, dia, suelo) {
   const cuando = dia.largo === 'hoy' ? 'Hoy' : dia.largo[0].toUpperCase() + dia.largo.slice(1);
   if (suelo.estado === 'sin_nieve') {
     return `${cuando} no se puede esquiar: no hay nieve acumulada.`;
@@ -290,6 +290,63 @@ function titularTiempo(r, cuando) {
     return `${cuando} no hay ninguna franja limpia: ${r.motivo || 'condiciones justas'} en buena parte de la estación. Lo más llevadero, ${r.pasable.n === 1 ? `a las ${r.pasable.desde} h` : `de ${r.pasable.desde} a ${r.pasable.hasta} h`}.${nieve}`;
   }
   return `${cuando}, día malo para esquiar: ${r.motivo || 'mal tiempo'} en casi toda la estación.${nieve}`;
+}
+
+/* ---------------------------------------------------- decisión en el mapa */
+
+/** Lo primero que se lee bajo la montaña: la frase del día (la misma que
+ *  encabeza «El día») y, a la hora que enseña el mapa, dónde se esquía
+ *  mejor. «Mejor» es sólo la valoración «¿Se esquía?» de cada sector: no
+ *  se desempata con nada más, porque COTA no sabe más (sin parte no hay
+ *  apertura ni espesor por sector). Sectores con la misma valoración van
+ *  juntos y en el orden de la estación.
+ *  op: { iAhora, iSel (-1 con un escenario), simulado }. */
+export function pintaDecision(cont, doc, pano, normaliza, op) {
+  if (!doc) {
+    cont.innerHTML = `<p class="mu-dec__nada"><span class="mu-sindato">Sin previsión disponible:</span>
+      COTA no puede valorar si se esquía.</p>`;
+    return;
+  }
+  if (op.simulado) {
+    cont.innerHTML = `<p class="mu-dec__nada"><span class="mu-natur mu-natur--sim">Simulado</span>
+      El mapa enseña un escenario inventado. «¿Se esquía?» sólo se calcula con la previsión real.</p>`;
+    return;
+  }
+  const i = op.iSel >= 0 ? op.iSel : op.iAhora;
+  const p = partes(doc.horas[i]);
+  const hoy = partes(doc.horas[op.iAhora]).fecha;
+  const dias = diasDisponibles(doc, op.iAhora);
+  // La frase es la del día que se mira; si ese día ya no tiene horas de
+  // esquí por delante (de noche), la del siguiente.
+  const dia = dias.find(d => d.fecha === p.fecha) || dias[0];
+  const r = dia && resumenDia(doc, dia.fecha, op.iAhora, normaliza);
+  const frase = r ? titular(r, dia, sueloDelDia(doc, dia.fecha, op.iAhora, normaliza)) : '';
+
+  const suelo = sueloDelDia(doc, p.fecha, op.iAhora, normaliza);
+  const estado = normaliza(doc, i);
+  const vals = pano.sectores.filter(s => estado.sectores[s.id])
+    .map((s, k) => ({ s, k, v: seEsquia(valoraSector(estado.sectores[s.id]), suelo) }))
+    .sort((a, b) => a.v.nivel - b.v.nivel || a.k - b.k);
+  const mejor = vals[0]?.v.nivel ?? 2;
+  const nombres = l => l.map(x => x.s.nombre).reduce((t, n, k, a) => t + (k === 0 ? '' : k === a.length - 1 ? ' y ' : ', ') + n, '');
+  const cuando = i === op.iAhora ? 'ahora' : `${p.fecha === hoy ? 'hoy' : nombreDia(p.fecha, hoy).largo} a las ${p.hora} h`;
+  const fuera = p.hora < DIA_ESQUI.desde || p.hora > DIA_ESQUI.hasta;
+  const quien = vals.every(x => x.v.nivel === mejor)
+    ? (mejor === 2 ? `Ningún sector se esquía bien ${cuando}` : `${cuando[0].toUpperCase()}${cuando.slice(1)}, igual en toda la estación`)
+    : mejor === 2 ? `Ningún sector se esquía bien ${cuando}`
+    : `Mejor ${cuando}: ${nombres(vals.filter(x => x.v.nivel === mejor))}`;
+
+  cont.innerHTML = `
+    <p class="mu-cap__kick"><span class="mu-natur mu-natur--prev">Previsión</span> ¿Se esquía?</p>
+    ${frase ? `<h2 class="mu-dec__tit">${esc(frase)}</h2>` : ''}
+    <p class="mu-dec__quien">${esc(quien)}${fuera ? ' <small>(fuera de las horas de esquí, 9–17 h)</small>' : ''}</p>
+    <div class="mu-dec__secs" role="group" aria-label="¿Se esquía? por sector">${vals.map(({ s, v }) =>
+      `<button type="button" class="mu-dec__sec mu-dec__sec--${NIVELES[v.nivel].id}" data-sector="${s.id}"
+        aria-controls="panelSector" aria-label="${esc(`${s.nombre}: ${NIVELES[v.nivel].texto}${v.motivo ? `, ${v.motivo}` : ''}. Abrir el sector`)}">
+        ${simbolo(v.nivel)}<b translate="no">${esc(s.nombre)}</b><span>${NIVELES[v.nivel].texto}</span>
+        ${v.motivo ? `<small>${esc(v.motivo)}</small>` : ''}</button>`).join('')}</div>
+    <p class="mu-dec__nota">Valoración COTA del tiempo en cotas media y alta y de la nieve acumulada. No es el parte de la estación: sin él, la apertura de pistas y remontes es «sin datos».</p>
+    <p class="mu-dec__ir"><a href="#hoy">El día hora a hora</a><a href="#ruta">Plan del día</a><a href="#prevision">Próximos días</a></p>`;
 }
 
 /* ------------------------------------------------------------- pintado */

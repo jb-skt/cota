@@ -12,7 +12,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@300;400;600&family=Instrument+Sans:wght@400;500;600;700&display=swap">
 <link rel="stylesheet" href="mundo/mundo.css">
 </head>
-<body>
+<body class="mu-armazon">
 
 <header class="mu-cabecera">
   <a class="mu-marca" href="#" aria-label="COTA, inicio">
@@ -32,33 +32,48 @@
     <small>La montaña, de un vistazo</small>
   </a>
 
-  <nav class="mu-nav" aria-label="Secciones">
-    <!-- El mismo menú en las tres páginas, con el nombre de cada sección. -->
-    <a href="#hero">Estación</a>
-    <a href="#ahora">Ahora</a>
-    <a href="#hoy">El día</a>
-    <a href="#ruta">Plan</a>
-    <a href="#prevision">Previsión</a>
-    <a href="modelos.html">Modelos</a>
-    <a href="travesia.html">Travesía</a>
+  <nav class="mu-nav" id="nav" aria-label="Pantallas">
+    <!-- Barra de pestañas del libro de marca (§12, «05 / Navegación»):
+         icono lineal y rótulo. En el escritorio va en la cabecera; en el
+         teléfono, abajo, al alcance del pulgar. Cada pestaña es una
+         pantalla con su propia dirección (#ahora, #hoy…), así que el botón
+         «atrás» vuelve al mapa y los enlaces de siempre siguen valiendo. -->
+    <a href="#mapa" data-pantalla="mapa"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="m3 5 6-2 6 3 6-2v15l-6 2-6-3-6 2V5Z"/><path d="M9 3v15m6-12v15"/></svg><span>Mapa</span></a>
+    <a href="#ahora" data-pantalla="ahora"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="2"/><path d="M7 7a7 7 0 0 0 0 10m10-10a7 7 0 0 1 0 10M4 4a11 11 0 0 0 0 16m16-16a11 11 0 0 1 0 16"/></svg><span>Ahora</span></a>
+    <a href="#hoy" data-pantalla="hoy"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect height="16" rx="2" width="18" x="3" y="5"/><path d="M8 2v6m8-6v6M3 10h18"/></svg><span>El día</span></a>
+    <a href="#ruta" data-pantalla="ruta"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="15" cy="4" r="2"/><path d="m13 8-4 5 6 3 3 4M9 13l-4 4m7-7 5 2 3-1M2 21l20-4"/></svg><span>Plan</span></a>
+    <a href="#prevision" data-pantalla="prevision"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3v18h18M5 17l5-6 4 3 6-8"/></svg><span>Previsión</span></a>
+    <a href="modelos.html" class="mu-nav__ext"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4H4v16h4M16 4h4v16h-4M7 8l4-4m-4 4 4 4m6 4-4 4m4-4-4-4"/></svg><span>Modelos</span></a>
+    <a href="travesia.html" class="mu-nav__ext"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m15.5 8.5-2 5-5 2 2-5 5-2Z"/></svg><span>Travesía</span></a>
   </nav>
 
   <div class="mu-cabecera__dcha">
     <div class="mu-reloj"><span id="reloj">--:--</span><small>Hora local</small></div>
     <button class="mu-ajustes" id="btnAjustes" type="button" aria-expanded="false" aria-controls="panelAjustes">
       <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="2.4" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M8 1v2M8 13v2M1 8h2M13 8h2M3.2 3.2l1.4 1.4M11.4 11.4l1.4 1.4M12.8 3.2l-1.4 1.4M4.6 11.4l-1.4 1.4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
-      <span class="mu-oculto">Ajustes</span>
+      <span class="mu-ajustes__etq">Más</span>
     </button>
   </div>
 </header>
 
+<!-- Sin cobertura: la página sigue con lo último guardado y lo dice
+     (sw.js; main.js → avisoConexion). -->
+<p class="mu-sinred" id="sinConexion" role="status" hidden></p>
+
 <div class="mu-ajustes-panel" id="panelAjustes" hidden>
+  <!-- En el teléfono la barra de abajo lleva las cinco pantallas de la
+       estación; las otras dos páginas se abren desde aquí. -->
+  <p class="mu-ajustes__paginas"><a href="modelos.html">Modelos</a><a href="travesia.html">Travesía</a></p>
   <label><input type="checkbox" id="optAnim" checked> Animación atmosférica</label>
   <label><input type="checkbox" id="optCurvas" checked> Curvas de nivel</label>
   <label><input type="checkbox" id="optPistas"> Capa «Pistas»: color por dificultad</label>
+  <label><input type="checkbox" id="optContraste"> Alto contraste (a pleno sol)</label>
 </div>
 
-<main>
+<main class="mu-app" id="app" data-pantalla="mapa">
+ <!-- La columna del mapa no se va nunca: las pantallas se abren al lado
+      (escritorio) o encima, dejando la montaña a la vista (teléfono). -->
+ <div class="mu-mapa-col" id="mapaCol" tabindex="-1">
   <section class="mu-hero" id="hero">
     <div class="mu-escena-wrap" id="escenaWrap" data-modo="ajustar">
       <div class="mu-escena" id="escena">
@@ -87,18 +102,25 @@
         <p class="mu-escena__nota" id="notaEscena"></p>
       </div>
       <div class="mu-norte" aria-hidden="true">N<span>↑</span></div>
+      <!-- La hora se elige sobre el propio mapa (libro §12, «01 / Selector
+           temporal»): cambiarla no mueve la vista ni cierra la pantalla. -->
+      <div class="mu-momento">
+        <span class="mu-grupo__etq" id="etqTiempo">Momento</span>
+        <div class="mu-seg" role="group" aria-labelledby="etqTiempo" id="segTiempo"></div>
+      </div>
     </div>
   </section>
+
+  <!-- Lo primero: qué condiciones habrá y dónde se esquía mejor a la hora
+       que enseña el mapa (prevision.js → pintaDecision). -->
+  <section class="mu-decision" id="decision" aria-label="¿Se esquía?" aria-live="polite"></section>
 
   <!-- En pantalla estrecha los resúmenes no caben sobre el cielo: van aquí,
        debajo de la montaña (ui.js → pintaChipsSector). -->
   <div class="mu-chips-sector" id="chipsSector" role="group" aria-label="Sectores"></div>
 
+
   <div class="mu-barra">
-    <div class="mu-grupo">
-      <span class="mu-grupo__etq" id="etqTiempo">Momento</span>
-      <div class="mu-seg" role="group" aria-labelledby="etqTiempo" id="segTiempo"></div>
-    </div>
     <!-- Herramientas de demostración: útiles para enseñar el motor, pero no
          es lo que viene a buscar quien mira el tiempo, y son datos
          inventados. Fuera de la portada: sólo con ?demo (main.js). -->
@@ -161,33 +183,36 @@
     <button class="mu-seg__solo" id="edReset" type="button">Volver al preset</button>
   </div>
 
-  <!-- Orden de lectura de quien va a esquiar: qué tal está el día y cuándo
-       subir; las próximas horas en su cota; sector a sector; qué dicen los
-       modelos; y el inventario de pistas al final. -->
+  <p class="mu-credito" id="credito"></p>
+  <footer class="mu-pie">
+    <p id="fuentes"></p>
+    <p class="mu-pie__legal">Prototipo. No sustituye al parte oficial de la estación ni a un boletín de aludes.</p>
+  </footer>
+ </div>
+
+ <!-- Las pantallas. Una a la vez; la dirección dice cuál (#ahora, #hoy,
+      #ruta, #prevision) y sin ella se ve sólo el mapa. -->
+ <aside class="mu-hoja" id="hoja" hidden aria-labelledby="hojaTit" data-tam="media">
+  <div class="mu-hoja__cab">
+   <button class="mu-hoja__asa" id="hojaAsa" type="button" aria-expanded="false" aria-controls="hoja">
+    <span class="mu-oculto">Ampliar la pantalla</span></button>
+   <h2 class="mu-hoja__tit" id="hojaTit" tabindex="-1"></h2>
+   <p class="mu-hoja__mapa" id="hojaMapa"></p>
+   <a class="mu-cerrar" href="#mapa" id="hojaCerrar" aria-label="Volver al mapa">×</a>
+  </div>
+  <div class="mu-hoja__scroll" id="hojaScroll">
   <!-- Lo que se mide ahora en la XEMA, en directo desde el navegador (ahora.js). -->
-  <section class="mu-prev mu-ahora" id="ahora" aria-label="Ahora mismo, observado"></section>
-  <section class="mu-dia" id="hoy" aria-label="El día en la estación"></section>
+  <section class="mu-prev mu-ahora mu-pantalla" id="ahora" data-pantalla="ahora" hidden aria-label="Ahora mismo, observado"></section>
+  <section class="mu-dia mu-pantalla" id="hoy" data-pantalla="hoy" hidden aria-label="El día en la estación"></section>
   <!-- Por dónde ir a cada hora: sol en cada ladera + tiempo por sector. -->
-  <section class="mu-ruta" id="ruta" aria-label="Ruta recomendada del día"></section>
+  <section class="mu-ruta mu-pantalla" id="ruta" data-pantalla="ruta" hidden aria-label="Ruta recomendada del día"></section>
   <!-- Una sola previsión con dos vistas, «Por tramos» (semana.js) y «Hora a
        hora» (prevision.js), y el mismo sector y cota que el resto de la página. -->
-  <section class="mu-prev" id="prevision" aria-label="Previsión"></section>
-
-  <!-- «Sector a sector» repetía los resúmenes del hero: el detalle de cada
-       sector (sus tres cotas, la nieve, pistas y remontes) está en su panel,
-       que se abre desde el hero, la montaña o, en el teléfono, la rejilla de
-       debajo. -->
-
-  <!-- «Modelos» (qué dice cada modelo, cuánto acierta COTA, Meteocat) tiene
-       su propia página, modelos.html: es transparencia, no lo que se mira
-       antes de subir. -->
-  <p class="mu-credito" id="credito"></p>
+  <section class="mu-prev mu-pantalla" id="prevision" data-pantalla="prevision" hidden aria-label="Previsión"></section>
+  </div>
+ </aside>
 </main>
 
-<footer class="mu-pie">
-  <p id="fuentes"></p>
-  <p class="mu-pie__legal">Prototipo. No sustituye al parte oficial de la estación ni a un boletín de aludes.</p>
-</footer>
 
 <div class="mu-panel" id="panelSector" hidden role="dialog" aria-modal="false" aria-labelledby="panelTitulo" tabindex="-1"></div>
 

@@ -67,6 +67,11 @@ sigue, por orden, y lo que espera una decisión.
   apertura por sector irá en los resúmenes del hero y en la rejilla del
   teléfono, que es lo que se ve sin abrir nada.
 
+- **Map-first** (2026-10-27, rama `ux-map-first`, pendiente de revisar y
+  publicar): mapa siempre a la vista, pantallas independientes por ancla,
+  «¿Se esquía?» bajo la montaña, barra de pestañas, alto contraste, 48 px
+  con guantes y funcionamiento sin conexión. Ver `COTA_UX_PLAN.md`.
+
 ## Siguientes pasos, por orden
 
 1. **Validar en temporada lo que hoy es convención.** El plan del día y el

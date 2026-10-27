@@ -26,6 +26,15 @@ export function pestanasDia(prefijo, dias, fecha) {
 /** Flechas en pestañas (izquierda y derecha) y en grupos de opción (las
  *  cuatro), con Inicio y Fin. La selección sigue al foco: se enfoca la
  *  opción nueva y se pulsa, y el repintado devuelve el foco a ella. */
+/** Desplaza en vertical lo que contiene a «el»: la hoja de la pantalla
+ *  abierta o la columna del mapa (la página entera ya no se desplaza; ver
+ *  .mu-app en mundo.css). Fuera del armazón, la ventana. */
+export function desplaza(el, dy) {
+  const c = el?.closest?.('.mu-hoja__scroll, .mu-mapa-col');
+  if (c && c.scrollHeight > c.clientHeight) c.scrollBy({ top: dy, behavior: 'instant' });
+  else window.scrollBy({ top: dy, behavior: 'instant' });
+}
+
 export function teclasDeGrupo(raiz) {
   raiz.addEventListener('keydown', e => {
     if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey) return;
@@ -308,7 +317,11 @@ export function pintaPanel(panel, sec, pano, operativa, luz) {
         ${sec.cotaNieve != null ? `Cota de nieve estimada en <b>${sec.cotaNieve} m</b> (isocero ${Math.round(sec.congelacion)} m).` : ''}
       </div>
     </div>
-    ${inventarioSector(s, pano, op)}`;
+    ${inventarioSector(s, pano, op)}
+    <p class="mu-panel__ir">
+      <!-- El sector ya es el de la previsión (main.js → seleccion): estas
+           pantallas se abren en él. -->
+      <a href="#prevision">Previsión de ${esc(s.nombre)}</a><a href="#hoy">¿Se esquía? hora a hora</a></p>`;
   panel.hidden = false;
 }
 

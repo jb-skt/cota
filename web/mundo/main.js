@@ -11,10 +11,10 @@ import { normaliza, luzDe } from './meteo.js';
 import { construyeSVG, construyeZonas, Superficie } from './panorama.js';
 import { Mundo } from './cielo.js';
 import * as ui from './ui.js';
-import { pintaDia, pintaPrevision, partes } from './prevision.js';
+import { pintaDia, pintaPrevision, pintaDecision, partes } from './prevision.js';
 import { pintaSemana, tramosDeLaSemana, tiraSemana, botonTabla } from './semana.js';
 import { iniciaAhora } from './ahora.js';
-import { pintaRuta, ENTRADAS, NIVELES_ESQUI } from './ruta.js';
+import { pintaRuta, precalculaRuta, ENTRADAS, NIVELES_ESQUI } from './ruta.js';
 import { Vida, cedeAlTiempo } from './vida.js';
 
 const $ = id => document.getElementById(id);
@@ -40,6 +40,9 @@ const app = {
           // En la portada el plan va resumido; «completo» lo despliega.
           completo: false },
   pistasSol: null,
+  // La pantalla abierta junto al mapa: 'mapa' (ninguna), 'ahora', 'hoy',
+  // 'ruta' o 'prevision'. La manda el #ancla de la dirección.
+  pantalla: 'mapa',
 };
 
 function guardado(clave, defecto) {
@@ -97,6 +100,47 @@ function indiceActivo(doc) {
 
 function fechaDe(doc, i) {
   return doc ? instanteDe(doc.horas[i], doc.zona_horaria) : new Date();
+}
+
+/* ------------------------------------------------------------ pantallas */
+
+// Cada pantalla es una dirección: #ahora, #hoy, #ruta, #prevision. Son las
+// anclas de siempre, así que los enlaces viejos (y los de modelos.html y
+// travesia.html) abren la misma información. #hero y #mapa, o nada: el mapa.
+const PANTALLAS = { ahora: 'Ahora mismo', hoy: 'El día', ruta: 'Plan del día', prevision: 'Previsión' };
+const pantallaDeURL = () => {
+  const h = decodeURIComponent(location.hash.slice(1));
+  return h in PANTALLAS ? h : 'mapa';
+};
+const esMovil = () => innerWidth < 1000;
+
+/** Abre una pantalla (o ninguna) junto al mapa. Lo que no se ve no se
+ *  pinta: al abrirla se pinta su bloque, que se salta si nada cambió. */
+function ponPantalla(id, { foco = true } = {}) {
+  const antes = app.pantalla;
+  app.pantalla = id;
+  $('app').dataset.pantalla = id;
+  const hoja = $('hoja');
+  hoja.hidden = id === 'mapa';
+  for (const sec of hoja.querySelectorAll('.mu-pantalla')) sec.hidden = sec.dataset.pantalla !== id;
+  for (const a of $('nav').querySelectorAll('a[data-pantalla]')) {
+    if (a.dataset.pantalla === id) a.setAttribute('aria-current', 'page');
+    else a.removeAttribute('aria-current');
+  }
+  if (id === 'mapa') { if (antes !== 'mapa') $('mapaCol').focus({ preventScroll: true }); return; }
+  $('hojaTit').textContent = PANTALLAS[id];
+  if (antes !== id) {
+    hoja.dataset.tam = 'media';
+    $('hojaAsa').setAttribute('aria-expanded', 'false');
+    $('hojaScroll').scrollTop = 0;
+  }
+  if (app.pano && id in PINTORES) {
+    if (app.prevision) repinta(id);
+    else $(id).innerHTML = '<p class="mu-sindato">Sin previsión disponible: esta pantalla no tiene datos que enseñar.</p>';
+  }
+  if (foco && antes !== id) $('hojaTit').focus({ preventScroll: true });
+  // En el teléfono el panel del sector taparía la hoja recién abierta.
+  if (esMovil() && app.sector) { app.sector = null; $('panelSector').hidden = true; repinta(); }
 }
 
 /* -------------------------------------------------------- estado en la URL */
@@ -169,7 +213,7 @@ function escribeURL() {
 // Bloques que se repintan enteros con innerHTML. Si el foco estaba dentro,
 // el botón pulsado desaparece y quien usa teclado vuelve al principio de la
 // página; por eso se anota antes de repintar y se devuelve después.
-const REPINTADOS = ['ahora', 'hoy', 'ruta', 'prevision', 'panelSector', 'resumenes', 'chipsSector'];
+const REPINTADOS = ['ahora', 'hoy', 'ruta', 'prevision', 'panelSector', 'resumenes', 'chipsSector', 'decision'];
 // Atributos que describen el estado, no la identidad del control.
 const ATR_ESTADO = new Set(['data-sel', 'data-activo']);
 
@@ -212,7 +256,7 @@ function devuelveVista(v) {
   const el = v.cont.querySelector(v.sel) || v.cont.querySelectorAll(v.etq)[v.pos];
   if (!el || el.closest('[hidden]')) return;
   const d = el.getBoundingClientRect().top - v.top;
-  if (Math.abs(d) >= 1) window.scrollBy({ top: d, behavior: 'instant' });
+  if (Math.abs(d) >= 1) ui.desplaza(el, d);
 }
 
 const PINTORES = { hoy: () => pintaHoy(contextoBloques()), ruta: () => pintaPlan(contextoBloques()),
@@ -224,7 +268,7 @@ const PINTORES = { hoy: () => pintaHoy(contextoBloques()), ruta: () => pintaPlan
 function repinta(...bloques) {
   const foco = anotaFoco();
   const vista = anclaVista();
-  if (bloques.length && app.prevision) bloques.forEach(b => PINTORES[b]());
+  if (bloques.length && app.prevision) bloques.filter(visible).forEach(b => PINTORES[b]());
   else pintaTodo();
   devuelveFoco(foco);
   devuelveVista(vista);
@@ -260,6 +304,8 @@ function pintaTodo() {
                          : app.escenarios.find(e => e.id === app.fuente);
   // El titular dice de qué momento es la montaña: «ahora» sólo si lo es.
   $('cuandoTit').textContent = esc ? 'simulada' : app.offset === 0 ? 'ahora' : etiquetaHora(doc, i);
+  // La hoja recuerda qué momento enseña el mapa que tiene al lado.
+  $('hojaMapa').textContent = `En el mapa: ${esc ? 'escenario simulado' : app.offset === 0 ? 'ahora' : etiquetaHora(doc, i)}`;
   ui.pintaEstado($('estadoDatos'), doc,
     esc ? 'Datos del tiempo inventados' : `${hora} · modelo ${haceCuanto(doc.generado_en)}`);
   $('subtitulo').innerHTML = esc
@@ -293,18 +339,23 @@ function pintaTodo() {
  *  hora que enseña ahora el panorama (-1 si es un escenario). */
 function pintaBloquesPrevision(iSel) {
   const doc = app.prevision;
-  const vacio = !doc;
-  $('hoy').hidden = vacio;
-  $('prevision').hidden = vacio;
-  if (vacio) return;
-  const ctx = { doc, iAhora: indiceDeHora(doc, new Date()), iSel };
-  pintaHoy(ctx);
+  const iAhora = doc ? indiceDeHora(doc, new Date()) : 0;
+  pintaDecision($('decision'), doc, app.pano, normaliza, { iAhora, iSel, simulado: !!doc && iSel < 0 });
+  if (!doc) return;
+  const ctx = { doc, iAhora, iSel };
+  // Sólo la pantalla abierta: las otras se pintan al abrirlas.
+  if (visible('hoy')) pintaHoy(ctx);
   // El plan y los tramos no dependen del momento mirado: cambiar «Momento»
   // los repintaba enteros (cientos de nodos y una maquetación de toda la
   // página) para dejarlos igual, y la página iba a trompicones.
-  if (!igualQueLoPintado('ruta', doc, firmaPlan(ctx))) pintaPlan(ctx);
-  pintaPrev(ctx);
+  if (visible('ruta') && !igualQueLoPintado('ruta', doc, firmaPlan(ctx))) pintaPlan(ctx);
+  else if (!visible('ruta')) precalculaRuta(doc, app.pano, app.pistasSol,
+    { fecha: app.dia, iAhora, nivel: app.ruta.nivel, inicio: app.ruta.inicio, afluencia: doc.afluencia || null });
+  if (visible('prevision')) pintaPrev(ctx);
 }
+
+/** ¿Está a la vista la pantalla de este bloque? */
+const visible = bloque => app.pantalla === bloque;
 
 // Lo último que pintó cada bloque: el documento y una firma de sus opciones.
 const pintado = {};
@@ -436,8 +487,18 @@ function verHora(k) {
   app.offset = k - indiceDeHora(app.prevision, new Date());
   pintaControles();
   repinta();
-  const r = $('hero').getBoundingClientRect();
-  if (r.bottom < 120) $('hero').scrollIntoView({ block: 'start' });
+  // La montaña tiene que verse: en el teléfono la hoja baja a media altura
+  // y la columna del mapa vuelve arriba si se había desplazado.
+  if (esMovil() && $('hoja').dataset.tam === 'completa') ponTamHoja('media');
+  if ($('hero').getBoundingClientRect().bottom < 120 || (esMovil() && app.pantalla !== 'mapa')) {
+    $('mapaCol').scrollTo({ top: 0, behavior: MOV_REDUCIDO.matches ? 'instant' : 'smooth' });
+  }
+}
+
+/** Hoja a media altura (se ve la montaña) o entera. Sólo en el teléfono. */
+function ponTamHoja(tam) {
+  $('hoja').dataset.tam = tam;
+  $('hojaAsa').setAttribute('aria-expanded', String(tam === 'completa'));
 }
 
 function etiquetaHora(doc, i) {
@@ -587,7 +648,7 @@ function seleccion(id) {
   const a = document.activeElement;
   // Se abre desde la montaña, los resúmenes del hero o, en el teléfono, la
   // rejilla de debajo: al cerrar, el foco vuelve al mismo sitio.
-  const desde = a?.closest?.('#zonas, #resumenes, #chipsSector');
+  const desde = a?.closest?.('#zonas, #resumenes, #chipsSector, #decision');
   app.abridor = desde ? `#${desde.id} button[data-sector="${id}"]` : null;
   app.sector = id;
   ponSectorPrev(id);
@@ -598,7 +659,7 @@ function seleccion(id) {
 function cierraPanel() {
   const a = document.activeElement;
   const volver = !a || a === document.body || $('panelSector').contains(a)
-    || a.closest?.('#zonas, #resumenes, #chipsSector');
+    || a.closest?.('#zonas, #resumenes, #chipsSector, #decision');
   app.sector = null;
   repinta();
   if (volver && app.abridor) document.querySelector(app.abridor)?.focus({ preventScroll: true });
@@ -633,6 +694,8 @@ async function inicia() {
   // a mano (1760/829); al cambiar el encuadre de cámara la imagen pasó a otra
   // proporción y, con object-fit: fill, las láminas se aplastaban.
   $('escenaWrap').style.setProperty('--prop', `${app.pano.ancho} / ${app.pano.alto}`);
+  // Y en número, para que el CSS pueda limitar el ancho por el alto.
+  document.documentElement.style.setProperty('--prop-n', String(app.pano.ancho / app.pano.alto));
   app.sup = await new Superficie(app.pano)
     .carga(new URL(`../datos/${app.pano.raster.fichero}?v=${version}`, import.meta.url).href);
   app.mundo = new Mundo($('escena'), app.pano, app.sup, paquete.laminas);
@@ -666,8 +729,19 @@ async function inicia() {
   controles();
   iniciaEditor();
   pintaControles();
+  ponPantalla(pantallaDeURL(), { foco: false });
   repinta();
   app.mundo.arranca();
+
+  // Pantallas: las abre la dirección (pestañas, enlaces, «atrás»).
+  addEventListener('hashchange', () => ponPantalla(pantallaDeURL()));
+  $('hojaAsa').addEventListener('click', () =>
+    ponTamHoja($('hoja').dataset.tam === 'completa' ? 'media' : 'completa'));
+  // Los botones de sector de la tarjeta «¿Se esquía?» abren su panel.
+  $('decision').addEventListener('click', e => {
+    const b = e.target.closest('button[data-sector]');
+    if (b) seleccion(b.dataset.sector);
+  });
 
   // Interacción de los resúmenes y el panel
   for (const id of ['resumenes', 'chipsSector']) {
@@ -680,7 +754,9 @@ async function inicia() {
     if (e.target.closest('#cerrarPanel')) cierraPanel();
   });
   addEventListener('keydown', e => {
-    if (e.key === 'Escape' && app.sector) cierraPanel();
+    if (e.key !== 'Escape') return;
+    if (app.sector) cierraPanel();
+    else if (app.pantalla !== 'mapa') location.hash = 'mapa';
   });
   ui.teclasDeGrupo(document);
 
@@ -701,13 +777,27 @@ async function inicia() {
   $('optPistas').addEventListener('change', e => {
     $('escena').dataset.pistas = e.target.checked ? 'color' : 'gris';
   });
+  // Alto contraste para leer a pleno sol: texto más oscuro, sin velos
+  // translúcidos. Es de la persona, no del día: se recuerda.
+  const contraste = on => {
+    document.documentElement.dataset.contraste = on ? 'alto' : '';
+    $('optContraste').checked = on;
+  };
+  contraste(guardado('cota.contraste', '') === 'alto');
+  $('optContraste').addEventListener('change', e => {
+    contraste(e.target.checked);
+    guarda('cota.contraste', e.target.checked ? 'alto' : 'normal');
+  });
 
   // En pantalla estrecha la estación no cabe legible: se recorre en
   // horizontal, que es mejor que encogerla hasta no leerse.
   const ajustaModo = () => {
-    const estrecho = innerWidth < 1000;
+    const estrecho = esMovil();
+    const antes = $('escenaWrap').dataset.modo;
     $('escenaWrap').dataset.modo = estrecho ? 'recorrer' : 'ajustar';
-    if (estrecho) {
+    // Sólo al pasar a recorrer: cada «resize» del teléfono (la barra del
+    // navegador que aparece) devolvía la vista a Baqueira.
+    if (estrecho && antes !== 'recorrer') {
       // arranca centrado en Baqueira, que es el corazón de la estación
       const w = $('escenaWrap');
       const bq = app.pano.sectores.find(s => s.id === 'baqueira');
@@ -720,6 +810,15 @@ async function inicia() {
     ajustaModo();
     ui.ponPalitos($('resumenes'), app.pano);
   }, { passive: true });
+  // En el escritorio la hoja estrecha el mapa sin que cambie la ventana: el
+  // cielo (cielo.js) y los palitos sólo escuchan «resize».
+  let anchoEscena = $('escenaWrap').clientWidth;
+  new ResizeObserver(() => {
+    const w = $('escenaWrap').clientWidth;
+    if (w === anchoEscena) return;
+    anchoEscena = w;
+    dispatchEvent(new Event('resize'));
+  }).observe($('escenaWrap'));
 
   // No gastar batería pintando una pestaña que nadie ve.
   document.addEventListener('visibilitychange', () => {
@@ -752,6 +851,22 @@ async function inicia() {
   document.addEventListener('visibilitychange', () => {
     if (!document.hidden && Date.now() - pedidaEn > 30 * 60000) refresca();
   });
+
+  // Sin cobertura se avisa de qué hora es lo que se ve; al volver, se pide
+  // lo nuevo enseguida.
+  const avisoConexion = () => {
+    const sin = !navigator.onLine;
+    $('sinConexion').hidden = !sin;
+    if (sin) $('sinConexion').textContent = app.prevision
+      ? `Sin conexión. Lo que ves es la última previsión guardada: modelo ${haceCuanto(app.prevision.generado_en)}.`
+      : 'Sin conexión y sin previsión guardada.';
+  };
+  addEventListener('offline', avisoConexion);
+  addEventListener('online', () => { avisoConexion(); refresca(); });
+  avisoConexion();
+  if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+    navigator.serviceWorker.register(new URL('../sw.js', import.meta.url)).catch(() => {});
+  }
 }
 
 inicia();
