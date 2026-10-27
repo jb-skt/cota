@@ -17,7 +17,7 @@
 
 import { iconoCota, iconoLineal } from './ui.js';
 import { cotaNieve, estadoCielo } from './meteo.js';
-import { partes, nombreDia, valoraCota, NIVELES, simbolo, flecha, rumbo, docLargo, factor, marcaFactor,
+import { partes, nombreDia, valoraCota, NIVELES, simbolo, flecha, rumbo, docLargo,
          diasEntre, sensHTML, seEsquia, chipEsquia, cabeceraPrevision,
          conectaControles, guardaTira } from './prevision.js';
 
@@ -206,7 +206,7 @@ function columnasTendencia(doc, sector, nivel) {
  * máxima de día y mínima de esa noche. Va arriba de la previsión y es lo
  * único que se ve con la tabla plegada.
  */
-export function tiraSemana(cols, hoy, sel = null) {
+export function tiraSemana(cols, hoy) {
   const fechas = [...new Set(cols.filter(c => c.dia).map(c => c.fecha))].slice(0, 7);
   if (!fechas.length) return '';
   const dias = fechas.map(f => {
@@ -230,62 +230,19 @@ export function tiraSemana(cols, hoy, sel = null) {
     const d = nombreDia(f, hoy), pp = partes(`${f}T00:00`);
     const nom = ['Hoy', 'Mañana'].includes(d.corto) ? d.corto : `${pp.corto} ${pp.dia}`;
     // Cada día es un botón: abre la tabla por tramos en ese día.
-    return `<li><button type="button" class="se-dia" data-tabla="1" data-vista="tramos" data-dia="${f}" aria-pressed="${f === sel}">
+    return `<li><button type="button" class="se-dia" data-tabla="1" data-vista="tramos" data-dia="${f}">
       <span class="se-dia__nom">${esc(nom)}</span>
       <span class="se-dia__cielo" title="${esc(rep.cielo.texto)}">${iconoLineal(iconoCota(rep, false), 26)}</span>
-      ${v ? `<span class="se-dia__esq">${marcaFactor(v)}${esc(factor(v).texto)}</span>` : ''}
+      ${v ? `<span class="se-dia__esq">${simbolo(v.nivel)}${NIVELES[v.nivel].texto}</span>
+        ${v.motivo && !comun ? `<span class="se-dia__por">${esc(v.motivo)}</span>` : ''}` : ''}
       <span class="se-dia__nieve">${nieve >= 0.5 ? `<b>${Math.round(nieve)} cm</b> nieve nueva` : 'Sin nieve nueva'}</span>
       <span class="se-dia__t">${tMax.length ? grados(Math.max(...tMax)) : '—'}<small> / ${noche?.temperatura != null ? grados(noche.temperatura) : '—'}</small></span>
-      <span class="se-dia__viento">${(() => { const r = deDia.map(c => c.rachas).filter(Number.isFinite);
-        return r.length ? `Rachas ${Math.round(Math.max(...r))} km/h` : 'Viento sin datos'; })()}</span>
       <span class="mu-oculto">Ver este día en la tabla</span>
     </button></li>`;
   }).join('');
   return `<ol class="se-tira" aria-label="Los próximos días">${tarjetas}</ol>
     ${comun ? `<p class="pv-nota se-tira__nota">Todos estos días: ${esc(comun)}.</p>` : ''}`;
 }
-
-/**
- * Nivel 2 de Previsión: el día elegido. Lo que cambia de un tramo al
- * siguiente (empieza o para de nevar, sube el viento, cambia la valoración,
- * la temperatura cruza 0 °C) y la incertidumbre que se puede cuantificar:
- * el acuerdo entre modelos de cada tramo. Botón al nivel 3 (modelos).
- */
-export function detalleDia(cols, fecha, hoy, lugar) {
-  const del = cols.filter(c => c.fecha === fecha);
-  if (!del.length) return '';
-  const antes = cols.find(c => c.fecha === diaAntes(fecha) && !c.dia);
-  const serie = antes ? [antes, ...del] : del;
-  const etq = c => `${c === antes ? 'noche anterior' : TRAMOS.find(x => x.id === c.id).etq.toLowerCase()}`;
-  const cambios = [];
-  for (let k = 1; k < serie.length; k++) {
-    const a = serie[k - 1], b = serie[k];
-    const pa = a.nieve + a.lluvia >= 0.5, pb = b.nieve + b.lluvia >= 0.5;
-    if (!pa && pb) cambios.push(`${may(etq(b))}: empieza a ${b.nieve >= b.lluvia ? 'nevar' : 'llover'}${b.cotaNieve != null ? ` (cota de nieve ~${miles(b.cotaNieve)} m)` : ''}.`);
-    if (pa && !pb) cambios.push(`${may(etq(b))}: deja de ${a.nieve >= a.lluvia ? 'nevar' : 'llover'}.`);
-    if ((b.rachas ?? 0) - (a.rachas ?? 0) >= 20) cambios.push(`${may(etq(b))}: sube el viento (rachas de ${Math.round(a.rachas)} a ${Math.round(b.rachas)} km/h).`);
-    if ((a.rachas ?? 0) - (b.rachas ?? 0) >= 20) cambios.push(`${may(etq(b))}: baja el viento (rachas de ${Math.round(a.rachas)} a ${Math.round(b.rachas)} km/h).`);
-    if (a.temperatura != null && b.temperatura != null && Math.sign(a.temperatura) !== Math.sign(b.temperatura) && Math.abs(a.temperatura - b.temperatura) >= 1)
-      cambios.push(`${may(etq(b))}: la temperatura pasa de ${grados(a.temperatura)} a ${grados(b.temperatura)}.`);
-    const va = esquiaTramo(a), vb = esquiaTramo(b);
-    if (va && vb && va.nivel !== vb.nivel) cambios.push(`${may(etq(b))}: ${factor(vb).texto.toLowerCase()}.`);
-  }
-  const dud = del.filter(c => c.acuerdo === 'discrepan' || c.acuerdo === 'discrepan_algo');
-  const incert = !del.some(c => c.acuerdo) ? 'Sin datos de acuerdo entre modelos para este día.'
-    : dud.length ? `Los modelos ${dud.some(c => c.acuerdo === 'discrepan') ? 'discrepan' : 'discrepan algo'} en: ${dud.map(etq).join(', ')}. Ahí la previsión es menos fiable; compáralos en el nivel siguiente.`
-    : `Los modelos coinciden en ${del.every(c => c.acuerdo === 'coinciden') ? 'todos los tramos' : 'casi todos los tramos'} de este día.`;
-  const d = nombreDia(fecha, hoy), pp = partes(`${fecha}T00:00`);
-  return `<section class="se-detalle" aria-label="Detalle del día">
-    <h3 class="se-detalle__tit">${esc(['Hoy', 'Mañana'].includes(d.corto) ? `${d.corto}, ${pp.largo} ${pp.dia}` : `${may(pp.largo)} ${pp.dia}`)} · ${esc(lugar)}</h3>
-    <h4>Cambios relevantes</h4>
-    ${cambios.length ? `<ul>${cambios.map(c => `<li>${esc(c)}</li>`).join('')}</ul>` : '<p>Sin cambios destacables de un tramo a otro.</p>'}
-    <h4>Incertidumbre</h4>
-    <p>${esc(incert)}</p>
-    <p class="se-detalle__ir"><button type="button" class="pv-ir__btn" data-modelos="${fecha}">Comparar modelos este día</button></p>
-  </section>`;
-}
-
-const may = s => (s ? s[0].toUpperCase() + s.slice(1) : s);
 
 /** El botón que pliega y despliega la tabla, siempre en el mismo sitio. */
 export const botonTabla = abierta => `<p class="pv-plegar"><button type="button" class="pv-ir__btn" data-tabla="${abierta ? 0 : 1}"
@@ -352,7 +309,7 @@ export function pintaSemana(cont, doc, pano, normaliza, op) {
     ['Rachas <small>km/h</small>', cols.map((c, k) => td(k,
         `<span class="pv-racha${(c.rachas ?? 0) >= 60 ? ' is-fuerte' : ''}">${Math.round(c.rachas ?? 0)}</span>`)),
       tend.map((t, k) => tdT(k, `<span class="pv-racha${(t.D.rachas[t.k] ?? 0) >= 60 ? ' is-fuerte' : ''}">${Math.round(t.D.rachas[t.k] ?? 0)}</span>`))],
-    ['Condicionante', cols.map((c, k) => { const v = esquiaTramo(c);
+    ['¿Se esquía?', cols.map((c, k) => { const v = esquiaTramo(c);
         return td(k, v ? chipEsquia(v) : sinValor('De noche no se valora')); }),
       tend.map((t, k) => tdT(k, sinValor('Sin valoración a más de una semana')))],
     ['Modelos', cols.map((c, k) => td(k, acuerdoHTML(c.acuerdo))),
@@ -365,8 +322,7 @@ export function pintaSemana(cont, doc, pano, normaliza, op) {
   const devuelveTira = guardaTira(cont);
   cont.innerHTML = `
     ${cabeceraPrevision(pano, s, op)}
-    ${tiraSemana(cols, hoy, op.dia || cols.find(c => c.dia)?.fecha)}
-    ${detalleDia(cols, op.dia || cols.find(c => c.dia)?.fecha, hoy, `${s.nombre}, cota ${op.nivel} (${miles(m)} m)`)}
+    ${tiraSemana(cols, hoy)}
     ${botonTabla(op.tabla)}
     ${op.tabla ? `<div class="pv-tabla-wrap" tabindex="0" aria-label="La semana por tramos, desplazable en horizontal">
       <table class="pv-tabla se-tabla" style="--col:${COL}px">
@@ -391,7 +347,7 @@ export function pintaSemana(cont, doc, pano, normaliza, op) {
       de noche se esquía por la mañana. La nieve y la lluvia son el total del tramo; el viento, el más fuerte. Hasta el
       día 3 los tramos salen de las horas; del día 4 al ${(L?.dia_tendencia ?? 8) - 1}, de bloques de 6 h asignados por
       su hora central, con menos detalle; desde el día ${L?.dia_tendencia ?? 8}, la tendencia, un valor por día.
-      «Condicionante» es lo que más pesa en el tramo (viento, niebla, precipitación, frío) y la nieve acumulada: la medida ahora en
+      «¿Se esquía?» es la valoración COTA del tiempo y, además, de la nieve acumulada: la medida ahora en
       ${esc(suelo?.estacion?.nombre || 'Bonaigua')} más la prevista hasta ese tramo, sin restar la que se funda.
       No es el parte de la estación. La cota de nieve es una estimación: el isocero menos 200 m.</p>` : ''}`;
 

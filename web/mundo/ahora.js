@@ -182,7 +182,7 @@ function otras(rs) {
 
 export function pinta(cont, estado) {
   const cab = `<header class="mu-cap">
-      <p class="mu-cap__kick"><span class="mu-natur mu-natur--obs">Medido</span> Ahora mismo</p>
+      <p class="mu-cap__kick"><span class="mu-natur mu-natur--obs">Observado</span> Ahora mismo</p>
       <h2 class="mu-cap__tit">${estado.titulo}</h2>
     </header>`;
   if (estado.error) {

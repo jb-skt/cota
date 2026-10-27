@@ -20,9 +20,7 @@ const ModelosPantalla = (() => {
   const TZ = 'Europe/Madrid';
   const st = {doc: null, error: null, cargando: false, sector: 'beret',
               cota: 'alta', variable: 'temperatura', i: null, tabla: false,
-              ancho: 0, obs: null, raiz: null, cabecera: true,
-              // Series de modelos ocultas en el gráfico; instante pedido desde fuera.
-              ocultos: new Set(), instante: null};
+              ancho: 0, obs: null, raiz: null, cabecera: true};
 
   const ESTILO = {
     gfs_0p25:      {color: '#587083', dash: '7 4',      cap: 'butt',  forma: 'cuadrado', trazo: 'discontinua'},
@@ -108,21 +106,14 @@ const ModelosPantalla = (() => {
   }
 
   /* ------------------------------------------------------------- datos */
-  // Una sola carga en vuelo: quien pide repintar mientras llega espera a la
-  // misma (antes, repintar durante la carga encadenaba repintados sin fin).
-  function carga() {
-    if (!st.promesa) st.promesa = cargaDatos();
-    return st.promesa;
-  }
-  async function cargaDatos() {
-    if (st.doc) return;
+  async function carga() {
+    if (st.doc || st.cargando) return;
     st.cargando = true;
     try {
       const r = await fetch('datos/modelos.json', {cache: 'no-cache'});
       if (!r.ok) throw new Error(`HTTP ${r.status}`);
       st.doc = await r.json();
       st.error = null;
-      aplicaInstante();
       // El seguimiento es aparte y opcional: si falta, se dice, pero la
       // comparativa se enseña igual.
       try {
@@ -146,7 +137,6 @@ const ModelosPantalla = (() => {
   }
   const punto = () => st.doc && st.doc.puntos.find(p => p.sector === st.sector && p.exposicion === st.cota);
   const modelos = () => st.doc ? st.doc.orden_modelos : [];
-  const visibles = () => modelos().filter(k => !st.ocultos.has(k));
 
   function indiceAhora() {
     const ahora = Date.now(), h = st.doc.horas;
@@ -272,7 +262,7 @@ const ModelosPantalla = (() => {
 
     // dominio
     let vals = [];
-    visibles().forEach(k => (p.series[k]?.[v] || []).forEach(x => x != null && vals.push(x)));
+    modelos().forEach(k => (p.series[k]?.[v] || []).forEach(x => x != null && vals.push(x)));
     (c[v] || []).forEach((x, i) => {
       if (x == null) return;
       vals.push(x);
@@ -363,7 +353,7 @@ const ModelosPantalla = (() => {
         s += `<rect x="${x - bw / 2}" y="${y}" width="${bw}" height="${Math.max(1, y1 - y)}" fill="${relleno}" stroke="${borde}" stroke-width="1" rx="1.5"/>`;
         if (f && mm >= 0.1 && iconoFase[f]) s += iconoFase[f](x, Math.max(y0 + 8, y - 10));
       });
-      visibles().forEach((k, j) => {
+      modelos().forEach((k, j) => {
         const e = ESTILO[k];
         (p.series[k]?.precipitacion || []).forEach((mm, i) => {
           if (mm == null || mm < 0.05) return;
@@ -381,7 +371,7 @@ const ModelosPantalla = (() => {
         });
         if (sup.length > 1) s += `<path d="${camino(sup)}L${inf.reverse().map(([x, y]) => `${x.toFixed(1)} ${y.toFixed(1)}`).join('L')}Z" fill="#1B6EF3" opacity=".11"/>`;
       }
-      visibles().forEach(k => {
+      modelos().forEach(k => {
         const e = ESTILO[k];
         segmentos(p.series[k]?.[v] || [], X, Y).forEach(seg => {
           s += `<path d="${camino(seg)}" fill="none" stroke="${e.color}" stroke-width="1.7" stroke-dasharray="${e.dash}" stroke-linecap="${e.cap}" stroke-linejoin="round"/>`;
@@ -397,7 +387,7 @@ const ModelosPantalla = (() => {
       // nombres al final de cada línea, sin solaparse (escritorio)
       if (!movil) {
         const etiquetas = [];
-        [...visibles().map(k => [k, p.series[k]?.[v]]), ['cota', c[v]]].forEach(([k, serie]) => {
+        [...modelos().map(k => [k, p.series[k]?.[v]]), ['cota', c[v]]].forEach(([k, serie]) => {
           if (!serie) return;
           let j = serie.length - 1;
           while (j >= 0 && serie[j] == null) j--;
@@ -422,7 +412,7 @@ const ModelosPantalla = (() => {
       // Aquí el acuerdo que importa es otro: cuántos modelos ven precipitación.
       c.precipitacion.forEach((mm, i) => {
         const ven = (c.modelos_con_precipitacion[i] || []).length;
-        const con = visibles().filter(k => p.series[k]?.precipitacion[i] != null).length;
+        const con = modelos().filter(k => p.series[k]?.precipitacion[i] != null).length;
         if (!con || !ven) return;
         s += `<text x="${X(i)}" y="${ya + 8}" class="mo-eje mo-n" text-anchor="middle">${ven}/${con}</text>`;
       });
@@ -441,7 +431,7 @@ const ModelosPantalla = (() => {
     const xi = X(i0);
     s += `<line x1="${xi}" x2="${xi}" y1="${y0}" y2="${ya + sh}" stroke="#1B6EF3" stroke-width="1.2" opacity=".55"/>`;
     if (v !== 'precipitacion') {
-      visibles().forEach(k => {
+      modelos().forEach(k => {
         const val = p.series[k]?.[v]?.[i0];
         if (val != null) s += marcador(ESTILO[k].forma, xi, Y(val), 3.6, ESTILO[k].color);
       });
@@ -617,58 +607,9 @@ const ModelosPantalla = (() => {
       <tbody>${filas}</tbody></table></div>`;
   }
 
-  /* Dónde y cuándo discrepan los modelos, en la misma cota, el mismo punto y
-     la misma hora de validez, y qué supone para esquiar. Sólo con los campos
-     del fichero (acuerdo, dispersión, modelos con precipitación, series): no
-     se añaden umbrales nuevos. */
-  function lectura(p) {
-    const H = st.doc.horas, c = p.series.cota, v = st.variable, ms = modelos();
-    const cuando = i => `${dia(H[i]).slice(0, 3)} ${hora(H[i])}`;
-    const tramos = marca => {
-      const t = [];
-      marca.forEach((m, i) => { if (!m) return; const u = t.at(-1); if (u && u.fin === i - 1) u.fin = i; else t.push({ ini: i, fin: i }); });
-      return t;
-    };
-    let txt = '', efecto = '';
-    if (v === 'temperatura') {
-      const t = tramos(c.acuerdo.map(a => a === 'discrepan' || a === 'discrepan_algo'));
-      if (!t.length) txt = 'Los modelos coinciden en temperatura en todo el periodo (menos de 1,5 °C entre ellos).';
-      else {
-        const max = Math.max(...t.flatMap(x => c.dispersion.slice(x.ini, x.fin + 1)).filter(x => x != null));
-        txt = `Discrepan en temperatura ${t.map(x => x.ini === x.fin ? `el ${cuando(x.ini)}` : `del ${cuando(x.ini)} al ${cuando(x.fin)}`).join(' y ')}, con hasta ${num(max, 1)} °C de diferencia.`;
-        efecto = 'Para esquiar: con temperaturas cerca de 0 °C cambia si cae nieve o lluvia y cómo estará la nieve; la banda de COTA dice cuánto se puede fiar.';
-      }
-    } else if (v === 'precipitacion') {
-      const n = ms.length;
-      const t = tramos((c.modelos_con_precipitacion || []).map(k => k != null && k > 0 && k < n));
-      txt = !t.length ? 'Los modelos están de acuerdo en si precipita o no en todo el periodo.'
-        : `No todos ven precipitación ${t.map(x => x.ini === x.fin ? `el ${cuando(x.ini)}` : `del ${cuando(x.ini)} al ${cuando(x.fin)}`).join(' y ')}.`;
-      if (t.length) efecto = 'Para esquiar: la nieve nueva de esos tramos es dudosa; no cuentes con ella hasta que los modelos se pongan de acuerdo.';
-    } else {
-      // Viento y nubes: la mayor diferencia entre modelos, con sus cifras.
-      let mejor = null;
-      H.forEach((h, i) => {
-        const vs = ms.map(k => [k, p.series[k]?.[v]?.[i]]).filter(x => x[1] != null);
-        if (vs.length < 2) return;
-        const d = Math.max(...vs.map(x => x[1])) - Math.min(...vs.map(x => x[1]));
-        if (!mejor || d > mejor.d) mejor = { i, d, vs };
-      });
-      const u = VARS[v].unidad;
-      txt = !mejor ? 'Sin datos de varios modelos para comparar.'
-        : `La mayor diferencia en ${VARS[v].titulo.toLowerCase()} es de ${ent(mejor.d)} ${u}, el ${cuando(mejor.i)} (${mejor.vs.map(([k, x]) => `${st.doc.modelos[k].nombre} ${ent(x)}`).join(', ')}).`;
-      efecto = v === 'viento' ? 'Para esquiar: el viento en crestas y remontes expuestos puede ser mayor que el de la celda del modelo.'
-        : 'Para esquiar: la nubosidad total no dice a qué altura están las nubes; mira la visibilidad en la hoja del sector.';
-    }
-    return `<div class="mo-lectura" aria-live="polite"><b>Lectura:</b> ${esc(txt)}${efecto ? ` ${esc(efecto)}` : ''}
-      <small>Misma variable, mismo punto (${esc(nombreCorto(p))}, ${metros(p.altitud_m)}) y misma hora de validez en todos los modelos. La predicción de Meteocat, más abajo, es de otro punto (Salardú): sus diferencias con COTA no son discrepancias entre modelos.</small></div>`;
-  }
-
   function leyenda() {
     const pr = st.variable === 'precipitacion';
-    // Cada modelo se puede ocultar y volver a enseñar; COTA siempre se ve.
-    const items = modelos().map(k => `<li><button type="button" class="mo-serie" aria-pressed="${!st.ocultos.has(k)}"
-      onclick="ModelosPantalla.alterna('${k}')" title="${st.ocultos.has(k) ? 'Enseñar' : 'Ocultar'} ${esc(st.doc.modelos[k].nombre)}">
-      <span class="mo-sw">${muestra(k, pr)}</span><span translate="no">${esc(st.doc.modelos[k].nombre)}</span> <small>${st.ocultos.has(k) ? 'oculto' : pr ? 'punto' : ESTILO[k].trazo}</small></button></li>`).join('');
+    const items = modelos().map(k => `<li><span class="mo-sw">${muestra(k, pr)}</span><span translate="no">${esc(st.doc.modelos[k].nombre)}</span> <small>${pr ? 'punto' : ESTILO[k].trazo}</small></li>`).join('');
     const cota = pr
       ? `<li><b>COTA</b> <small>la barra: mediana de los modelos</small></li>`
       : `<li><span class="mo-sw"><svg viewBox="0 0 30 12" width="30" height="12" aria-hidden="true"><rect x="1" y="2" width="20" height="8" fill="#1B6EF3" opacity=".14"/><line x1="1" x2="21" y1="6" y2="6" stroke="#1B6EF3" stroke-width="3"/><circle cx="25" cy="6" r="3.6" fill="#1B6EF3"/></svg></span><b>COTA</b> <small>${st.variable === 'temperatura' ? 'con su banda de incertidumbre' : st.variable === 'viento' ? 'medio; punteado, rachas' : 'consenso'}</small></li>`;
@@ -688,7 +629,7 @@ const ModelosPantalla = (() => {
   /* ---------------------------------------------------------------- vista */
   function html() {
     if (!st.doc) {
-      if (!st.error) carga().then(pinta);   // con error, una vez basta
+      carga().then(pinta);
       return `${cabecera()}<div class="mo">${st.error
         ? `<div class="mo-error" role="alert"><b>No se ha podido cargar la comparativa de modelos.</b><span>${esc(st.error)}. Los datos salen de <code>datos/modelos.json</code>, que genera <code>export_modelos.py</code>.</span></div>`
         : '<div class="mo-cargando" aria-busy="true"><span></span><span></span><span></span></div>'}</div>`;
@@ -718,7 +659,6 @@ const ModelosPantalla = (() => {
         <p class="mo-ayuda" id="mo-ayuda">Desliza o pasa el dedo por el gráfico para ver cualquier hora. Con teclado, flechas izquierda y derecha.</p>`}
         ${st.tabla ? '' : `${leyenda()}
         <p class="mo-nota">${NOTA[v]}</p>`}
-        ${lectura(p)}
         </div>
       </section>
       <section class="mo-modelos" aria-labelledby="mo-mod-t">
@@ -732,8 +672,8 @@ const ModelosPantalla = (() => {
   }
   function cabecera() {
     return `<header class="mo-cab"><div class="mo-kick">MODELO COTA / COMPARATIVA</div>
-      <h2 class="mo-titulo">Distintas previsiones.<br>Una decisión informada</h2>
-      <p class="mo-entrada">Compara los modelos meteorológicos y sus diferencias</p></header>`;
+      <h2 class="mo-titulo">Qué dicen los modelos,<br>y qué dice COTA</h2>
+      <p class="mo-entrada">Tres modelos públicos, cada uno bajado a la altura real del remonte. COTA los contrasta y te dice cuánto se fía.</p></header>`;
   }
 
   /* ---------------------------------------------------------- interacción */
@@ -880,31 +820,5 @@ const ModelosPantalla = (() => {
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', autoMontaje);
   else autoMontaje();
 
-  /* Desde la aplicación (Previsión, nivel 3): el mismo punto y la misma hora. */
-  function ponPunto(sector, cota) {
-    if (VALIDOS.sector.includes(sector)) st.sector = sector;
-    if (VALIDOS.cota.includes(cota)) st.cota = cota;
-    pinta();
-  }
-  function aplicaInstante() {
-    if (!st.doc || !st.instante) return;
-    const t = new Date(st.instante).getTime();
-    let k = null, d = Infinity;
-    st.doc.horas.forEach((h, i) => { const x = Math.abs(new Date(h).getTime() - t); if (x < d) { d = x; k = i; } });
-    // Sólo si la hora pedida está dentro de lo que cubre la comparativa.
-    if (k != null && d <= 3 * 3600e3) st.i = k;
-    st.instante = null;
-  }
-  function ponInstante(isoUTC) {
-    if (!isoUTC) return;
-    st.instante = isoUTC;
-    aplicaInstante();
-    pinta();
-  }
-  function alterna(k) {
-    if (st.ocultos.has(k)) st.ocultos.delete(k); else st.ocultos.add(k);
-    pinta();
-  }
-
-  return {montarEn, pon, ponPunto, ponInstante, alterna, _st: st};
+  return {montarEn, pon, _st: st};
 })();

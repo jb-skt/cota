@@ -26,15 +26,6 @@ export function pestanasDia(prefijo, dias, fecha) {
 /** Flechas en pestañas (izquierda y derecha) y en grupos de opción (las
  *  cuatro), con Inicio y Fin. La selección sigue al foco: se enfoca la
  *  opción nueva y se pulsa, y el repintado devuelve el foco a ella. */
-/** Desplaza en vertical lo que contiene a «el»: la hoja de la pantalla
- *  abierta o la columna del mapa (la página entera ya no se desplaza; ver
- *  .mu-app en mundo.css). Fuera del armazón, la ventana. */
-export function desplaza(el, dy) {
-  const c = el?.closest?.('.mu-hoja__scroll, .mu-vista');
-  if (c && c.scrollHeight > c.clientHeight) c.scrollBy({ top: dy, behavior: 'instant' });
-  else window.scrollBy({ top: dy, behavior: 'instant' });
-}
-
 export function teclasDeGrupo(raiz) {
   raiz.addEventListener('keydown', e => {
     if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey) return;
@@ -190,7 +181,7 @@ export function iconoLineal(id, tam) {
  * etiqueta del mapa móvil): caja clara con el nombre del sector, la
  * naturaleza del dato, la temperatura y la altitud de la cota alta, y un
  * palito hasta el punto exacto de esa cota sobre el relieve. */
-export function pintaResumenes(cont, pano, estado, luz, sel, nivel = 'alta') {
+export function pintaResumenes(cont, pano, estado, luz, sel) {
   const xs = coloca(pano.sectores, pano, cont.clientWidth);
   const demo = estado.origen === 'demo';
   const natur = demo
@@ -199,7 +190,7 @@ export function pintaResumenes(cont, pano, estado, luz, sel, nivel = 'alta') {
   cont.innerHTML = pano.sectores.map(s => {
     const sec = estado.sectores[s.id];
     if (!sec) return '';
-    const a = sec.cotas[nivel] || sec.cotas.alta;
+    const a = sec.cotas.alta;
     // signo menos tipográfico, como en la métrica del libro (−6°)
     const temp = a.temperatura == null ? '—' : `${Math.round(a.temperatura)}°`.replace('-', '−');
     // La caja es un botón: abre el panel del sector, como la montaña.
@@ -216,16 +207,35 @@ export function pintaResumenes(cont, pano, estado, luz, sel, nivel = 'alta') {
       <i class="mu-res__palito" aria-hidden="true" hidden></i>
     </div>`;
   }).join('');
-  ponPalitos(cont, pano, 3, nivel);
+  ponPalitos(cont, pano);
+}
+
+/** En pantalla estrecha los resúmenes no caben sobre el cielo sin pisarse:
+ *  van debajo de la montaña, en una rejilla de dos por dos. Mismo dato
+ *  (cota alta) y mismo comportamiento que el mapa: pulsar abre el sector. */
+export function pintaChipsSector(cont, pano, estado, luz, sel) {
+  cont.innerHTML = pano.sectores.map(s => {
+    const sec = estado.sectores[s.id];
+    if (!sec) return '';
+    const a = sec.cotas.alta;
+    const temp = a.temperatura == null ? '—' : `${Math.round(a.temperatura)}°`.replace('-', '−');
+    return `<button type="button" class="mu-chip-sec" data-sector="${s.id}" aria-expanded="${sel === s.id}"
+      aria-controls="panelSector">
+      <span class="mu-chip-sec__nom" translate="no">${esc(s.nombre)}</span>
+      <span class="mu-chip-sec__met">${iconoLineal(iconoSector(sec, luz.esNoche), 20)}<b>${temp}</b>
+        <small>${String(a.m).replace(/\B(?=(\d{3})+(?!\d))/g, '.')} m</small></span>
+      <span class="mu-chip-sec__cond">${esc(sec.titular)}</span>
+    </button>`;
+  }).join('');
 }
 
 /** Cada palito sale del pie de la caja y acaba en la cota alta del sector
  *  (la que da la temperatura). Si la caja ya tapa ese punto, no hay palito. */
-export function ponPalitos(cont, pano, intentos = 3, nivel = 'alta') {
+export function ponPalitos(cont, pano, intentos = 3) {
   const W = cont.clientWidth;
   // Recién cargada la página la capa aún puede no tener ancho: se reintenta
   // en los fotogramas siguientes (en el móvil va oculta y se deja estar).
-  if (!W) { if (intentos > 0) requestAnimationFrame(() => ponPalitos(cont, pano, intentos - 1, nivel)); return; }
+  if (!W) { if (intentos > 0) requestAnimationFrame(() => ponPalitos(cont, pano, intentos - 1)); return; }
   // Por debajo de 1.000 px la escena se recorre de lado y deja de medir lo
   // que la capa de encima: el palito apuntaría a otro sitio.
   const ajustada = document.getElementById('escenaWrap')?.dataset.modo !== 'recorrer';
@@ -235,7 +245,7 @@ export function ponPalitos(cont, pano, intentos = 3, nivel = 'alta') {
   // obligaba al navegador a maquetar la página una vez por sector.
   const medidas = [...cont.children].map(el => {
     const s = pano.sectores.find(x => x.id === el.dataset.sector);
-    const p = (s?.cotas?.[nivel] || s?.cotas?.alta)?.p;
+    const p = s?.cotas?.alta?.p;
     const palito = el.querySelector('.mu-res__palito');
     if (!p || !palito) return null;
     const bx = parseFloat(el.style.left) / 100 * W;
@@ -254,9 +264,7 @@ export function ponPalitos(cont, pano, intentos = 3, nivel = 'alta') {
 
 /* ----------------------------------------------------------------- panel */
 
-export function pintaPanel(panel, sec, pano, operativa, luz, { cabecera = true, simulado = false } = {}) {
-  // En el laboratorio nada es medido: todo se rotula «Simulado».
-  const medido = simulado ? '<span class="mu-natur mu-natur--sim">Simulado</span>' : '<span class="mu-natur mu-natur--obs">Medido</span>';
+export function pintaPanel(panel, sec, pano, operativa, luz) {
   const s = pano.sectores.find(x => x.id === sec.id);
   const op = operativa[sec.id] || {};
   const fila = (nivel, etq) => {
@@ -272,7 +280,7 @@ export function pintaPanel(panel, sec, pano, operativa, luz, { cabecera = true, 
       <div class="mu-cota__t">${c.temperatura == null ? '—' : Math.round(c.temperatura) + '°'}</div>
     </div>`;
   };
-  panel.innerHTML = `${cabecera ? `
+  panel.innerHTML = `
     <div class="mu-panel__cab">
       <div>
         <h2 id="panelTitulo" translate="no">${esc(s.nombre)}</h2>
@@ -280,16 +288,16 @@ export function pintaPanel(panel, sec, pano, operativa, luz, { cabecera = true, 
       </div>
       <span class="mu-panel__ico">${iconoLineal(iconoSector(sec, luz.esNoche), 30)}</span>
       <button class="mu-cerrar" type="button" id="cerrarPanel" aria-label="Cerrar">×</button>
-    </div>` : ''}
+    </div>
     ${fila('alta', 'Alta')}${fila('media', 'Media')}${fila('baja', 'Baja')}
     <div class="mu-cota">
       <div><div class="mu-cota__n">Nieve</div></div>
       <div class="mu-cota__d">${
         // El espesor por sector sólo lo daría el parte (o un escenario de
         // demostración); la nieve acumulada medida sale en «El día».
-        op.espesorCm != null ? `<b>${op.espesorCm} cm</b>${op.estadoNieve ? ` · ${esc(op.estadoNieve)}` : ''} ${medido}`
-          : op.estadoNieveOrigen === 'observado' ? `<b>${esc(mayus(op.estadoNieve))}</b> ${medido}`
-          : op.estadoNieve ? `<b>${esc(mayus(op.estadoNieve))}</b> ${simulado ? '<span class="mu-natur mu-natur--sim">Simulado</span>' : '<span class="mu-natur mu-natur--est">Estimado</span>'}`
+        op.espesorCm != null ? `<b>${op.espesorCm} cm</b>${op.estadoNieve ? ` · ${esc(op.estadoNieve)}` : ''} <span class="mu-natur mu-natur--obs">Observado</span>`
+          : op.estadoNieveOrigen === 'observado' ? `<b>${esc(mayus(op.estadoNieve))}</b> <span class="mu-natur mu-natur--obs">Observado</span>`
+          : op.estadoNieve ? `<b>${esc(mayus(op.estadoNieve))}</b> <span class="mu-natur mu-natur--est">Estimado</span>`
           : '<span class="mu-sindato">Sin dato</span>'}</div>
       <div></div>
     </div>
@@ -300,11 +308,7 @@ export function pintaPanel(panel, sec, pano, operativa, luz, { cabecera = true, 
         ${sec.cotaNieve != null ? `Cota de nieve estimada en <b>${sec.cotaNieve} m</b> (isocero ${Math.round(sec.congelacion)} m).` : ''}
       </div>
     </div>
-    ${inventarioSector(s, pano, op)}
-    <p class="mu-panel__ir">
-      <!-- El sector del panel es el de toda la aplicación: estas vistas se
-           abren en él. -->
-      <a href="#/prevision">Previsión de ${esc(s.nombre)}</a><a href="#/plan">Mi plan</a></p>`;
+    ${inventarioSector(s, pano, op)}`;
   panel.hidden = false;
 }
 
@@ -325,18 +329,7 @@ const COLOR_DIF = { novice: 'verde', easy: 'verde', intermediate: 'azul',
 /** Inventario de un sector, dentro de su panel: lo que hay, a qué altura y
  *  de qué dificultad. El listado completo queda plegado; quien lo quiere lo
  *  abre. Antes era la sección «Pistas y remontes», con los cuatro a la vez. */
-// El inventario sólo depende del sector y de si es un escenario: no cambia
-// con la hora, y rehacerlo en cada cambio costaba ~19 ms (medido).
-const INVENTARIOS = new WeakMap();
 function inventarioSector(s, pano, op) {
-  let porPano = INVENTARIOS.get(pano);
-  if (!porPano) INVENTARIOS.set(pano, porPano = new Map());
-  const clave = `${s.id}|${op.origen === 'demo'}`;
-  if (!porPano.has(clave)) porPano.set(clave, inventarioHtml(s, pano, op));
-  return porPano.get(clave);
-}
-
-function inventarioHtml(s, pano, op) {
   const rem = pano.remontes.filter(r => r.sector === s.id).sort((a, b) => b.cima[2] - a.cima[2]);
   const vistas = new Set();
   const pistas = pano.pistas.filter(p => p.sector === s.id && p.nombre)

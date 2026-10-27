@@ -31,17 +31,15 @@
     <small>Modelos</small>
   </a>
 
-  <!-- La comparación de modelos es el nivel 3 de Previsión: también
-       se abre dentro de la aplicación (#/prevision/modelos). -->
-  <nav class="mu-nav" aria-label="Principal">
-    <a href="./#/hoy" data-vista="hoy"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.9 4.9l1.5 1.5m11.2 11.2 1.5 1.5M2 12h2m16 0h2M4.9 19.1l1.5-1.5M17.6 6.4l1.5-1.5"/></svg><span>Hoy</span></a>
-    <a href="./#/plan" data-vista="plan"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="15" cy="4" r="2"/><path d="m13 8-4 5 6 3 3 4M9 13l-4 4m7-7 5 2 3-1M2 21l20-4"/></svg><span>Mi plan</span></a>
-    <a href="./#/prevision" data-vista="prevision" aria-current="page"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3v18h18M5 17l5-6 4 3 6-8"/></svg><span>Previsión</span></a>
-  </nav>
-
-  <nav class="mu-modo" aria-label="Modo">
-    <a href="./#/hoy" aria-current="page">Estación</a>
-    <a href="travesia.html"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m15.5 8.5-2 5-5 2 2-5 5-2Z"/></svg><span>Travesía</span></a>
+  <nav class="mu-nav" aria-label="Secciones">
+    <!-- El mismo menú que la portada (index.html). -->
+    <a href="./#hero">Estación</a>
+    <a href="./#ahora">Ahora</a>
+    <a href="./#hoy">El día</a>
+    <a href="./#ruta">Plan</a>
+    <a href="./#prevision">Previsión</a>
+    <a href="modelos.html" aria-current="page">Modelos</a>
+    <a href="travesia.html">Travesía</a>
   </nav>
 </header>
 
@@ -51,7 +49,7 @@
      portada desde el 2026-10-26: es transparencia, no lo que se mira antes
      de subir. -->
 <main>
-  <section class="mu-modelos" id="modelos" aria-label="Distintas previsiones. Una decisión informada" data-cota-modelos></section>
+  <section class="mu-modelos" id="modelos" aria-label="Qué dicen los modelos" data-cota-modelos></section>
 </main>
 
 <footer class="mu-pie">

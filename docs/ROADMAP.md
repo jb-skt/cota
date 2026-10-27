@@ -67,12 +67,6 @@ sigue, por orden, y lo que espera una decisión.
   apertura por sector irá en los resúmenes del hero y en la rejilla del
   teléfono, que es lo que se ve sin abrir nada.
 
-- **Rediseño map-first** (2026-10-27, rama `ux-map-first`, pendiente de
-  revisar y publicar): Hoy · Mi plan · Previsión, Travesía como modo,
-  simulador en `lab.html`, trazabilidad por dato, valoración en cuatro
-  estados con razones, Mi plan A/B con restricciones, modelos dentro de
-  Previsión. Ver `COTA_UX_PLAN.md`.
-
 ## Siguientes pasos, por orden
 
 1. **Validar en temporada lo que hoy es convención.** El plan del día y el

@@ -13,7 +13,7 @@
 
 // Las cuatro categorías del libro de marca, con sus colores de marca.
 export const CATEGORIAS = {
-  observado: { etiqueta: 'Medido', color: '#22C55E' },
+  observado: { etiqueta: 'Observado', color: '#22C55E' },
   prevision: { etiqueta: 'Previsión', color: '#1B6EF3' },
   estimado: { etiqueta: 'Estimado', color: '#587083' },
   demo: { etiqueta: 'Demo', color: '#F59E0B' },
