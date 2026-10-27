@@ -1,6 +1,6 @@
 # COTA · hoja de ruta
 
-Actualizada el 22 de octubre de 2026. Lo hecho está en git; aquí va lo que
+Actualizada el 28 de octubre de 2026. Lo hecho está en git; aquí va lo que
 sigue, por orden, y lo que espera una decisión.
 
 ## Hecho (resumen)
@@ -142,7 +142,17 @@ sigue, por orden, y lo que espera una decisión.
      N014, 1.800 m, dentro de la estación; Izas N002, 2.080 m; Bachimaña N004,
      sobre Panticosa), pendiente en `cota/registro.py → saih_ebro` (D-18). Sarrios
      no mide altura de nieve. AEMET sin mirar: falta `AEMET_API_KEY`.
-   - Coste: ver «Riesgos → Minutos de GitHub Actions».
+   - Coste (medido el 2026-10-28 en el Mac de 2017, rehaciendo la ingesta
+     desde la caché HTTP con los puntos de antes y de ahora, dos veces):
+     el procesado del GFS pasa de 33 a 46 s, el de ICON-EU de 61 a 64 s y el
+     del IFS de ~30 a ~35 s (ruido de ±8 s). Los tres modelos van en
+     paralelo y en Actions el GFS es el que más tarda (189 s el 2026-10-27,
+     casi todo red), así que la ingesta crece ~14 s como mucho. La
+     exportación de Formigal tarda 1,2 s y su comprobación 0,1 s. Total:
+     ≲ 16 s por ejecución → ~30 min al mes con 4 diarias. Como Actions
+     cobra por minuto entero de trabajo (hoy 5,6 min → 6), en el peor caso
+     sería +1 min por ejecución, ~125 al mes. Medirlo en Actions con la
+     primera ejecución tras el merge.
 
    **Fase 2 · relieve y panorama** (lo que falta):
    - El MDT05 del ámbito ya está bajado (`cache/dem/mosaico_formigal-panticosa.npz`,
@@ -205,5 +215,5 @@ sigue, por orden, y lo que espera una decisión.
 
 - **Overpass (OSM) se cae a menudo**: las entradas de OSM están versionadas en `datos_internos/`.
 - **Rate limit del ECMWF** en la hora punta: horarios elegidos fuera de ella y reintento con la pasada anterior.
-- **Minutos de GitHub Actions**: ~1.300 al mes de 2.000 gratuitos (4 ejecuciones diarias) (repo privado).
+- **Minutos de GitHub Actions**: ~1.300 al mes de 2.000 gratuitos (4 ejecuciones diarias) (repo privado). Formigal-Panticosa (fase 1) añade ≲ 16 s por ejecución: ~30 min al mes, ~125 en el peor caso por el redondeo al minuto (paso 7). Medido en el Mac; falta confirmarlo en Actions.
 - **La calidad visual puede tapar que un dato es estimado**: todo lo que no es dato va rotulado «ESTIMADO» o «Previsión».
