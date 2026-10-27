@@ -130,7 +130,7 @@ export const marcaFactor = v => {
 /** La estación entera: el nivel que alcanzan al menos tres de los cuatro
  *  sectores. Un sector con niebla no estropea el día si los otros tres
  *  están bien, y así lo vería cualquiera que conozca la estación. */
-function valoraEstacion(estado) {
+export function valoraEstacion(estado) {
   const v = Object.values(estado.sectores).map(valoraSector).sort((x, y) => x.nivel - y.nivel);
   const k = Math.min(v.length - 1, Math.max(0, v.length - 2));
   return { nivel: v[k].nivel, motivo: v[k].motivo, sectores: v };
@@ -692,9 +692,10 @@ export function pintaPrevision(cont, doc, pano, normaliza, op) {
   };
   if (!cols.length) { cont.innerHTML = ''; return; }
   const m = s.cotas[op.nivel].m;
-  // Los tres días anteriores, a la izquierda de «Ahora»: lo medido en la
-  // XEMA, en su estación y su altitud, que no son las de la cota elegida.
-  const obs = columnasObservadas(doc, op.iAhora, op.paso);
+  // Los tres días anteriores (lo medido en la XEMA) se quitan de momento:
+  // la tabla empieza en «Ahora». columnasObservadas sigue aquí para
+  // volver a ponerlos cuando haya mediciones de la estación.
+  const obs = [];
   const O = doc.observado;
   const nO = obs.length;
   const todas = [...obs, ...cols];

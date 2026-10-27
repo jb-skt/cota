@@ -1,0 +1,131 @@
+/* COTA · el plan del día, en su propia página (plan.html).
+ *
+ * Antes era una sección de la portada; ahora es una página aparte, como
+ * Travesía. El cálculo y el pintado son los de siempre (ruta.js); aquí sólo
+ * se cargan los datos, se guarda lo que elige la persona y se repinta.
+ *
+ * Lo que es de la persona (aparcamiento, nivel, preferencias) se recuerda en
+ * el navegador; lo que es de esta consulta (día, alternativa, horario,
+ * etapa abierta) va en la dirección, para poder compartirla.
+ */
+
+import { cargar, indiceDeHora } from './datos.js';
+import { normaliza } from './meteo.js';
+import { pintaRuta, ENTRADAS, NIVELES_ESQUI, ORDEN } from './ruta.js';
+import * as ui from './ui.js';
+
+const $ = id => document.getElementById(id);
+
+function guardado(clave, defecto) {
+  try { return localStorage.getItem(clave) || defecto; } catch { return defecto; }
+}
+function guarda(clave, valor) {
+  try { localStorage.setItem(clave, valor); } catch { /* modo privado: sin memoria */ }
+}
+
+const DEFECTO = { inicio: 'baqueira', nivel: 'intermedio', objetivo: 'A' };
+const prefs = (() => { try { return JSON.parse(guardado('cota.ruta.prefs', '{}')) || {}; } catch { return {}; } })();
+
+const plan = {
+  dia: null,
+  inicio: guardado('cota.ruta.inicio', DEFECTO.inicio),
+  nivel: guardado('cota.ruta.nivel', DEFECTO.nivel),
+  sel: 0,
+  objetivo: DEFECTO.objetivo,
+  desdeMin: null,      // null: la hora de apertura (o ahora, si es hoy)
+  durMin: null,        // null: hasta el cierre
+  sinNegras: !!prefs.sinNegras,
+  zonas: Array.isArray(prefs.zonas) ? prefs.zonas.filter(z => ORDEN.includes(z)) : [],
+};
+
+const aMin = t => { const m = /^(\d{1,2}):(\d{2})$/.exec(t || ''); return m ? Number(m[1]) * 60 + Number(m[2]) : null; };
+const aHora = min => `${String(Math.floor(min / 60)).padStart(2, '0')}:${String(min % 60).padStart(2, '0')}`;
+
+function leeURL() {
+  const q = new URLSearchParams(location.search);
+  const vale = (clave, lista) => (lista.includes(q.get(clave)) ? q.get(clave) : null);
+  if (/^\d{4}-\d{2}-\d{2}$/.test(q.get('dia') || '')) plan.dia = q.get('dia');
+  // Un enlace compartido manda en esta visita, pero no pisa lo guardado.
+  plan.inicio = vale('aparco', ENTRADAS.map(e => e.id)) ?? plan.inicio;
+  plan.nivel = vale('nivel', NIVELES_ESQUI.map(n => n.id)) ?? plan.nivel;
+  plan.objetivo = vale('plan_alt', ['A', 'B']) ?? plan.objetivo;
+  plan.desdeMin = aMin(q.get('plan_desde')) ?? plan.desdeMin;
+  const dur = Number(q.get('plan_dur'));
+  if (Number.isInteger(dur) && dur >= 30 && dur <= 8 * 60) plan.durMin = dur;
+  if (q.has('plan_sin_negras')) plan.sinNegras = q.get('plan_sin_negras') === '1';
+  if (q.has('plan_zonas')) plan.zonas = q.get('plan_zonas').split(',').filter(z => ORDEN.includes(z));
+  const etapa = Number(q.get('etapa'));
+  if (Number.isInteger(etapa) && (etapa > 0 || etapa === -1)) plan.sel = etapa;   // -1: todos cerrados
+}
+
+function escribeURL() {
+  const q = new URLSearchParams();
+  const pon = (clave, valor, defecto) => { if (valor != null && valor !== defecto) q.set(clave, valor); };
+  pon('dia', plan.dia);
+  pon('aparco', plan.inicio, DEFECTO.inicio);
+  pon('nivel', plan.nivel, DEFECTO.nivel);
+  pon('plan_alt', plan.objetivo, DEFECTO.objetivo);
+  pon('plan_desde', plan.desdeMin == null ? null : aHora(plan.desdeMin));
+  pon('plan_dur', plan.durMin == null ? null : String(plan.durMin));
+  pon('plan_sin_negras', plan.sinNegras ? '1' : null);
+  pon('plan_zonas', plan.zonas.length ? plan.zonas.join(',') : null);
+  pon('etapa', plan.sel ? String(plan.sel) : null);
+  const qs = q.toString() ? `?${q}` : '';
+  if (qs === location.search) return;
+  try { history.replaceState(history.state, '', `${location.pathname}${qs}`); } catch { /* igual */ }
+}
+
+/** La lámina del relieve a mediodía: fondo del mapa del recorrido. */
+function laminaDeMediodia(laminas) {
+  const l = laminas?.laminas?.filter(x => !x.noche) || [];
+  if (!l.length) return null;
+  const m = l.reduce((a, b) => (Math.abs(parseInt(b.hora) - 13) < Math.abs(parseInt(a.hora) - 13) ? b : a));
+  return new URL(`../datos/relieve/${m.fichero}`, import.meta.url).href;
+}
+
+async function inicia() {
+  const cont = $('ruta');
+  let paquete;
+  try {
+    paquete = await cargar();
+  } catch (e) {
+    cont.innerHTML = `<p class="pv-nota">No se han podido cargar las pistas y la previsión (${e.message}).</p>`;
+    return;
+  }
+  const doc = paquete.prevision;
+  if (!doc) {
+    cont.innerHTML = '<p class="mu-sindato">Sin previsión disponible: no hay plan que calcular.</p>';
+    return;
+  }
+  leeURL();
+  const lamina = laminaDeMediodia(paquete.laminas);
+  let recalcula = false;
+
+  const pinta = () => {
+    pintaRuta(cont, doc, paquete.panorama, paquete.pistasSol, normaliza, {
+      fecha: plan.dia, iAhora: indiceDeHora(doc, new Date()), ...plan, lamina, recalcula,
+      afluencia: doc.afluencia || null,   // colas medidas, cuando las haya
+      alCambiar: v => {
+        if (v.fecha) plan.dia = v.fecha;
+        if (v.inicio) { plan.inicio = v.inicio; guarda('cota.ruta.inicio', v.inicio); }
+        if (v.nivel) { plan.nivel = v.nivel; guarda('cota.ruta.nivel', v.nivel); }
+        if (v.sel != null) plan.sel = v.sel;
+        for (const k of ['objetivo', 'desdeMin', 'durMin', 'sinNegras', 'zonas']) if (k in v) plan[k] = v[k];
+        if ('sinNegras' in v || 'zonas' in v) guarda('cota.ruta.prefs', JSON.stringify({ sinNegras: plan.sinNegras, zonas: plan.zonas }));
+        recalcula = !!v.recalcula;
+        escribeURL();
+        pinta();
+        recalcula = false;
+      },
+      // El plan se calcula aparte (ruta_calculo.js): cuando llega, se pinta.
+      alListo: pinta,
+      // «Ver en la montaña»: la portada a esa hora.
+      alVerHora: i => { location.href = `./?hora=${encodeURIComponent(doc.horas[i])}#hero`; },
+    });
+  };
+  pinta();
+  escribeURL();
+  ui.teclasDeGrupo(document);
+}
+
+inicia();

@@ -7,14 +7,21 @@
 
 import { cargar, recargaPrevision, indiceDeHora, instanteDe, escenarios, operativaReal, operativaDemo,
          documentoDemo, PRESETS, PERILLAS_DEFECTO } from './datos.js';
+
+// El plan del día vive en su propia página: los enlaces viejos a la
+// sección (#ruta, ?plan=…, ?aparco=…, ?etapa=…) van allí con su estado.
+{
+  const q = new URLSearchParams(location.search);
+  if (location.hash === '#ruta' || ['plan', 'aparco', 'etapa', 'nivel'].some(k => q.has(k))) {
+    location.replace(`plan.html${location.search}`);
+  }
+}
 import { normaliza, luzDe } from './meteo.js';
 import { construyeSVG, construyeZonas, Superficie } from './panorama.js';
 import { Mundo } from './cielo.js';
 import * as ui from './ui.js';
 import { pintaDia, pintaPrevision, partes } from './prevision.js';
-import { pintaSemana, tramosDeLaSemana, tiraSemana } from './semana.js';
-import { iniciaAhora } from './ahora.js';
-import { pintaRuta, ENTRADAS, NIVELES_ESQUI } from './ruta.js';
+import { pintaSemana } from './semana.js';
 import { Vida, cedeAlTiempo } from './vida.js';
 
 const $ = id => document.getElementById(id);
@@ -33,12 +40,6 @@ const app = {
   prev: { sector: guardado('cota.vista.sector', 'baqueira'), nivel: guardado('cota.vista.cota', 'media'),
           // La tabla se ve siempre entera, sin botón para desplegarla.
           paso: 1, vista: 'tramos', tabla: true },
-  // Ruta del día: dónde aparca y qué nivel tiene. Se recuerda en el
-  // navegador, porque es de la persona, no del día.
-  ruta: { inicio: guardado('cota.ruta.inicio', 'baqueira'),
-          nivel: guardado('cota.ruta.nivel', 'intermedio'), sel: 0,
-          // El plan se ve siempre completo: etapas, mapa y criterio.
-          completo: true },
   pistasSol: null,
 };
 
@@ -107,7 +108,6 @@ function fechaDe(doc, i) {
 // de otros componentes (mod_* es de la sección «Modelos»).
 const PV_DEFECTO = { sector: 'baqueira', nivel: 'media', paso: 1, vista: 'tramos' };
 const COTAS_PREV = ['alta', 'media', 'baja'];
-const RUTA_DEFECTO = { inicio: 'baqueira', nivel: 'intermedio' };
 
 function leeURL() {
   const q = new URLSearchParams(location.search);
@@ -129,13 +129,6 @@ function leeURL() {
   app.prev.vista = vale('prev_vista', ['tramos', 'horas']) ?? app.prev.vista;
   // Un enlace a la vista horaria es un enlace a la tabla abierta.
   app.prev.tabla = q.get('prev_tabla') === '1' || app.prev.vista === 'horas' || app.prev.tabla;
-  app.ruta.completo = q.get('plan') === 'completo' || q.has('etapa') || app.ruta.completo;
-  // Un enlace compartido manda en esta visita, pero no pisa lo que la
-  // persona tiene guardado como su aparcamiento y su nivel.
-  app.ruta.inicio = vale('aparco', ENTRADAS.map(e => e.id)) ?? app.ruta.inicio;
-  app.ruta.nivel = vale('nivel', NIVELES_ESQUI.map(n => n.id)) ?? app.ruta.nivel;
-  const etapa = Number(q.get('etapa'));
-  if (Number.isInteger(etapa) && (etapa > 0 || etapa === -1)) app.ruta.sel = etapa;  // -1: todos cerrados
 }
 
 function escribeURL() {
@@ -152,13 +145,9 @@ function escribeURL() {
   pon('prev_cota', app.prev.nivel, PV_DEFECTO.nivel);
   pon('prev_paso', String(app.prev.paso), String(PV_DEFECTO.paso));
   pon('prev_vista', app.prev.vista, PV_DEFECTO.vista);
-  // prev_tabla y plan=completo ya no hacen falta: todo va desplegado. Se
-  // siguen leyendo para que los enlaces viejos valgan.
+  // prev_tabla ya no hace falta: la tabla va desplegada. Se sigue leyendo
+  // para que los enlaces viejos valgan.
   pon('prev_tabla', null);
-  pon('plan', null);
-  pon('aparco', app.ruta.inicio, RUTA_DEFECTO.inicio);
-  pon('nivel', app.ruta.nivel, RUTA_DEFECTO.nivel);
-  pon('etapa', app.ruta.sel ? String(app.ruta.sel) : null);
   const qs = q.toString() ? `?${q}` : '';
   if (qs === location.search) return;   // Safari limita las llamadas a replaceState
   try {
@@ -171,7 +160,7 @@ function escribeURL() {
 // Bloques que se repintan enteros con innerHTML. Si el foco estaba dentro,
 // el botón pulsado desaparece y quien usa teclado vuelve al principio de la
 // página; por eso se anota antes de repintar y se devuelve después.
-const REPINTADOS = ['ahora', 'hoy', 'ruta', 'prevision', 'panelSector', 'resumenes', 'chipsSector'];
+const REPINTADOS = ['hoy', 'prevision', 'panelSector', 'resumenes', 'chipsSector'];
 // Atributos que describen el estado, no la identidad del control.
 const ATR_ESTADO = new Set(['data-sel', 'data-activo']);
 
@@ -217,10 +206,10 @@ function devuelveVista(v) {
   if (Math.abs(d) >= 1) window.scrollBy({ top: d, behavior: 'instant' });
 }
 
-const PINTORES = { hoy: () => pintaHoy(contextoBloques()), ruta: () => pintaPlan(contextoBloques()),
+const PINTORES = { hoy: () => pintaHoy(contextoBloques()),
                    prevision: () => pintaPrev(contextoBloques()) };
 
-/** Repinta la página, o sólo los bloques nombrados ('hoy', 'ruta',
+/** Repinta la página, o sólo los bloques nombrados ('hoy',
  *  'prevision') cuando lo pulsado no afecta a más: repintarlo todo en cada
  *  clic costaba cientos de milisegundos y se notaba. */
 function repinta(...bloques) {
@@ -298,10 +287,6 @@ function pintaBloquesPrevision(iSel) {
   if (vacio) return;
   const ctx = { doc, iAhora: indiceDeHora(doc, new Date()), iSel };
   pintaHoy(ctx);
-  // El plan y los tramos no dependen del momento mirado: cambiar «Momento»
-  // los repintaba enteros (cientos de nodos y una maquetación de toda la
-  // página) para dejarlos igual, y la página iba a trompicones.
-  if (!igualQueLoPintado('ruta', doc, firmaPlan(ctx))) pintaPlan(ctx);
   pintaPrev(ctx);
 }
 
@@ -311,7 +296,6 @@ function igualQueLoPintado(bloque, doc, firma) {
   const u = pintado[bloque];
   return !!u && u.doc === doc && u.firma === firma && $(bloque).childElementCount > 0;
 }
-const firmaPlan = ({ iAhora }) => JSON.stringify([app.dia, iAhora, app.ruta, laminaDeMediodia()]);
 const firmaTramos = ({ iAhora }) => JSON.stringify([iAhora, app.prev.sector, app.prev.nivel, app.prev.tabla]);
 
 /** Lo mismo que calcula pintaTodo para estos bloques, para repintar uno solo. */
@@ -335,28 +319,8 @@ function pintaHoy({ doc, iAhora, iSel }) {
   pintado.hoy = { doc, firma: firmaHoy({ iAhora }) };
   pintaDia($('hoy'), doc, app.pano, normaliza, {
     fecha: app.dia, iAhora, iSel,
-    alElegirDia: f => { app.dia = f; repinta('hoy', 'ruta'); },
+    alElegirDia: f => { app.dia = f; repinta('hoy'); },
     alElegirHora: (k, sector) => { if (sector) ponSectorPrev(sector); verHora(k); },
-  });
-}
-
-function pintaPlan({ doc, iAhora }) {
-  pintado.ruta = { doc, firma: firmaPlan({ iAhora }) };
-  pintaRuta($('ruta'), doc, app.pano, app.pistasSol, normaliza, {
-    fecha: app.dia, iAhora, ...app.ruta, lamina: laminaDeMediodia(),
-    afluencia: doc.afluencia || null,   // colas medidas, cuando las haya
-    alCambiar: v => {
-      if (v.fecha) app.dia = v.fecha;
-      if (v.inicio) { app.ruta.inicio = v.inicio; guarda('cota.ruta.inicio', v.inicio); }
-      if (v.nivel) { app.ruta.nivel = v.nivel; guarda('cota.ruta.nivel', v.nivel); }
-      if (v.sel != null) app.ruta.sel = v.sel;
-      if (v.completo != null) app.ruta.completo = v.completo;
-      if (v.fecha) repinta('hoy', 'ruta'); else repinta('ruta');
-      if (v.completo) aparece($('ruta').querySelector('.rt-cuerpo'));
-    },
-    // El plan se calcula aparte (ruta_calculo.js): cuando llega, sólo él.
-    alListo: () => repinta('ruta'),
-    alVerHora: verHora,
   });
 }
 
@@ -379,7 +343,6 @@ function pintaPrev({ doc, iAhora, iSel }) {
     alElegirHora: verHora,
   };
   if (app.prev.tabla && app.prev.vista === 'horas') {
-    op.arriba = tiraDe(doc, iAhora);
     pintaPrevision(cont, doc, app.pano, normaliza, op);
     return;
   }
@@ -387,18 +350,6 @@ function pintaPrev({ doc, iAhora, iSel }) {
   pintado.prevision = { doc, firma: firmaTramos({ iAhora }) };
   pintaSemana(cont, doc, app.pano, normaliza, op);
   app.prev.irA = null;   // ir a un día es una vez, no un estado
-}
-
-/** La tira de días para la vista horaria (la de tramos la pinta semana.js).
- *  Se guarda la última: cambiar de hora no la cambia. */
-let tiraHecha = null;
-function tiraDe(doc, iAhora) {
-  const clave = JSON.stringify([iAhora, app.prev.sector, app.prev.nivel]);
-  if (tiraHecha?.doc !== doc || tiraHecha.clave !== clave) {
-    const cols = tramosDeLaSemana(doc, iAhora, app.prev.sector, app.prev.nivel, normaliza);
-    tiraHecha = { doc, clave, html: tiraSemana(cols, partes(doc.horas[iAhora]).fecha) };
-  }
-  return tiraHecha.html;
 }
 
 /** Lo que se despliega a petición (la tabla, el plan completo) entra con un
@@ -417,14 +368,6 @@ function aparece(el) {
 function ponSectorPrev(id) {
   app.prev.sector = id;
   guarda('cota.vista.sector', id);
-}
-
-/** La lámina del relieve a mediodía: fondo del mapa de la ruta. */
-function laminaDeMediodia() {
-  const l = app.laminas?.laminas?.filter(x => !x.noche) || [];
-  if (!l.length) return null;
-  const m = l.reduce((a, b) => (Math.abs(parseInt(b.hora) - 13) < Math.abs(parseInt(a.hora) - 13) ? b : a));
-  return new URL(`../datos/relieve/${m.fichero}`, import.meta.url).href;
 }
 
 /** Lleva el panorama a una hora concreta de la previsión y, si la montaña
@@ -607,8 +550,6 @@ function cierraPanel() {
 
 async function inicia() {
   reloj();
-  // Lo observado no depende del relieve ni de la previsión: arranca ya.
-  iniciaAhora($('ahora'));
   let paquete;
   try {
     paquete = await cargar();

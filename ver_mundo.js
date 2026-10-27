@@ -291,13 +291,13 @@ async function estado(pagina) {
   if (await pagina.evaluate(() => document.getElementById('panelSector').hidden)) ok('Escape cierra el panel');
   else mal('Escape no cierra el panel');
 
-  console.log('\n6b. Previsión «Hora a hora»: tres días hacia atrás');
+  console.log('\n6b. Previsión: sólo la tabla, desde «Ahora»');
   const plegada = await pagina.evaluate(() => ({
     tabla: !!document.querySelector('#prevision .pv-tabla'),
     dias: document.querySelectorAll('#prevision .se-dia').length,
   }));
-  if (plegada.tabla && plegada.dias >= 5) ok(`la previsión abre con la tabla entera y ${plegada.dias} días en la tira`);
-  else mal(`la previsión no abre entera (tabla: ${plegada.tabla}, días: ${plegada.dias})`);
+  if (plegada.tabla && !plegada.dias) ok('la previsión abre con la tabla entera, sin la tira de días encima');
+  else mal(`previsión: tabla ${plegada.tabla}, ${plegada.dias} días en una tira que ya no debería estar`);
   const vistaPrev = async v => {
     await pagina.evaluate(x => {
       document.querySelector(`#prevision button[data-vista="${x}"]`)?.click();
@@ -317,33 +317,14 @@ async function estado(pagina) {
       botones: w ? w.querySelectorAll('td.pv-obs button').length : 0,
     };
   });
-  if (!atras.obs) aviso('prevision.json no trae `observado`: sin tramo hacia atrás');
-  else {
-    if (atras.obs === 72) ok('72 horas hacia atrás, a la izquierda de «Ahora»');
-    else mal(`hacia atrás hay ${atras.obs} columnas en vez de 72`);
-    if (/Observado/.test(atras.franja) && /Previsión/.test(atras.franja)) ok(`rotulado: ${atras.franja}`);
-    else mal(`el tramo pasado no está rotulado: «${atras.franja}»`);
-    if (atras.hueco != null && Math.abs(atras.hueco) <= 2) ok('al abrir, la tabla enseña «Ahora» junto a los rótulos');
-    else mal(`al abrir, «Ahora» queda a ${atras.hueco} px de los rótulos`);
-    if (!atras.botones) ok('las horas pasadas no llevan al panorama (no hay previsión que enseñar)');
-    else mal('hay horas observadas con botón de ver la montaña');
-  }
+  // Los tres días observados se quitan de momento: la tabla empieza en «Ahora».
+  if (!atras.obs && !/Observado/.test(atras.franja)) ok('«Hora a hora» empieza en «Ahora», sin los tres días observados');
+  else mal(`siguen los días observados: ${atras.obs} columnas, «${atras.franja}»`);
 
-  console.log('\n6b2. Ahora mismo, observado (XEMA en directo)');
-  await pagina.waitForFunction(() => document.querySelector('#ahora .mu-cap__tit'), null, { timeout: 15000 }).catch(() => {});
-  const ahora = await pagina.evaluate(() => {
-    const s = document.querySelector('#ahora');
-    return {
-      obs: !!s?.querySelector('.mu-natur--obs'),
-      tit: s?.querySelector('.mu-cap__tit')?.textContent || '',
-      datos: s ? s.querySelectorAll('.pv-dato').length : 0,
-      menu: !!document.querySelector('.mu-nav a[href="#ahora"]'),
-    };
-  });
-  if (ahora.obs && ahora.menu) ok('rotulado «Observado» y en el menú'); else mal('al bloque «Ahora» le falta la píldora o el enlace del menú');
-  if (ahora.datos === 4) ok(`XEMA leída: «${ahora.tit}»`);
-  else if (/sin conexión|sin lecturas/.test(ahora.tit)) aviso(`sin XEMA ahora mismo, y lo dice: «${ahora.tit}»`);
-  else mal(`el bloque «Ahora» no enseña datos ni dice por qué: «${ahora.tit}»`);
+  console.log('\n6b2. Sin «Ahora» en la portada');
+  const sinAhora = await pagina.evaluate(() => !document.getElementById('ahora') && !document.querySelector('.mu-nav a[href="#ahora"]'));
+  if (sinAhora) ok('sin el bloque «Ahora» ni su enlace: no hay mediciones por zona de la estación');
+  else mal('sigue el bloque «Ahora» o su enlace en el menú');
 
   console.log('\n6c. Previsión «Por tramos» y un solo sector para toda la página');
   const horas = await pagina.evaluate(() => ({
@@ -377,7 +358,6 @@ async function estado(pagina) {
   const deDia = semana.tramos.filter(t => t !== 'Día');
   if (deDia.length >= 15 && deDia.every(t => ['Mañ.', 'Tarde', 'Noche'].includes(t))) ok(`${deDia.length} tramos por día y ${semana.tramos.length - deDia.length} de tendencia`);
   else mal(`tramos inesperados: ${semana.tramos.slice(0, 6).join(', ')}… (${deDia.length})`);
-  if (semana.tira >= 5) ok(`la tira de ${semana.tira} días sigue arriba con la tabla abierta`); else mal(`la tira tiene ${semana.tira} días`);
   if (semana.chips && !semana.chipsSinTexto) ok('«Condicionante» con icono y texto, sin semáforo');
   else mal('«Condicionante» sin icono o sin texto accesible');
   // Elegir un sector en el hero cambia también la previsión, y cambiar de
@@ -400,27 +380,6 @@ async function estado(pagina) {
   const guardado = await pagina.evaluate(() => [localStorage.getItem('cota.vista.sector'), localStorage.getItem('cota.vista.cota')]);
   if (guardado.join('/') === 'bonaigua/alta') ok('sector y cota se recuerdan en el navegador');
   else mal(`sector y cota guardados: ${guardado.join('/')}`);
-  // Un día de la tira abre la tabla por tramos en ese día.
-  const diaPulsado = await pagina.evaluate(() => {
-    const b = document.querySelectorAll('#prevision .se-dia')[3];
-    b?.click();
-    return b?.dataset.dia || null;
-  });
-  await pagina.waitForTimeout(400);
-  const enDia = await pagina.evaluate(f => {
-    const w = document.querySelector('#prevision .se-tabla')?.closest('.pv-tabla-wrap');
-    const th = w?.querySelector(`th[data-fecha="${f}"]`);
-    const etq = w?.querySelector('th[scope="row"]');
-    if (!w || !th || !etq) return null;
-    // El día tiene que quedar a la vista, a la derecha de los rótulos: justo
-    // en el borde si la tabla da para desplazarse tanto (en pantalla ancha
-    // casi cabe entera y se queda donde llega).
-    const t = th.getBoundingClientRect(), e = etq.getBoundingClientRect(), r = w.getBoundingClientRect();
-    const tope = w.scrollLeft >= w.scrollWidth - w.clientWidth - 1;
-    return { izq: Math.round(t.left - e.right), cabe: t.right <= r.right + 2, tope };
-  }, diaPulsado);
-  if (enDia && enDia.izq >= -2 && enDia.cabe && (enDia.izq <= 2 || enDia.tope)) ok(`pulsar un día de la tira abre la tabla en ese día (${diaPulsado})`);
-  else mal(`pulsar un día de la tira no lleva a ese día (${JSON.stringify(enDia)})`);
 
   console.log('\n6d. Una sola valoración y la nieve acumulada una vez');
   const unica = await pagina.evaluate(async () => {
@@ -446,14 +405,34 @@ async function estado(pagina) {
   if (unica.nieveAcumulada === 1) ok('la nieve acumulada sale una sola vez en la página');
   else mal(`la nieve acumulada sale ${unica.nieveAcumulada} veces`);
 
-  console.log('\n6e. Plan del día, siempre completo');
-  await pagina.waitForFunction(() => document.querySelector('#ruta .rt-linea'), null, { timeout: 15000 }).catch(() => {});
-  const plan1 = await pagina.evaluate(() => ({
-    linea: !!document.querySelector('#ruta .rt-linea'), mapa: !!document.querySelector('#ruta .rt-mapa'),
-    boton: !!document.querySelector('#ruta button[data-completo]'),
-  }));
-  if (plan1.linea && plan1.mapa && !plan1.boton) ok('el plan sale completo (etapas y mapa), sin botón para desplegarlo');
-  else mal(`plan: etapas ${plan1.linea}, mapa ${plan1.mapa}, botón de desplegar ${plan1.boton}`);
+  console.log('\n6e. El plan, en su página (plan.html)');
+  const enPortada = await pagina.evaluate(() => ({ ruta: !!document.getElementById('ruta'), menu: document.querySelector('.mu-nav a[href="plan.html"]')?.textContent }));
+  if (!enPortada.ruta && enPortada.menu === 'Plan') ok('la portada no lleva el plan; el menú enlaza a plan.html');
+  else mal(`plan en la portada: ${JSON.stringify(enPortada)}`);
+  {
+    const pp = await navegador.newPage({ viewport: { width: 1440, height: 900 } });
+    await pp.goto(URL + 'plan.html', { waitUntil: 'networkidle' });
+    await pp.waitForFunction(() => document.querySelector('#ruta .rt-linea'), null, { timeout: 30000 }).catch(() => {});
+    const plan1 = await pp.evaluate(() => ({
+      linea: !!document.querySelector('#ruta .rt-linea'), mapa: !!document.querySelector('#ruta .rt-mapa'),
+      boton: !!document.querySelector('#ruta button[data-completo]'),
+      alt: [...document.querySelectorAll('.rt-alt__b b')].map(b => b.textContent),
+      horario: ['rtDesde', 'rtHasta', 'rtDur'].every(id => document.getElementById(id)),
+    }));
+    if (plan1.linea && plan1.mapa && !plan1.boton) ok('el plan sale completo (etapas y mapa), sin botón para desplegarlo');
+    else mal(`plan: etapas ${plan1.linea}, mapa ${plan1.mapa}, botón de desplegar ${plan1.boton}`);
+    if (plan1.alt.length === 2 && /^Plan A/.test(plan1.alt[0]) && /^Plan B/.test(plan1.alt[1])) ok(`alternativas: ${plan1.alt.join(' | ')}`);
+    else mal(`alternativas del plan: ${plan1.alt.join(' | ')}`);
+    if (plan1.horario) ok('se elige cuándo se empieza, a qué hora se acaba o cuánto tiempo'); else mal('falta el horario del plan');
+    await pp.fill('#rtDesde', '09:00'); await pp.dispatchEvent('#rtDesde', 'change');
+    await pp.waitForTimeout(300);
+    await pp.fill('#rtHasta', '13:00'); await pp.dispatchEvent('#rtHasta', 'change');
+    await pp.waitForTimeout(400);
+    const dur = await pp.evaluate(() => [document.getElementById('rtDur')?.value, location.search]);
+    if (dur[0] === '240' && /plan_dur=240/.test(dur[1])) ok('acabar a las 13:00 empezando a las 9:00 son 4 h, y va en la dirección');
+    else mal(`acabar a las 13:00: ${JSON.stringify(dur)}`);
+    await pp.close();
+  }
   const tablaAbierta = await pagina.evaluate(() => ({
     tabla: !!document.querySelector('#prevision .pv-tabla'), boton: !!document.querySelector('#prevision button[data-tabla="0"], #prevision .pv-plegar'),
   }));
@@ -518,7 +497,7 @@ async function estado(pagina) {
   else mal(`la página desborda: ${m.anchoDoc} px en una ventana de ${m.ventana}`);
   if (!m.sectores) ok('sin «Sector a sector»: el detalle de cada sector, en su panel');
   else mal('sigue la sección «Sector a sector»');
-  if (m.menu === 'Estación · Ahora · El día · Plan · Previsión · Modelos · Travesía') ok(`menú: ${m.menu}`);
+  if (m.menu === 'Estación · El día · Plan · Previsión · Modelos · Travesía') ok(`menú: ${m.menu}`);
   else mal(`menú inesperado: ${m.menu}`);
   if (!m.demo) ok('sin escenarios de demostración en la portada');
   else mal('los escenarios de demostración siguen en la portada');

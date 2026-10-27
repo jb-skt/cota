@@ -71,6 +71,14 @@ meteorológico), `docs/COTA_MOUNTAIN_MODEL.md` (validaciones y su evidencia),
   valoración no cambia), encabezados nuevos y Modelos «Distintas
   previsiones. Una decisión informada». Lo descartado sigue en la historia
   (`1e55235`, rama `ux-map-first`) por si se quiere recuperar una pieza.
+- **Portada simplificada (2026-10-27).** El mapa no se pulsa: el panel de
+  un sector se abre sólo desde su tarjeta. Sin «Ahora» (no hay mediciones
+  por zona de la estación hasta que conteste Baqueira). Previsión: sólo la
+  tabla, siempre desplegada, sin la tira de días ni los tres días
+  observados. El **plan del día** es una página aparte, `web/plan.html`
+  (`mundo/plan.js` + `ruta.js`), con planes A y B, hora de empezar, hora de
+  acabar o duración y preferencias; los enlaces viejos (`#ruta`, `?aparco`,
+  `?plan`…) redirigen allí. Travesía: refugios en blanco con su nombre.
 
 - **Portada** (`web/index.html`): mini mundo (panorama del relieve
   real con el tiempo dibujado encima), «Ahora», «El día en la estación», «Tu plan del

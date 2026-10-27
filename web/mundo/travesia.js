@@ -135,8 +135,8 @@ async function montaMapa() {
     html += `<g class="pueblo" transform="translate(${x.toFixed(1)} ${y.toFixed(1)})">
       <g class="esc"><circle r="3"/><text x="6" y="4">${esc(p.nombre)}</text></g></g>`;
   }
-  // Refugios: casita llena (guardado), con filete (libre) o discontinua
-  // (cabaña). El nombre sale al elegirlo.
+  // Refugios: casita blanca con su nombre, todos iguales (el tipo, en su
+  // ficha).
   for (const r of st.refugios) {
     const [x, y] = aMapa(r.lat, r.lon);
     html += `<g class="refugio refugio--${r.tipo}" data-refugio="${esc(r.id)}" transform="translate(${x.toFixed(1)} ${y.toFixed(1)})">

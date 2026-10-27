@@ -984,3 +984,47 @@ input, select, textarea { font-size: 16px; }
 }
 @media (pointer: coarse) { .mu-bienvenida__b, .mu-bienvenida__b2 { min-height: 48px; } }
 
+
+/* ============================================================ Plan del día
+   (plan.html): alternativas A/B, horario y preferencias. */
+.mu-ruta { max-width: 1100px; margin: 0 auto; }
+.rt-grupo--fila { display: flex; gap: 10px 16px; flex-wrap: wrap; align-items: flex-end; }
+.rt-campo { display: grid; gap: 4px; font-size: 9.5px; letter-spacing: 1.2px; text-transform: uppercase; font-weight: 800; color: var(--acero); }
+.rt-campo input, .rt-campo select {
+  font: 600 15px var(--fuente-datos); color: var(--texto); min-height: 44px; padding: 0 10px;
+  border: 1px solid var(--linea); border-radius: 9px; background: #fff;
+}
+.rt-pref { flex-basis: 100%; }
+.rt-pref summary { cursor: pointer; font-size: 13px; font-weight: 650; color: var(--senal); min-height: 44px; display: inline-flex; align-items: center; }
+.rt-check { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; margin-right: 16px; font-size: 13.5px; }
+.rt-check input { width: 20px; height: 20px; accent-color: var(--senal); }
+.rt-zonas { border: 0; margin: 0; padding: 0; }
+.rt-zonas legend { font-size: 9.5px; letter-spacing: 1.2px; text-transform: uppercase; font-weight: 800; color: var(--acero); padding: 0; }
+.rt-alt { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 4px 0 14px; }
+.rt-alt__b {
+  font: inherit; text-align: left; cursor: pointer; min-height: 56px; padding: 10px 12px; border-radius: 12px;
+  background: var(--carta); border: 1px solid var(--linea); color: var(--marino); display: grid; gap: 3px;
+}
+.rt-alt__b b { font-size: 14px; }
+.rt-alt__b small { font-size: 12px; color: var(--acero); }
+.rt-alt__b[aria-pressed="true"] { border-color: var(--senal); box-shadow: 0 0 0 2px var(--senal); background: var(--hielo); }
+.rt-tarjeta { background: var(--carta); border: 1px solid var(--linea); border-radius: 14px; padding: 14px 16px; margin-bottom: 14px; }
+.rt-tarjeta__orden { margin: 0 0 10px; font-size: 18px; color: var(--marino); display: flex; flex-wrap: wrap; gap: 4px; align-items: baseline; }
+.rt-tarjeta__orden b { font-weight: 700; letter-spacing: .06em; text-transform: uppercase; font-size: 15px; }
+.rt-tarjeta__datos { margin: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.rt-tarjeta__datos dt { font-size: 9.5px; letter-spacing: 1.1px; text-transform: uppercase; font-weight: 800; color: var(--acero); }
+.rt-tarjeta__datos dd { margin: 3px 0 0; font-size: 16px; font-weight: 700; color: var(--marino); }
+.rt-sub { margin: 14px 0 6px; font-size: 10.5px; letter-spacing: 1.4px; text-transform: uppercase; font-weight: 800; color: var(--acero); }
+.rt-porque, .rt-limites { margin: 0; padding-left: 18px; font-size: 13px; line-height: 1.5; color: var(--piedra); }
+.rt-nota-c { margin: 0; font-size: 13px; color: var(--piedra); }
+.rt-acciones { margin: 12px 0 0; }
+@media (max-width: 999px) {
+  .rt-tarjeta__datos { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .rt-alt { grid-template-columns: minmax(0, 1fr); }
+}
+
+.pl-main { max-width: 1100px; margin: 0 auto; padding: 22px 0 40px; }
+.pl-cab { padding: 0 var(--gutter) 6px; }
+.pl-cab h1 { margin: 0; font-family: var(--fuente-titulo); font-weight: 300; font-size: clamp(26px, 4vw, 38px); color: var(--marino); letter-spacing: -.4px; line-height: 1.1; }
+.pl-cab p { margin: 6px 0 0; font-size: 15px; color: var(--piedra); }
+.pl .mu-ruta { border-top: 0; background: none; padding-top: 12px; }

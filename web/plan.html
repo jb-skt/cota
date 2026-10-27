@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#10243A">
+<meta name="color-scheme" content="light">
+<title>COTA · Plan del día en Baqueira Beret</title>
+<meta name="description" content="Encuentra un recorrido adaptado a tu nivel, tiempo disponible y condiciones previstas.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@300;400;600&family=Instrument+Sans:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="mundo/mundo.css">
+</head>
+<body class="pl">
+
+<header class="mu-cabecera">
+  <a class="mu-marca" href="./" aria-label="COTA, volver a la estación">
+    <svg viewBox="0 0 40 32" aria-hidden="true">
+      <g fill="none" stroke="currentColor" stroke-width="2.1"
+         stroke-linecap="round" stroke-linejoin="round">
+        <path d="M1.6 28.5 L13.5 6.5 L24.5 22.5 L30.5 13 L38.4 28.5"/>
+        <path d="M6.8 28.5 L13.5 13.6 L20.2 23.4"/>
+        <path d="M10.4 28.5 L13.5 20.2 L16.8 25.4"/>
+        <path d="M26.2 28.5 L30.5 20.6 L34.6 28.5"/>
+        <path d="M29 28.5 L30.5 25.4 L32.2 28.5"/>
+      </g>
+    </svg>
+    <span>COTA</span>
+    <small>Plan del día</small>
+  </a>
+
+  <nav class="mu-nav" aria-label="Secciones">
+    <!-- El mismo menú que la portada (index.html). -->
+    <a href="./#hero">Estación</a>
+    <a href="./#hoy">El día</a>
+    <a href="plan.html" aria-current="page">Plan</a>
+    <a href="./#prevision">Previsión</a>
+    <a href="modelos.html">Modelos</a>
+    <a href="travesia.html">Travesía</a>
+  </nav>
+</header>
+
+<main class="pl-main">
+  <header class="pl-cab">
+    <h1>Tu día de esquí, según el tiempo</h1>
+    <p>Encuentra un recorrido adaptado a tu nivel, tiempo disponible y condiciones previstas</p>
+  </header>
+  <!-- El plan (ruta.js → pintaRuta): día, nivel, punto de partida, horario,
+       preferencias y las dos alternativas, con el recorrido completo. -->
+  <section class="mu-ruta" id="ruta" aria-label="Tu día de esquí, según el tiempo" aria-live="polite">
+    <p class="pv-nota" aria-busy="true">Cargando la previsión y las pistas…</p>
+  </section>
+</main>
+
+<script type="module" src="mundo/plan.js"></script>
+</body>
+</html>

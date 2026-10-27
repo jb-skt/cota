@@ -23,7 +23,7 @@
 
 import { posicionSolar } from './meteo.js';
 import { instanteDe } from './datos.js';
-import { partes, valoraCota, diasDisponibles, sueloDelDia, NIVELES, DIA_ESQUI } from './prevision.js';
+import { partes, valoraCota, valoraEstacion, diasDisponibles, sueloDelDia, NIVELES, DIA_ESQUI } from './prevision.js';
 import { espera } from './afluencia.js';
 import { pestanasDia } from './ui.js';
 
@@ -54,11 +54,11 @@ export const ENTRADAS = [
  * (8, 15 y 22 km/h); `explora`: premio por cada sector nuevo del día;
  * `vuelve`: lo que cuesta volver a un sector ya visitado (evita el zigzag). */
 export const NIVELES_ESQUI = [
-  { id: 'debutante', etq: 'Debutante', dif: ['novice', 'easy'],
+  { id: 'debutante', etq: 'Principiante', dif: ['novice', 'easy'],
     velocidad: 2.2, explora: 0, vuelve: 0, sinSalir: true },
   { id: 'intermedio', etq: 'Intermedio', dif: ['novice', 'easy', 'intermediate'],
     velocidad: 4.2, explora: 10, vuelve: 15, sinSalir: false },
-  { id: 'experto', etq: 'Experto', dif: ['easy', 'intermediate', 'advanced', 'expert', 'freeride'],
+  { id: 'experto', etq: 'Avanzado', dif: ['easy', 'intermediate', 'advanced', 'expert', 'freeride'],
     velocidad: 6, explora: 25, vuelve: 10, sinSalir: false },
 ];
 // Una pista más difícil se baja más despacio, también para quien sabe.
@@ -108,7 +108,7 @@ const ESTADOS = {
   dura: { etq: 'Dura', nota: 1, clase: 'mala' },
   pesada: { etq: 'Pesada', nota: 1, clase: 'mala' },
 };
-const POR_TIEMPO = [1, 0.55, 0.15];        // buena, regular, mala
+const POR_TIEMPO = [1, 0.55, 0.15, 0.55];  // buenas, variables, complicadas, sin información
 
 /* ---------------------------------------------------------------- sol */
 
@@ -410,8 +410,15 @@ const gemelos = (a, b) => a.id === b.id || (metros(a.base, b.base) <= 250 && met
  *
  * @returns {{ regimen, items, titular, nivel }} o null si no hay día.
  */
-export function calculaRuta(doc, pano, sol, normaliza, { fecha, iAhora, nivel, inicio, afluencia }) {
-  const nv = NIVELES_ESQUI.find(n => n.id === nivel) || NIVELES_ESQUI[1];
+export function calculaRuta(doc, pano, sol, normaliza,
+  { fecha, iAhora, nivel, inicio, afluencia, objetivo = 'A', desdeMin = null, durMin = null, sinNegras = false, zonas = [] }) {
+  // Restricciones obligatorias: nivel (y negras fuera si se pide), horario,
+  // duración, tipo de remonte, volver al coche. Criterio que se optimiza:
+  // A, el tiempo y la nieve en cada pista; B, kilómetros y variedad.
+  const base = NIVELES_ESQUI.find(n => n.id === nivel) || NIVELES_ESQUI[1];
+  const nv = sinNegras ? { ...base, dif: base.dif.filter(d => d !== 'expert') } : base;
+  const porKm = objetivo === 'B';
+  const prefiere = new Set(zonas || []);
   const g = grafoDe(sol);
   const conector = t => !t.dif || t.dif === 'desconocida';
   const permitido = t => conector(t) || nv.dif.includes(t.dif);
@@ -462,7 +469,12 @@ export function calculaRuta(doc, pano, sol, normaliza, { fecha, iAhora, nivel, i
   const ahora = partes(doc.horas[Math.min(iAhora, doc.horas.length - 1)]);
   let t0 = ABRE;
   if (ahora.fecha === fecha) t0 = Math.max(ABRE, ahora.hora * 60);
-  if (t0 > ULTIMA_SUBIDA - 30) return null;
+  if (desdeMin != null) t0 = Math.max(t0, desdeMin);
+  // La duración acorta el día por el final; nunca pasa del cierre.
+  const CIERRA_P = durMin ? Math.min(CIERRA, t0 + durMin) : CIERRA;
+  const ULTIMA_P = Math.min(ULTIMA_SUBIDA, CIERRA_P - 20);
+  if (t0 > ULTIMA_P - 30) return { regimen: reg, items: [], nivel: nv, resumen: null,
+    titular: 'Con esa hora de inicio y esa duración no da tiempo a esquiar antes del cierre (17:00).' };
 
   // Remontes que se pueden usar y sus bajadas para este nivel.
   const usable = r => !(nv.sinSalir && r.sector !== entrada.sector) &&
@@ -490,8 +502,14 @@ export function calculaRuta(doc, pano, sol, normaliza, { fecha, iAhora, nivel, i
     for (const t of d.tramos) {
       const tr = g.tramo[t], m = minTramo(tr, nv.velocidad);
       const p = g.pistaDe.get(t), x = p && h.pista.get(p);
-      if (x) {
-        pts += x.nota * m; nombradas++;
+      const pref = p && prefiere.has(p.sector) ? 1.3 : 1;
+      if (porKm) {
+        // B: cuenta la distancia bajada; sólo se castiga el tiempo malo.
+        pts += ((tr.largo_m || 0) / 100) * (x ? (x.tiempo.nivel === 2 ? 0.3 : 1) : 0.8) * pref;
+        if (x) nombradas++;
+        excepcional = false;
+      } else if (x) {
+        pts += x.nota * m * pref; nombradas++;
         if (x.nota < EXCEPCIONAL || x.tiempo.nivel > 0) excepcional = false;
       } else pts += 0.8 * m;              // enlace: ni bueno ni malo
     }
@@ -513,9 +531,11 @@ export function calculaRuta(doc, pano, sol, normaliza, { fecha, iAhora, nivel, i
   };
   // Los pasos se guardan como lista enlazada (cada estado apunta a su
   // padre): copiar el recorrido entero en cada hijo hacía la búsqueda lenta.
-  pon({ t: t0, en: parking.id, sector: parking.sector, pts: 0, usoR: {}, usoP: {}, sect: bit(parking), comido: t0 >= 12 * 60 + 30, pasos: null });
+  // Con menos de cuatro horas no se para a comer.
+  pon({ t: t0, en: parking.id, sector: parking.sector, pts: 0, usoR: {}, usoP: {}, sect: bit(parking),
+        comido: t0 >= 12 * 60 + 30 || CIERRA_P - t0 < 240, pasos: null });
   const finales = [];
-  for (let w = Math.floor(t0 / VENTANA); w <= Math.floor((CIERRA + 120) / VENTANA); w++) {
+  for (let w = Math.floor(t0 / VENTANA); w <= Math.floor((CIERRA_P + 120) / VENTANA); w++) {
     const lista = ventanas.get(w);
     if (!lista) continue;
     actual = w;
@@ -546,7 +566,7 @@ export function calculaRuta(doc, pano, sol, normaliza, { fecha, iAhora, nivel, i
         }
         if (!bs?.length) continue;
         const sale = s.t + anda;
-        if (sale > ULTIMA_SUBIDA) continue;
+        if (sale > ULTIMA_P) continue;
         const cola = espera(r, sale, fecha, afluencia);
         const sube = minSubida(r);
         const arriba = sale + cola.min + sube;
@@ -555,7 +575,7 @@ export function calculaRuta(doc, pano, sol, normaliza, { fecha, iAhora, nivel, i
           const llega = arriba + d.min;
           const v = vuelta(d.fin);
           if (v == null && d.fin !== parking.id) continue;
-          if (llega + (v || 0) > CIERRA + 20) continue;
+          if (llega + (v || 0) > CIERRA_P + 20) continue;
           const { pts, excepcional } = puntos(d, h);
           const lim = excepcional ? REPITE_EXCEPCIONAL : REPITE;
           if ((s.usoR[r.id] || 0) >= lim) continue;
@@ -564,7 +584,7 @@ export function calculaRuta(doc, pano, sol, normaliza, { fecha, iAhora, nivel, i
           for (const n of new Set(d.nombres)) usoP[n] = (usoP[n] || 0) + 1;
           const sect = s.sect | bit(g.remonte[d.fin]) | bit(r);
           const sectorAhora = g.remonte[d.fin].sector;
-          const premio = (sect !== s.sect ? nv.explora : 0) -
+          const premio = (sect !== s.sect ? nv.explora * (porKm ? 1.5 : 1) : 0) -
             (sectorAhora !== s.sector && s.sector && (s.sect & bit(g.remonte[d.fin])) ? nv.vuelve : 0);
           let pasos = s.pasos;
           if (anda) pasos = { p: { tipo: 'anda', t: s.t, r, min: anda }, ant: pasos };
@@ -648,10 +668,17 @@ export function calculaRuta(doc, pano, sol, normaliza, { fecha, iAhora, nivel, i
     anterior = e;
   }
   const subidas = elegido.pasos.filter(p => p.tipo === 'sube').length;
+  // Kilómetros bajados: la longitud de los tramos del grafo (OSM).
+  const metrosBajados = elegido.pasos.filter(p => p.tipo === 'baja')
+    .reduce((a, p) => a + p.d.tramos.reduce((b, t) => b + (g.tramo[t].largo_m || 0), 0), 0);
+  // Sectores en el orden en que se recorren (sin repetir seguidos).
+  const orden = etapas.filter(e => !e.traslado && e.sector).map(e => e.sector)
+    .filter((x, k, a) => k === 0 || a[k - 1] !== x);
   const distintas = new Set(elegido.pasos.filter(p => p.tipo === 'baja').flatMap(p => p.d.nombres)).size;
   return { regimen: reg, items: final, nivel: nv,
            titular: titular(etapas.filter(e => !e.traslado), reg, subidas, distintas),
-           resumen: { subidas, distintas, minEsqui: Math.round(elegido.pasos.filter(p => p.tipo === 'baja').reduce((a, p) => a + p.min, 0)) } };
+           resumen: { subidas, distintas, km: metrosBajados / 1000, orden, desde: t0, hasta: elegido.t,
+                      minEsqui: Math.round(elegido.pasos.filter(p => p.tipo === 'baja').reduce((a, p) => a + p.min, 0)) } };
 }
 
 // «Dossau» y «Dossau BIS»: la misma bajada para quien elige por dónde ir.
@@ -943,8 +970,12 @@ function guardaPlan(clave, ruta) {
   while (planes.size > MAX_PLANES) planes.delete(planes.keys().next().value);
 }
 
-const claveDe = (doc, fecha, iAhora, nivel, inicio, afluencia) =>
-  [doc.generado_en, fecha, iAhora, nivel, inicio, afluencia?.generado_en].join('|');
+const claveDe = (doc, fecha, iAhora, nivel, inicio, afluencia, x = {}) =>
+  [doc.generado_en, fecha, iAhora, nivel, inicio, afluencia?.generado_en,
+   x.objetivo || 'A', x.desdeMin ?? '', x.durMin ?? '', x.sinNegras ? 1 : 0, (x.zonas || []).join(',')].join('|');
+/** Las opciones del plan que no son día, nivel ni aparcamiento. */
+const extras = op => ({ objetivo: op.objetivo || 'A', desdeMin: op.desdeMin ?? null, durMin: op.durMin ?? null,
+                        sinNegras: !!op.sinNegras, zonas: op.zonas || [] });
 
 function trabajador(doc, pano, sol) {
   if (calculador === false || typeof Worker === 'undefined') return null;
@@ -977,10 +1008,25 @@ function pide(w, clave, op, urgente) {
   w.postMessage({ tipo: 'calcula', version: versionDatos, clave, op, urgente });
 }
 
+/** Pide el plan al Worker sin pintarlo: el plan tiene su propia pantalla y
+ *  así, al abrirla, ya está hecho. Sin Worker no hace nada (el cálculo en la
+ *  página se deja para cuando se abra). */
+export function precalculaRuta(doc, pano, sol, op) {
+  if (!doc || !sol?.tramos) return;
+  const dias = diasDisponibles(doc, op.iAhora);
+  if (!dias.length) return;
+  const tarde = partes(doc.horas[op.iAhora]).hora >= 16 && dias[0].fecha === partes(doc.horas[op.iAhora]).fecha && dias[1];
+  const fecha = dias.some(d => d.fecha === op.fecha) ? op.fecha : (tarde ? dias[1] : dias[0]).fecha;
+  const w = trabajador(doc, pano, sol);
+  if (w) pide(w, claveDe(doc, fecha, op.iAhora, op.nivel, op.inicio, op.afluencia, extras(op)),
+    { fecha, iAhora: op.iAhora, nivel: op.nivel, inicio: op.inicio, afluencia: op.afluencia, ...extras(op) }, false);
+}
+
 /** Lo que probablemente se pulse después, en ese orden. */
 function adelanta(w, doc, dias, fecha, op) {
-  const pon = (f, nivel, inicio) => pide(w, claveDe(doc, f, op.iAhora, nivel, inicio, op.afluencia),
-    { fecha: f, iAhora: op.iAhora, nivel, inicio, afluencia: op.afluencia }, false);
+  const x = extras(op);
+  const pon = (f, nivel, inicio) => pide(w, claveDe(doc, f, op.iAhora, nivel, inicio, op.afluencia, x),
+    { fecha: f, iAhora: op.iAhora, nivel, inicio, afluencia: op.afluencia, ...x }, false);
   for (const n of NIVELES_ESQUI) pon(fecha, n.id, op.inicio);
   for (const e of ENTRADAS) pon(fecha, op.nivel, e.id);
   for (const d of dias) pon(d.fecha, op.nivel, op.inicio);
@@ -1051,21 +1097,35 @@ export function pintaRuta(cont, doc, pano, sol, normaliza, op) {
   cont.hidden = false;
   const dias = diasDisponibles(doc, op.iAhora);
   if (!dias.length) { cont.innerHTML = ''; return; }
-  const fecha = dias.some(d => d.fecha === op.fecha) ? op.fecha : dias[0].fecha;
+  // Pasadas las 16 h ya no da tiempo a un plan hoy: por defecto, mañana.
+  const tarde = partes(doc.horas[op.iAhora]).hora >= 16 && dias[0].fecha === partes(doc.horas[op.iAhora]).fecha && dias[1];
+  const fecha = dias.some(d => d.fecha === op.fecha) ? op.fecha : (tarde ? dias[1] : dias[0]).fecha;
   // Sin nieve acumulada no hay recorrido que recomendar (prevision.js): el
   // plan se calcula igual, con el tiempo real, pero se rotula «Simulado» y
   // se dice que hoy no se puede esquiar (lo pidió Javier para verlo fuera de
   // temporada).
   const suelo = sueloDelDia(doc, fecha, op.iAhora, normaliza);
   const simulado = suelo.estado === 'sin_nieve' || suelo.estado === 'poca';
-  const clave = claveDe(doc, fecha, op.iAhora, op.nivel, op.inicio, op.afluencia);
-  const opCalculo = { fecha, iAhora: op.iAhora, nivel: op.nivel, inicio: op.inicio, afluencia: op.afluencia };
+  const x = extras(op);
+  const clave = claveDe(doc, fecha, op.iAhora, op.nivel, op.inicio, op.afluencia, x);
+  const opCalculo = { fecha, iAhora: op.iAhora, nivel: op.nivel, inicio: op.inicio, afluencia: op.afluencia, ...x };
+  // La otra alternativa (A ↔ B), para compararlas: se pide detrás.
+  const xOtra = { ...x, objetivo: x.objetivo === 'A' ? 'B' : 'A' };
+  const claveOtra = claveDe(doc, fecha, op.iAhora, op.nivel, op.inicio, op.afluencia, xOtra);
+  if (op.recalcula) { planes.delete(clave); planes.delete(claveOtra); fallidas.delete(clave); fallidas.delete(claveOtra); }
   cont.dataset.clave = clave;
-  avisar = c => { if (c === null || c === cont.dataset.clave) op.alListo?.(); };
+  cont.dataset.claveOtra = claveOtra;
+  avisar = c => { if (c === null || c === cont.dataset.clave || c === cont.dataset.claveOtra) op.alListo?.(); };
   let ruta = planes.get(clave);
   const w = ruta === undefined && !fallidas.has(clave) ? trabajador(doc, pano, sol) : null;
   const calculando = ruta === undefined && !!w;
   if (calculando) pide(w, clave, opCalculo, true);
+  let otra = planes.get(claveOtra);
+  if (otra === undefined && !fallidas.has(claveOtra)) {
+    const w2 = trabajador(doc, pano, sol);
+    if (w2) pide(w2, claveOtra, { ...opCalculo, ...xOtra }, false);
+    else { otra = calculaRuta(doc, pano, sol, normaliza, { ...opCalculo, ...xOtra }); guardaPlan(claveOtra, otra); }
+  }
   else if (ruta === undefined) { ruta = calculaRuta(doc, pano, sol, normaliza, opCalculo); guardaPlan(clave, ruta); }
   const bloques = (ruta?.items || []).filter(x => x.tipo === 'etapa' && !x.traslado);
   // -1 = todos cerrados.
@@ -1074,7 +1134,7 @@ export function pintaRuta(cont, doc, pano, sol, normaliza, op) {
   // Si el plan pintado es este mismo y sólo cambia el tramo abierto, se
   // cambia el tramo y nada más. Rehacerlo entero (lista, mapa SVG y lámina
   // del relieve) entre plegar un tramo y desplegar otro hacía saltar fotogramas.
-  const pintada = `${clave}|${op.lamina}|${op.completo ? 'completo' : 'resumen'}`;
+  const pintada = `${clave}|${op.lamina}|${otra ? 'otra' : ''}`;
   const lineaPintada = cont.querySelector('.rt-linea');
   if (!calculando && ruta && lineaPintada && cont.dataset.pintada === pintada) {
     for (const el of cont.querySelectorAll('.rt-bloque, .rt-capa, .rt-marca')) {
@@ -1097,21 +1157,89 @@ export function pintaRuta(cont, doc, pano, sol, normaliza, op) {
   const seg = (grupo, lista, activo, attr) => `<div class="pv-seg" role="group" aria-label="${grupo}">
     ${lista.map(x => `<button type="button" data-${attr}="${x.id}" aria-pressed="${x.id === activo}">${esc(x.etq)}</button>`).join('')}</div>`;
   const r = ruta?.resumen;
+  const ahora = partes(doc.horas[op.iAhora]);
+  const desdeDefecto = ahora.fecha === fecha ? Math.max(ABRE, Math.ceil((ahora.hora * 60) / 15) * 15) : ABRE;
+  const desde = x.desdeMin ?? desdeDefecto;
+  // La hora de acabar y la duración son la misma cosa: se guarda la duración.
+  const hasta = x.durMin != null ? Math.min(CIERRA, desde + x.durMin) : CIERRA;
+  const nombre = id => NOMBRE_SECTOR[id] || id;
 
+  // Configuración: lo justo. Día, nivel, desde dónde, a qué hora y cuánto
+  // tiempo; lo demás, plegado en «Preferencias».
   const cabecera = `
     <header class="mu-cap">
       <p class="mu-cap__kick">${simulado
-        ? '<span class="mu-natur mu-natur--sim">Simulado</span> Tu día de esquí, según el tiempo · así sería con nieve'
-        : '<span class="mu-natur mu-natur--est">Estimado</span> Tu día de esquí, según el tiempo · propuesta COTA'}</p>
+        ? '<span class="mu-natur mu-natur--sim">Simulado</span> Así sería con nieve'
+        : '<span class="mu-natur mu-natur--est">Estimado</span> Propuesta COTA'}</p>
       <h2 class="mu-cap__tit">${calculando ? 'Calculando el plan…' : esc(ruta?.titular || 'Sin plan para este día')}</h2>
       ${simulado ? `<p class="pv-nota rt-simulado">${esc(`${suelo.estado === 'poca' ? 'Poca nieve para esquiar' : 'No hay nieve para esquiar'}. Este recorrido es una simulación con el tiempo previsto de ese día, como si la estación estuviera innivada y abierta: no es una recomendación para ir.`)}</p>` : ''}
       <div class="pv-controles rt-controles">
         ${pestanasDia('ruta', dias, fecha)}
-        <div class="rt-grupo"><span class="rt-grupo__etq">Aparco en</span>${seg('Aparco en', ENTRADAS, op.inicio, 'inicio')}</div>
         <div class="rt-grupo"><span class="rt-grupo__etq">Nivel</span>${seg('Nivel', NIVELES_ESQUI, op.nivel, 'nivel')}</div>
+        <div class="rt-grupo"><span class="rt-grupo__etq">Salgo de</span>${seg('Punto de partida', ENTRADAS, op.inicio, 'inicio')}</div>
+        <div class="rt-grupo rt-grupo--fila">
+          <label class="rt-campo">Empiezo a las
+            <input type="time" id="rtDesde" min="09:00" max="16:00" step="900" value="${hhmm(desde).padStart(5, '0')}"></label>
+          <label class="rt-campo">Acabo a las
+            <input type="time" id="rtHasta" min="09:30" max="17:00" step="900" value="${hhmm(hasta).padStart(5, '0')}"></label>
+          <label class="rt-campo">O esquío durante
+            <select id="rtDur">${[[120, '2 h'], [180, '3 h'], [240, '4 h'], [300, '5 h'], ['', 'Hasta el cierre']].map(([v, t]) =>
+              `<option value="${v}"${String(x.durMin ?? '') === String(v) ? ' selected' : ''}>${t}</option>`).join('')}
+              ${x.durMin != null && ![120, 180, 240, 300].includes(x.durMin) ? `<option value="${x.durMin}" selected>${hhmm(x.durMin).replace(':00', ' h').replace(':', ' h ')}</option>` : ''}</select></label>
+        </div>
+        <details class="rt-pref"${x.sinNegras || x.zonas.length ? ' open' : ''}><summary>Preferencias</summary>
+          <label class="rt-check"><input type="checkbox" id="rtNegras"${x.sinNegras ? ' checked' : ''}> Evitar pistas negras</label>
+          <fieldset class="rt-zonas"><legend>Prefiero estas zonas</legend>${ORDEN.map(id =>
+            `<label class="rt-check"><input type="checkbox" data-zona="${id}"${x.zonas.includes(id) ? ' checked' : ''}> ${nombre(id)}</label>`).join('')}</fieldset>
+        </details>
       </div>
-      <p class="rt-movilidad">${esc(MOVILIDAD[op.nivel] || '')}${r ? ` · ${r.minEsqui} min bajando, el resto subiendo, en colas o comiendo.` : ''}</p>
+      <p class="rt-movilidad">${esc(MOVILIDAD[op.nivel] || '')}</p>
     </header>`;
+
+  // Las dos alternativas, con objetivos distintos.
+  const ALT = { A: 'Plan A · el más aprovechado según las condiciones', B: 'Plan B · más kilómetros y variedad' };
+  const resumenAlt = (rr, id) => !rr?.resumen ? (rr ? 'sin plan' : 'calculando…')
+    : `${rr.resumen.orden.map(nombre).join(' → ') || '—'} · ${dec1(rr.resumen.km)} km · ${rr.resumen.subidas} subidas`;
+  const alternativas = `<div class="rt-alt" role="group" aria-label="Alternativa">${['A', 'B'].map(id => {
+    const rr = id === x.objetivo ? ruta : otra;
+    return `<button type="button" class="rt-alt__b" data-objetivo="${id}" aria-pressed="${id === x.objetivo}">
+      <b>${ALT[id]}</b><small>${esc(resumenAlt(rr, id))}</small></button>`;
+  }).join('')}</div>`;
+
+  // Cambios del tiempo en la estación dentro de las horas del plan.
+  const cambios = [];
+  if (r) {
+    let antes = null;
+    for (let i = 0; i < doc.horas.length; i++) {
+      const p = partes(doc.horas[i]);
+      if (p.fecha !== fecha || p.hora * 60 < r.desde - 59 || p.hora * 60 > r.hasta) continue;
+      const v = valoraEstacion(normaliza(doc, i));
+      if (antes && v.nivel !== antes.nivel) cambios.push(`${p.hora} h: ${v.nivel > antes.nivel ? 'empeora' : 'mejora'}${(v.nivel > antes.nivel ? v.motivo : antes.motivo) ? ` (${v.nivel > antes.nivel ? v.motivo : antes.motivo})` : ''}`);
+      antes = v;
+    }
+  }
+  const porques = bloques.filter(e => !e.traslado && e.porque).slice(0, 3)
+    .map(e => `<li><b>${esc(nombre(e.sector))}</b>, ${hhmm(e.desde)}–${hhmm(e.hasta)}: ${e.porque}</li>`).join('');
+  const tarjeta = !r ? '' : `<section class="rt-tarjeta" aria-label="Recorrido propuesto">
+      <p class="rt-tarjeta__orden">${r.orden.map(id => `<b>${esc(nombre(id))}</b>`).join('<span aria-hidden="true"> → </span>')}</p>
+      <dl class="rt-tarjeta__datos">
+        <div><dt>Horario (aprox.)</dt><dd>${hhmm(r.desde)}–${hhmm(Math.min(r.hasta, CIERRA))}</dd></div>
+        <div><dt>Bajando</dt><dd>${dec1(r.km)} km · ${r.minEsqui} min</dd></div>
+        <div><dt>Subidas</dt><dd>${r.subidas}</dd></div>
+        <div><dt>Pistas distintas</dt><dd>${r.distintas}</dd></div>
+      </dl>
+      ${porques ? `<h3 class="rt-sub">Por qué este orden</h3><ul class="rt-porque">${porques}</ul>` : ''}
+      <h3 class="rt-sub">Cambios previstos durante la jornada</h3>
+      <p class="rt-nota-c">${cambios.length ? esc(cambios.join(' · ')) : 'Sin cambios de la valoración en la estación durante el plan.'}</p>
+      <h3 class="rt-sub">Lo que el plan no sabe</h3>
+      <ul class="rt-limites">
+        <li>Sin parte oficial: supone abiertas todas las pistas y remontes. No es un itinerario operativo confirmado.</li>
+        <li>Recorrido sobre la red de pistas, remontes y enlaces de OpenStreetMap: verificable, pero no oficial.</li>
+        <li>Horas, subidas y bajadas estimadas; colas ${op.afluencia ? 'medidas' : 'estimadas, sin datos de afluencia'}; estado de la nieve estimado, sin validar.</li>
+        <li>No usa tu ubicación: para rehacerlo desde otro sitio u otra hora, cámbialos arriba. Se rehace solo cuando llega una previsión nueva (cada 6 h); los cierres de remontes no, porque COTA no tiene el parte.</li>
+      </ul>
+      <p class="rt-acciones"><button type="button" class="pv-ir__btn" data-recalcula="1">Recalcular con la previsión actual</button></p>
+    </section>`;
 
   const controles = () => {
     cont.querySelector('.rt-controles').onclick = e => {
@@ -1121,16 +1249,41 @@ export function pintaRuta(cont, doc, pano, sol, normaliza, op) {
       else if (b.dataset.inicio) op.alCambiar({ inicio: b.dataset.inicio, sel: 0 });
       else if (b.dataset.nivel) op.alCambiar({ nivel: b.dataset.nivel, sel: 0 });
     };
+    const desdeEl = cont.querySelector('#rtDesde');
+    desdeEl.onchange = () => {
+      const [h, m] = desdeEl.value.split(':').map(Number);
+      if (Number.isFinite(h)) op.alCambiar({ desdeMin: h * 60 + (m || 0), sel: 0 });
+    };
+    const hastaEl = cont.querySelector('#rtHasta');
+    hastaEl.onchange = () => {
+      const [h, m] = hastaEl.value.split(':').map(Number);
+      if (!Number.isFinite(h)) return;
+      const fin = h * 60 + (m || 0);
+      op.alCambiar({ durMin: fin >= CIERRA ? null : Math.max(30, fin - desde), sel: 0 });
+    };
+    cont.querySelector('#rtDur').onchange = e => op.alCambiar({ durMin: e.target.value ? Number(e.target.value) : null, sel: 0 });
+    cont.querySelector('#rtNegras').onchange = e => op.alCambiar({ sinNegras: e.target.checked, sel: 0 });
+    cont.querySelector('.rt-zonas').onchange = () => op.alCambiar({
+      zonas: [...cont.querySelectorAll('.rt-zonas input:checked')].map(i => i.dataset.zona), sel: 0 });
+    const alt = cont.querySelector('.rt-alt');
+    if (alt) alt.onclick = e => {
+      const b = e.target.closest('button[data-objetivo]');
+      if (b) op.alCambiar({ objetivo: b.dataset.objetivo, sel: 0 });
+    };
+    const rec = cont.querySelector('[data-recalcula]');
+    if (rec) rec.onclick = () => op.alCambiar({ recalcula: true });
   };
 
   // Mientras llega el plan nuevo, el anterior se queda donde está, atenuado:
   // vaciar la sección haría saltar la página entera.
   if (calculando) {
     const panel = cont.querySelector('#ruta-panel');
-    if (panel && cont.querySelector('header.mu-cap')) {
-      cont.querySelector('header.mu-cap').outerHTML = cabecera;
+    const cab = cont.querySelector('header.mu-cap');
+    if (panel && cab) {
       panel.setAttribute('aria-busy', 'true');
-      panel.setAttribute('aria-labelledby', `ruta-dia-${fecha}`);
+      // Los controles, ya con lo elegido (la hora, la duración…): si no,
+      // enseñarían lo de antes hasta que llegue el plan nuevo.
+      cab.outerHTML = cabecera;
     } else {
       cont.innerHTML = `${cabecera}<div role="tabpanel" id="ruta-panel" aria-labelledby="ruta-dia-${fecha}" aria-busy="true"
         class="rt-espera"><p class="pv-nota">Calculando el plan del día…</p></div>`;
@@ -1142,14 +1295,18 @@ export function pintaRuta(cont, doc, pano, sol, normaliza, op) {
   const vieneDeEspera = cont.classList.contains('rt-calculando');
   cont.classList.remove('rt-calculando');
 
+  // Primero la tarjeta del recorrido, después el mapa y el detalle
+  // cronológico con las explicaciones: todo a la vista.
+  const mapaHtml = bloques.length ? `<div class="rt-mapa-wrap">${mapa(pano, sol, ruta, sel, op.lamina)}
+      <p class="rt-mapa__nota">El recorrido de la alternativa elegida: P es donde empiezas; cada número, una etapa
+        con sus remontes y bajadas; en discontinua, traslados y vuelta. Trazado de OpenStreetMap: no confirma que esté abierto.</p></div>` : '';
   cont.innerHTML = `${cabecera}
     <div role="tabpanel" id="ruta-panel" aria-labelledby="ruta-dia-${fecha}"${vieneDeEspera ? ' class="rt-aparece"' : ''}>
+    ${alternativas}
+    ${bloques.length ? `${tarjeta}${mapaHtml}` : `<p class="pv-nota">${esc(ruta?.titular || 'No hay pistas de este nivel con datos para este día.')}</p>`}
     ${bloques.length ? `<div class="rt-cuerpo">
       <ol class="rt-linea">${ruta.items.map(x => itemHtml(x, sel)).join('')}</ol>
-      <div class="rt-mapa-wrap">${mapa(pano, sol, ruta, sel, op.lamina)}
-        <p class="rt-mapa__nota">Tu plan sobre la montaña: P es donde aparcas; cada número, una etapa del día con
-          sus remontes y bajadas; en discontinua, los traslados y la vuelta al coche.</p></div>
-    </div>` : '<p class="pv-nota">No hay pistas de este nivel con datos para este día.</p>'}
+    </div>
     <p class="pv-nota">Criterio COTA, sin validar contra observación. El estado de la nieve se estima con el sol que
       recibe cada ladera (relieve real del MDT05, con la sombra de los picos), la temperatura a su altitud y el viento:
       tras una nevada, rachas de ${TRANSPORTE_RACHA} km/h o más barren las caras expuestas por encima de
@@ -1157,8 +1314,8 @@ export function pintaRuta(cont, doc, pano, sol, normaliza, op) {
       misma pista o el mismo remonte salvo con condiciones excepcionales. Tiempos: subida por la longitud y el tipo de
       remonte; bajada a ${NIVELES_ESQUI.map(n => `${Math.round(n.velocidad * 3.6)} km/h`).join(', ')} de media según el nivel;
       colas ${op.afluencia ? 'medidas' : 'estimadas (todavía no se mide la afluencia)'}. Horario supuesto de 9:00 a 16:30.
-      Las conexiones salen de OpenStreetMap. Supone la estación innivada y todo abierto: no es el parte de la estación.
-      Las acumulaciones de viento fuera de pista son terreno de aludes: consulta el boletín.</p>
+      Plan B: cuenta la distancia bajada y premia pisar más sectores; sólo evita las horas con tiempo complicado.
+      Las acumulaciones de viento fuera de pista son terreno de aludes: consulta el boletín.</p>` : ''}
     </div>`;
 
   controles();
@@ -1172,6 +1329,8 @@ export function pintaRuta(cont, doc, pano, sol, normaliza, op) {
   }
   if (linea) enlazaLinea(linea, op);
 }
+
+const dec1 = v => (v == null ? '—' : v.toFixed(v < 10 ? 1 : 0).replace('.', ','));
 
 /** Clics en la lista del plan. El tramo abierto se lee de la página: con el
  *  camino rápido de pintaRuta la lista no se rehace al cambiar de tramo. */

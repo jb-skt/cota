@@ -317,7 +317,6 @@ export function pintaSemana(cont, doc, pano, normaliza, op) {
   const devuelveTira = guardaTira(cont);
   cont.innerHTML = `
     ${cabeceraPrevision(pano, s, op)}
-    ${tiraSemana(cols, hoy)}
     ${op.tabla ? `<div class="pv-tabla-wrap" tabindex="0" aria-label="La semana por tramos, desplazable en horizontal">
       <table class="pv-tabla se-tabla" style="--col:${COL}px">
         <colgroup><col class="pv-col-etq">${cols.map(() => '<col>').join('')}${tend.map(() => '<col class="pv-col-tend">').join('')}</colgroup>

@@ -208,7 +208,7 @@ export class Vista3D {
       const nombre = r.nombre || 'Refugio sin nombre';
       el.title = `${nombre}${r.ele ? ` · ${r.ele.toLocaleString('es-ES')} m` : ''}`;
       el.setAttribute('aria-label', `Refugio: ${el.title}`);
-      el.innerHTML = `<i></i><span>${nombre.replace(/[&<>"]/g, '')}</span>`;
+      el.innerHTML = `<svg viewBox="-7 -8 14 14" aria-hidden="true"><path d="M-5.5 5V-1L0-6.5 5.5-1V5Z"/></svg><span>${nombre.replace(/[&<>"]/g, '')}</span>`;
       el.addEventListener('click', e => { e.stopPropagation(); alElegir(r.id); });
       this.refugios.set(r.id, el);
       new ml.Marker({ element: el, anchor: 'left' }).setLngLat([r.lon, r.lat]).addTo(this.mapa);
