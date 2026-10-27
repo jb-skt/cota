@@ -59,6 +59,19 @@ meteorológico), `docs/COTA_MOUNTAIN_MODEL.md` (validaciones y su evidencia),
 
 ## Estado (2026-10-15)
 
+- **2026-10-27: rediseños de UX descartados.** Javier rechazó los rediseños
+  del día (map-first, tres vistas, «la montaña»): la portada es la de la
+  mañana (`3ad5b5d`). Del día se conservan sólo **Travesía** (ortofoto
+  activada al abrir, refugios de OSM con `construccion/travesia_refugios.py`,
+  capas explicadas, aviso de aludes reforzado, mapa a toda la altura) y los
+  **textos**: lema «El tiempo cambia. Tu plan también», mensaje principal con
+  «Ver condiciones de hoy» / «Explorar la previsión», «Condiciones de hoy» y
+  «Condicionante» con iconos neutros en lugar de «¿Se esquía?» y del semáforo
+  Buena/Regular/Mala (`prevision.js → factor, marcaFactor`; el motor de
+  valoración no cambia), encabezados nuevos y Modelos «Distintas
+  previsiones. Una decisión informada». Lo descartado sigue en la historia
+  (`1e55235`, rama `ux-map-first`) por si se quiere recuperar una pieza.
+
 - **Portada** (`web/index.html`): mini mundo (panorama del relieve
   real con el tiempo dibujado encima), «Ahora», «El día en la estación», «Tu plan del
   día» y «Previsión». Cada sector, en su panel (tres cotas, nieve, pistas y

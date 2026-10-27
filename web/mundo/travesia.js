@@ -28,16 +28,22 @@ const hhmm = m => `${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')}`;
 const SOL_DESDE = 6 * 60, SOL_HASTA = 21 * 60, SOL_PASO = 15;
 
 const st = { tr: null, prev: null, cima: null, cara: null, dia: null, ruta: null, bpa: null, v3d: null,
+             refugios: [], refugiosDatos: null, refugio: null,
              vista: { s: 1, x: 0, y: 0 }, etiquetas: null, hover: 0 };
 
 /* -------------------------------------------------------------- arranque */
 
 async function inicia() {
-  const [tr, prev] = await Promise.all([
+  const [tr, prev, ref] = await Promise.all([
     fetch('datos/travesia.json').then(r => r.json()),
     fetch('datos/prevision.json').then(r => r.json()).catch(() => null),
+    // Refugios de OSM (construccion/travesia_refugios.py). Sin ellos, el
+    // resto funciona igual.
+    fetch('datos/travesia_refugios.json').then(r => r.json()).catch(() => null),
   ]);
   st.tr = tr;
+  st.refugiosDatos = ref;
+  st.refugios = ref?.refugios || [];
   st.prev = prev;
   // Índice global de cara = el número de la imagen de etiquetas.
   let n = 0;
@@ -68,7 +74,9 @@ function ponVista(modo) {
       alElegirRuta: k => eligeRuta(st.tr.itinerarios[k]),
       alElegirCima: nombre => eligeCima(nombre),
     });
+    st.v3d.ponRefugios(st.refugios, eligeRefugio);
     st.v3d.listo.then(() => {
+      st.v3d.capa('refugios', $('optRefugios').checked);
       st.v3d.capa('pendientes', $('optPendientes').checked);
       st.v3d.capa('zonas', $('optZonas').checked);
       st.v3d.capa('orto', $('optOrto').checked);
@@ -127,6 +135,13 @@ async function montaMapa() {
     html += `<g class="pueblo" transform="translate(${x.toFixed(1)} ${y.toFixed(1)})">
       <g class="esc"><circle r="3"/><text x="6" y="4">${esc(p.nombre)}</text></g></g>`;
   }
+  // Refugios: casita llena (guardado), con filete (libre) o discontinua
+  // (cabaña). El nombre sale al elegirlo.
+  for (const r of st.refugios) {
+    const [x, y] = aMapa(r.lat, r.lon);
+    html += `<g class="refugio refugio--${r.tipo}" data-refugio="${esc(r.id)}" transform="translate(${x.toFixed(1)} ${y.toFixed(1)})">
+      <g class="esc"><path d="M-5.5 5V-1L0-6.5 5.5-1V5Z"/><text x="9" y="4">${esc(r.nombre || 'Refugio sin nombre')}</text></g></g>`;
+  }
   for (const c of st.tr.cimas) {
     const [x, y] = aMapa(c.lat, c.lon);
     html += `<g class="cima" data-cima="${esc(c.nombre)}" transform="translate(${x.toFixed(1)} ${y.toFixed(1)})">
@@ -172,8 +187,10 @@ async function montaMapa() {
     if (punteros.size < 2) pinza = null;
     mapa.classList.remove('is-arrastrando');
     if (arrastre && !arrastre.movido && e.type === 'pointerup') {
-      const ruta = rutaEn(e);
-      if (ruta) eligeRuta(ruta);
+      const ref = $('optRefugios').checked ? refugioEn(e) : null;
+      const ruta = ref ? null : rutaEn(e);
+      if (ref) eligeRefugio(ref.id);
+      else if (ruta) eligeRuta(ruta);
       else {
         const n = caraEn(e);
         if (n) { const f = st.caras[n - 1]; st.ruta = null; eligeCima(f.cima.nombre, f.cara); }
@@ -198,6 +215,13 @@ async function montaMapa() {
     st.v3d?.capa('pendientes', e.target.checked);
   };
   $('optOrto').onchange = e => st.v3d?.capa('orto', e.target.checked);
+  $('optRefugios').onchange = e => {
+    mapa.dataset.refugios = e.target.checked ? 'si' : 'no';
+    st.v3d?.capa('refugios', e.target.checked);
+  };
+  // Itinerarios: se pueden ocultar en el mapa en planta (el 3D los dibuja
+  // sólo cuando se elige uno).
+  $('optItin').onchange = e => { $('mapa').dataset.itin = e.target.checked ? 'si' : 'no'; };
   // Zonas de aludes cartografiadas por el ICGC: se piden a su WMS en directo
   // (EPSG:4326 es la misma proyección que el mapa), sólo al encender la capa.
   $('optZonas').onchange = e => {
@@ -213,6 +237,19 @@ async function montaMapa() {
   };
   new ResizeObserver(() => aplicaVista()).observe(mapa);
   encuadra(st.tr.cimas.map(c => [c.lat, c.lon]), 160);
+}
+
+/** Refugio bajo el puntero: el más cercano a menos de 12 px de pantalla. */
+function refugioEn(e) {
+  const r = $('mapa').getBoundingClientRect();
+  const mx = (e.clientX - r.left - st.vista.x) / st.vista.s, my = (e.clientY - r.top - st.vista.y) / st.vista.s;
+  let mejor = null, dmin = 12 / st.vista.s;
+  for (const ref of st.refugios) {
+    const [x, y] = aMapa(ref.lat, ref.lon);
+    const d = Math.hypot(mx - x, my - y);
+    if (d < dmin) { dmin = d; mejor = ref; }
+  }
+  return mejor;
 }
 
 /** Itinerario bajo el puntero: el más cercano a menos de 8 px de pantalla. */
@@ -279,6 +316,8 @@ function aplicaVista() {
   for (const g of document.querySelectorAll('#capaSVG .esc')) g.setAttribute('transform', `scale(${(1 / s).toFixed(4)})`);
   for (const t of document.querySelectorAll('#capaSVG .cima text')) { t.style.fontSize = '13px'; t.style.strokeWidth = '3px'; }
   for (const t of document.querySelectorAll('#capaSVG .pueblo text')) { t.style.fontSize = '11px'; t.style.strokeWidth = '3px'; }
+  for (const t of document.querySelectorAll('#capaSVG .refugio text')) { t.style.fontSize = '12px'; t.style.strokeWidth = '3px'; }
+  for (const p of document.querySelectorAll('#capaSVG .refugio path')) p.style.strokeWidth = '1.6px';
   for (const p of document.querySelectorAll('#capaSVG .cima path')) p.style.strokeWidth = '1.8px';
   for (const p of document.querySelectorAll('#capaSVG .itin')) p.style.strokeWidth = `${((p.classList.contains('is-sel') ? 3.5 : 1.6) / s).toFixed(2)}px`;
   $('capaSVG').querySelectorAll('.itin').forEach(p => p.setAttribute('stroke-dasharray', `${6 / s} ${4 / s}`));
@@ -334,6 +373,7 @@ function pintaCimas() {
 
 function eligeCima(nombre, cara) {
   if (st.ruta) eligeRuta(null);
+  if (st.refugio) marcaRefugio(null);
   const c = st.tr.cimas.find(x => x.nombre === nombre);
   const cambia = st.cima !== c;
   st.cima = c;
@@ -541,6 +581,7 @@ const etqFuente = it => (it.fuente === 'camptocamp'
   : '<span class="tr-etq tr-etq--osm">OSM</span>');
 
 function pintaPanel() {
+  if (st.refugio) return pintaRefugio();
   if (st.ruta) return pintaRuta();
   const c = st.cima, f = st.cara;
   const des = f.z_alta - f.z_baja;
@@ -578,6 +619,7 @@ function pintaPanel() {
       <p class="tr-nota">Reseñas de terceros, sin revisar por COTA.</p>`;
   }
 
+  html += refugiosCercaHtml(c);
   html += diasHtml();
   html += solHtml(f.muestras, 'Sol en la cara', 'Cinco puntos de la cara, de la cima a la base.');
   html += tiempoHtml(f.z_alta, f.z_baja, c.tiempo_de, f.orientacion);
@@ -641,6 +683,79 @@ function ponPanel(html) {
   $('panel').querySelector('.tr-rutas')?.addEventListener('click', e => {
     const b = e.target.closest('button[data-ruta]'); if (b) eligeRuta(st.tr.itinerarios[b.dataset.ruta]);
   });
+  $('panel').querySelector('.tr-refs')?.addEventListener('click', e => {
+    const b = e.target.closest('button[data-refugio]'); if (b) eligeRefugio(b.dataset.refugio);
+    const c = e.target.closest('button[data-cima]'); if (c) eligeCima(c.dataset.cima);
+  });
+}
+
+/* -------------------------------------------------------------- refugios */
+
+const TIPO_REF = { guardado: 'Refugio guardado', libre: 'Refugio libre (sin guarda)', cabana: 'Cabaña o abrigo' };
+const distM = (a, b) => {
+  const R = 6371000, f = Math.PI / 180;
+  const dLa = (b.lat - a.lat) * f, dLo = (b.lon - a.lon) * f;
+  const h = Math.sin(dLa / 2) ** 2 + Math.cos(a.lat * f) * Math.cos(b.lat * f) * Math.sin(dLo / 2) ** 2;
+  return 2 * R * Math.asin(Math.sqrt(h));
+};
+const km = m => (m < 1000 ? `${Math.round(m / 10) * 10} m` : `${String((m / 1000).toFixed(1)).replace('.', ',')} km`);
+
+/** Los refugios a menos de 3 km de la cima, del más cercano al más lejano. */
+function refugiosCercaHtml(c) {
+  const cerca = st.refugios.map(r => ({ r, d: distM(c, r) })).filter(x => x.d <= 3000).sort((a, b) => a.d - b.d);
+  if (!cerca.length) return '';
+  return `<h3>Refugios cerca <span class="tr-etq tr-etq--osm">OSM · ODbL</span></h3>
+    <ul class="tr-refs">${cerca.map(({ r, d }) => `<li><button type="button" data-refugio="${esc(r.id)}">
+      <i class="tr-ref tr-ref--${r.tipo}" aria-hidden="true"></i><span>${esc(r.nombre || 'Refugio sin nombre')}</span>
+      <small>${esc(TIPO_REF[r.tipo])}${r.ele ? ` · ${miles(r.ele)} m` : ''} · a ${km(d)} en línea recta</small></button></li>`).join('')}</ul>`;
+}
+
+function marcaRefugio(id) {
+  st.refugio = id ? st.refugios.find(r => r.id === id) || null : null;
+  for (const g of document.querySelectorAll('#capaSVG .refugio')) g.classList.toggle('is-sel', g.dataset.refugio === id);
+  st.v3d?.marcaRefugio(id);
+}
+
+function eligeRefugio(id) {
+  marcaRefugio(id);
+  const r = st.refugio;
+  if (!r) return pintaPanel();
+  if (st.v3d && document.body.dataset.vista === '3d') st.v3d.vuelaA(r.lat, r.lon);
+  else encuadra([[r.lat, r.lon]], 200);
+  pintaPanel();
+  $('panel').scrollIntoView?.({ block: 'nearest', behavior: 'smooth' });
+}
+
+/** Ficha del refugio: lo que dice OSM, tal cual, y lo que COTA no sabe. */
+function pintaRefugio() {
+  const r = st.refugio;
+  const cerrado = /^closed$|^off$/i.test(r.horario || '');
+  const cimas = st.tr.cimas.map(c => ({ c, d: distM(c, r) })).filter(x => x.d <= 4000).sort((a, b) => a.d - b.d).slice(0, 6);
+  const web = r.web && /^https?:\/\//.test(r.web) ? r.web : r.web ? `https://${r.web}` : null;
+  const fecha = st.refugiosDatos?.consultado_en?.slice(0, 10).split('-').reverse().join('/') || '';
+  let html = `<button type="button" class="tr-volver" data-volver>← ${st.cima ? `${esc(st.cima.nombre)} · cara ${esc(st.cara?.cara || '')}` : 'Volver'}</button>
+    <p class="mu-eyebrow">${esc(TIPO_REF[r.tipo])} · OpenStreetMap</p>
+    <h2>${esc(r.nombre || 'Refugio sin nombre')}</h2>
+    <div class="tr-cifras">
+      <div class="tr-cifra"><small>Altitud</small><b>${r.ele ? `${miles(r.ele)} m` : '—'}</b></div>
+      <div class="tr-cifra"><small>Plazas (OSM)</small><b>${r.plazas ?? '—'}</b></div>
+      <div class="tr-cifra"><small>Tipo</small><b>${r.tipo === 'guardado' ? 'Guardado' : r.tipo === 'libre' ? 'Libre' : 'Cabaña'}</b></div>
+    </div>
+    ${cerrado ? '<p class="tr-indicio"><b>Cerrado según OpenStreetMap.</b> Puede estar desactualizado: confírmalo antes.</p>' : ''}
+    <dl class="tr-ref-datos">
+      ${r.gestor ? `<div><dt>Gestiona</dt><dd>${esc(r.gestor)}</dd></div>` : ''}
+      ${web ? `<div><dt>Web</dt><dd><a href="${esc(web)}" target="_blank" rel="noopener">${esc(web.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, ''))} ↗</a></dd></div>` : ''}
+      ${r.telefono ? `<div><dt>Teléfono</dt><dd><a href="tel:${esc(r.telefono.replace(/\s+/g, ''))}">${esc(r.telefono)}</a></dd></div>` : ''}
+      ${r.reserva ? `<div><dt>Reserva</dt><dd>${esc({ yes: 'Sí', no: 'No', recommended: 'Recomendada', required: 'Obligatoria', only: 'Sólo con reserva' }[r.reserva] || r.reserva)}</dd></div>` : ''}
+      ${r.horario && !cerrado ? `<div><dt>Horario (OSM)</dt><dd>${esc(r.horario === '24/7' ? 'Siempre abierto' : r.horario)}</dd></div>` : ''}
+    </dl>
+    <p class="tr-nota">Datos de OpenStreetMap consultados el ${esc(fecha)}. COTA no sabe si hoy está abierto, si hay guarda ni si quedan plazas: confírmalo con el refugio${r.tipo === 'guardado' ? ' o con quien lo gestiona' : ''} antes de salir. <a href="${esc(r.osm)}" target="_blank" rel="noopener">Ver en OpenStreetMap ↗</a></p>
+    ${cimas.length ? `<h3>Cimas del piloto cerca</h3>
+      <ul class="tr-refs">${cimas.map(({ c, d }) => `<li><button type="button" data-cima="${esc(c.nombre)}">
+        <i class="tr-ref tr-ref--cima" aria-hidden="true"></i><span>${esc(nombreCompleto(c))}</span>
+        <small>${miles(c.z)} m · a ${km(d)} en línea recta</small></button></li>`).join('')}</ul>` : ''}`;
+  ponPanel(html);
+  $('panel').querySelector('[data-volver]').onclick = () => { marcaRefugio(null); pintaPanel(); };
 }
 
 function eligeRuta(it) {

@@ -12,7 +12,7 @@
 <link rel="stylesheet" href="mundo/mundo.css">
 <link rel="stylesheet" href="mundo/travesia.css">
 </head>
-<body>
+<body class="tr-armazon">
 
 <header class="mu-cabecera">
   <a class="mu-marca" href="./" aria-label="COTA, volver a la estación">
@@ -45,15 +45,14 @@
 <main class="tr">
   <section class="tr-cab">
     <p class="mu-eyebrow">Esquí de travesía · piloto</p>
-    <h1>Elige cima y cara</h1>
-    <p class="tr-sub">Toca una cima o una cara en el mapa, o elígela en la lista. Cuándo da el sol en cada cara, qué tiempo se espera arriba y abajo, cuánta
-      pendiente tiene y si hay un itinerario conocido. Sobre el relieve real (IGN MDT05).</p>
+    <h1>Conoce las condiciones antes de salir</h1>
+    <p class="tr-sub">Consulta la meteorología y las características del terreno</p>
   </section>
 
   <aside class="tr-aviso" role="note">
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2 20h20L12 3Z M12 10v4 M12 17.2v.1" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
     <div>
-      <b>COTA no evalúa el riesgo de aludes ni recomienda rutas.</b>
+      <b>COTA no evalúa el peligro de aludes ni garantiza la seguridad de una ruta.</b> Ningún itinerario de este mapa es una «ruta segura», y COTA no recomienda rutas de travesía.
       Antes de salir, el boletín oficial de peligro de aludes:
       <a href="https://lauegi.report/" target="_blank" rel="noopener">Centre de Lauegi d’Aran</a> (Arán) ·
       <a href="https://bpa.icgc.cat/" target="_blank" rel="noopener">ICGC</a> (Pirineo catalán).
@@ -64,7 +63,7 @@
     <section class="tr-mapa-caja" aria-label="Mapa de cimas y caras">
       <div class="tr-cimas">
         <label for="selCima">Cima</label>
-        <select id="selCima"></select>
+        <select id="selCima" aria-label="Cima"></select>
         <span class="tr-cimas-n" id="nCimas"></span>
       </div>
       <div class="tr-vista" id="vista" role="group" aria-label="Vista del mapa">
@@ -86,21 +85,36 @@
           <button type="button" id="zTodo" aria-label="Ver todas las cimas">⤢</button>
         </div>
       </div>
-      <div class="tr-leyenda">
+      <!-- Capas del terreno: se encienden y se apagan, y cada una dice qué es. -->
+      <div class="tr-leyenda" role="group" aria-label="Capas">
         <label><input type="checkbox" id="optPendientes" checked> Pendientes</label>
         <span><i style="background:#F59E0B"></i>30–35°</span>
         <span><i style="background:#EF4444"></i>35–40°</span>
         <span><i style="background:#7C3AED"></i>≥ 40°</span>
-        <span><i class="tr-itin"></i>Itinerario (camptocamp u OSM)</span>
+        <label><input type="checkbox" id="optItin" checked> <i class="tr-itin"></i>Itinerarios (camptocamp u OSM)</label>
         <label><input type="checkbox" id="optZonas"> Zonas de aludes cartografiadas (ICGC)</label>
-        <label class="tr-solo3d"><input type="checkbox" id="optOrto"> Ortofoto PNOA (IGN)</label>
+        <label><input type="checkbox" id="optRefugios" checked> <i class="tr-ref tr-ref--guardado"></i>Refugios (OSM)</label>
+        <label class="tr-solo3d"><input type="checkbox" id="optOrto" checked> Ortofoto PNOA (IGN)</label>
+        <details class="tr-capas-que"><summary>Qué es cada capa</summary>
+          <dl>
+            <dt>Pendientes</dt><dd>Inclinación del terreno calculada del MDT05 (IGN, 5 m). Las bandas de 30° o más son las del terreno donde pueden desencadenarse aludes; no dicen si hoy hay peligro.</dd>
+            <dt>Itinerarios</dt><dd>Recorridos publicados en camptocamp u OpenStreetMap. Que estén en el mapa no los hace seguros ni recomendables hoy.</dd>
+            <dt>Zonas de aludes cartografiadas</dt><dd>Zonas donde el ICGC ha documentado aludes (servicio WMS en directo). Fuera de ellas también puede haberlos.</dd>
+            <dt>Refugios</dt><dd>Refugios y cabañas de OpenStreetMap: lleno, guardado (con guarda en temporada); con filete, libre (sin guarda); discontinuo, cabaña o abrigo. COTA no sabe si hoy están abiertos ni si quedan plazas.</dd>
+            <dt>Ortofoto</dt><dd>Fotografía aérea del PNOA (IGN), activada al abrir la vista 3D. Puede no reflejar la nieve de hoy.</dd>
+            <dt>Sol por cara y tiempo arriba y abajo</dt><dd>Calculados: el sol, con el horizonte real; el tiempo, estimado desde el punto COTA más cercano. No son una evaluación de aludes.</dd>
+          </dl>
+        </details>
       </div>
     </section>
 
-    <section class="tr-panel" id="panel" aria-live="polite"></section>
+    <!-- Panel de la cima: al lado en el escritorio, debajo en el teléfono;
+         con las fuentes al final, dentro del mismo desplazamiento. -->
+    <div class="tr-lado">
+      <section class="tr-panel" id="panel" aria-live="polite"></section>
+      <footer class="tr-pie" id="pie"></footer>
+    </div>
   </div>
-
-  <footer class="tr-pie" id="pie"></footer>
 </main>
 
 <script type="module" src="mundo/travesia.js"></script>

@@ -684,6 +684,18 @@ async function inicia() {
   });
   ui.teclasDeGrupo(document);
 
+  // Mensaje principal: hasta que se usa una de sus acciones o se cierra.
+  // Se recuerda en el navegador: no se repite en cada visita.
+  const bv = $('bienvenida');
+  if (bv && guardado('cota.bienvenida', '') !== 'vista') {
+    bv.hidden = false;
+    bv.addEventListener('click', e => {
+      if (!e.target.closest('[data-bv]')) return;
+      bv.hidden = true;
+      guarda('cota.bienvenida', 'vista');
+    });
+  }
+
   // Ajustes
   $('btnAjustes').addEventListener('click', () => {
     const p = $('panelAjustes');

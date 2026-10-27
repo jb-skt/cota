@@ -361,7 +361,7 @@ async function estado(pagina) {
     const s = document.querySelector('#prevision');
     const filas = [...(s?.querySelectorAll('.se-tabla tbody tr') || [])];
     const tramos = filas[0] ? [...filas[0].querySelectorAll('td')].map(td => td.textContent.trim()) : [];
-    const esquia = filas.find(f => f.querySelector('th')?.textContent.includes('¿Se esquía?'));
+    const esquia = filas.find(f => f.querySelector('th')?.textContent.includes('Condicionante'));
     return {
       unaSeccion: !document.getElementById('semana') && !document.querySelector('.mu-nav a[href="#semana"]'),
       vistas: [...(s?.querySelectorAll('.pv-controles button[data-vista]') || [])].map(b => b.textContent.trim()),
@@ -380,8 +380,8 @@ async function estado(pagina) {
   if (deDia.length >= 15 && deDia.every(t => ['Mañ.', 'Tarde', 'Noche'].includes(t))) ok(`${deDia.length} tramos por día y ${semana.tramos.length - deDia.length} de tendencia`);
   else mal(`tramos inesperados: ${semana.tramos.slice(0, 6).join(', ')}… (${deDia.length})`);
   if (semana.tira >= 5) ok(`la tira de ${semana.tira} días sigue arriba con la tabla abierta`); else mal(`la tira tiene ${semana.tira} días`);
-  if (semana.chips && !semana.chipsSinTexto) ok('«¿Se esquía?» con símbolo y texto, no sólo color');
-  else mal('«¿Se esquía?» sin valoración o sin texto accesible');
+  if (semana.chips && !semana.chipsSinTexto) ok('«Condicionante» con icono y texto, sin semáforo');
+  else mal('«Condicionante» sin icono o sin texto accesible');
   // Elegir un sector en el hero cambia también la previsión, y cambiar de
   // vista conserva sector y cota.
   await pagina.evaluate(() => document.querySelector('#prevision button[data-nivel="alta"]').click());
@@ -435,14 +435,15 @@ async function estado(pagina) {
       .map(e => e.textContent.trim());
     return {
       paraEsquiar: filas.filter(f => f.startsWith('Para esquiar')).length,
-      seEsquia: filas.filter(f => f.startsWith('¿Se esquía?')).length,
+      seEsquia: filas.filter(f => f.startsWith('Condicionante')).length,
+      viejo: document.querySelector('main').textContent.includes('¿Se esquía?'),
       sinNieve: doc.nieve_suelo?.estado === 'sin_nieve',
       celdas: celdas.length, celdasMalas: celdas.filter(c => c.classList.contains('pv-celda--mala')).length,
       nieveAcumulada: textos.filter(t => /nieve acumulada/i.test(t)).length,
     };
   });
-  if (!unica.paraEsquiar && unica.seEsquia >= 1) ok(`«¿Se esquía?» en ${unica.seEsquia === 1 ? 'la tabla' : `${unica.seEsquia} tablas`}, ninguna «Para esquiar»`);
-  else mal(`valoraciones con nombres distintos: ${unica.paraEsquiar} «Para esquiar», ${unica.seEsquia} «¿Se esquía?»`);
+  if (!unica.paraEsquiar && !unica.viejo && unica.seEsquia >= 1) ok(`«Condicionante» en ${unica.seEsquia === 1 ? 'la tabla' : `${unica.seEsquia} tablas`}, ningún «¿Se esquía?» ni «Para esquiar»`);
+  else mal(`valoraciones con nombres distintos: ${unica.paraEsquiar} «Para esquiar», ${unica.seEsquia} «Condicionante», «¿Se esquía?» ${unica.viejo ? 'sigue' : 'no está'}`);
   if (!unica.sinNieve) ok('hay nieve acumulada: la rejilla del día valora el tiempo');
   else if (unica.celdas && unica.celdas === unica.celdasMalas) ok('sin nieve acumulada, la rejilla del día no dice «Buena»');
   else mal(`sin nieve acumulada, ${unica.celdas - unica.celdasMalas} de ${unica.celdas} horas de la rejilla no son ✕`);

@@ -672,8 +672,8 @@ const ModelosPantalla = (() => {
   }
   function cabecera() {
     return `<header class="mo-cab"><div class="mo-kick">MODELO COTA / COMPARATIVA</div>
-      <h2 class="mo-titulo">Qué dicen los modelos,<br>y qué dice COTA</h2>
-      <p class="mo-entrada">Tres modelos públicos, cada uno bajado a la altura real del remonte. COTA los contrasta y te dice cuánto se fía.</p></header>`;
+      <h2 class="mo-titulo">Distintas previsiones.<br>Una decisión informada</h2>
+      <p class="mo-entrada">Compara los modelos meteorológicos y sus diferencias</p></header>`;
   }
 
   /* ---------------------------------------------------------- interacción */
