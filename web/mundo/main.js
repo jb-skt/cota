@@ -994,6 +994,8 @@ async function inicia() {
   });
   $('decision').addEventListener('click', e => {
     if (e.target.closest('[data-accion="comparar"]')) abreComparar();
+    const b = e.target.closest('button[data-sector]');
+    if (b) seleccion(b.dataset.sector);
   });
   $('hojaSector').addEventListener('click', e => {
     const b = e.target.closest('button');
@@ -1024,6 +1026,21 @@ async function inicia() {
     else if (esMovil() && app.hoja !== 'cerrado') bajaHoja();
   });
   ui.teclasDeGrupo(document);
+
+  // Mensaje principal: hasta que se usa una de sus acciones o se cierra.
+  // Se recuerda en el navegador: no se repite en cada visita.
+  const bv = $('bienvenida');
+  if (bv && guardado('cota.bienvenida', '') !== 'vista' && !LAB) {
+    bv.hidden = false;
+    bv.addEventListener('click', e => {
+      const a = e.target.closest('[data-bv]');
+      if (!a) return;
+      bv.hidden = true;
+      guarda('cota.bienvenida', 'vista');
+      // «Ver condiciones de hoy» lleva a la tarjeta; el resto, a su vista.
+      if (a.dataset.bv === 'hoy') requestAnimationFrame(() => $('decision').focus?.({ preventScroll: false }));
+    });
+  }
 
   // Capas
   $('btnAjustes').addEventListener('click', () => {

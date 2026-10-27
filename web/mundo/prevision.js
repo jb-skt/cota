@@ -124,7 +124,7 @@ export function valoraSector(sec) {
   return a.nivel >= m.nivel ? a : m;
 }
 
-/** «¿Se esquía?», la única valoración de la web (El día, Previsión y
+/** La valoración interna (El día, Previsión y
  *  Semana): la del tiempo (valoraCota o valoraSector) y, encima, la nieve
  *  acumulada de sueloDelDia: sin nieve, ✕; con poca, como mucho ▲. «Sin
  *  datos» de nieve no la cambia: no es «sin nieve». */
@@ -136,8 +136,29 @@ export function seEsquia(v, suelo) {
   return v;
 }
 
-/** La pastilla de «¿Se esquía?»: símbolo y texto, no sólo color. */
-export const chipEsquia = v => `<span class="pv-chip pv-chip--${NIVELES[v.nivel].id}" title="${esc(NIVELES[v.nivel].texto + (v.motivo ? ': ' + v.motivo : ''))}">${simbolo(v.nivel)}<span class="mu-oculto">${NIVELES[v.nivel].texto}${v.motivo ? ', ' + v.motivo : ''}</span></span>`;
+/** La pastilla del condicionante: icono y texto, sin color de estado. */
+// Se presenta el CONDICIONANTE, no un veredicto: sin semáforo ni nota de
+// calidad, el factor concreto (viento, niebla, nieve…) con su icono neutro.
+export const chipEsquia = v => `<span class="pv-chip pv-chip--fac" title="${esc(factor(v).texto)}">${marcaFactor(v)}<span class="mu-oculto">${esc(factor(v).texto)}</span></span>`;
+
+const FAMILIA_ICONO = { 'viento fuerte': 'viento', 'viento muy fuerte': 'viento', niebla: 'ojo', 'niebla densa': 'ojo',
+  nevando: 'nieve', 'nevando fuerte': 'nieve', lluvia: 'gota', llovizna: 'gota', aguanieve: 'gota',
+  'frío intenso': 'termo', 'sin nieve acumulada': 'nieve', 'poca nieve acumulada': 'nieve' };
+
+/** El condicionante de una valoración, en palabras: «Viento fuerte»,
+ *  «Sin condicionantes» o «Sin datos suficientes». */
+export function factor(v) {
+  if (!v) return { id: 'nada', texto: 'Sin datos' };
+  if (v.nivel === SIN_INFO) return { id: 'sd', texto: 'Sin datos suficientes' };
+  if (!v.motivo) return { id: 'nada', texto: 'Sin condicionantes' };
+  return { id: FAMILIA_ICONO[v.motivo] || 'nada', texto: v.motivo[0].toUpperCase() + v.motivo.slice(1) };
+}
+
+/** Icono neutro del condicionante (los del libro, §05), o un guion. */
+export const marcaFactor = v => {
+  const f = factor(v);
+  return `<i class="pv-fac pv-fac--${f.id}" aria-hidden="true">${IC[f.id] || '–'}</i>`;
+};
 
 /** La estación entera: el nivel que alcanzan al menos tres de los cuatro
  *  sectores. Un sector con niebla no estropea el día si los otros tres
@@ -297,12 +318,12 @@ export function sueloDelDia(doc, fecha, iAhora, normaliza) {
 export function titular(r, dia, suelo) {
   const cuando = dia.largo === 'hoy' ? 'Hoy' : dia.largo[0].toUpperCase() + dia.largo.slice(1);
   if (suelo.estado === 'sin_nieve') {
-    return `${cuando} no se puede esquiar: no hay nieve acumulada.`;
+    return `${cuando}, sin nieve acumulada: el sensor de Bonaigua marca menos de 10 cm.`;
   }
   if (suelo.estado === 'poca') {
-    return `${cuando}, poca nieve para esquiar: sólo se esquiaría donde la estación tenga nieve fabricada, y COTA no tiene su parte.`;
+    return `${cuando}, poca nieve acumulada: menos de 30 cm en el sensor de Bonaigua. Sin el parte no se sabe si hay nieve fabricada.`;
   }
-  const sinDato = suelo.estado === 'sin_datos' ? ' Sin dato de nieve acumulada.' : '';
+  const sinDato = suelo.estado === 'sin_datos' ? ' Sin datos del sensor de nieve.' : '';
   return titularTiempo(r, cuando) + sinDato;
 }
 
@@ -312,18 +333,18 @@ function titularTiempo(r, cuando) {
   if (todo) {
     const cielo = masFrecuente(r.horas.map(h => h.estado.sectores.baqueira?.cotas.alta.cielo.texto
       ?? Object.values(h.estado.sectores)[0].cotas.alta.cielo.texto));
-    return `${cuando}, buen día de esquí de principio a fin: ${(cielo || 'tiempo estable').toLowerCase()} y sin viento que moleste.${nieve}`;
+    return `${cuando}, ${(cielo || 'tiempo estable').toLowerCase()}, sin viento, niebla ni precipitación que condicionen en las cotas que se esquían.${nieve}`;
   }
   if (r.buena) {
     const antes = r.buena.ini > 0, despues = r.buena.fin < r.horas.length - 1;
     const resto = r.motivo ? `${antes && !despues ? 'Antes' : despues && !antes ? 'Después' : 'El resto del día'}, ${r.motivo}.` : '';
     const cuandoFranja = r.buena.n === 1 ? `a las ${r.buena.desde} h` : `de ${r.buena.desde} a ${r.buena.hasta} h`;
-    return `${cuando}, lo mejor es ${cuandoFranja}. ${resto}${nieve}`.trim();
+    return `${cuando}, sin condicionantes ${cuandoFranja}. ${resto}${nieve}`.trim();
   }
   if (r.pasable) {
-    return `${cuando} no hay ninguna franja limpia: ${r.motivo || 'condiciones justas'} en buena parte de la estación. Lo más llevadero, ${r.pasable.n === 1 ? `a las ${r.pasable.desde} h` : `de ${r.pasable.desde} a ${r.pasable.hasta} h`}.${nieve}`;
+    return `${cuando}, ${r.motivo || 'tiempo variable'} en buena parte de la estación; menos ${r.pasable.n === 1 ? `a las ${r.pasable.desde} h` : `de ${r.pasable.desde} a ${r.pasable.hasta} h`}.${nieve}`;
   }
-  return `${cuando}, día malo para esquiar: ${r.motivo || 'mal tiempo'} en casi toda la estación.${nieve}`;
+  return `${cuando}, ${r.motivo || 'mal tiempo'} en casi toda la estación.${nieve}`;
 }
 
 /* ------------------------------------------------------------- pintado */
@@ -367,7 +388,7 @@ export function pintaDia(cont, doc, pano, normaliza, op) {
   const sinNieve = suelo.estado === 'sin_nieve' || suelo.estado === 'poca';
   const f = r.buena || r.pasable;
   const nivelFranja = sinNieve ? (suelo.estado === 'poca' ? 1 : 2) : r.buena ? 0 : r.pasable ? 1 : 2;
-  const franjaEtq = sinNieve ? 'Nieve acumulada' : 'Mejor momento para subir';
+  const franjaEtq = sinNieve ? 'Nieve acumulada' : r.buena ? 'Horas sin condicionantes' : 'Menos condicionantes';
   const franjaTxt = sinNieve ? (suelo.estado === 'poca' ? `Poca · ${suelo.cm} cm` : `Sin nieve · ${suelo.cm} cm`)
     : !f ? 'Ninguna' : f.n === 1 ? `A las ${f.desde} h` : `${f.desde}–${f.hasta} h`;
   // La nieve acumulada sale una sola vez en la portada: aquí. Sin nieve es
@@ -378,8 +399,8 @@ export function pintaDia(cont, doc, pano, normaliza, op) {
   const franjaPie = sinNieve
     ? nieveDonde
     : r.buena
-    ? (r.buena.n === r.horas.length ? 'Todo el día en buenas condiciones' : `${r.buena.n} h seguidas en buenas condiciones`)
-    : r.pasable ? `Sin horas buenas; ésta es la menos mala` : 'Ninguna hora aceptable';
+    ? (r.buena.n === r.horas.length ? 'Sin viento, niebla ni precipitación en todo el día' : `${r.buena.n} h seguidas sin viento, niebla ni precipitación${r.motivo ? `; el resto, ${r.motivo}` : ''}`)
+    : r.pasable ? `${r.motivo ? `${r.motivo[0].toUpperCase()}${r.motivo.slice(1)} el resto del día` : 'El resto del día, más condicionantes'}` : `${r.motivo ? `${r.motivo[0].toUpperCase()}${r.motivo.slice(1)}` : 'Condicionantes'} todo el día`;
 
   const ultimo = r.horas.at(-1).i;
   const prox = r.precipTotal < 0.3 ? proximaPrecip(doc, ultimo + 1, normaliza) : null;
@@ -402,9 +423,9 @@ export function pintaDia(cont, doc, pano, normaliza, op) {
   const fila = id => `<tr><th scope="row">${esc(nombre[id])}</th>${r.horas.map(h => {
     const sec = h.estado.sectores[id];
     const v = seEsquia(valoraSector(sec), suelo);
-    const etq = `${nombre[id]}, ${h.hora} h: ${NIVELES[v.nivel].texto}${v.motivo ? `, ${v.motivo}` : ''}`;
+    const etq = `${nombre[id]}, ${h.hora} h: ${factor(v).texto.toLowerCase()}`;
     return `<td><button type="button" class="pv-celda pv-celda--${NIVELES[v.nivel].id}${h.i === op.iSel ? ' is-sel' : ''}"
-      data-i="${h.i}" data-sector="${id}" title="${esc(etq)}" aria-label="${esc(etq)}">${simbolo(v.nivel)}</button></td>`;
+      data-i="${h.i}" data-sector="${id}" title="${esc(etq)}" aria-label="${esc(etq)}">${marcaFactor(v)}</button></td>`;
   }).join('')}</tr>`;
 
   cont.innerHTML = `
@@ -417,7 +438,7 @@ export function pintaDia(cont, doc, pano, normaliza, op) {
     <div class="pv-resumen${sinNieve ? '' : ' pv-resumen--6'}">
       <div class="pv-franja pv-franja--${NIVELES[nivelFranja].id}">
         <div class="pv-dato__etq">${franjaEtq}</div>
-        <div class="pv-franja__val">${simbolo(nivelFranja)}${franjaTxt}</div>
+        <div class="pv-franja__val">${franjaTxt}</div>
         <div class="pv-dato__pie">${franjaPie}</div>
       </div>
       ${sinNieve ? '' : dato(IC.nieve, 'Nieve acumulada', suelo.cm == null ? 'Sin dato' : `${suelo.cm} cm`, nieveDonde)}
@@ -430,9 +451,11 @@ export function pintaDia(cont, doc, pano, normaliza, op) {
     </div>
     <div class="pv-mapa">
       <div class="pv-mapa__cab">
-        <h3>¿Se esquía? Hora a hora, por sector</h3>
-        <p class="pv-leyenda">${NIVELES.map((n, k) => `<span>${simbolo(k)}${n.texto}</span>`).join('')}
-          <span class="pv-leyenda__nota">Valoración COTA del tiempo en cotas media y alta (viento, precipitación y niebla) y de la nieve acumulada. No es el parte de la estación.</span></p>
+        <h3>Cómo cambiará el tiempo</h3>
+        <p class="pv-leyenda"><span class="pv-leyenda__nota">Consulta las condiciones previstas para las próximas horas: el condicionante de cada sector en cotas media y alta.</span>
+          ${[['viento', 'Viento'], ['ojo', 'Niebla'], ['nieve', 'Nieve'], ['gota', 'Lluvia'], ['termo', 'Frío']].map(([k, t]) => `<span><i class="pv-fac" aria-hidden="true">${IC[k]}</i>${t}</span>`).join('')}
+          <span><i class="pv-fac" aria-hidden="true">–</i>Sin condicionantes</span>
+          <span class="pv-leyenda__nota">Previsión del motor COTA, no el parte de la estación.</span></p>
       </div>
       <div class="pv-mapa__scroll">
         <table class="pv-rejilla">
@@ -779,7 +802,7 @@ export function pintaPrevision(cont, doc, pano, normaliza, op) {
     // la cifra dice más (0,3 km es niebla; 20+ es día limpio).
     ['Visibilidad <small>km</small>', sinMedir('la estación no la mide'), cols.map((c, k) => td(c, k,
       `<span class="pv-vis pv-vis--${c.c.visibilidadCat.id}" title="${esc(c.c.visibilidadCat.texto)}">${km(c.c.visibilidad)}</span>`))],
-    ['¿Se esquía?', sinMedir('la valoración es de la previsión'), cols.map((c, k) => td(c, k,
+    ['Condicionante', sinMedir('es de la previsión'), cols.map((c, k) => td(c, k,
       chipEsquia(seEsquia(c.valor, sueloDe(c.p.fecha)))))],
   ];
 

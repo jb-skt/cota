@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#10243A">
 <meta name="color-scheme" content="light">
 <title>COTA · Baqueira Beret</title>
-<meta name="description" content="El tiempo de Baqueira Beret sobre la propia montaña: sol, nubes, niebla y nieve por sector y por cota, sobre el relieve real de la estación.">
+<meta name="description" content="Consulta el tiempo por sector y cota, descubre dónde se esquía mejor y planifica tu día en la montaña.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@300;400;600&family=Instrument+Sans:wght@400;500;600;700&display=swap">
@@ -31,7 +31,7 @@
       </g>
     </svg>
     <span translate="no">COTA</span>
-    <small>La montaña, de un vistazo</small>
+    <small>El tiempo cambia. Tu plan también</small>
   </a>
 
 
@@ -66,6 +66,18 @@
      (sw.js; main.js → avisoConexion). -->
 <p class="mu-sinred" id="sinConexion" role="status" hidden></p>
 
+<!-- Mensaje principal: se ve hasta que se usa una de sus dos acciones o
+     se cierra (main.js → bienvenida). En el teléfono, sin el subtítulo. -->
+<section class="mu-bienvenida" id="bienvenida" hidden aria-labelledby="bvTit">
+  <p class="mu-bienvenida__tit" id="bvTit">El tiempo cambia. Tu plan también</p>
+  <p class="mu-bienvenida__sub">Consulta el tiempo por sector y cota, descubre dónde se esquía mejor y planifica tu día en la montaña</p>
+  <p class="mu-bienvenida__cta">
+    <a href="#/hoy" class="mu-bienvenida__b" data-bv="hoy">Ver condiciones de hoy</a>
+    <a href="#/prevision" class="mu-bienvenida__b2" data-bv="prevision">Explorar la previsión</a>
+  </p>
+  <button type="button" class="mu-cerrar mu-bienvenida__x" data-bv="cerrar" aria-label="Cerrar">×</button>
+</section>
+
 <!-- Capas: lo que cambia el mapa, no los datos. -->
 <div class="mu-ajustes-panel" id="panelAjustes" hidden role="group" aria-label="Capas">
   <label><input type="checkbox" id="optAnim" checked> Animación atmosférica</label>
@@ -80,8 +92,13 @@
  <!-- ============================================================ HOY -->
  <section class="mu-vista mu-hoy" id="vistaHoy" data-vista="hoy" aria-label="Hoy">
 
-  <!-- Tarjeta de estado: una frase y cuatro datos (hoy.js → pintaTarjeta). -->
-  <section class="mu-tarjeta" id="decision" aria-label="¿Se esquía?" aria-live="polite"><p class="mu-tj__nada" aria-busy="true">Cargando el relieve y la previsión…</p></section>
+  <!-- Encabezado de la vista (escritorio; en el teléfono, sólo para lectores). -->
+  <header class="mu-vista__cab mu-vista__cab--hoy">
+    <h2 class="mu-vista__tit">Hoy en Baqueira</h2>
+    <p class="mu-vista__sub">Consulta las condiciones de cada sector y su evolución durante el día</p>
+  </header>
+  <!-- «Condiciones de hoy»: la frase, cada sector y el próximo cambio (hoy.js → pintaTarjeta). -->
+  <section class="mu-tarjeta" id="decision" aria-label="Condiciones de hoy" aria-live="polite" tabindex="-1"><p class="mu-tj__nada" aria-busy="true">Cargando el relieve y la previsión…</p></section>
 
   <!-- Selector temporal (libro §12, «01»): sin arrastrar nada. -->
   <div class="mu-momento" id="momento">
@@ -92,7 +109,7 @@
   </div>
 
   <div class="mu-mapa-area" id="mapaArea">
-   <section class="mu-hero" id="hero" aria-label="Mapa de la estación">
+   <section class="mu-hero" id="hero" aria-label="El tiempo cambia con la cota: viento, visibilidad y nieve en cada zona de la estación">
     <div class="mu-escena-wrap" id="escenaWrap" data-modo="ajustar">
       <div class="mu-escena" id="escena">
         <canvas id="muCielo" aria-hidden="true"></canvas>
@@ -164,11 +181,19 @@
 
  <!-- ========================================================= MI PLAN -->
  <section class="mu-vista mu-plan" id="vistaPlan" data-vista="plan" aria-label="Mi plan" hidden>
+  <header class="mu-vista__cab">
+    <h2 class="mu-vista__tit">Tu día de esquí, según el tiempo</h2>
+    <p class="mu-vista__sub">Encuentra un recorrido adaptado a tu nivel, tiempo disponible y condiciones previstas</p>
+  </header>
   <section class="mu-ruta" id="ruta" aria-label="Mi plan del día"></section>
  </section>
 
  <!-- ======================================================= PREVISIÓN -->
  <section class="mu-vista mu-previ" id="vistaPrevision" data-vista="prevision" aria-label="Previsión" hidden>
+  <header class="mu-vista__cab">
+    <h2 class="mu-vista__tit">Anticípate a lo que viene</h2>
+    <p class="mu-vista__sub">Consulta cómo evolucionarán las condiciones durante los próximos días</p>
+  </header>
   <section class="mu-prev" id="prevision" aria-label="Previsión por días"></section>
   <!-- Nivel 3: la comparación de modelos de modelos.html, montada aquí
        bajo demanda (modelos.js → ModelosPantalla.montarEn). -->

@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#10243A">
 <meta name="color-scheme" content="light">
 <title>COTA · Laboratorio de escenarios</title>
-<meta name="description" content="El tiempo de Baqueira Beret sobre la propia montaña: sol, nubes, niebla y nieve por sector y por cota, sobre el relieve real de la estación.">
+<meta name="description" content="Consulta el tiempo por sector y cota, descubre dónde se esquía mejor y planifica tu día en la montaña.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@300;400;600&family=Instrument+Sans:wght@400;500;600;700&display=swap">
@@ -31,7 +31,7 @@
       </g>
     </svg>
     <span translate="no">COTA</span>
-    <small>La montaña, de un vistazo</small>
+    <small>El tiempo cambia. Tu plan también</small>
   </a>
 
 
@@ -87,7 +87,7 @@
  <section class="mu-vista mu-hoy" id="vistaHoy" data-vista="hoy" aria-label="Hoy">
 
   <!-- Tarjeta de estado: una frase y cuatro datos (hoy.js → pintaTarjeta). -->
-  <section class="mu-tarjeta" id="decision" aria-label="¿Se esquía?" aria-live="polite"><p class="mu-tj__nada" aria-busy="true">Cargando el relieve y la previsión…</p></section>
+  <section class="mu-tarjeta" id="decision" aria-label="Condiciones de hoy" aria-live="polite" tabindex="-1"><p class="mu-tj__nada" aria-busy="true">Cargando el relieve y la previsión…</p></section>
 
   <!-- Selector temporal (libro §12, «01»): sin arrastrar nada. -->
   <div class="mu-momento" id="momento">
@@ -98,7 +98,7 @@
   </div>
 
   <div class="mu-mapa-area" id="mapaArea">
-   <section class="mu-hero" id="hero" aria-label="Mapa de la estación">
+   <section class="mu-hero" id="hero" aria-label="El tiempo cambia con la cota: viento, visibilidad y nieve en cada zona de la estación">
     <div class="mu-escena-wrap" id="escenaWrap" data-modo="ajustar">
       <div class="mu-escena" id="escena">
         <canvas id="muCielo" aria-hidden="true"></canvas>

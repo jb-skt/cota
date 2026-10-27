@@ -17,7 +17,7 @@
 
 import { iconoCota, iconoLineal } from './ui.js';
 import { cotaNieve, estadoCielo } from './meteo.js';
-import { partes, nombreDia, valoraCota, NIVELES, simbolo, flecha, rumbo, docLargo,
+import { partes, nombreDia, valoraCota, NIVELES, simbolo, flecha, rumbo, docLargo, factor, marcaFactor,
          diasEntre, sensHTML, seEsquia, chipEsquia, cabeceraPrevision,
          conectaControles, guardaTira } from './prevision.js';
 
@@ -233,8 +233,7 @@ export function tiraSemana(cols, hoy, sel = null) {
     return `<li><button type="button" class="se-dia" data-tabla="1" data-vista="tramos" data-dia="${f}" aria-pressed="${f === sel}">
       <span class="se-dia__nom">${esc(nom)}</span>
       <span class="se-dia__cielo" title="${esc(rep.cielo.texto)}">${iconoLineal(iconoCota(rep, false), 26)}</span>
-      ${v ? `<span class="se-dia__esq">${simbolo(v.nivel)}${NIVELES[v.nivel].corto}</span>
-        ${v.motivo && !comun ? `<span class="se-dia__por">${esc(v.motivo)}</span>` : ''}` : ''}
+      ${v ? `<span class="se-dia__esq">${marcaFactor(v)}${esc(factor(v).texto)}</span>` : ''}
       <span class="se-dia__nieve">${nieve >= 0.5 ? `<b>${Math.round(nieve)} cm</b> nieve nueva` : 'Sin nieve nueva'}</span>
       <span class="se-dia__t">${tMax.length ? grados(Math.max(...tMax)) : '—'}<small> / ${noche?.temperatura != null ? grados(noche.temperatura) : '—'}</small></span>
       <span class="se-dia__viento">${(() => { const r = deDia.map(c => c.rachas).filter(Number.isFinite);
@@ -269,7 +268,7 @@ export function detalleDia(cols, fecha, hoy, lugar) {
     if (a.temperatura != null && b.temperatura != null && Math.sign(a.temperatura) !== Math.sign(b.temperatura) && Math.abs(a.temperatura - b.temperatura) >= 1)
       cambios.push(`${may(etq(b))}: la temperatura pasa de ${grados(a.temperatura)} a ${grados(b.temperatura)}.`);
     const va = esquiaTramo(a), vb = esquiaTramo(b);
-    if (va && vb && va.nivel !== vb.nivel) cambios.push(`${may(etq(b))}: ${NIVELES[vb.nivel].texto.toLowerCase()}${vb.motivo ? ` (${vb.motivo})` : ''}.`);
+    if (va && vb && va.nivel !== vb.nivel) cambios.push(`${may(etq(b))}: ${factor(vb).texto.toLowerCase()}.`);
   }
   const dud = del.filter(c => c.acuerdo === 'discrepan' || c.acuerdo === 'discrepan_algo');
   const incert = !del.some(c => c.acuerdo) ? 'Sin datos de acuerdo entre modelos para este día.'
@@ -353,7 +352,7 @@ export function pintaSemana(cont, doc, pano, normaliza, op) {
     ['Rachas <small>km/h</small>', cols.map((c, k) => td(k,
         `<span class="pv-racha${(c.rachas ?? 0) >= 60 ? ' is-fuerte' : ''}">${Math.round(c.rachas ?? 0)}</span>`)),
       tend.map((t, k) => tdT(k, `<span class="pv-racha${(t.D.rachas[t.k] ?? 0) >= 60 ? ' is-fuerte' : ''}">${Math.round(t.D.rachas[t.k] ?? 0)}</span>`))],
-    ['¿Se esquía?', cols.map((c, k) => { const v = esquiaTramo(c);
+    ['Condicionante', cols.map((c, k) => { const v = esquiaTramo(c);
         return td(k, v ? chipEsquia(v) : sinValor('De noche no se valora')); }),
       tend.map((t, k) => tdT(k, sinValor('Sin valoración a más de una semana')))],
     ['Modelos', cols.map((c, k) => td(k, acuerdoHTML(c.acuerdo))),
@@ -392,7 +391,7 @@ export function pintaSemana(cont, doc, pano, normaliza, op) {
       de noche se esquía por la mañana. La nieve y la lluvia son el total del tramo; el viento, el más fuerte. Hasta el
       día 3 los tramos salen de las horas; del día 4 al ${(L?.dia_tendencia ?? 8) - 1}, de bloques de 6 h asignados por
       su hora central, con menos detalle; desde el día ${L?.dia_tendencia ?? 8}, la tendencia, un valor por día.
-      «¿Se esquía?» es la valoración COTA del tiempo y, además, de la nieve acumulada: la medida ahora en
+      «Condicionante» es lo que más pesa en el tramo (viento, niebla, precipitación, frío) y la nieve acumulada: la medida ahora en
       ${esc(suelo?.estacion?.nombre || 'Bonaigua')} más la prevista hasta ese tramo, sin restar la que se funda.
       No es el parte de la estación. La cota de nieve es una estimación: el isocero menos 200 m.</p>` : ''}`;
 

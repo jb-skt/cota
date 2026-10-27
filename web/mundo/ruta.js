@@ -1015,7 +1015,8 @@ export function precalculaRuta(doc, pano, sol, op) {
   if (!doc || !sol?.tramos) return;
   const dias = diasDisponibles(doc, op.iAhora);
   if (!dias.length) return;
-  const fecha = dias.some(d => d.fecha === op.fecha) ? op.fecha : dias[0].fecha;
+  const tarde = partes(doc.horas[op.iAhora]).hora >= 16 && dias[0].fecha === partes(doc.horas[op.iAhora]).fecha && dias[1];
+  const fecha = dias.some(d => d.fecha === op.fecha) ? op.fecha : (tarde ? dias[1] : dias[0]).fecha;
   const w = trabajador(doc, pano, sol);
   if (w) pide(w, claveDe(doc, fecha, op.iAhora, op.nivel, op.inicio, op.afluencia, extras(op)),
     { fecha, iAhora: op.iAhora, nivel: op.nivel, inicio: op.inicio, afluencia: op.afluencia, ...extras(op) }, false);
@@ -1096,7 +1097,9 @@ export function pintaRuta(cont, doc, pano, sol, normaliza, op) {
   cont.hidden = false;
   const dias = diasDisponibles(doc, op.iAhora);
   if (!dias.length) { cont.innerHTML = ''; return; }
-  const fecha = dias.some(d => d.fecha === op.fecha) ? op.fecha : dias[0].fecha;
+  // Pasadas las 16 h ya no da tiempo a un plan hoy: por defecto, mañana.
+  const tarde = partes(doc.horas[op.iAhora]).hora >= 16 && dias[0].fecha === partes(doc.horas[op.iAhora]).fecha && dias[1];
+  const fecha = dias.some(d => d.fecha === op.fecha) ? op.fecha : (tarde ? dias[1] : dias[0]).fecha;
   // Sin nieve acumulada no hay recorrido que recomendar (prevision.js): el
   // plan se calcula igual, con el tiempo real, pero se rotula «Simulado» y
   // se dice que hoy no se puede esquiar (lo pidió Javier para verlo fuera de
@@ -1165,7 +1168,7 @@ export function pintaRuta(cont, doc, pano, sol, normaliza, op) {
     <header class="mu-cap">
       <p class="mu-cap__kick">${simulado
         ? '<span class="mu-natur mu-natur--sim">Simulado</span> Mi plan · así sería con nieve'
-        : '<span class="mu-natur mu-natur--est">Estimado</span> Mi plan · recomendación COTA'}</p>
+        : '<span class="mu-natur mu-natur--est">Estimado</span> Mi plan · propuesta COTA'}</p>
       <h2 class="mu-cap__tit">${calculando ? 'Calculando el plan…' : esc(ruta?.titular || 'Sin plan para este día')}</h2>
       ${simulado ? `<p class="pv-nota rt-simulado">${esc(`${suelo.estado === 'poca' ? 'Poca nieve para esquiar' : 'No hay nieve para esquiar'}. Este recorrido es una simulación con el tiempo previsto de ese día, como si la estación estuviera innivada y abierta: no es una recomendación para ir.`)}</p>` : ''}
       <div class="pv-controles rt-controles">
@@ -1189,7 +1192,7 @@ export function pintaRuta(cont, doc, pano, sol, normaliza, op) {
     </header>`;
 
   // Las dos alternativas, con objetivos distintos.
-  const ALT = { A: 'Plan A · mejores condiciones', B: 'Plan B · más kilómetros y variedad' };
+  const ALT = { A: 'Plan A · según el tiempo', B: 'Plan B · más kilómetros y variedad' };
   const resumenAlt = (rr, id) => !rr?.resumen ? (rr ? 'sin plan' : 'calculando…')
     : `${rr.resumen.orden.map(nombre).join(' → ') || '—'} · ${dec1(rr.resumen.km)} km · ${rr.resumen.subidas} subidas`;
   const alternativas = `<div class="rt-alt" role="group" aria-label="Alternativa">${['A', 'B'].map(id => {

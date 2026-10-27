@@ -233,3 +233,19 @@ body.tr-armazon { display: flex; flex-direction: column; height: 100dvh; overflo
 .tr-ref-datos { margin: 8px 0; display: grid; gap: 6px; font-size: 13.5px; }
 .tr-ref-datos dt { font-size: 10px; letter-spacing: 1.1px; text-transform: uppercase; font-weight: 750; color: var(--acero); }
 .tr-ref-datos dd { margin: 2px 0 0; }
+@media (max-width: 900px) {
+  /* Más mapa en el teléfono: el panel cede alto y el recuento de cimas se va
+     (está en el selector). La advertencia y los boletines se quedan. */
+  .tr-armazon .tr-cuerpo { grid-template-rows: minmax(0, 64%) minmax(0, 36%); }
+  .tr-armazon .tr-cimas-n { display: none; }
+  .tr-armazon .tr-cimas { margin-bottom: 4px; }
+  .tr-armazon .tr-cimas label { display: none; }
+  .tr-armazon .tr-cimas select { flex: 1; }
+  .tr-armazon .tr-mapa-caja { gap: 4px; }
+}
+@media (min-width: 901px) {
+  .tr-armazon .tr-cab { display: block; flex: none; padding: 10px var(--gutter) 6px; }
+  .tr-armazon .tr-cab .mu-eyebrow { display: none; }
+  .tr-armazon .tr-cab h1 { font-size: 24px; margin: 0; }
+  .tr-armazon .tr-cab .tr-sub { margin: 2px 0 0; font-size: 13.5px; }
+}

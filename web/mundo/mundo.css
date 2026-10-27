@@ -1411,3 +1411,82 @@ p.mu-hs__lee { margin: 8px 0 0; font-size: 13px; line-height: 1.45; color: var(-
 }
 /* Hueco del detalle mientras no se ha pintado: así entra en la vista al bajar. */
 .mu-hs__exp[aria-busy="true"] { min-height: 400px; }
+
+/* ===================================================== textos (marketing)
+   Mensaje principal: una franja, hasta que se usa o se cierra. En el
+   teléfono sólo el lema y las dos acciones: no desplaza el mapa. */
+.mu-bienvenida {
+  flex: none; position: relative; display: flex; align-items: center; gap: 6px 18px; flex-wrap: wrap;
+  padding: 10px 56px 10px var(--gutter); background: var(--hielo); border-bottom: 1px solid var(--linea);
+}
+.mu-bienvenida p { margin: 0; }
+.mu-bienvenida__tit { font-family: var(--fuente-titulo); font-weight: 400; font-size: 19px; color: var(--marino); letter-spacing: -.2px; }
+.mu-bienvenida__sub { font-size: 13.5px; color: var(--piedra); max-width: 62ch; }
+.mu-bienvenida__cta { display: flex; gap: 8px; margin-left: auto !important; }
+.mu-bienvenida__b, .mu-bienvenida__b2 {
+  display: inline-flex; align-items: center; min-height: 40px; padding: 0 14px; border-radius: 9px;
+  font-size: 13px; font-weight: 650;
+}
+.mu-bienvenida__b { background: var(--marino); color: #fff; }
+.mu-bienvenida__b2 { color: var(--senal-texto); border: 1px solid #C9D9EA; background: #fff; }
+.mu-bienvenida__x { position: absolute; right: 10px; top: 50%; transform: translateY(-50%); }
+@media (max-width: 999px) {
+  /* Una sola fila: lema, la acción principal y cerrar. */
+  .mu-bienvenida { padding: 4px 52px 4px 12px; gap: 8px; flex-wrap: nowrap; }
+  .mu-bienvenida__sub, .mu-bienvenida__b2 { display: none !important; }
+  .mu-bienvenida__tit { font-size: 15px; flex: 1; min-width: 0; line-height: 1.2; }
+  .mu-bienvenida__cta { margin-left: 0 !important; flex: none; }
+  .mu-bienvenida__b { min-height: 44px; font-size: 12.5px; padding: 0 10px; }
+}
+@media (pointer: coarse) { .mu-bienvenida__b, .mu-bienvenida__b2 { min-height: 48px; } }
+
+/* Encabezado de cada vista: uno, con una frase. */
+.mu-vista__cab { padding: 16px var(--gutter) 0; max-width: 1240px; margin: 0 auto; }
+.mu-vista__tit { margin: 0; font-family: var(--fuente-titulo); font-weight: 300; font-size: var(--tipo-h2); color: var(--marino); letter-spacing: -.4px; line-height: 1.1; }
+.mu-vista__sub { margin: 4px 0 0; font-size: 14px; color: var(--piedra); }
+.mu-vista__cab--hoy { grid-area: cabecera; padding: 14px 20px 0; margin: 0; background: var(--carta); border-right: 1px solid var(--linea); }
+.mu-vista__cab--hoy .mu-vista__tit { font-size: 24px; }
+.mu-hoy { grid-template-rows: auto auto minmax(0, 1fr); grid-template-areas: "cabecera mapa" "tarjeta mapa" "hoja mapa"; }
+@media (max-width: 999px) {
+  .mu-vista__cab--hoy { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); padding: 0; }
+  .mu-vista__cab { padding-top: 12px; }
+  .mu-hoy { grid-template-rows: auto auto minmax(0, 1fr); grid-template-areas: "tarjeta" "momento" "mapa"; }
+}
+
+/* «Condiciones de hoy»: el condicionante, sin semáforo. */
+.mu-tarjeta { outline: none; }
+.mu-tj__kick { margin: 0 0 4px; }
+.mu-tj__nom { font-size: 10.5px; letter-spacing: 1.6px; text-transform: uppercase; font-weight: 800; color: var(--acero); }
+.mu-tj__secs { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+.mu-tj__secs button {
+  width: 100%; text-align: left; font: inherit; cursor: pointer; min-height: 44px; padding: 5px 9px;
+  background: var(--papel); border: 1px solid var(--linea); border-radius: 8px; color: var(--texto); display: grid; gap: 1px;
+}
+.mu-tj__secs b { font-size: 10.5px; letter-spacing: .12em; text-transform: uppercase; color: var(--acero); font-weight: 700; }
+.mu-tj__secs span { display: flex; align-items: center; gap: 5px; font-size: 13px; font-weight: 650; color: var(--marino); flex-wrap: wrap; }
+.mu-tj__secs small { font-weight: 500; color: var(--piedra); }
+.mu-tj__cambio { margin: 8px 0 0; font-size: 13px; color: var(--texto); }
+.mu-tj__cambio span { font-size: 10.5px; letter-spacing: 1.1px; text-transform: uppercase; font-weight: 750; color: var(--acero); margin-right: 6px; }
+@media (max-width: 999px) {
+  .mu-tj__kick { display: none; }
+  .mu-tj__secs { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; }
+  .mu-tj__secs button { padding: 4px 6px; min-height: 48px; }
+  .mu-tj__secs span { font-size: 11.5px; line-height: 1.2; }
+  .mu-tj__secs small { display: none; }
+  .mu-tj__cambio { margin-top: 4px; font-size: 12px; }
+}
+@media (max-width: 359px) { .mu-tj__secs { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+/* Iconos de condicionante: neutros, sin color de estado. */
+.pv-fac { display: inline-grid; place-items: center; width: 18px; height: 18px; flex: none; font-style: normal; color: var(--piedra); font-weight: 700; }
+.pv-fac svg { width: 16px; height: 16px; }
+.pv-celda--buena, .pv-celda--regular, .pv-celda--mala, .pv-celda--sininfo { background: var(--papel); }
+.pv-celda .pv-fac svg { width: 15px; height: 15px; }
+.pv-franja--buena, .pv-franja--regular, .pv-franja--mala, .pv-franja--sininfo { background: var(--carta); border-color: var(--linea); }
+.pv-chip--fac { background: none; display: inline-flex; align-items: center; }
+.mu-hs__val { background: var(--papel) !important; border-color: var(--linea) !important; }
+.se-dia__esq { display: flex; align-items: center; gap: 4px; font-size: 12px; }
+.mu-etq .pv-fac { color: var(--marino); }
+.mu-listasec__tab caption b { display: block; font-family: var(--fuente-titulo); font-weight: 400; font-size: 18px; color: var(--marino); margin-bottom: 2px; }
+
+/* Travesía: su encabezado, compacto, en el escritorio. */
