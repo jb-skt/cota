@@ -1164,20 +1164,16 @@ export function pintaRuta(cont, doc, pano, sol, normaliza, op) {
   const hasta = x.durMin != null ? Math.min(CIERRA, desde + x.durMin) : CIERRA;
   const nombre = id => NOMBRE_SECTOR[id] || id;
 
-  // Configuración: lo justo. Día, nivel, desde dónde, a qué hora y cuánto
-  // tiempo; lo demás, plegado en «Preferencias».
-  const cabecera = `
-    <header class="mu-cap">
-      <p class="mu-cap__kick">${simulado
-        ? '<span class="mu-natur mu-natur--sim">Simulado</span> Así sería con nieve'
-        : '<span class="mu-natur mu-natur--est">Estimado</span> Propuesta COTA'}</p>
-      <h2 class="mu-cap__tit">${calculando ? 'Calculando el plan…' : esc(ruta?.titular || 'Sin plan para este día')}</h2>
-      ${simulado ? `<p class="pv-nota rt-simulado">${esc(`${suelo.estado === 'poca' ? 'Poca nieve para esquiar' : 'No hay nieve para esquiar'}. Este recorrido es una simulación con el tiempo previsto de ese día, como si la estación estuviera innivada y abierta: no es una recomendación para ir.`)}</p>` : ''}
-      <div class="pv-controles rt-controles">
-        ${pestanasDia('ruta', dias, fecha)}
-        <div class="rt-grupo"><span class="rt-grupo__etq">Nivel</span>${seg('Nivel', NIVELES_ESQUI, op.nivel, 'nivel')}</div>
-        <div class="rt-grupo"><span class="rt-grupo__etq">Salgo de</span>${seg('Punto de partida', ENTRADAS, op.inicio, 'inicio')}</div>
-        <div class="rt-grupo rt-grupo--fila">
+  // Primero lo que elige la persona, en un formulario de una fila por
+  // pregunta (etiqueta a la izquierda, todo alineado); después, el plan.
+  const fila = (etq, cuerpo, ayuda = '') => `<div class="rt-fila"><span class="rt-fila__etq">${etq}</span>
+    <div class="rt-fila__campo">${cuerpo}${ayuda ? `<small class="rt-ayuda">${esc(ayuda)}</small>` : ''}</div></div>`;
+  const cabecera = `<div class="rt-cabecera">
+    <section class="rt-config rt-controles" aria-label="Elige tu día">
+      ${fila('Día', pestanasDia('ruta', dias, fecha))}
+      ${fila('Nivel', seg('Nivel', NIVELES_ESQUI, op.nivel, 'nivel'), MOVILIDAD[op.nivel] || '')}
+      ${fila('Salgo de', seg('Punto de partida', ENTRADAS, op.inicio, 'inicio'))}
+      ${fila('Horario', `<div class="rt-horario">
           <label class="rt-campo">Empiezo a las
             <input type="time" id="rtDesde" min="09:00" max="16:00" step="900" value="${hhmm(desde).padStart(5, '0')}"></label>
           <label class="rt-campo">Acabo a las
@@ -1186,15 +1182,20 @@ export function pintaRuta(cont, doc, pano, sol, normaliza, op) {
             <select id="rtDur">${[[120, '2 h'], [180, '3 h'], [240, '4 h'], [300, '5 h'], ['', 'Hasta el cierre']].map(([v, t]) =>
               `<option value="${v}"${String(x.durMin ?? '') === String(v) ? ' selected' : ''}>${t}</option>`).join('')}
               ${x.durMin != null && ![120, 180, 240, 300].includes(x.durMin) ? `<option value="${x.durMin}" selected>${hhmm(x.durMin).replace(':00', ' h').replace(':', ' h ')}</option>` : ''}</select></label>
-        </div>
-        <details class="rt-pref"${x.sinNegras || x.zonas.length ? ' open' : ''}><summary>Preferencias</summary>
+        </div>`)}
+      ${fila('Preferencias', `<div class="rt-chips">
           <label class="rt-check"><input type="checkbox" id="rtNegras"${x.sinNegras ? ' checked' : ''}> Evitar pistas negras</label>
-          <fieldset class="rt-zonas"><legend>Prefiero estas zonas</legend>${ORDEN.map(id =>
+          <fieldset class="rt-zonas"><legend>Prefiero</legend>${ORDEN.map(id =>
             `<label class="rt-check"><input type="checkbox" data-zona="${id}"${x.zonas.includes(id) ? ' checked' : ''}> ${nombre(id)}</label>`).join('')}</fieldset>
-        </details>
-      </div>
-      <p class="rt-movilidad">${esc(MOVILIDAD[op.nivel] || '')}</p>
-    </header>`;
+        </div>`)}
+    </section>
+    <header class="mu-cap rt-res">
+      <p class="mu-cap__kick">${simulado
+        ? '<span class="mu-natur mu-natur--sim">Simulado</span> Así sería con nieve'
+        : '<span class="mu-natur mu-natur--est">Estimado</span> Propuesta COTA'}</p>
+      <h2 class="mu-cap__tit">${calculando ? 'Calculando el plan…' : esc(ruta?.titular || 'Sin plan para este día')}</h2>
+      ${simulado ? `<p class="pv-nota rt-simulado">${esc(`${suelo.estado === 'poca' ? 'Poca nieve para esquiar' : 'No hay nieve para esquiar'}. Este recorrido es una simulación con el tiempo previsto de ese día, como si la estación estuviera innivada y abierta: no es una recomendación para ir.`)}</p>` : ''}
+    </header></div>`;
 
   // Las dos alternativas, con objetivos distintos.
   const ALT = { A: 'Plan A · el más aprovechado según las condiciones', B: 'Plan B · más kilómetros y variedad' };
@@ -1228,18 +1229,21 @@ export function pintaRuta(cont, doc, pano, sol, normaliza, op) {
         <div><dt>Subidas</dt><dd>${r.subidas}</dd></div>
         <div><dt>Pistas distintas</dt><dd>${r.distintas}</dd></div>
       </dl>
-      ${porques ? `<h3 class="rt-sub">Por qué este orden</h3><ul class="rt-porque">${porques}</ul>` : ''}
-      <h3 class="rt-sub">Cambios previstos durante la jornada</h3>
-      <p class="rt-nota-c">${cambios.length ? esc(cambios.join(' · ')) : 'Sin cambios de la valoración en la estación durante el plan.'}</p>
+      <div class="rt-tarjeta__porque">
+        ${porques ? `<div><h3 class="rt-sub">Por qué este orden</h3><ul class="rt-porque">${porques}</ul></div>` : ''}
+        <div><h3 class="rt-sub">Cambios previstos durante la jornada</h3>
+          <p class="rt-nota-c">${cambios.length ? esc(cambios.join(' · ')) : 'Sin cambios de la valoración en la estación durante el plan.'}</p></div>
+      </div>
+      <p class="rt-aviso">Sin parte oficial: supone abiertas todas las pistas y remontes. No es un itinerario operativo confirmado.</p>
+    </section>`;
+  // Los límites y el criterio, juntos al final, después del recorrido.
+  const saber = `
       <h3 class="rt-sub">Lo que el plan no sabe</h3>
       <ul class="rt-limites">
-        <li>Sin parte oficial: supone abiertas todas las pistas y remontes. No es un itinerario operativo confirmado.</li>
         <li>Recorrido sobre la red de pistas, remontes y enlaces de OpenStreetMap: verificable, pero no oficial.</li>
         <li>Horas, subidas y bajadas estimadas; colas ${op.afluencia ? 'medidas' : 'estimadas, sin datos de afluencia'}; estado de la nieve estimado, sin validar.</li>
         <li>No usa tu ubicación: para rehacerlo desde otro sitio u otra hora, cámbialos arriba. Se rehace solo cuando llega una previsión nueva (cada 6 h); los cierres de remontes no, porque COTA no tiene el parte.</li>
-      </ul>
-      <p class="rt-acciones"><button type="button" class="pv-ir__btn" data-recalcula="1">Recalcular con la previsión actual</button></p>
-    </section>`;
+      </ul>`;
 
   const controles = () => {
     cont.querySelector('.rt-controles').onclick = e => {
@@ -1278,7 +1282,7 @@ export function pintaRuta(cont, doc, pano, sol, normaliza, op) {
   // vaciar la sección haría saltar la página entera.
   if (calculando) {
     const panel = cont.querySelector('#ruta-panel');
-    const cab = cont.querySelector('header.mu-cap');
+    const cab = cont.querySelector('.rt-cabecera');
     if (panel && cab) {
       panel.setAttribute('aria-busy', 'true');
       // Los controles, ya con lo elegido (la hora, la duración…): si no,
@@ -1295,18 +1299,20 @@ export function pintaRuta(cont, doc, pano, sol, normaliza, op) {
   const vieneDeEspera = cont.classList.contains('rt-calculando');
   cont.classList.remove('rt-calculando');
 
-  // Primero la tarjeta del recorrido, después el mapa y el detalle
-  // cronológico con las explicaciones: todo a la vista.
+  // Primero la tarjeta del recorrido, después el detalle cronológico con el
+  // mapa al lado (encima en el teléfono) y, al final, los límites: todo a la vista.
   const mapaHtml = bloques.length ? `<div class="rt-mapa-wrap">${mapa(pano, sol, ruta, sel, op.lamina)}
       <p class="rt-mapa__nota">El recorrido de la alternativa elegida: P es donde empiezas; cada número, una etapa
         con sus remontes y bajadas; en discontinua, traslados y vuelta. Trazado de OpenStreetMap: no confirma que esté abierto.</p></div>` : '';
   cont.innerHTML = `${cabecera}
     <div role="tabpanel" id="ruta-panel" aria-labelledby="ruta-dia-${fecha}"${vieneDeEspera ? ' class="rt-aparece"' : ''}>
     ${alternativas}
-    ${bloques.length ? `${tarjeta}${mapaHtml}` : `<p class="pv-nota">${esc(ruta?.titular || 'No hay pistas de este nivel con datos para este día.')}</p>`}
+    ${bloques.length ? tarjeta : `<p class="pv-nota">${esc(ruta?.titular || 'No hay pistas de este nivel con datos para este día.')}</p>`}
     ${bloques.length ? `<div class="rt-cuerpo">
+      ${mapaHtml}
       <ol class="rt-linea">${ruta.items.map(x => itemHtml(x, sel)).join('')}</ol>
     </div>
+    <section class="rt-saber" aria-label="Lo que el plan no sabe">${saber}
     <p class="pv-nota">Criterio COTA, sin validar contra observación. El estado de la nieve se estima con el sol que
       recibe cada ladera (relieve real del MDT05, con la sombra de los picos), la temperatura a su altitud y el viento:
       tras una nevada, rachas de ${TRANSPORTE_RACHA} km/h o más barren las caras expuestas por encima de
@@ -1315,7 +1321,9 @@ export function pintaRuta(cont, doc, pano, sol, normaliza, op) {
       remonte; bajada a ${NIVELES_ESQUI.map(n => `${Math.round(n.velocidad * 3.6)} km/h`).join(', ')} de media según el nivel;
       colas ${op.afluencia ? 'medidas' : 'estimadas (todavía no se mide la afluencia)'}. Horario supuesto de 9:00 a 16:30.
       Plan B: cuenta la distancia bajada y premia pisar más sectores; sólo evita las horas con tiempo complicado.
-      Las acumulaciones de viento fuera de pista son terreno de aludes: consulta el boletín.</p>` : ''}
+      Las acumulaciones de viento fuera de pista son terreno de aludes: consulta el boletín.</p>
+    <p class="rt-acciones"><button type="button" class="pv-ir__btn" data-recalcula="1">Recalcular con la previsión actual</button></p>
+    </section>` : ''}
     </div>`;
 
   controles();

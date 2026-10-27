@@ -78,7 +78,11 @@ meteorológico), `docs/COTA_MOUNTAIN_MODEL.md` (validaciones y su evidencia),
   observados. El **plan del día** es una página aparte, `web/plan.html`
   (`mundo/plan.js` + `ruta.js`), con planes A y B, hora de empezar, hora de
   acabar o duración y preferencias; los enlaces viejos (`#ruta`, `?aparco`,
-  `?plan`…) redirigen allí. Travesía: refugios en blanco con su nombre.
+  `?plan`…) redirigen allí. Maquetación (2026-10-27, tarde): primero lo que se
+  elige, en una tarjeta con una fila por pregunta (Día, Nivel, Salgo de,
+  Horario, Preferencias a la vista, etiqueta a la izquierda); después el
+  titular, A/B y el resumen; las etapas a la izquierda con el mapa fijo al
+  lado (encima en el teléfono); «Lo que el plan no sabe» y el criterio, al final. Travesía: refugios en blanco con su nombre.
 
 - **Portada** (`web/index.html`): mini mundo (panorama del relieve
   real con el tiempo dibujado encima), «Ahora», «El día en la estación», «Tu plan del

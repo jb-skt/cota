@@ -719,13 +719,16 @@ input, select, textarea { font-size: 16px; }
 
 /* ======================================================== ruta del día */
 .mu-ruta { padding: 34px var(--gutter) 30px; border-top: 1px solid var(--linea); scroll-margin-top: 64px; background: var(--carta); }
-.rt-controles { align-items: flex-end; }
-.rt-grupo { display: flex; flex-direction: column; gap: 4px; }
-.rt-grupo__etq { font-size: 9.5px; letter-spacing: 1.2px; text-transform: uppercase; font-weight: 800; color: var(--acero); }
-.rt-cuerpo { display: grid; gap: 18px; max-width: 1400px; grid-template-columns: 1fr; }
-@media (min-width: 1000px) { .rt-cuerpo { grid-template-columns: minmax(340px, 0.9fr) 1.4fr; align-items: start; } }
+.rt-cuerpo { display: grid; gap: 18px; grid-template-columns: minmax(0, 1fr); }
+/* En pantalla ancha, las etapas a la izquierda y el mapa al lado, quieto
+   mientras se recorren; en el teléfono, el mapa encima. */
+@media (min-width: 1000px) {
+  .rt-cuerpo { grid-template-columns: minmax(360px, 1fr) minmax(0, 1.25fr); grid-template-areas: "linea mapa"; align-items: start; }
+  .rt-cuerpo > .rt-linea { grid-area: linea; }
+  .rt-cuerpo > .rt-mapa-wrap { grid-area: mapa; position: sticky; top: 74px; }
+}
 
-.rt-linea { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.rt-linea { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; container-type: inline-size; }
 .rt-bloque { border: 1px solid var(--linea); border-radius: 12px; background: var(--papel); overflow: hidden; }
 .rt-bloque.is-sel { border-color: var(--senal); background: var(--carta); box-shadow: 0 0 0 1px var(--senal); }
 .rt-bloque__cab {
@@ -733,7 +736,8 @@ input, select, textarea { font-size: 16px; }
   display: grid; grid-template-columns: 30px auto 1fr; grid-template-areas: "num hora donde" "num estado estado";
   align-items: center; gap: 2px 10px; color: var(--marino);
 }
-@media (min-width: 560px) {
+/* Por el ancho de la lista, no de la pantalla: a su lado va el mapa. */
+@container (min-width: 480px) {
   .rt-bloque__cab { grid-template-columns: 30px 74px 1fr auto; grid-template-areas: "num hora donde estado"; }
 }
 .rt-num {
@@ -795,7 +799,6 @@ input, select, textarea { font-size: 16px; }
 .rt-nota-linea .rt-hora, .rt-paso-linea .rt-hora { color: var(--marino); font-size: 12.5px; }
 .rt-pp { display: inline-flex; align-items: center; gap: 4px; font-weight: 600; color: var(--marino); }
 .rt-pp .mu-dif__p { width: 8px; height: 8px; }
-.rt-movilidad { margin: 10px 0 0; font-size: 13px; color: var(--acero); }
 .rt-sub { margin: 0 0 4px; font-size: 9.5px; letter-spacing: 1.2px; text-transform: uppercase; font-weight: 800; color: var(--acero); }
 .rt-vueltas { list-style: none; margin: 0 0 12px; padding: 0; display: grid; gap: 4px; font-size: 13px; line-height: 1.55; color: var(--piedra); }
 .rt-vueltas small { color: var(--acero); margin-right: 2px; }
@@ -986,20 +989,55 @@ input, select, textarea { font-size: 16px; }
 
 
 /* ============================================================ Plan del día
-   (plan.html): alternativas A/B, horario y preferencias. */
-.mu-ruta { max-width: 1100px; margin: 0 auto; }
-.rt-grupo--fila { display: flex; gap: 10px 16px; flex-wrap: wrap; align-items: flex-end; }
-.rt-campo { display: grid; gap: 4px; font-size: 9.5px; letter-spacing: 1.2px; text-transform: uppercase; font-weight: 800; color: var(--acero); }
+   (plan.html). Primero lo que eliges, en una tarjeta con una fila por
+   pregunta (etiqueta a la izquierda, controles alineados en una columna);
+   después el plan: alternativas, resumen, etapas con el mapa y, al final, lo
+   que el plan no sabe. Tarjeta y control segmentado del libro de marca. */
+.mu-ruta { max-width: 1200px; margin: 0 auto; }
+.rt-config {
+  margin: 0 0 30px; padding: 4px 20px;
+  background: var(--carta); border: 1px solid var(--linea); border-radius: 12px;
+}
+.rt-fila { display: grid; grid-template-columns: 112px minmax(0, 1fr); gap: 8px 20px; align-items: start; padding: 12px 0; }
+.rt-fila + .rt-fila { border-top: 1px solid var(--linea); }
+.rt-fila__etq {
+  padding-top: 13px; font-size: var(--tipo-label); letter-spacing: 1.2px; text-transform: uppercase;
+  font-weight: 800; color: var(--acero);
+}
+.rt-fila__campo { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; min-width: 0; }
+.rt-config .pv-dias { margin-top: 0; }
+.rt-ayuda { font-size: 13px; color: var(--acero); }
+.rt-horario, .rt-chips, .rt-zonas { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
+.rt-chips, .rt-zonas { gap: 8px; }
+.rt-campo { display: inline-flex; align-items: center; gap: 8px; font-size: 13.5px; color: var(--piedra); }
 .rt-campo input, .rt-campo select {
-  font: 600 15px var(--fuente-datos); color: var(--texto); min-height: 44px; padding: 0 10px;
+  font: 600 15px var(--fuente-datos); color: var(--texto); min-height: 40px; padding: 0 10px;
   border: 1px solid var(--linea); border-radius: 9px; background: #fff;
 }
-.rt-pref { flex-basis: 100%; }
-.rt-pref summary { cursor: pointer; font-size: 13px; font-weight: 650; color: var(--senal); min-height: 44px; display: inline-flex; align-items: center; }
-.rt-check { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; margin-right: 16px; font-size: 13.5px; }
-.rt-check input { width: 20px; height: 20px; accent-color: var(--senal); }
-.rt-zonas { border: 0; margin: 0; padding: 0; }
-.rt-zonas legend { font-size: 9.5px; letter-spacing: 1.2px; text-transform: uppercase; font-weight: 800; color: var(--acero); padding: 0; }
+.rt-zonas { border: 0; margin: 0 0 0 8px; padding: 0; min-width: 0; }
+.rt-zonas legend { float: left; padding: 0; margin-right: 2px; font-size: 13.5px; color: var(--piedra); }
+.rt-check {
+  display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 12px; margin: 0;
+  border: 1px solid var(--linea); border-radius: 9px; background: var(--carta);
+  font-size: 13.5px; color: var(--texto); cursor: pointer;
+}
+.rt-check:has(input:checked) { border-color: var(--senal); background: var(--hielo); color: var(--marino); }
+.rt-check input { width: 18px; height: 18px; margin: 0; accent-color: var(--senal); }
+@media (pointer: coarse) { .rt-check, .rt-campo input, .rt-campo select { min-height: 44px; } }
+@media (max-width: 639px) {
+  /* En el teléfono, la etiqueta encima y cada control a todo el ancho. */
+  .rt-config { padding: 2px 14px; }
+  .rt-fila { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .rt-fila__etq { padding-top: 0; }
+  .rt-config .pv-seg, .rt-config .pv-dias { display: flex; width: 100%; }
+  .rt-config .pv-seg button, .rt-config .pv-dias button { flex: 1 1 auto; }
+  .rt-config .pv-seg:has(> :nth-child(4)) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .rt-horario { display: grid; width: 100%; gap: 8px; }
+  .rt-campo { justify-content: space-between; }
+  .rt-campo input, .rt-campo select { min-width: 9.5em; }
+  .rt-zonas { margin-left: 0; }
+}
+.rt-res { margin-bottom: 14px; }
 .rt-alt { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 4px 0 14px; }
 .rt-alt__b {
   font: inherit; text-align: left; cursor: pointer; min-height: 56px; padding: 10px 12px; border-radius: 12px;
@@ -1014,6 +1052,11 @@ input, select, textarea { font-size: 16px; }
 .rt-tarjeta__datos { margin: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
 .rt-tarjeta__datos dt { font-size: 9.5px; letter-spacing: 1.1px; text-transform: uppercase; font-weight: 800; color: var(--acero); }
 .rt-tarjeta__datos dd { margin: 3px 0 0; font-size: 16px; font-weight: 700; color: var(--marino); }
+.rt-tarjeta__porque { display: grid; gap: 0 32px; }
+@media (min-width: 900px) { .rt-tarjeta__porque { grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); } }
+.rt-aviso { margin: 14px 0 0; padding-top: 10px; border-top: 1px solid var(--linea); font-size: 12.5px; color: var(--acero); }
+.rt-saber { margin-top: 26px; padding-top: 4px; border-top: 1px solid var(--linea); max-width: 860px; }
+.rt-saber .pv-nota { margin-top: 12px; }
 .rt-sub { margin: 14px 0 6px; font-size: 10.5px; letter-spacing: 1.4px; text-transform: uppercase; font-weight: 800; color: var(--acero); }
 .rt-porque, .rt-limites { margin: 0; padding-left: 18px; font-size: 13px; line-height: 1.5; color: var(--piedra); }
 .rt-nota-c { margin: 0; font-size: 13px; color: var(--piedra); }
@@ -1023,7 +1066,7 @@ input, select, textarea { font-size: 16px; }
   .rt-alt { grid-template-columns: minmax(0, 1fr); }
 }
 
-.pl-main { max-width: 1100px; margin: 0 auto; padding: 22px 0 40px; }
+.pl-main { max-width: 1200px; margin: 0 auto; padding: 22px 0 40px; }
 .pl-cab { padding: 0 var(--gutter) 6px; }
 .pl-cab h1 { margin: 0; font-family: var(--fuente-titulo); font-weight: 300; font-size: clamp(26px, 4vw, 38px); color: var(--marino); letter-spacing: -.4px; line-height: 1.1; }
 .pl-cab p { margin: 6px 0 0; font-size: 15px; color: var(--piedra); }
