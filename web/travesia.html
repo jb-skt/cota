@@ -12,7 +12,7 @@
 <link rel="stylesheet" href="mundo/mundo.css">
 <link rel="stylesheet" href="mundo/travesia.css">
 </head>
-<body>
+<body class="tr-armazon">
 
 <header class="mu-cabecera">
   <a class="mu-marca" href="./" aria-label="COTA, volver a la estación">
@@ -30,15 +30,11 @@
     <small>Travesía · piloto</small>
   </a>
 
-  <nav class="mu-nav" aria-label="Pantallas">
-    <!-- El mismo menú que la portada (index.html); en el teléfono, abajo. -->
-    <a href="./#mapa" data-pantalla="mapa"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="m3 5 6-2 6 3 6-2v15l-6 2-6-3-6 2V5Z"/><path d="M9 3v15m6-12v15"/></svg><span>Mapa</span></a>
-    <a href="./#ahora" data-pantalla="ahora"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="2"/><path d="M7 7a7 7 0 0 0 0 10m10-10a7 7 0 0 1 0 10M4 4a11 11 0 0 0 0 16m16-16a11 11 0 0 1 0 16"/></svg><span>Ahora</span></a>
-    <a href="./#hoy" data-pantalla="hoy"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect height="16" rx="2" width="18" x="3" y="5"/><path d="M8 2v6m8-6v6M3 10h18"/></svg><span>El día</span></a>
-    <a href="./#ruta" data-pantalla="ruta"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="15" cy="4" r="2"/><path d="m13 8-4 5 6 3 3 4M9 13l-4 4m7-7 5 2 3-1M2 21l20-4"/></svg><span>Plan</span></a>
-    <a href="./#prevision" data-pantalla="prevision"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3v18h18M5 17l5-6 4 3 6-8"/></svg><span>Previsión</span></a>
-    <a href="modelos.html" class="mu-nav__ext"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4H4v16h4M16 4h4v16h-4M7 8l4-4m-4 4 4 4m6 4-4 4m4-4-4-4"/></svg><span>Modelos</span></a>
-    <a href="travesia.html" class="mu-nav__ext" aria-current="page"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m15.5 8.5-2 5-5 2 2-5 5-2Z"/></svg><span>Travesía</span></a>
+  <!-- Travesía es un modo, no una cuarta pestaña: se cambia con el
+       selector de modo, como en la portada. -->
+  <nav class="mu-modo" aria-label="Modo">
+    <a href="./#/hoy">Estación</a>
+    <a href="travesia.html" aria-current="page"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m15.5 8.5-2 5-5 2 2-5 5-2Z"/></svg><span>Travesía</span></a>
   </nav>
 </header>
 
@@ -53,7 +49,7 @@
   <aside class="tr-aviso" role="note">
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2 20h20L12 3Z M12 10v4 M12 17.2v.1" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
     <div>
-      <b>COTA no evalúa el riesgo de aludes ni recomienda rutas.</b>
+      <b>COTA no evalúa el peligro de aludes ni garantiza la seguridad de una ruta.</b> Ningún itinerario de este mapa es una «ruta segura», y COTA no recomienda rutas de travesía.
       Antes de salir, el boletín oficial de peligro de aludes:
       <a href="https://lauegi.report/" target="_blank" rel="noopener">Centre de Lauegi d’Aran</a> (Arán) ·
       <a href="https://bpa.icgc.cat/" target="_blank" rel="noopener">ICGC</a> (Pirineo catalán).
@@ -86,21 +82,34 @@
           <button type="button" id="zTodo" aria-label="Ver todas las cimas">⤢</button>
         </div>
       </div>
-      <div class="tr-leyenda">
+      <!-- Capas del terreno: se encienden y se apagan, y cada una dice qué es. -->
+      <div class="tr-leyenda" role="group" aria-label="Capas">
         <label><input type="checkbox" id="optPendientes" checked> Pendientes</label>
         <span><i style="background:#F59E0B"></i>30–35°</span>
         <span><i style="background:#EF4444"></i>35–40°</span>
         <span><i style="background:#7C3AED"></i>≥ 40°</span>
-        <span><i class="tr-itin"></i>Itinerario (camptocamp u OSM)</span>
+        <label><input type="checkbox" id="optItin" checked> <i class="tr-itin"></i>Itinerarios (camptocamp u OSM)</label>
         <label><input type="checkbox" id="optZonas"> Zonas de aludes cartografiadas (ICGC)</label>
         <label class="tr-solo3d"><input type="checkbox" id="optOrto"> Ortofoto PNOA (IGN)</label>
+        <details class="tr-capas-que"><summary>Qué es cada capa</summary>
+          <dl>
+            <dt>Pendientes</dt><dd>Inclinación del terreno calculada del MDT05 (IGN, 5 m). Las bandas de 30° o más son las del terreno donde pueden desencadenarse aludes; no dicen si hoy hay peligro.</dd>
+            <dt>Itinerarios</dt><dd>Recorridos publicados en camptocamp u OpenStreetMap. Que estén en el mapa no los hace seguros ni recomendables hoy.</dd>
+            <dt>Zonas de aludes cartografiadas</dt><dd>Zonas donde el ICGC ha documentado aludes (servicio WMS en directo). Fuera de ellas también puede haberlos.</dd>
+            <dt>Ortofoto</dt><dd>Fotografía aérea del PNOA (IGN), sólo en la vista 3D. Puede no reflejar la nieve de hoy.</dd>
+            <dt>Sol por cara y tiempo arriba y abajo</dt><dd>Calculados: el sol, con el horizonte real; el tiempo, estimado desde el punto COTA más cercano. No son una evaluación de aludes.</dd>
+          </dl>
+        </details>
       </div>
     </section>
 
-    <section class="tr-panel" id="panel" aria-live="polite"></section>
+    <!-- Panel de la cima: al lado en el escritorio, debajo en el teléfono;
+         con las fuentes al final, dentro del mismo desplazamiento. -->
+    <div class="tr-lado">
+      <section class="tr-panel" id="panel" aria-live="polite"></section>
+      <footer class="tr-pie" id="pie"></footer>
+    </div>
   </div>
-
-  <footer class="tr-pie" id="pie"></footer>
 </main>
 
 <script type="module" src="mundo/travesia.js"></script>

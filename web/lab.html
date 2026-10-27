@@ -1,0 +1,242 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<meta name="theme-color" content="#10243A">
+<meta name="color-scheme" content="light">
+<title>COTA · Laboratorio de escenarios</title>
+<meta name="description" content="El tiempo de Baqueira Beret sobre la propia montaña: sol, nubes, niebla y nieve por sector y por cota, sobre el relieve real de la estación.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@300;400;600&family=Instrument+Sans:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="mundo/mundo.css">
+</head>
+<body class="mu-armazon mu-lab">
+
+<!-- AppShell. Cabecera: marca, estación, navegación principal (tres
+     pestañas), modo (Pista | Travesía), hora y Capas. -->
+<header class="mu-cabecera">
+  <a class="mu-marca" href="#" aria-label="COTA, inicio">
+    <!-- Símbolo del libro de marca: cinco líneas que describen una montaña
+         y recuerdan curvas de nivel. Sin degradados ni sombras. -->
+    <svg viewBox="0 0 40 32" aria-hidden="true">
+      <g fill="none" stroke="currentColor" stroke-width="2.1"
+         stroke-linecap="round" stroke-linejoin="round">
+        <path d="M1.6 28.5 L13.5 6.5 L24.5 22.5 L30.5 13 L38.4 28.5"/>
+        <path d="M6.8 28.5 L13.5 13.6 L20.2 23.4"/>
+        <path d="M10.4 28.5 L13.5 20.2 L16.8 25.4"/>
+        <path d="M26.2 28.5 L30.5 20.6 L34.6 28.5"/>
+        <path d="M29 28.5 L30.5 25.4 L32.2 28.5"/>
+      </g>
+    </svg>
+    <span translate="no">COTA</span>
+    <small>La montaña, de un vistazo</small>
+  </a>
+
+
+  <!-- StationSelector. Hoy sólo hay Baqueira Beret (mundo/estaciones.js);
+       la arquitectura admite más, pero no se inventan. -->
+  <label class="mu-estacion"><span class="mu-oculto">Estación</span>
+    <select id="selEstacion"></select></label>
+
+  <!-- MainNavigation: barra de pestañas del libro (§12, «05 / Navegación»).
+       En el escritorio, en la cabecera; en el teléfono, abajo y fija. -->
+  <nav class="mu-nav" id="nav" aria-label="Principal">
+    <a href="./#/hoy" data-vista="hoy"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.9 4.9l1.5 1.5m11.2 11.2 1.5 1.5M2 12h2m16 0h2M4.9 19.1l1.5-1.5M17.6 6.4l1.5-1.5"/></svg><span>Hoy</span></a>
+    <a href="./#/plan" data-vista="plan"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="15" cy="4" r="2"/><path d="m13 8-4 5 6 3 3 4M9 13l-4 4m7-7 5 2 3-1M2 21l20-4"/></svg><span>Mi plan</span></a>
+    <a href="./#/prevision" data-vista="prevision"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3v18h18M5 17l5-6 4 3 6-8"/></svg><span>Previsión</span></a>
+  </nav>
+
+  <!-- ModeSelector: Travesía es otro modo, con su propia página. -->
+  <nav class="mu-modo" aria-label="Modo">
+    <a href="./#/hoy">Estación</a>
+    <a href="travesia.html"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m15.5 8.5-2 5-5 2 2-5 5-2Z"/></svg><span>Travesía</span></a>
+  </nav>
+
+  <div class="mu-cabecera__dcha">
+    <div class="mu-reloj"><span id="reloj">--:--</span><small>Hora local</small></div>
+    <button class="mu-ajustes" id="btnAjustes" type="button" aria-expanded="false" aria-controls="panelAjustes">
+      <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2 10 5-10 5L2 7l10-5Zm-10 10 10 5 10-5M2 17l10 5 10-5"/></svg><span class="mu-ajustes__etq">Capas</span>
+    </button>
+  </div>
+</header>
+
+<!-- Sin cobertura: la página sigue con lo último guardado y lo dice
+     (sw.js; main.js → avisoConexion). -->
+<p class="mu-sinred" id="sinConexion" role="status" hidden></p>
+
+<!-- Laboratorio: TODO lo de esta página es inventado. La etiqueta no se
+     puede cerrar, y aquí no se carga ni la previsión ni la observación. -->
+<p class="mu-lab__aviso" role="note"><span class="mu-natur mu-natur--sim">Simulado</span>
+  Laboratorio de escenarios: el tiempo de esta página es inventado y pasa por el mismo motor de dibujo. No es una previsión.
+  <a href="./#/hoy">Volver a los datos reales</a></p>
+
+<!-- Capas: lo que cambia el mapa, no los datos. -->
+<div class="mu-ajustes-panel" id="panelAjustes" hidden role="group" aria-label="Capas">
+  <label><input type="checkbox" id="optAnim" checked> Animación atmosférica</label>
+  <label><input type="checkbox" id="optCurvas" checked> Curvas de nivel</label>
+  <label><input type="checkbox" id="optPistas"> Pistas: color por dificultad</label>
+  <label><input type="checkbox" id="optContraste"> Alto contraste (a pleno sol)</label>
+</div>
+
+<main class="mu-app" id="app" data-vista="hoy">
+ <h1 class="mu-oculto">Baqueira Beret <span id="cuandoTit">ahora</span></h1>
+
+ <!-- ============================================================ HOY -->
+ <section class="mu-vista mu-hoy" id="vistaHoy" data-vista="hoy" aria-label="Hoy">
+
+  <!-- Tarjeta de estado: una frase y cuatro datos (hoy.js → pintaTarjeta). -->
+  <section class="mu-tarjeta" id="decision" aria-label="¿Se esquía?" aria-live="polite"><p class="mu-tj__nada" aria-busy="true">Cargando el relieve y la previsión…</p></section>
+
+  <!-- Selector temporal (libro §12, «01»): sin arrastrar nada. -->
+  <div class="mu-momento" id="momento">
+    <span class="mu-grupo__etq" id="etqTiempo">Momento</span>
+    <div class="mu-seg" role="group" aria-labelledby="etqTiempo" id="segTiempo"></div>
+    <label class="mu-otrahora"><span class="mu-oculto">Otra hora</span>
+      <select id="selHora"></select></label>
+  </div>
+
+  <div class="mu-mapa-area" id="mapaArea">
+   <section class="mu-hero" id="hero" aria-label="Mapa de la estación">
+    <div class="mu-escena-wrap" id="escenaWrap" data-modo="ajustar">
+      <div class="mu-escena" id="escena">
+        <canvas id="muCielo" aria-hidden="true"></canvas>
+        <div class="mu-relieve" aria-hidden="true">
+          <img class="mu-lamina" alt="" decoding="async" fetchpriority="high">
+          <img class="mu-lamina" alt="" decoding="async">
+        </div>
+        <svg id="muSVG" aria-hidden="true"></svg>
+        <svg id="muVida" aria-hidden="true"></svg>
+        <canvas id="muAtmos" aria-hidden="true"></canvas>
+        <div class="mu-zonas" id="zonas"></div>
+        <!-- Etiquetas de sector sobre la montaña (teléfono). -->
+        <div class="mu-etiquetas" id="etiquetasMapa" role="group" aria-label="Sectores en el mapa"></div>
+      </div>
+    </div>
+    <div class="mu-hero__capa">
+      <div class="mu-estado" id="estadoDatos"></div>
+      <div class="mu-resumenes" id="resumenes"></div>
+      <div class="mu-notas">
+        <p class="mu-escena__nota" id="notaVida"></p>
+        <p class="mu-escena__nota" id="notaEscena"></p>
+      </div>
+      <div class="mu-norte" aria-hidden="true">N<span>↑</span></div>
+    </div>
+   </section>
+
+   <!-- Controles del mapa: cota, mapa o lista, leyenda y centrar. -->
+   <div class="mu-mapa-ctl">
+     <div class="mu-seg mu-seg--cota" role="group" aria-label="Cota" id="segCota"></div>
+     <div class="mu-mapa-ctl__iconos">
+       <button type="button" class="mu-ctl" id="btnLista" aria-pressed="false"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01"/></svg><span>Lista</span></button>
+       <button type="button" class="mu-ctl" id="btnLeyenda" aria-expanded="false" aria-controls="leyendaMapa"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 11v6m0-10v.2"/></svg><span>Leyenda</span></button>
+       <button type="button" class="mu-ctl" id="btnCentrar"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="2.6"/></svg><span>Centrar</span></button>
+     </div>
+   </div>
+   <div class="mu-listasec" id="listaSectores" hidden></div>
+   <div class="mu-leyenda" id="leyendaMapa" hidden role="dialog" aria-labelledby="leyTit"></div>
+  </div>
+
+  <!-- Hoja del sector elegido: cerrada, intermedia o expandida (gesto y
+       botones). En el escritorio es el panel izquierdo, siempre abierto. -->
+  <aside class="mu-hoja" id="hoja" data-estado="intermedio" aria-label="Sector seleccionado">
+   <div class="mu-hoja__cab">
+    <button type="button" class="mu-hoja__asa" id="hojaAsa" aria-controls="hoja">
+     <span class="mu-oculto" id="hojaAsaTxt">Ampliar</span></button>
+    <div class="mu-hoja__botones">
+     <button type="button" class="mu-hoja__b" data-estado="intermedio" id="hojaReducir">Reducir</button>
+     <button type="button" class="mu-hoja__b" data-estado="cerrado" id="hojaCerrar" aria-label="Cerrar la hoja">Cerrar</button>
+    </div>
+   </div>
+   <div class="mu-hoja__scroll" id="hojaScroll">
+    <div class="mu-hs" id="hojaSector"></div>
+    <section class="mu-cmp" id="comparar" hidden aria-labelledby="cmpTit"></section>
+    <!-- La estación hoy: lo de «El día» y lo observado ahora. -->
+    <section class="mu-dia" id="hoy" aria-label="El día en la estación"></section>
+    <section class="mu-prev mu-ahora" id="ahora" aria-label="Ahora mismo, observado"></section>
+    <div class="mu-barra">
+    <details class="mu-demo" id="demo" open>
+      <summary>Escenarios de demostración <small>datos inventados</small></summary>
+      <div class="mu-demo__cuerpo">
+        <div class="mu-grupo">
+          <span class="mu-grupo__etq" id="etqEsc">Escenario</span>
+          <div class="mu-seg mu-seg--demo" role="group" aria-labelledby="etqEsc" id="segEscenario"></div>
+        </div>
+        <div class="mu-grupo">
+          <span class="mu-grupo__etq">Editor</span>
+          <button class="mu-seg__solo" id="btnEditor" type="button" aria-expanded="false" aria-controls="editor">
+            Combinar condiciones
+          </button>
+        </div>
+      </div>
+    </details>
+    <p class="mu-barra__nota" id="subtitulo"></p>
+    </div>
+  <div class="mu-editor" id="editor" hidden>
+    <p class="mu-editor__aviso">
+      <b>Modo de demostración.</b> Todo lo que se ajuste aquí son valores inventados.
+      Pasan por el mismo motor que la previsión real, así que sirven para probar
+      combinaciones que hoy no da el modelo.
+    </p>
+    <div class="mu-editor__rej">
+      <label>Sector afectado
+        <select id="edSector"></select></label>
+      <label>Hora <output id="edHoraV"></output>
+        <input id="edHora" type="range" min="0" max="23" step="1"></label>
+      <label>Cielo
+        <select id="edCielo">
+          <option value="despejado">Despejado</option>
+          <option value="poco">Poco nuboso</option>
+          <option value="intervalos">Intervalos nubosos</option>
+          <option value="nuboso">Nuboso</option>
+          <option value="cubierto">Cubierto</option>
+        </select></label>
+      <label>Niebla <output id="edNieblaV"></output>
+        <input id="edNiebla" type="range" min="0" max="100" step="5"></label>
+      <label>Base de la nube <output id="edBaseV"></output>
+        <input id="edBase" type="range" min="1400" max="2800" step="50"></label>
+      <label>Precipitación <output id="edPrecipV"></output>
+        <input id="edPrecip" type="range" min="0" max="100" step="5"></label>
+      <label>Tipo
+        <select id="edTipo">
+          <option value="auto">Según la cota de nieve</option>
+          <option value="nieve">Nieve</option>
+          <option value="lluvia">Lluvia</option>
+        </select></label>
+      <label>Viento <output id="edVientoV"></output>
+        <input id="edViento" type="range" min="0" max="100" step="2"></label>
+      <label>Temperatura en la base <output id="edTempV"></output>
+        <input id="edTemp" type="range" min="-22" max="12" step="1"></label>
+      <label>Nivel de congelación <output id="edCongV"></output>
+        <input id="edCong" type="range" min="900" max="3400" step="50"></label>
+    </div>
+    <button class="mu-seg__solo" id="edReset" type="button">Volver al preset</button>
+  </div>
+
+    <p class="mu-credito" id="credito"></p>
+    <footer class="mu-pie">
+      <p id="fuentes"></p>
+      <p class="mu-pie__legal">Prototipo. No sustituye al parte oficial de la estación ni a un boletín de aludes.</p>
+    </footer>
+   </div>
+  </aside>
+ </section>
+
+ <!-- ========================================================= MI PLAN -->
+ <section class="mu-vista mu-plan" id="vistaPlan" data-vista="plan" aria-label="Mi plan" hidden>
+  <section class="mu-ruta" id="ruta" aria-label="Mi plan del día"></section>
+ </section>
+
+ <!-- ======================================================= PREVISIÓN -->
+ <section class="mu-vista mu-previ" id="vistaPrevision" data-vista="prevision" aria-label="Previsión" hidden>
+  <section class="mu-prev" id="prevision" aria-label="Previsión por días"></section>
+  <!-- Nivel 3: la comparación de modelos de modelos.html, montada aquí
+       bajo demanda (modelos.js → ModelosPantalla.montarEn). -->
+  <section class="mu-modelos-av" id="modelosAv" aria-label="Comparar modelos" hidden></section>
+ </section>
+</main>
+
+<script type="module" src="mundo/main.js"></script>
+</body>
+</html>

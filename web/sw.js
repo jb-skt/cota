@@ -10,13 +10,13 @@
  * fuentes tipográficas van a otros dominios y no pasan por aquí: sin red,
  * «Ahora» dice que no hay lecturas, que es la verdad.
  */
-const CACHE = 'cota-v1';
+const CACHE = 'cota-v2';
 const ESPERA_MS = 4000;
 // Lo mínimo para abrir el mapa sin red; los datos se guardan al usarlos.
 const BASE = ['./', 'index.html', 'mundo/mundo.css', 'mundo/main.js', 'mundo/datos.js',
   'mundo/meteo.js', 'mundo/panorama.js', 'mundo/cielo.js', 'mundo/ui.js', 'mundo/prevision.js',
   'mundo/semana.js', 'mundo/ahora.js', 'mundo/ruta.js', 'mundo/ruta_calculo.js',
-  'mundo/afluencia.js', 'mundo/vida.js'];
+  'mundo/afluencia.js', 'mundo/vida.js', 'mundo/hoy.js', 'mundo/dato.js', 'mundo/estaciones.js'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(BASE)).catch(() => {}).then(() => self.skipWaiting()));

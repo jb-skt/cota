@@ -58,7 +58,7 @@
 
 /* ---------------------------------------------------------------- resumen */
 .mo-resumen { margin: 0; font-size: 15px; line-height: 1.6; max-width: 70ch; color: var(--mo-piedra); }
-.mo-resumen .mo-kick { display: block; margin-bottom: 4px; color: var(--mo-senal); }
+.mo-resumen .mo-kick { display: block; margin-bottom: 4px; color: #1558C4; }   /* AA con letra de 10 px */
 .mo-resumen b { color: var(--mo-marino); font-weight: 600; font-variant-numeric: tabular-nums; }
 .mo-est { color: var(--mo-acero); font-style: italic; }
 
@@ -218,3 +218,9 @@
 .mu-modelos .mo-cab, .mu-modelos .mo { padding-left: 0; padding-right: 0; max-width: 1240px; }
 .mu-modelos .mo-cab { padding-top: 0; }
 .mu-modelos .mo-titulo { font-size: clamp(30px, 3.4vw, 48px); }
+
+/* Series ocultables y lectura de discrepancias (Previsión, nivel 3) */
+.mo-serie { font: inherit; display: inline-flex; align-items: center; gap: 6px; background: none; border: 1px solid transparent; border-radius: 8px; padding: 4px 8px; min-height: 44px; cursor: pointer; color: inherit; }
+.mo-serie[aria-pressed="false"] { opacity: .5; border-color: #C4D2DD; text-decoration: line-through; }
+.mo-lectura { margin: 12px 0 0; padding: 10px 12px; border-left: 3px solid #1B6EF3; background: #fff; border-radius: 0 8px 8px 0; font-size: 13.5px; line-height: 1.5; color: #37465B; }
+.mo-lectura small { display: block; margin-top: 6px; font-size: 11.5px; color: #587083; }

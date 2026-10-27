@@ -198,6 +198,9 @@ async function montaMapa() {
     st.v3d?.capa('pendientes', e.target.checked);
   };
   $('optOrto').onchange = e => st.v3d?.capa('orto', e.target.checked);
+  // Itinerarios: se pueden ocultar en el mapa en planta (el 3D los dibuja
+  // sólo cuando se elige uno).
+  $('optItin').onchange = e => { $('mapa').dataset.itin = e.target.checked ? 'si' : 'no'; };
   // Zonas de aludes cartografiadas por el ICGC: se piden a su WMS en directo
   // (EPSG:4326 es la misma proyección que el mapa), sólo al encender la capa.
   $('optZonas').onchange = e => {

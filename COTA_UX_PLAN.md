@@ -1,197 +1,387 @@
-# COTA · rediseño map-first (plan y estado)
+# COTA · rediseño UX/UI (plan y estado)
 
-Encargo de Javier del 2026-10-27: pasar de una portada con secciones y
-scroll a una aplicación **map-first**, con navegación contextual y pantallas
-independientes, sin perder funcionalidades, sin datos ficticios fuera del
-simulador y con la identidad Alpine Technical del libro de marca.
+Rama de trabajo: `ux-map-first` (local). **No se despliega** hasta cerrar la
+validación: un push a `main` lo publicaría el workflow en la siguiente
+actualización.
 
-Rama de trabajo: `ux-map-first` (local, sin publicar). **No se despliega**
-hasta cerrar la validación: un push a `main` lo publicaría el workflow en la
-siguiente actualización.
-
----
-
-## Fase 0 · Análisis del repositorio — HECHO
-
-**Stack (se conserva):** HTML + CSS + módulos ES sin framework ni
-empaquetador (`web/`), servido tal cual por Vercel. Motor y pipeline en
-Python (`cota/`, `pipeline/`). Pruebas: 248 `unittest` de Python y
-`ver_mundo.js` (Playwright, visual y funcional). Ninguna dependencia nueva
-hace falta para este trabajo.
-
-**Cómo está hecha la portada (`web/index.html` + `web/mundo/main.js`):**
-
-- Un único estado `app` (fuente, hora mirada `offset`, sector abierto,
-  sector y cota de la previsión `app.prev`, plan `app.ruta`) y un repintado
-  por bloques con caché por firma (`igualQueLoPintado`).
-- El mapa (mini mundo: `cielo.js`, `panorama.js`, `vida.js`) arriba; debajo,
-  la barra «Momento» y, en scroll, cuatro secciones: `#ahora` (XEMA en
-  directo, `ahora.js`), `#hoy` («El día», `prevision.js → pintaDia`),
-  `#ruta` (plan del día, `ruta.js` + `ruta_calculo.js` en un worker),
-  `#prevision` (por tramos `semana.js` / hora a hora `prevision.js`).
-- El panel de sector (`ui.js → pintaPanel`) ya flota sobre el mapa.
-- Estado en la URL: `hora`, `dia`, `sector`, `prev_*`, `plan`, `aparco`,
-  `nivel`, `etapa`, `demo`; anclas `#hero`, `#ahora`, `#hoy`, `#ruta`,
-  `#prevision`. `modelos.html` y `travesia.html` enlazan a `./#hero` etc.
-- Simulación: escenarios y editor sólo con `?demo` (datos inventados,
-  rotulados «Simulado»).
-- Valoración única «¿Se esquía?» (`prevision.js → seEsquia`, tiempo en cotas
-  media/alta + nieve acumulada medida en la XEMA de Bonaigua).
-
-**Línea base de pruebas (2026-10-27, con la previsión de producción del
-mismo día):** Python 248/248; `ver_mundo.js` 0 fallos, 2 avisos (GPU real
-y XEMA sin lecturas recientes). Con la `prevision.json` versionada del
-15-oct fallan 10 comprobaciones de `ver_mundo.js` por datos caducados, no
-por el código: para probar se baja la de producción y se restaura antes de
-cualquier commit.
-
-**Libro de marca:** §12 «05 / Navegación» define una barra de pestañas con
-icono lineal y rótulo (activa en azul señal); §12 «03 / Etiquetas»:
-Observado · Previsto · Estimado · Simulado; §14: «la montaña ocupa el primer
-plano»; §15: las transiciones entre horarios no alteran la posición del
-usuario. Iconos usados: `i-map`, `i-live`, `i-calendar`, `i-skier`,
-`i-chart`, `i-compare`, `i-compass`, `i-settings`. Iconos de pista:
-filete blanco de 2 px y anillo marino al 18 % en **todas** las dificultades.
+- **Iteración 1** (2026-10-27, commit `98d8385`): armazón map-first con el
+  mapa siempre a la vista, pantallas Ahora · El día · Plan · Previsión en una
+  hoja, «¿Se esquía?» bajo la montaña, alto contraste, 48 px y sin
+  conexión. Es el **estado base** de la iteración 2.
+- **Iteración 2** (este documento): tres pestañas (Hoy · Mi plan ·
+  Previsión), Travesía como modo, Hoy con hoja de tres estados y comparación
+  de sectores, Mi plan con dos alternativas, Previsión en tres niveles con
+  los modelos dentro, y QA. El encargo trae las fases 0, 1, 2, 4, 5 y 7; **no
+  trae fase 3 ni fase 6**: no se inventa su contenido (lo que pide la 7 de
+  Travesía y del simulador se comprueba igual).
 
 ---
 
-## Fases
+## Fase 0 · Auditoría previa — HECHO
 
-| # | Fase | Estado |
-|---|------|--------|
-| 0 | Análisis | Hecho |
-| 1 | Shell map-first y pantallas independientes | Hecho |
-| 2 | Decisión antes que datos | Hecho |
-| 3 | Navegación contextual desde el mapa | Hecho |
-| 4 | Uso en pistas: guantes, sol, sin conexión | Hecho |
-| 5 | Trazabilidad e identidad | Hecho (con pendientes, abajo) |
-| 6 | Validación y documentación | Hecho en local; **sin desplegar** |
+### 1. Arquitectura
 
----
-
-## Fase 1 · Shell map-first y pantallas independientes — HECHO
-
-**Qué cambia**
-
-- `web/index.html` es un armazón: cabecera, columna del mapa
-  (`#mapaCol`: montaña, «¿Se esquía?», fichas de sector en el teléfono,
-  demo, créditos) y una hoja (`#hoja`) con las cuatro pantallas
-  `#ahora`, `#hoy`, `#ruta`, `#prevision`. La página ya no se desplaza
-  entera (`body.mu-armazon`): se desplazan la columna del mapa y la hoja.
-- Una pantalla a la vez, elegida por el `#ancla` (`main.js → ponPantalla`,
-  `hashchange`). Son las anclas de siempre: `#hero`, `#mapa` o nada = sólo
-  el mapa. «Atrás» del navegador vuelve a la pantalla anterior; Escape
-  cierra el panel del sector y, si no hay, vuelve al mapa.
-- Escritorio: la hoja va a la derecha (`clamp(400px, 38vw, 620px)`) y el
-  mapa se estrecha a su lado; el titular del cielo cede (consulta de
-  contenedor `hero`). Teléfono: la hoja sube desde abajo hasta el 60 % y
-  deja la montaña a la vista; el asa la amplía a toda la altura.
-- Navegación = barra de pestañas del libro (§12 «05 / Navegación»): Mapa ·
-  Ahora · El día · Plan · Previsión · Modelos · Travesía, con icono lineal.
-  En el escritorio, en la cabecera; en el teléfono, abajo y fija (Modelos y
-  Travesía pasan a «Más» en la portada). Mismo menú en `modelos.html` y
-  `travesia.html`, que conservan su scroll normal.
-- El selector de hora («Momento», libro §12 «01 / Selector temporal») flota
-  sobre el mapa: cambiar la hora no cierra la pantalla ni mueve la vista, y
-  la hoja dice qué momento enseña el mapa («En el mapa: hoy 13 h»).
-- Sólo se pinta la pantalla abierta (`visible()` en `pintaBloquesPrevision`);
-  el plan del día se pide al Worker en segundo plano
-  (`ruta.js → precalculaRuta`) para que al abrir «Plan» ya esté hecho.
-- El desplazamiento que conserva la posición al repintar
-  (`devuelveVista`, `ruta.js → animaCuerpo`) usa `ui.js → desplaza`, que
-  mueve el contenedor correcto (hoja o columna) en vez de la ventana.
-
-**Dependencias tocadas:** `main.js` (estado `app.pantalla`, rutas,
-ResizeObserver que avisa a `cielo.js` cuando la hoja estrecha el mapa),
-`ui.js`, `ruta.js`, `mundo.css`, `index.html`, `modelos.html`,
-`travesia.html`. Sin dependencias nuevas.
-
-**URLs:** se conservan todas las claves (`hora`, `dia`, `sector`,
-`prev_*`, `plan`, `aparco`, `nivel`, `etapa`, `demo`) y las anclas.
-
-## Fase 2 · Decisión antes que datos — HECHO
-
-- Tarjeta «¿Se esquía?» justo bajo la montaña (`#decision`,
-  `prevision.js → pintaDecision`): la frase del día (la misma de «El día»,
-  `titular`, ahora exportada) y, a la hora que enseña el mapa, qué sectores
-  se esquían mejor. «Mejor» es sólo la valoración `seEsquia(valoraSector)`:
-  los sectores con la misma valoración van juntos y **no se desempata con
-  nada inventado** (sin parte no hay apertura ni espesor por sector). Cada
-  sector es un botón que abre su panel.
-- Rotulada «Previsión» y con la nota de que no es el parte. Con un
-  escenario de demostración dice que la valoración sólo se calcula con la
-  previsión real; sin previsión, que no hay datos.
-- En escritorio la escena cede alto (no ancho) para que la tarjeta asome sin
-  desplazarse; en el teléfono va antes que las fichas de sector.
-
-## Fase 3 · Navegación contextual — HECHO
-
-- Desde el panel de un sector: «Previsión de {sector}» y «¿Se esquía? hora
-  a hora» (abren esas pantallas ya en ese sector, porque el sector del
-  panel es el de toda la página). En el teléfono el panel se cierra al
-  abrir la pantalla para no taparla.
-- Desde la tarjeta de decisión: «El día hora a hora», «Plan del día»,
-  «Próximos días».
-- Elegir una hora en una pantalla (rejilla del día, tabla, plan) lleva el
-  mapa a esa hora sin cerrar la pantalla; en el teléfono la hoja baja a
-  media altura para que se vea la montaña.
-
-## Fase 4 · Uso en pistas — HECHO
-
-- **Guantes:** 48 px de mínimo en todo lo pulsable con el dedo
-  (`pointer: coarse`): pestañas (76×61 px medidos a 390 px de ancho),
-  selector de hora, días, conmutadores, cerrar, enlaces de contexto;
-  celdas de la rejilla a 44 px.
-- **Sol:** Ajustes → «Alto contraste (a pleno sol)»
-  (`html[data-contraste="alto"]`, recordado en `cota.contraste`). Sólo
-  colores del libro: texto secundario en piedra, líneas en `#9BAABB`
-  (sin datos), etiquetas del mapa opacas con filete marino.
-- **Conectividad intermitente:** `web/sw.js`, la red primero; si falla o
-  tarda más de 4 s, la última copia guardada. Franja «Sin conexión. Lo que
-  ves es la última previsión guardada: modelo hace N h.» (`#sinConexion`).
-  Al volver la red, se pide la previsión nueva. No pasa por el service
-  worker nada de otros dominios: «Ahora» (XEMA) dice que no hay lecturas.
-- **Una mano:** las pestañas y el asa de la hoja quedan en la mitad de
-  abajo de la pantalla.
-
-## Fase 5 · Trazabilidad e identidad — HECHO
-
-- Etiquetas del libro (§12 «03 / Etiquetas»), revisadas pantalla a
-  pantalla: Observado (Ahora, XEMA), Previsto/Previsión (mapa, decisión,
-  El día, Previsión), Estimado (plan, estado de nieve, colas), Simulado
-  (escenarios y editor con `?demo`, plan sin nieve). La decisión nueva
-  lleva su píldora.
-- Iconos de pista: filete blanco de 2 px y anillo marino al 18 % en todas
-  las dificultades (`.mu-dif__p`, regla del libro `.piste-dot`). En el
-  mini mundo el trazado sigue en gris y con filete sólo con la capa de
-  dificultad (D-04 sin cambios).
-- Se conservan logo, colores, tipografías, relieve, fondos meteorológicos
-  dinámicos y el panel de sector.
-
-## Fase 6 · Validación — HECHO EN LOCAL
-
-- Python: 248/248.
-- `ver_mundo.js`: 0 fallos, 2 avisos de siempre (GPU real; XEMA sin lecturas
-  en este momento). Comprobaciones nuevas: pantallas al lado del mapa, una a
-  la vez y con su pestaña; hora sobre el mapa sin cerrar la pantalla;
-  «atrás»; `#hero`; tarjeta de decisión visible sin desplazarse y con sus
-  sectores; barra de pestañas abajo, 48 px; «Más»; la hoja deja ≥150 px de
-  montaña; elegir hora baja la hoja; panel → previsión del sector; filete de
-  pistas; alto contraste; **sin conexión con el service worker**.
-- Capturas en `capturas/mundo/` (`movil.png`, `movil-hoja.png`,
-  `movil-contraste.png`, `panel-sector.png`, …) y revisadas a mano en
-  escritorio (1440×900) y teléfono (375×812).
-- **No desplegado.** Para publicar: revisar la rama `ux-map-first`, fusionar
-  en `main` y dejar que el workflow despliegue (o `gh workflow run`).
-
-## Pendiente por falta de datos o integración
-
-| Qué | Por qué no está | Qué hace hoy la interfaz |
+| Pieza | Dónde | Notas |
 |---|---|---|
-| Apertura de pistas y remontes en la decisión | Sin parte oficial (D-05) | «Sin datos»; la decisión lo dice en su nota |
-| Desempatar «mejor sector» por nieve o sol | Sin espesor por sector y sin validar el modelo de nieve (r ≈ 0,39) | Sectores empatados van juntos, sin orden inventado |
-| Colas reales | Sin fuente (`afluencia.js` listo) | Estimadas y rotuladas |
-| Plan rotulado «Simulado» cuando el sensor no da lecturas | «Sin datos» no es «sin nieve» (regla del proyecto) | El plan sale «Estimado» con «Sin dato de nieve acumulada» en la frase del día |
-| Guardados (pestaña del libro) | No hay cuentas ni sincronización; aparcamiento, nivel, sector y cota ya se recuerdan en el navegador | No se añade la pestaña |
-| Arrastrar la hoja con el dedo | Se usa un asa que alterna media/completa; arrastre libre sin probar en dispositivo real | Asa pulsable de 120×28 px |
-| Verificación en un teléfono real (sol, guantes) | Sólo emulado (Playwright y el panel del navegador) | — |
+| Framework | Ninguno: HTML + CSS + módulos ES nativos (`web/`), sin empaquetador ni `build` | Vercel sirve `web/` tal cual. `package.json` sólo trae Playwright para las pruebas. |
+| Motor y pipeline | Python 3 (`cota/`, `pipeline/`, `construccion/`, `medicion/`) | Genera `web/datos/*.json`. 248 pruebas `unittest`. |
+| Navegación | `index.html` (`.mu-nav`), `main.js → ponPantalla` | Iteración 1: 7 entradas (Mapa, Ahora, El día, Plan, Previsión, Modelos, Travesía); rutas por `#ancla`. |
+| Mapa y render | `panorama.js` (SVG del relieve: pistas, remontes, rótulos, zonas pulsables por sector), `cielo.js` (`Mundo`: lienzo del cielo, nubes, niebla, precipitación, sol/luna, láminas de relieve por hora), `vida.js` (esquiadores y vehículos) | Proyección oblicua paralela del MDT05. Escritorio «ajustar»; móvil «recorrer» (scroll horizontal). |
+| Meteorología en el cliente | `meteo.js → normaliza(doc, i)` (estado por sector y cota a una hora), `luzDe` | Un solo estado para mapa, fichas y valoración. |
+| «¿Se esquía?» | `prevision.js → valoraCota`, `valoraSector`, `valoraEstacion`, `seEsquia`, `sueloDelDia`, `resumenDia`, `titular`, `pintaDecision` | Convención COTA: viento, precipitación, niebla + nieve acumulada (XEMA Bonaigua). |
+| Plan del día | `ruta.js → calculaRuta` (búsqueda en haz sobre el grafo OSM de `pistas_sol.json`), `ruta_calculo.js` (Worker), `afluencia.js` (colas estimadas) | Sol por ladera, viento, estado de nieve estimado, repeticiones, comida, vuelta al coche. |
+| Modelos | `modelos.js` (`ModelosPantalla`, componente montable con `montarEn`), `modelos.css`, `modelos.html` | Gráfico COTA vs GFS/IFS/ICON-EU, acuerdo, tarjetas de modelo, «¿Acierta?», Meteocat. |
+| Travesía | `travesia.html`, `travesia.js`, `travesia3d.js` (WebGL), `travesia.css` | Cimas y caras del piloto, sol por cara, tiempo estimado arriba/abajo, itinerarios OSM. |
+| Estilos | `mundo.css` (tokens del libro, componentes, responsive, armazón), `modelos.css`, `travesia.css` | Puntos de corte 999/1000 px; consultas de contenedor en el hero. |
+| Estado y caché | `app` en `main.js`; URL (`hora`, `dia`, `sector`, `prev_*`, `plan`, `aparco`, `nivel`, `etapa`, `demo`, `mod_*`); `localStorage` (`cota.vista.sector`, `cota.vista.cota`, `cota.ruta.inicio`, `cota.ruta.nivel`, `cota.contraste`); `sw.js` (red primero, copia si falla) | Caché de cálculo: `normaliza`, `partes`, tramos, planes por clave. |
+
+### 2. Fuentes de datos
+
+| Fuente | Qué da | Naturaleza | Frecuencia |
+|---|---|---|---|
+| NOAA GFS 0,25°, ECMWF IFS 0,25° (abierto, 00/12Z), DWD ICON-EU | Temperatura, rocío, viento, rachas, dirección, precipitación, nubosidad (total/baja/media/alta), visibilidad (GFS, ICON), isocero | Previsión | Workflow 4×/día (05:10, 11:40, 17:10, 23:10 UTC) |
+| Motor COTA (`prevision.json`) | Las mismas variables bajadas a 12 puntos (4 sectores × alta/media/baja, con su remonte de referencia), consenso por mediana, `miembros`, `acuerdo`; días 1–3 horarios, 4–7 en bloques de 6 h, 8–14 tendencia (`largo`) | Previsión. Fase y nieve (10:1) son **estimación**; cota de nieve = isocero − 200 m es **convención** | Con el workflow |
+| `modelos.json` | Cada modelo y COTA en cada punto, banda de incertidumbre medida, acuerdo, orografía del modelo, validación | Previsión + evidencia medida | Con el workflow |
+| Meteocat XEMA (portal de datos abiertos) | Observado: temperatura, humedad, precipitación, radiación, nieve, viento (Bonaigua Z1, Lac Redon, Sasseuva, Bonabé) | **Observado** | Navegador cada 10 min (`ahora.js`); pipeline: `observado` (72 h atrás) y `nieve_suelo` |
+| Meteocat API (clave) | Predicción municipal de Naut Aran (Salardú, 1.253 m) | Previsión oficial, **otro punto** | 3 consultas/día |
+| `acierto.json` | Tasa de acierto contra la XEMA (±2 °C, categoría de viento, precipita o no) | Medido; con pocos días es señal | Con el workflow |
+| `nieve_zonas.json` | Estado de nieve por zona | **Estimado** (r ≈ 0,39, sin validar) | Con el workflow |
+| IGN MDT05, OSM | Relieve, pistas (130), remontes (36), tramos del grafo (234), bosque, cimas de travesía | Geometría | Al construir |
+| Escenarios y editor (`datos.js → PRESETS`, `?demo`) | Atmósferas inventadas | **Simulado** | — |
+
+Unidades: °C, km/h, mm/h (precipitación), cm/h (nieve), %, m. Horas en reloj
+de Madrid (`horas`) y UTC (`horas_utc`). Sectores: Beret, Baciver, Baqueira,
+Bonaigua; cotas alta/media/baja (en `modelos.js`, «base»).
+
+**Pistas y remontes:** trazado, dificultad y conexiones de OpenStreetMap. **No
+hay parte oficial** (D-05): apertura = «sin datos», el plan supone todo
+abierto y lo dice, los vehículos del mapa están quietos.
+
+### 3. Experiencia actual (base: iteración 1)
+
+| Sección | Qué hace | ¿Depende del scroll? | Componente reutilizable |
+|---|---|---|---|
+| Estación (mapa) | Relieve, cielo dinámico, resúmenes por sector, momento, decisión | No (columna fija) | `Mundo`, `construyeSVG`, `construyeZonas`, `pintaResumenes`, `pintaDecision` |
+| Ahora | XEMA en directo | Dentro de su hoja | `iniciaAhora(cont)` |
+| El día | Frase, mejor franja, datos, rejilla hora × sector | Dentro de su hoja | `pintaDia(cont, …)` |
+| Plan | Plan del día resumido / completo con mapa | Dentro de su hoja; anclaje de vista al plegar | `pintaRuta(cont, …)` |
+| Previsión | Tira de días, tabla por tramos / hora a hora | Dentro de su hoja; la tabla se desplaza en horizontal | `pintaSemana`, `pintaPrevision`, `tiraSemana` |
+| Modelos (`/modelos.html`) | Comparativa completa | Página con scroll | `ModelosPantalla.montarEn(el)` |
+| Travesía (`/travesia.html`) | Piloto de travesía | Página con scroll | Página propia |
+| Panel de sector | Tres cotas, nieve, pistas y remontes | Flotante | `pintaPanel` |
+
+### 4. Estado base medido
+
+- Python 248/248. `ver_mundo.js` 0 fallos; avisos: GPU real, XEMA sin
+  lecturas recientes. Consola sin errores en `/` y `/modelos.html`; red:
+  el portal de la XEMA no responde a ratos (se rotula). Capturas en
+  `capturas/mundo/` (escritorio y móvil, `/` y `/modelos.html`).
+- Con la `prevision.json` versionada (15-oct) fallan 10 comprobaciones por
+  datos caducados: para probar se baja la de producción y se restaura antes
+  de cada commit.
+- No hay `build`: no aplica.
+
+### Funcionalidades que se preservan (todas)
+
+Mini mundo y sus capas (animación, curvas, pistas por dificultad), cielo por
+hora y tiempo, resúmenes por sector, panel de sector con inventario, XEMA en
+directo, El día (frase, franja, rejilla), plan del día completo (aparcamiento,
+nivel, días, etapas, mapa, colas estimadas), previsión por tramos y hora a hora
+con observado hacia atrás, modelos con «¿Acierta?» y Meteocat, Travesía,
+escenarios y editor (`?demo`), alto contraste, sin conexión, URLs y anclas.
+
+### Módulos que se refactorizan
+
+`index.html` (armazón de vistas), `main.js` (rutas de vista, hoja de tres
+estados, cota, lista, comparación), `ui.js` (resúmenes por cota, etiquetas
+del mapa, detalle de sector), `prevision.js` (tarjeta: condicionante y
+próximo cambio), `ruta.js` (restricciones: duración, hora de inicio, negras,
+zonas, criterio A/B), `semana.js` (viento en la tira, cambios del día),
+`modelos.js` (montaje dentro de Previsión, series ocultables, lectura de
+discrepancias), `mundo.css`.
+
+### Riesgos
+
+- Reescribir la portada rompe anclajes de foco y de vista y pruebas de
+  `ver_mundo.js` → se adaptan y se amplían, nunca se borran comprobaciones.
+- El plan con más restricciones puede quedarse sin solución → se dice
+  «sin plan con estas condiciones» y por qué.
+- `modelos.js` dentro de la portada usa `history.replaceState` y su propio
+  estado → se monta bajo demanda y comparte sector y cota por `localStorage`.
+- Rendimiento en el Mac de 2017: un solo `Mundo`; sólo se pinta la vista
+  abierta; el plan sigue en el Worker.
+- La calidad visual puede tapar que un dato es estimado → todas las piezas
+  nuevas llevan su etiqueta del libro.
+
+### Plan de migración sin pérdida
+
+1. Vistas Hoy · Mi plan · Previsión sobre el mismo armazón; las anclas
+   viejas se traducen (`#hero`, `#mapa`, `#ahora`, `#hoy` → Hoy; `#ruta` →
+   Mi plan; `#prevision` → Previsión). Travesía y Modelos siguen en sus URL.
+2. Hoy reutiliza el mapa, `pintaDia` y `iniciaAhora` dentro de la hoja.
+3. Mi plan reutiliza `calculaRuta`/`pintaRuta` con parámetros nuevos.
+4. Previsión reutiliza `pintaSemana`/`pintaPrevision` y monta
+   `ModelosPantalla` en su nivel 3.
+5. Cada fase acaba con Python + `ver_mundo.js` en verde.
+
+---
+## Fase 1 · Arquitectura y navegación — HECHO
+
+- **AppShell** (`index.html`, `body.mu-armazon`): la página no se desplaza
+  entera; cada vista ocupa el alto disponible (`100dvh`) y desplaza lo suyo.
+- **Header**: marca, **StationSelector** (`#selEstacion`, de
+  `mundo/estaciones.js`: sólo Baqueira Beret; preparado para más, sin
+  inventar ninguna), **MainNavigation** (`#nav`: Hoy · Mi plan · Previsión,
+  icono y rótulo del libro §12), **ModeSelector** (`.mu-modo`: Estación |
+  Travesía), hora y **Capas**.
+- **Vistas** (`TodayView` = `#vistaHoy`, `PlanView` = `#vistaPlan`,
+  `ForecastView` = `#vistaPrevision`, `TouringView` = `travesia.html`):
+  rutas `#/hoy`, `#/plan`, `#/prevision`, `#/prevision/modelos`
+  (`main.js → rutaDeURL`, `ponVista`). Atrás/adelante del navegador recorren
+  las vistas. Sector, hora y cota son de toda la aplicación y se conservan.
+- **URLs anteriores**: `#hero`, `#mapa` → Hoy; `#ahora` y `#hoy` → Hoy con su
+  bloque a la vista; `#ruta` → Mi plan; `#prevision` → Previsión; `#modelos` →
+  Previsión nivel 3 (se reescriben sin paso de historial). Se conservan todas
+  las claves de consulta (`hora`, `dia`, `sector`, `prev_*`, `plan`, `aparco`,
+  `nivel`, `etapa`, `mod_*`); `?demo` lleva a `lab.html`. `/modelos.html` y
+  `/travesia.html` siguen funcionando con la cabecera nueva.
+- **Móvil**: barra inferior fija de 3 pestañas (≥ 48 px, medido 130×62 a
+  390 px), áreas seguras (`env(safe-area-inset-*)`), sin gestos ocultos.
+- Ya no hay entradas «Ahora» y «El día» duplicadas: están dentro de Hoy.
+
+## Fase 2 · Hoy map-first — HECHO
+
+- **Móvil** (de arriba abajo, sin scroll de página): cabecera, tarjeta de
+  estado, selector de hora, mapa (el resto del alto), hoja inferior y
+  pestañas. La escena se encoge al espacio que deja la hoja: la montaña no
+  queda escondida detrás.
+- **Tarjeta** (`hoy.js → pintaTarjeta`): una frase de conclusión y cuatro
+  datos: «¿Se esquía?», mejor sector (sólo si la valoración los distingue;
+  si no, «Igual en los cuatro» o «Sin recomendación»), condicionante
+  principal, próximo cambio dentro de la jornada, y hora y naturaleza del
+  dato («Previsto · modelo hace N h»). Sin nieve, fuera de horario, con datos
+  insuficientes o con previsión caducada no recomienda sector.
+- **Mapa**: relieve, sectores, cotas, cielo dinámico e identidad de pistas
+  intactos. Nuevo: elegir sector con una pulsación (zonas, resúmenes,
+  etiquetas, lista), sector destacado, etiquetas de condiciones en cada
+  sector (móvil, separadas para no pisarse), **selector de cota**
+  alta/media/baja (`#segCota`, cambia resúmenes, etiquetas, hoja, lista y
+  comparación), **Centrar** (sólo donde el mapa se recorre: en el escritorio
+  se ve entero y el botón no aparece), **Lista** alternativa y **Leyenda**.
+- **Selector temporal**: Ahora · +1 h · +3 h · Tarde (15 h; pasadas, «Mañana
+  tarde») y «Otra hora…» (todas las horas, por día, sin deslizadores).
+- **Hoja de tres estados** (`#hoja`): cerrada (tira con sector y estado),
+  intermedia (valoración, viento, visibilidad, nieve, temperatura, «Ver
+  detalle»), expandida (evolución por horas, desglose por cota con
+  inventario, razones, viento, visibilidad, nieve, procedencia, fuentes y
+  hora, comparar, El día y lo medido ahora). Gesto (deslizar el asa) y
+  botones (Ver detalle / Reducir / Cerrar). Escape baja un estado.
+- **Comparar sectores** (`#comparar`): dos sectores a la misma hora y cota:
+  estado, viento, visibilidad, nieve, temperatura, limitación principal.
+- **Escritorio**: panel izquierdo ~33 % (tarjeta, sector, detalle) y mapa
+  ~67 %, con la hora flotando encima.
+- **Capas** (`#panelAjustes`): animación, curvas, pistas por dificultad y
+  alto contraste. Sin animación el mapa sigue funcionando.
+
+## Fase 3 · Datos e interpretación — HECHO
+
+- **Trazabilidad** (`mundo/dato.js`): cada dato de la hoja es
+  `{variable, valor, unidad, sector, cota, valido, tipo, fuente,
+  actualizado, estado, metodo}`, construido sin tocar el motor. Tabla
+  «Procedencia de cada dato» en la hoja expandida.
+- **Etiquetas**: Medido · Previsto · Estimado · Simulado · Sin datos (nueva
+  `.mu-natur--sd`). «Observado» pasa a «Medido» en toda la interfaz.
+- **Viento**: sostenido, rachas, dirección, evolución de las rachas (6 h) e
+  interpretación; aviso expreso de que es dificultad meteorológica, no una
+  decisión de cierre (sólo la estación cierra; COTA no tiene el parte).
+- **Visibilidad**: distancia cuando hay dato, lectura para el esquiador, y
+  niebla (cota dentro de la nube) / nubosidad / posible luz plana (cielo
+  cubierto sin nube en la cota, rotulada «Estimado»: ningún modelo la da).
+- **Nieve**, separada, con periodo y unidad: nieve nueva prevista (cm, 24 h,
+  estimación 10:1), precipitación equivalente (mm, 24 h), nieve caída medida
+  (cm, 24 h, subida del sensor de Bonaigua), nieve acumulada (espesor en
+  Bonaigua, mediana de 12 h, no es el de las pistas) y cota de nieve
+  (convención isocero − 200 m).
+- **¿Se esquía?** (`prevision.js → valoraCota`): cuatro estados — Buenas
+  condiciones, Condiciones variables, Condiciones complicadas, Sin
+  información suficiente (faltan dos de viento, visibilidad, temperatura,
+  precipitación) —, siempre con razones por variable, por sector, cota y
+  hora. Único umbral térmico nuevo, con fundamento publicado: sensación
+  ≤ −28 °C (Environment Canada: congelación de piel en 10–30 min). Los
+  demás umbrales son los de antes (convención COTA) y siguen rotulados como
+  tal. Nunca dice que una pista esté abierta ni que sea segura.
+- **Simulador** en `/lab.html` (`body.mu-lab`): mismo motor de dibujo, sin
+  cargar previsión ni observación, sin opción «datos reales», con franja
+  «Simulado» fija y marca en la escena; ningún valor inventado sale como
+  «Medido». La portada ya no tiene escenarios ni editor; `?demo` redirige.
+- **Datos desactualizados**: franja si la previsión tiene más de 9 h (se
+  publica cada 6 h) o no hay red, con su antigüedad; con más de 36 h la
+  tarjeta no recomienda nada. Sin previsión, el mapa queda sin tiempo y se
+  dice; nunca se sustituye por un escenario.
+
+## Fase 4 · Mi plan — HECHO
+
+- Configuración breve: día, nivel (Principiante · Intermedio · Avanzado),
+  punto de partida (los cuatro aparcamientos), hora de inicio (por defecto,
+  ahora), tiempo disponible (2–5 h o hasta el cierre); plegado en
+  «Preferencias»: evitar pistas negras y zonas preferidas.
+- Motor (`ruta.js → calculaRuta`), reutilizado y ampliado. **Obligatorio**:
+  nivel y dificultades (negras fuera si se pide), horario 9:00–16:30,
+  inicio y duración, tipo de remonte, volver al coche, repeticiones. **Se
+  optimiza**: Plan A, tiempo y nieve estimada en cada pista; Plan B,
+  distancia bajada (longitud de los tramos OSM) y variedad de sectores,
+  evitando sólo las horas de tiempo complicado. Zonas preferidas: ×1,3.
+- Resultado: las dos alternativas lado a lado (sectores, km, subidas);
+  después la tarjeta del recorrido (orden de sectores, horario aproximado,
+  km, subidas, por qué, cambios previstos, lo que el plan no sabe), el mapa
+  de la alternativa elegida y, plegado, el detalle hora a hora.
+- La ruta se dibuja sobre la red topológica de OpenStreetMap (pistas,
+  remontes, enlaces): verificable pero no oficial, y se dice que no confirma
+  apertura. Sin parte no se pueden excluir remontes cerrados.
+- Recalcular: botón; solo, al llegar previsión nueva. Sin ubicación ni parte:
+  se explica el alcance. Todo en la URL (`plan_alt`, `plan_desde`,
+  `plan_dur`, `plan_sin_negras`, `plan_zonas`).
+
+## Fase 5 · Previsión y modelos — HECHO
+
+- Nivel 1: tira de días (estado, «¿Se esquía?», nieve nueva, temperaturas y
+  ahora rachas máximas).
+- Nivel 2: el día elegido (`semana.js → detalleDia`): cambios relevantes de
+  un tramo a otro e incertidumbre por acuerdo entre modelos; y la tabla por
+  tramos / hora a hora de siempre, por sector y cota.
+- Nivel 3: «Comparar modelos este día» → `#/prevision/modelos`: el
+  componente de `modelos.html` (`ModelosPantalla`) cargado bajo demanda,
+  en el mismo sector, cota y hora (`ponPunto`, `ponInstante`). Nuevo en él:
+  series de modelos ocultables desde la leyenda y una lectura de
+  discrepancias sólo con los campos del fichero (acuerdo, dispersión,
+  modelos con precipitación, series) y su consecuencia para esquiar; dice
+  que Meteocat es otro punto y no cuenta como discrepancia. La fiabilidad
+  sigue siendo la medida («¿Acierta?»), con su aviso si hay pocos días.
+
+## Fase 6 · Travesía — HECHO
+
+- Modo propio (selector Estación | Travesía), no pestaña; `/travesia.html`
+  con sus funciones intactas.
+- Map-first: advertencia fija arriba («COTA no evalúa el peligro de aludes
+  ni garantiza la seguridad de una ruta»), mapa en el centro, panel de la
+  cima al lado (escritorio) o debajo con su propio scroll (móvil), sin scroll
+  de página. Fuentes y boletines oficiales (Lauegi, ICGC con su validez)
+  conservados.
+- Capas activables: pendientes 30–35 / 35–40 / ≥ 40°, itinerarios (nuevo
+  interruptor), zonas de aludes del ICGC y ortofoto (3D), con «Qué es cada
+  capa». Ni «ruta segura» ni «¿Se esquía?» en Travesía; ningún recomendador.
+
+## Fase 7 · QA y optimización — HECHO EN LOCAL (sin desplegar)
+
+### Cómo se ha comprobado
+
+- `.venv/bin/python -m unittest discover -s tests -t .` → **248/248**.
+- `node ver_mundo.js` (visual y funcional, ~120 comprobaciones): escenarios
+  e invariantes en `lab.html`; portada con las tres vistas; rutas antiguas;
+  atrás/adelante; hora, cota y sector sincronizados (tarjeta, mapa, hoja,
+  lista, comparación); lista y leyenda; trazabilidad; Mi plan (A/B, 2 h,
+  sin negras, URL); Previsión niveles 2 y 3; móvil (tres pestañas, ≥ 48 px,
+  sin scroll de página, hoja con botones y con gesto, etiquetas, la montaña
+  sobre la hoja); anchos 320, 375, 390, 430, 768, 1024 y 1440; sin conexión
+  con el service worker; alto contraste; Capas; mapa sin animación;
+  Travesía en escritorio y móvil; laboratorio; `?demo`; `modelos.html`.
+- `node qa_ux.js` (nuevo): contraste WCAG de cada texto visible en las seis
+  pantallas, escritorio y móvil → **0 fallos**; teclado: 45 paradas con foco
+  visible y todos los controles con nombre accesible; objetivos táctiles
+  principales ≥ 48 px; teléfono apaisado, zoom del 200 % y tableta sin
+  desbordes; `prefers-reduced-motion`; API caída (sin escenario de
+  sustitución, sin errores de JavaScript, Mi plan dice «sin datos»);
+  previsión de hace 40 h (franja «puede estar desactualizada» y ninguna
+  recomendación).
+
+### Arreglos que salieron de la QA
+
+- Contraste: azul señal sobre hielo/papel en letra pequeña (4,1–4,3:1) →
+  `--senal-texto` (#1558C4, el de la píldora «Previsto»); grises
+  `--apagado` de Travesía (3,7:1) → `--acero`; antetítulo claro sobre
+  blanco en Travesía; texto de la píldora «Simulado» oscurecido a AA
+  (#8A5A08; el libro da #A06715, que no llega a 4,5:1 sobre su fondo).
+- Táctil: selector de hora y de cota a 48 px de ancho, «Ver detalle» y
+  enlaces de la previsión a 48 px de alto con el dedo.
+- `.mu-oculto` absoluto alargaba el documento a 1024×768: los contenedores
+  con scroll son ahora su referencia.
+- La hoja perdía el gesto si el dedo salía del asa: captura del puntero.
+- `modelos.js`: repintar mientras cargaba encadenaba repintados sin fin
+  (la página se congelaba al abrir el nivel 3); ahora hay una sola carga
+  en vuelo y, con error, no se reintenta en bucle.
+- Estado visible durante la carga en la tarjeta («Cargando el relieve y la
+  previsión…»).
+
+### Rendimiento
+
+- Una sola instancia de `Mundo`; la animación se para fuera de Hoy y con la
+  pestaña oculta. Sólo se pinta la vista abierta; tramos, plan y estados por
+  hora siguen en caché; el plan (y su alternativa) en el Worker; la
+  comparación de modelos se carga bajo demanda. Sin llamadas duplicadas:
+  una petición de previsión cada 30 min y la XEMA cada 10.
+- **Medida inestable**: el coste de dibujo del cielo por software osciló
+  entre 4,2 y 9,5 ms por fotograma en ejecuciones seguidas (línea base con
+  la máquina libre: 2,6 ms) con el umbral de la prueba en 4 ms. `cielo.js`
+  no ha cambiado y el lienzo es ahora más pequeño (675×349 frente a
+  1008×521): se atribuye a la carga de la máquina, pero **hay que medirlo
+  con la GPU real** antes de publicar (ver `CLAUDE.md`, «Fluidez»).
+
+### Errores conocidos y límites
+
+- La captura de Travesía en 3D puede no completarse con WebGL por software
+  (aviso de la prueba, no de la página).
+- Al navegar entre páginas, maplibre (CDN) aborta teselas y lo anota en
+  consola; se filtra en la prueba porque es de la librería externa.
+- Casillas de «Preferencias» de 20 px dentro de etiquetas pulsables de 48 px.
+- `modelos.html` tardó más de 15 s en pintarse una vez con la máquina muy
+  cargada (la prueba espera ahora 30 s).
+
+### Pendiente sin fuente o sin poder probarse aquí
+
+| Qué | Por qué | Qué hace hoy |
+|---|---|---|
+| Pruebas físicas: sol, guantes, una mano, cobertura real | No hay dispositivo ni pista | Emulado (Playwright); **pendiente** |
+| Apertura de pistas y remontes, cierres por viento | Sin parte oficial (D-05) | «Sin datos»; plan supone todo abierto y lo dice |
+| Desempatar «mejor sector» por nieve o sol | Espesor por sector inexistente; modelo de nieve sin validar | Empates juntos, sin orden inventado |
+| Colas reales | Sin fuente | Estimadas y rotuladas |
+| Ubicación del usuario para recalcular el plan | No se usa la ubicación | Se cambia el punto de partida a mano |
+| Otras estaciones en el selector | Sin MDT, OSM ni motor | Sólo Baqueira Beret |
+| Pestaña «Guardados» del libro | Sin cuentas | Preferencias en el navegador |
+| Zoom del mapa en el escritorio | Pendiente del ROADMAP (paso 6) | El mapa se ve entero; «Centrar» sólo donde se recorre |
+| Fases 1–7 validadas por Javier | — | Revisar antes de publicar |
+
+### Archivos principales
+
+`web/index.html`, `web/lab.html` (nuevo), `web/sw.js`,
+`web/mundo/main.js`, `web/mundo/hoy.js` (nuevo), `web/mundo/dato.js`
+(nuevo), `web/mundo/estaciones.js` (nuevo), `web/mundo/prevision.js`,
+`web/mundo/semana.js`, `web/mundo/ruta.js`, `web/mundo/ui.js`,
+`web/mundo/ahora.js`, `web/mundo/datos.js`, `web/mundo/mundo.css`,
+`web/mundo/travesia.js`, `web/mundo/travesia.css`, `web/travesia.html`,
+`web/modelos.html`, `web/modelos.js`, `web/modelos.css`, `ver_mundo.js`,
+`qa_ux.js` (nuevo), `CLAUDE.md`, `docs/ROADMAP.md`.
+
+### Ejecutar
+
+```bash
+cd ~/Downloads/meteo-esqui
+python3 -m http.server 8420 --directory web      # → http://localhost:8420/
+.venv/bin/python -m unittest discover -s tests -t .
+node ver_mundo.js
+node qa_ux.js
+```
+
+La `prevision.json` versionada es del 15-oct: para probar con datos de hoy,
+bajar la de producción a `web/datos/` y restaurarla (`git checkout --
+web/datos/`) antes de hacer commit.
+
+### Riesgos antes de desplegar
+
+1. Rendimiento sin medir con GPU real (arriba).
+2. Cambia la experiencia entera: Javier tiene que verla en su teléfono.
+3. El service worker cambia de versión (`cota-v2`): la primera visita tras
+   publicar aún puede servir una copia vieja si la red tarda más de 4 s.
+4. Rótulos nuevos («Medido», cuatro estados de «¿Se esquía?», umbral de
+   frío de Environment Canada) son decisiones de contenido a confirmar.
+5. Publicar = fusionar `ux-map-first` en `main`; el workflow despliega en la
+   siguiente actualización.

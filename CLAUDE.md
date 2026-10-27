@@ -59,21 +59,22 @@ meteorológico), `docs/COTA_MOUNTAIN_MODEL.md` (validaciones y su evidencia),
 
 ## Estado (2026-10-15)
 
-- **Map-first** (2026-10-27, rama `ux-map-first`, sin desplegar; detalle y
-  pendientes en `COTA_UX_PLAN.md`): la portada es un armazón. El mapa se
-  queda siempre (`#mapaCol`); «Ahora», «El día», «Plan» y «Previsión» son
-  pantallas en una hoja (`#hoja`) al lado (escritorio) o encima dejando la
-  montaña a la vista (teléfono), elegidas por el ancla de siempre
-  (`#ahora`, `#hoy`, `#ruta`, `#prevision`; `#hero`/`#mapa` = sólo mapa;
-  `main.js → ponPantalla`). Sólo se pinta la pantalla abierta. Barra de
-  pestañas del libro (abajo en el teléfono). «Momento» flota sobre el mapa.
-  Bajo la montaña, «¿Se esquía?» (`prevision.js → pintaDecision`): frase
-  del día y sectores agrupados por su valoración, sin desempates
-  inventados. Panel de sector con enlaces a su previsión y su día. Alto
-  contraste en Ajustes (`cota.contraste`), 48 px con el dedo, `web/sw.js`
-  (la red primero, copia si falla) con aviso «Sin conexión». La página no
-  se desplaza entera: para mover la vista, `ui.js → desplaza`.
-
+- **Rediseño map-first** (2026-10-27, rama `ux-map-first`, SIN desplegar;
+  estado, decisiones y pendientes en `COTA_UX_PLAN.md`). La portada es una
+  app de tres vistas con dirección propia: **Hoy** (`#/hoy`: tarjeta «¿Se
+  esquía?» de una frase, hora, mapa y hoja del sector de tres estados;
+  `mundo/hoy.js`), **Mi plan** (`#/plan`: dos alternativas A/B sobre
+  `ruta.js → calculaRuta` con hora de inicio, duración, evitar negras y
+  zonas) y **Previsión** (`#/prevision`, con los modelos dentro en
+  `#/prevision/modelos`). Travesía es un modo (selector Estación |
+  Travesía). Anclas viejas (`#hero`, `#ahora`, `#hoy`, `#ruta`,
+  `#prevision`) siguen valiendo. El simulador vive en `web/lab.html`
+  (`?demo` redirige). Valoración con cuatro estados y razones
+  (`prevision.js → valoraCota`, `SIN_INFO`); procedencia de cada dato en
+  `mundo/dato.js`; etiquetas Medido · Previsto · Estimado · Simulado · Sin
+  datos. Pruebas: `node ver_mundo.js` y `node qa_ux.js` (accesibilidad y
+  estados de error). La página no se desplaza entera: para mover la vista,
+  `ui.js → desplaza`.
 - **Portada** (`web/index.html`): mini mundo (panorama del relieve
   real con el tiempo dibujado encima), «Ahora», «El día en la estación», «Tu plan del
   día» y «Previsión». Cada sector, en su panel (tres cotas, nieve, pistas y
@@ -188,7 +189,8 @@ meteorológico), `docs/COTA_MOUNTAIN_MODEL.md` (validaciones y su evidencia),
 
 ```
 web/                 lo que se publica (Vercel despliega esta carpeta)
-  index.html         la portada: armazón map-first (mapa + hoja de pantallas)
+  index.html         la app: Hoy · Mi plan · Previsión (armazón map-first)
+  lab.html           laboratorio de escenarios (simulado, nunca datos reales)
   sw.js              sin conexión: la red primero, la última copia si falla
   mundo/             módulos ES: main, datos, meteo, ahora, prevision, semana, ruta, afluencia,
                      vida, ui, panorama, cielo
@@ -221,6 +223,7 @@ cd ~/Downloads/meteo-esqui
 python3 -m http.server 8420 --directory web        # servir la web → http://localhost:8420/
 .venv/bin/python -m unittest discover -s tests -t . # tests
 node ver_mundo.js                                    # prueba visual (con el servidor arriba)
+node qa_ux.js                                        # accesibilidad, táctil, errores y datos caducados
 ./actualiza.sh                                       # previsión fresca en local
 gh workflow run prevision.yml --repo jb-skt/cota     # actualizar y publicar ya
 ```

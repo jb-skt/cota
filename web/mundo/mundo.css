@@ -9,6 +9,10 @@
   /* Marca */
   --marino: #10243A;        /* marca y fondos oscuros */
   --senal: #1B6EF3;         /* interacciones y foco */
+  /* El azul señal se queda en 4,1–4,3:1 sobre hielo o papel con letra
+     pequeña: para TEXTO se oscurece hasta AA (el libro exige WCAG AA). Es
+     el mismo tono de la píldora «Previsto». */
+  --senal-texto: #1558C4;
   --hielo: #EDF4F8;         /* fondos y luz */
   --acero: #587083;         /* datos secundarios */
   --nieve: #D8E6DF;         /* estados y mapas */
@@ -718,7 +722,7 @@ input, select, textarea { font-size: 16px; }
 .pv-barra--obs { background: #8AA8C2; }
 .pv-nota { margin: 10px 0 0; font-size: 11.5px; line-height: 1.5; color: var(--acero); max-width: 90ch; }
 /* «Ver Por tramos» desde la vista horaria: enlace de texto en azul señal. */
-.pv-ir__btn { font: inherit; font-weight: 600; color: var(--senal); background: none; border: 0; padding: 0;
+.pv-ir__btn { font: inherit; font-weight: 600; color: var(--senal-texto); background: none; border: 0; padding: 0;
   text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
 
 /* ======================================================== sectores */
@@ -870,26 +874,9 @@ input, select, textarea { font-size: 16px; }
 .mu-cota__t { font-size: 19px; font-weight: 820; text-align: right; }
 
 /* ------------------------------------------------------------------ pie */
-.mu-panel .mu-lista--panel { border: 0; border-top: 1px solid var(--linea); border-radius: 0; padding: 12px 0 0; margin-top: 2px; }
-.mu-panel .mu-lista--panel h3 { font-size: 11px; letter-spacing: 1.6px; }
+.mu-hs__cotas .mu-lista--panel { border: 0; border-top: 1px solid var(--linea); border-radius: 0; padding: 12px 0 0; margin-top: 2px; }
+.mu-hs__cotas .mu-lista--panel h3 { font-size: 11px; letter-spacing: 1.6px; }
 .mu-lista--panel > .mu-cota__ref { margin-top: 10px; }
-
-/* Sectores bajo la montaña (ui.js → pintaChipsSector): sólo donde los
-   resúmenes no caben sobre el cielo. Mismo componente «etiqueta + métrica». */
-.mu-chips-sector { display: none; }
-.mu-chip-sec {
-  font: inherit; text-align: left; cursor: pointer; min-width: 0;
-  background: var(--carta); border: 1px solid var(--linea); border-radius: 10px;
-  padding: 9px 11px 10px; display: grid; gap: 3px; color: var(--texto);
-  transition: transform var(--dur-pulsa) var(--ease-out), border-color var(--dur-corta) ease;
-}
-.mu-chip-sec:active { transform: scale(.97); }
-.mu-chip-sec[aria-expanded="true"] { border-color: var(--senal); box-shadow: 0 0 0 1px var(--senal); }
-.mu-chip-sec__nom { font-size: 11px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; color: var(--acero); }
-.mu-chip-sec__met { display: flex; align-items: center; gap: 7px; color: var(--marino); }
-.mu-chip-sec__met b { font-size: 20px; font-weight: 500; line-height: 1; color: var(--senal); }
-.mu-chip-sec__met small { font-size: 11px; color: var(--acero); }
-.mu-chip-sec__cond { font-size: 12px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 .mu-pie {
   background: #04101D; color: #93AEC4; padding: 18px var(--gutter);
@@ -905,61 +892,20 @@ input, select, textarea { font-size: 16px; }
   .mu-marca small { display: none; }
 }
 
-/* ---------------------------------------------------- móvil: recorrido */
+/* ---------------------------------------------------- móvil: tablas */
 @media (max-width: 999px) {
-  /* La navegación baja a una barra de pestañas fija (libro §12, «05 /
-     Navegación»): icono y rótulo, la activa en azul señal. Modelos y
-     Travesía, que son otras páginas, van en «Más». */
-  .mu-cabecera { height: calc(54px + env(safe-area-inset-top, 0px)); }
-  .mu-nav {
-    position: fixed; z-index: 35; left: 0; right: 0; bottom: 0; margin: 0;
-    height: var(--barra-pestanas); padding: 0 4px env(safe-area-inset-bottom, 0px);
-    background: var(--carta); border-top: 1px solid var(--linea);
-    display: flex; gap: 0; justify-content: space-around; color: var(--acero);
-  }
-  .mu-nav a {
-    flex: 1 1 0; min-width: 0; flex-direction: column; justify-content: center; gap: 4px;
-    padding: 6px 2px; font-size: 11px; font-weight: 600; letter-spacing: .1px;
-  }
-  .mu-nav .ico { width: 23px; height: 23px; }
-  .mu-nav a[aria-current="page"] { color: var(--senal); box-shadow: none; }
-  /* En la portada, Modelos y Travesía van en «Más»; en sus propias páginas
-     la barra lleva las siete y la página abierta, marcada. */
-  .mu-armazon .mu-nav__ext { display: none !important; }
-  body:not(.mu-armazon) { padding-bottom: var(--barra-pestanas); }
-  body:not(.mu-armazon) .mu-nav a { font-size: 10px; }
-  .mu-ajustes { width: auto; padding: 0 10px; gap: 6px; grid-auto-flow: column; }
-  .mu-ajustes__etq { position: static; width: auto; height: auto; clip-path: none; font-size: 12.5px; font-weight: 650; }
-  .mu-ajustes__paginas { display: flex; flex-basis: 100%; }
-  .mu-dia, .mu-ruta, .mu-prev, #modelos { scroll-margin-top: 104px; }
   /* En el teléfono cada columna de hora cuenta: la de etiquetas, más estrecha */
   .pv-tabla col.pv-col-etq { width: 86px; }
   .pv-tabla th[scope="row"] { white-space: normal; padding: 0 6px 0 10px; font-size: 11px; line-height: 1.2; }
   .pv-tabla th[scope="row"] small { display: block; }
   .pv-dias-fila th[scope="colgroup"] span { left: var(--etq, 96px); }
   .pv-obs-sd span, .pv-tramos-fila th[scope="colgroup"] span { left: var(--etq, 96px); }
-  .mu-hero { scroll-margin-top: 100px; }
-  /* la píldora de estado se comía el titular a 390 px */
-  .mu-hero__txt { max-width: 100%; padding-right: 128px; }
-  .mu-estado { padding: 6px 9px; max-width: 120px; }
-  .mu-estado__s { display: none; }
-  .mu-resumenes { display: none; }       /* no caben sin pisarse: van debajo (#chipsSector) */
-  .mu-chips-sector {
-    display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px;
-    padding: 12px var(--gutter) 2px; background: #F7FAFC;   /* la de la barra de debajo */
-  }
-  .mu-escena-wrap[data-modo="recorrer"] { overflow-x: auto; overscroll-behavior-x: contain; }
-  /* En móvil se recorre de lado, pero sin deformar: el alto manda y el ancho
-   sale de la proporción real del panorama. Antes eran 1.500 px fijos por el
-   56 % del alto de pantalla, y la imagen se aplastaba según el teléfono. */
-.mu-escena-wrap[data-modo="recorrer"] .mu-escena { height: 52dvh; width: auto; aspect-ratio: var(--prop, 1760 / 910); }
   .mu-barra__nota { margin: 6px 0 0; text-align: left; }
   /* seis botones de escenario en fila medían 470 px y desbordaban la página */
   .mu-seg { flex-wrap: wrap; }
   .mu-grupo { max-width: 100%; }
   .mu-notas { max-width: 78%; }
   .mu-escena__nota { font-size: 9.5px; }
-  .mu-panel { left: 10px; right: 10px; width: auto; bottom: calc(var(--barra-pestanas) + 10px); max-height: min(64dvh, 560px); }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -969,168 +915,345 @@ input, select, textarea { font-size: 16px; }
 
 
 /* ================================================================ armazón
-   Map-first: la página no se desplaza entera. La columna del mapa (montaña,
-   «¿Se esquía?», momento) se queda siempre; cada pantalla (Ahora, El día,
-   Plan, Previsión) se abre en una hoja al lado, en el escritorio, o encima
-   dejando la montaña a la vista, en el teléfono. Lo manda el #ancla
-   (main.js → ponPantalla). */
+   AppShell: la página no se desplaza entera. Tres vistas (Hoy · Mi plan ·
+   Previsión) ocupan el alto disponible (100dvh menos la cabecera y, en el
+   teléfono, la barra de pestañas); cada una desplaza lo suyo por dentro.
+   La manda el #ancla (main.js → ponVista). */
+svg.ico { fill: none; stroke: currentColor; stroke-width: 1.65; stroke-linecap: round; stroke-linejoin: round; flex: none; }
 body.mu-armazon { display: flex; flex-direction: column; height: 100dvh; overflow: hidden; }
 .mu-armazon .mu-cabecera { position: relative; flex: none; }
 .mu-armazon .mu-ajustes-panel { flex: none; }
 .mu-app { flex: 1; min-height: 0; display: flex; position: relative; }
-.mu-mapa-col { flex: 1; min-width: 0; overflow-y: auto; overscroll-behavior: contain; outline: none; background: var(--papel); }
-.mu-hoja {
-  flex: none; width: clamp(400px, 38vw, 620px); min-height: 0;
-  display: flex; flex-direction: column;
-  background: var(--carta); border-left: 1px solid var(--linea);
-}
-.mu-hoja__cab {
-  flex: none; display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
-  padding: 8px 12px 8px 20px; border-bottom: 1px solid var(--linea); background: var(--carta);
-}
-.mu-hoja__tit {
-  margin: 0; font-family: var(--fuente-titulo); font-weight: 400; font-size: 22px;
-  letter-spacing: -.3px; color: var(--marino); outline: none;
-}
-.mu-hoja__mapa { margin: 0 0 0 auto; font-size: 11.5px; font-weight: 600; color: var(--acero); }
-.mu-hoja .mu-cerrar { display: grid; place-items: center; margin-left: 0; }
-.mu-hoja__asa { display: none; }
-.mu-hoja__scroll { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
-/* Dentro de la hoja las pantallas miden lo que la hoja, no la ventana: las
-   rejillas pensadas para el ancho entero pasan a dos columnas o a una. */
-.mu-hoja .mu-dia, .mu-hoja .mu-prev, .mu-hoja .mu-ruta { padding: 18px 20px 28px; border-top: 0; }
-.mu-hoja #prevision { content-visibility: visible; }
-.mu-hoja .mu-cap__tit { font-size: clamp(22px, 1vw + 14px, 28px); }
-.mu-hoja .pv-resumen, .mu-hoja .pv-resumen--6 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.mu-hoja .pv-franja { grid-column: 1 / -1; }
-.mu-hoja .rt-cuerpo { grid-template-columns: minmax(0, 1fr); }
-.mu-hoja .ah-datos { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.mu-hoja .rt-mapa-wrap { overflow-x: auto; overscroll-behavior-x: contain; border-radius: 12px; }
-.mu-hoja .rt-mapa-wrap > .rt-mapa { width: max(100%, 560px); }
+.mu-vista { flex: 1; min-width: 0; min-height: 0; outline: none; }
+.mu-plan, .mu-previ { overflow-y: auto; overscroll-behavior: contain; background: var(--papel); }
+.mu-cabecera__dcha { margin-left: 0; }
 
-/* --- «¿Se esquía?» bajo la montaña (prevision.js → pintaDecision) ------- */
-.mu-decision { padding: 16px var(--gutter) 14px; background: var(--carta); border-bottom: 1px solid var(--linea); }
-.mu-dec__tit {
-  font-family: var(--fuente-titulo); font-weight: 300; color: var(--marino);
-  font-size: clamp(21px, 1vw + 15px, 30px); line-height: 1.15; letter-spacing: -.4px;
-  margin: 6px 0 8px; max-width: 46ch; text-wrap: balance;
+/* --- cabecera: estación y modo ------------------------------------------- */
+.mu-estacion { flex: none; }
+.mu-estacion select {
+  font: 650 14px var(--fuente-datos); color: #fff; min-height: 40px; max-width: 200px;
+  padding: 0 30px 0 11px; border-radius: 8px; border: 1px solid #2A4A68; cursor: pointer;
+  background: #12304C url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5 6 6.5l5-5' fill='none' stroke='%23AFC2D3' stroke-width='1.6'/%3E%3C/svg%3E") no-repeat right 10px center / 11px;
+  appearance: none; -webkit-appearance: none; text-overflow: ellipsis;
 }
-.mu-dec__quien { margin: 0 0 8px; font-size: 14px; font-weight: 650; color: var(--texto); }
-.mu-dec__quien small { font-weight: 500; color: var(--acero); }
-.mu-dec__secs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; max-width: 1240px; }
-.mu-dec__sec {
-  font: inherit; text-align: left; cursor: pointer; min-width: 0; min-height: 52px;
-  display: grid; grid-template-columns: auto 1fr; grid-template-areas: "s n" "s e" "s m";
-  column-gap: 9px; align-items: center; align-content: center;
-  padding: 9px 11px; border-radius: 10px; border: 1px solid; color: var(--marino);
+.mu-estacion select option { color: var(--texto); background: #fff; }
+.mu-modo { display: flex; gap: 2px; padding: 3px; background: #0A1B2C; border-radius: 10px; flex: none; }
+.mu-modo a {
+  display: inline-flex; align-items: center; gap: 6px; padding: 0 12px; min-height: 36px;
+  border-radius: 7px; font-size: 12.5px; font-weight: 650; color: #AFC2D3;
+}
+.mu-modo a[aria-current="page"] { background: #fff; color: var(--marino); }
+.mu-modo .ico { width: 16px; height: 16px; }
+@media (hover: hover) and (pointer: fine) { .mu-modo a:not([aria-current]):hover { color: #fff; background: #12304C; } }
+.mu-ajustes { width: auto; padding: 0 12px; gap: 7px; grid-auto-flow: column; }
+.mu-ajustes .ico { width: 18px; height: 18px; }
+.mu-ajustes__etq { position: static; width: auto; height: auto; clip-path: none; font-size: 12.5px; font-weight: 650; }
+.mu-ajustes[aria-expanded="true"] { background: #12304C; color: #fff; }
+
+/* ================================================================== HOY
+   Escritorio: panel izquierdo (tarjeta arriba, hoja del sector debajo, ~33 %)
+   y el mapa a la derecha (~67 %), con el selector de hora flotando encima. */
+.mu-hoy {
+  display: grid; grid-template-columns: minmax(340px, 33%) minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr); grid-template-areas: "tarjeta mapa" "hoja mapa";
+}
+.mu-tarjeta { grid-area: tarjeta; background: var(--carta); border-right: 1px solid var(--linea); border-bottom: 1px solid var(--linea); padding: 16px 20px 12px; }
+.mu-mapa-area { grid-area: mapa; }
+.mu-momento { grid-area: mapa; }
+.mu-hoja { grid-area: hoja; }
+
+/* --- tarjeta de estado ---------------------------------------------------- */
+.mu-tj__frase {
+  margin: 0 0 10px; font-family: var(--fuente-titulo); font-weight: 400; color: var(--marino);
+  font-size: clamp(19px, .6vw + 14px, 24px); line-height: 1.2; letter-spacing: -.3px; text-wrap: balance;
+}
+.mu-tj__datos { margin: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 14px; }
+.mu-tj__datos dt { font-size: 10px; letter-spacing: 1.1px; text-transform: uppercase; font-weight: 750; color: var(--acero); }
+.mu-tj__datos dd { margin: 2px 0 0; font-size: 13.5px; font-weight: 650; color: var(--texto); display: flex; align-items: center; gap: 6px; }
+.mu-tj__pie { margin: 10px 0 0; display: flex; align-items: center; gap: 6px 10px; flex-wrap: wrap; font-size: 11.5px; color: var(--acero); }
+.mu-tj__btn {
+  margin-left: auto; font: 650 12.5px var(--fuente-datos); color: var(--senal); background: var(--hielo);
+  border: 1px solid #C9D9EA; border-radius: 8px; padding: 0 12px; min-height: 36px;
+}
+.mu-tj__nada { margin: 0; font-size: 13.5px; color: var(--piedra); display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+
+/* --- selector temporal ----------------------------------------------------- */
+.mu-momento {
+  z-index: 7; align-self: start; justify-self: center; margin-top: 12px;
+  display: flex; align-items: center; gap: 8px; max-width: calc(100% - 24px);
+  background: #FFFFFFee; border: 1px solid #fff; border-radius: 10px; padding: 4px 4px 4px 12px;
+  box-shadow: 0 8px 22px -14px rgba(7,23,41,.6);
+}
+.mu-momento .mu-grupo__etq { margin: 0; }
+.mu-momento .mu-seg { background: transparent; border: 0; padding: 0; flex-wrap: nowrap; }
+.mu-momento .mu-seg button { flex: none; }
+.mu-otrahora select {
+  font: 650 12px var(--fuente-datos); color: #44607A; min-height: 36px; border-radius: 6px;
+  border: 1px solid var(--linea); background: #fff; padding: 0 6px; max-width: 128px;
+}
+
+/* --- mapa ------------------------------------------------------------------ */
+.mu-mapa-area {
+  position: relative; min-width: 0; min-height: 0; overflow: hidden; background: #0E3A63;
+  container-type: size; display: grid; place-items: center;
+}
+/* La escena guarda la proporción del panorama y cabe entera en su área. */
+.mu-hero { width: min(100cqw, 100cqh * var(--prop-n, 2.1)); position: relative; }
+.mu-escena-wrap[data-modo="recorrer"] { overflow-x: auto; overscroll-behavior-x: contain; height: 100%; }
+.mu-escena-wrap[data-modo="recorrer"] .mu-escena { height: 100%; width: auto; aspect-ratio: var(--prop, 1760 / 910); }
+.mu-notas { bottom: 74px; }
+.mu-norte { bottom: 74px; }
+/* Sector elegido: fondo y filete de la zona; las etiquetas y la hoja lo nombran. */
+.mu-zona[data-sel="si"] { background: rgba(103,200,235,.16); box-shadow: inset 2px 0 0 #67C8EB, inset -2px 0 0 #67C8EB; }
+
+.mu-mapa-ctl {
+  position: absolute; z-index: 9; left: 12px; bottom: 12px; right: 12px; pointer-events: none;
+  display: flex; align-items: flex-end; justify-content: space-between; gap: 8px;
+}
+.mu-mapa-ctl > * { pointer-events: auto; }
+.mu-seg--cota { background: #FFFFFFee; border-color: #fff; flex-wrap: nowrap; }
+.mu-mapa-ctl__iconos { display: flex; gap: 6px; }
+.mu-ctl {
+  display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 12px;
+  font: 650 12.5px var(--fuente-datos); color: var(--marino); background: #FFFFFFee;
+  border: 1px solid #fff; border-radius: 9px; cursor: pointer;
   transition: transform var(--dur-pulsa) var(--ease-out);
 }
-.mu-dec__sec .pv-sim { grid-area: s; width: 24px; height: 24px; font-size: 11px; }
-.mu-dec__sec b { grid-area: n; font-size: 12px; font-weight: 650; letter-spacing: .12em; text-transform: uppercase; }
-.mu-dec__sec span { grid-area: e; font-size: 14px; font-weight: 700; }
-.mu-dec__sec small { grid-area: m; font-size: 11.5px; color: var(--piedra); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.mu-dec__sec:active { transform: scale(.97); }
-.mu-dec__sec--buena { background: #E6F6EC; border-color: #A8DDBB; }
-.mu-dec__sec--regular { background: #FDF3E1; border-color: #F1D29A; }
-.mu-dec__sec--mala { background: #FBE8E8; border-color: #EDB5B5; }
-.mu-dec__sec[aria-expanded="true"] { box-shadow: 0 0 0 2px var(--senal); }
-.mu-dec__nota { margin: 8px 0 0; font-size: 11.5px; color: var(--acero); max-width: 90ch; }
-.mu-dec__nada { margin: 0; font-size: 13.5px; color: var(--piedra); display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
-.mu-dec__ir { margin: 10px 0 0; display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 13px; font-weight: 650; }
-.mu-dec__ir a { color: var(--senal); min-height: 32px; display: inline-flex; align-items: center; }
-.mu-dec__ir a::after { content: '→'; margin-left: 6px; }
-@media (hover: hover) and (pointer: fine) { .mu-dec__ir a:hover { text-decoration: underline; } }
+.mu-ctl .ico { width: 18px; height: 18px; }
+.mu-ctl:active { transform: scale(.96); }
+.mu-ctl[aria-pressed="true"], .mu-ctl[aria-expanded="true"] { background: var(--marino); color: #fff; border-color: var(--marino); }
 
-/* ----------------------------------------------------- armazón · teléfono */
+/* Etiquetas de sector sobre la montaña (teléfono): botón con nombre,
+   «¿Se esquía?» (símbolo y palabra en su etiqueta accesible) y temperatura. */
+.mu-etiquetas { position: absolute; inset: 0; z-index: 6; pointer-events: none; display: none; }
+.mu-etq {
+  position: absolute; transform: translate(-50%, calc(-100% - 8px)); pointer-events: auto;
+  display: inline-flex; align-items: center; gap: 6px; padding: 0 10px; min-height: 40px; white-space: nowrap;
+  font: 600 12px var(--fuente-datos); color: var(--texto); background: #FFFFFFee;
+  border: 1px solid #fff; border-radius: 8px; box-shadow: 0 6px 16px -10px rgba(7,23,41,.7);
+}
+.mu-etq b { font-size: 11px; font-weight: 650; letter-spacing: .1em; text-transform: uppercase; color: var(--acero); }
+.mu-etq span { font-size: 15px; font-weight: 600; color: var(--senal); }
+.mu-etq.is-sel { border-color: var(--senal); box-shadow: 0 0 0 2px var(--senal); }
+.mu-etq.is-sel b { color: var(--marino); }
+
+/* Lista: la alternativa al mapa, en su misma área. */
+.mu-listasec { position: absolute; inset: 0; z-index: 8; background: var(--carta); overflow: auto; padding: 14px 16px 76px; }
+.mu-listasec__tab { width: 100%; border-collapse: collapse; font-size: 13px; }
+.mu-listasec__tab caption { text-align: left; font-size: 11.5px; color: var(--acero); padding-bottom: 8px; }
+.mu-listasec__tab th, .mu-listasec__tab td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--linea); vertical-align: middle; }
+.mu-listasec__tab thead th { font-size: 10px; letter-spacing: 1.1px; text-transform: uppercase; color: var(--acero); font-weight: 750; }
+.mu-listasec__tab td small, .mu-listasec__sec small { display: block; font-size: 11px; color: var(--acero); font-weight: 500; }
+.mu-listasec__tab td .pv-sim, .mu-listasec__tab td .ico { vertical-align: middle; }
+.mu-listasec__tab tr.is-sel { background: var(--hielo); }
+.mu-listasec__sec {
+  font: inherit; text-align: left; background: none; border: 0; padding: 4px 0; min-height: 48px; cursor: pointer;
+  color: var(--marino); font-weight: 700; letter-spacing: .08em; text-transform: uppercase; font-size: 12px;
+}
+.mu-listasec__sec[aria-pressed="true"] { color: var(--senal); }
+
+/* Leyenda */
+.mu-leyenda {
+  position: absolute; z-index: 10; left: 12px; bottom: 64px; width: min(340px, calc(100% - 24px));
+  max-height: calc(100% - 90px); overflow: auto; background: var(--carta); border: 1px solid var(--linea);
+  border-radius: 12px; padding: 12px 14px 14px; box-shadow: 0 18px 40px -20px rgba(7,23,41,.5); font-size: 12.5px;
+}
+.mu-ley__cab { display: flex; align-items: center; justify-content: space-between; }
+.mu-leyenda h3 { margin: 0; font-size: 15px; color: var(--marino); }
+.mu-leyenda h4 { margin: 12px 0 6px; font-size: 10px; letter-spacing: 1.1px; text-transform: uppercase; color: var(--acero); }
+.mu-leyenda ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.mu-leyenda li { display: flex; align-items: center; gap: 8px; }
+
+/* --- hoja del sector -------------------------------------------------------- */
+.mu-hoja {
+  min-height: 0; display: flex; flex-direction: column; background: var(--carta);
+  border-right: 1px solid var(--linea);
+}
+.mu-hoja__cab { display: none; }
+.mu-hoja__scroll { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+.mu-hs { padding: 14px 20px 6px; }
+.mu-hs__tira { display: none; }
+.mu-hs__kick { margin: 0; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 11px; color: var(--acero); font-weight: 600; }
+.mu-hs__tit { margin: 6px 0 8px; font-family: var(--fuente-titulo); font-weight: 400; font-size: 24px; color: var(--marino); letter-spacing: -.2px; outline: none; }
+.mu-hs__datos { margin: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.mu-hs__datos > div { background: var(--papel); border: 1px solid var(--linea); border-radius: 10px; padding: 8px 10px; min-width: 0; }
+.mu-hs__datos dt { font-size: 10px; letter-spacing: 1.1px; text-transform: uppercase; font-weight: 750; color: var(--acero); }
+.mu-hs__datos dd { margin: 3px 0 0; font-size: 15px; font-weight: 700; color: var(--marino); display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.mu-hs__datos dd small { flex-basis: 100%; font-size: 11.5px; font-weight: 500; color: var(--piedra); }
+.mu-hs__val { grid-column: 1 / -1; }
+.mu-hs__val--buena { background: #E6F6EC !important; border-color: #A8DDBB !important; }
+.mu-hs__val--regular { background: #FDF3E1 !important; border-color: #F1D29A !important; }
+.mu-hs__val--mala { background: #FBE8E8 !important; border-color: #EDB5B5 !important; }
+.mu-hs__cta { margin: 10px 0 4px; display: flex; gap: 8px; flex-wrap: wrap; }
+.mu-hs__btn {
+  font: 650 13px var(--fuente-datos); min-height: 44px; padding: 0 14px; border-radius: 9px; cursor: pointer;
+  background: var(--marino); color: #fff; border: 1px solid var(--marino);
+}
+.mu-hs__btn--2 { background: var(--carta); color: var(--senal); border-color: #C9D9EA; }
+.mu-hs__sub { margin: 18px 0 8px; font-size: 11px; letter-spacing: 1.6px; text-transform: uppercase; font-weight: 800; color: var(--acero); outline: none; }
+.mu-hs__horas { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 6px; }
+.mu-hs__h {
+  width: 100%; font: inherit; cursor: pointer; display: grid; grid-template-columns: auto auto 1fr; align-items: center; gap: 2px 6px;
+  padding: 6px 8px; min-height: 48px; border: 1px solid var(--linea); border-radius: 8px; background: var(--papel); color: var(--marino);
+  font-size: 13px; font-weight: 650;
+}
+.mu-hs__h small { grid-column: 1 / -1; font-size: 10.5px; color: var(--acero); font-weight: 500; text-align: left; }
+.mu-hs__h.is-sel { border-color: var(--senal); box-shadow: 0 0 0 1px var(--senal); }
+.mu-hs__lee { margin: 0; display: grid; gap: 8px; }
+.mu-hs__lee dt { font-size: 10px; letter-spacing: 1.1px; text-transform: uppercase; font-weight: 750; color: var(--acero); }
+.mu-hs__lee dd { margin: 2px 0 0; font-size: 13px; line-height: 1.45; color: var(--piedra); }
+.mu-hs__nota { margin: 6px 0 0; font-size: 12px; line-height: 1.5; color: var(--acero); }
+.mu-hs__cotas .mu-cota:first-child { border-top: 0; }
+.mu-hs__cotas .mu-panel__ir { margin-top: 10px; }
+
+/* Comparar sectores */
+.mu-cmp { padding: 4px 20px 14px; border-top: 1px solid var(--linea); }
+.mu-cmp__cab { display: flex; align-items: center; justify-content: space-between; }
+.mu-cmp__sels { display: flex; gap: 10px; flex-wrap: wrap; }
+.mu-cmp__sel { display: grid; gap: 3px; font-size: 10px; letter-spacing: 1.1px; text-transform: uppercase; font-weight: 750; color: var(--acero); }
+.mu-cmp__sel select { font: 600 14px var(--fuente-datos); min-height: 44px; border: 1px solid var(--linea); border-radius: 8px; padding: 0 8px; background: #fff; color: var(--texto); }
+.mu-cmp__ver { margin: 10px 0 6px; font-weight: 700; color: var(--marino); }
+.mu-cmp__tab { width: 100%; border-collapse: collapse; font-size: 13px; }
+.mu-cmp__tab th, .mu-cmp__tab td { text-align: left; padding: 7px 6px; border-bottom: 1px solid var(--linea); vertical-align: top; }
+.mu-cmp__tab thead th { color: var(--marino); }
+.mu-cmp__tab th[scope="row"] { font-size: 10px; letter-spacing: 1.1px; text-transform: uppercase; font-weight: 750; color: var(--acero); width: 30%; }
+.mu-cmp__tab small { display: block; font-size: 11px; color: var(--acero); }
+
+/* Lo de la estación, dentro de la hoja */
+.mu-hoja .mu-dia, .mu-hoja .mu-prev { padding: 18px 20px 24px; border-top: 1px solid var(--linea); }
+.mu-hoja .mu-cap__tit { font-size: clamp(20px, .8vw + 14px, 26px); }
+.mu-hoja .pv-resumen, .mu-hoja .pv-resumen--6 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.mu-hoja .pv-franja { grid-column: 1 / -1; }
+.mu-hoja .ah-datos { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.mu-hoja .mu-barra { padding: 12px 20px; }
+.mu-hoja .mu-credito { padding: 0 20px 14px; }
+
+/* ============================================================ teléfono */
 @media (max-width: 999px) {
+  .mu-marca small, .mu-reloj { display: none; }
+  .mu-cabecera { height: calc(56px + env(safe-area-inset-top, 0px)); gap: 8px;
+    padding-left: max(var(--gutter), env(safe-area-inset-left)); padding-right: max(var(--gutter), env(safe-area-inset-right)); }
+  .mu-cabecera__dcha { margin-left: auto; }
+  /* Barra de pestañas fija abajo (libro §12, «05 / Navegación»): tres
+     pestañas con icono y rótulo, la activa en azul señal. */
+  .mu-nav {
+    position: fixed; z-index: 35; left: 0; right: 0; bottom: 0; margin: 0;
+    height: var(--barra-pestanas); padding: 0 max(4px, env(safe-area-inset-right)) env(safe-area-inset-bottom, 0px) max(4px, env(safe-area-inset-left));
+    background: var(--carta); border-top: 1px solid var(--linea);
+    display: flex; gap: 0; justify-content: space-around; color: var(--acero);
+  }
+  .mu-nav a {
+    flex: 1 1 0; min-width: 0; flex-direction: column; justify-content: center; gap: 4px;
+    padding: 6px 2px; font-size: 11.5px; font-weight: 650; letter-spacing: .1px;
+  }
+  .mu-nav .ico { width: 24px; height: 24px; }
+  .mu-nav a[aria-current="page"] { color: var(--senal); box-shadow: none; }
+  body:not(.mu-armazon) { padding-bottom: var(--barra-pestanas); }
   .mu-app { padding-bottom: var(--barra-pestanas); }
-  .mu-mapa-col { padding-bottom: 0; }
-  /* La hoja sube desde abajo y deja la montaña a la vista; el asa la
-     amplía a toda la altura. */
+
+  /* Hoy, de arriba abajo: tarjeta, momento, mapa (lo que queda) y la hoja
+     encima del mapa, desde abajo. Nada de esto se desplaza para navegar. */
+  .mu-hoy { position: relative; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto minmax(0, 1fr);
+    grid-template-areas: "tarjeta" "momento" "mapa"; }
+  .mu-tarjeta { border-right: 0; padding: 10px var(--gutter) 8px; }
+  .mu-tj__frase { font-size: 17px; margin-bottom: 6px; }
+  .mu-tj__datos { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px 8px; }
+  .mu-tj__datos dt { font-size: 9px; letter-spacing: .6px; }
+  .mu-tj__datos dd { font-size: 12px; line-height: 1.25; }
+  .mu-tj__datos dd .pv-sim { width: 16px; height: 16px; }
+  .mu-tj__pie { margin-top: 6px; font-size: 11px; }
+  .mu-momento {
+    grid-area: momento; margin: 0; justify-self: stretch; max-width: none; border-radius: 0;
+    box-shadow: none; border: 0; border-bottom: 1px solid var(--linea); background: var(--carta);
+    padding: 4px var(--gutter); overflow-x: auto; scrollbar-width: none;
+  }
+  .mu-momento::-webkit-scrollbar { display: none; }
+  .mu-momento .mu-grupo__etq { display: none; }
+  .mu-hero { width: 100%; height: 100%; }
+  .mu-escena-wrap[data-modo="recorrer"] .mu-escena { height: 100%; }
+  .mu-resumenes, .mu-estado { display: none; }
+  .mu-etiquetas { display: block; }
+  .mu-mapa-ctl { top: 8px; bottom: auto; left: 8px; right: 8px; align-items: flex-start; }
+  .mu-ctl { padding: 0; width: 48px; justify-content: center; }
+  .mu-ctl span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .mu-notas { bottom: 8px; max-width: 74%; }
+  .mu-norte { bottom: 8px; }
+  .mu-leyenda { left: 8px; right: 8px; width: auto; top: 64px; bottom: 120px; max-height: none; }
+
+  /* La hoja: cerrada (una tira), intermedia (lo esencial) o expandida. */
   .mu-hoja {
-    position: absolute; z-index: 20; left: 0; right: 0; bottom: var(--barra-pestanas);
-    width: auto; height: 60%; border-left: 0; border-radius: 16px 16px 0 0;
-    box-shadow: 0 -18px 40px -22px rgba(7,23,41,.55);
+    position: absolute; z-index: 20; left: 0; right: 0; bottom: 0; border-right: 0;
+    border-radius: 16px 16px 0 0; box-shadow: 0 -18px 40px -22px rgba(7,23,41,.55);
     transition: height var(--dur-panel) var(--ease-out);
+    padding-left: env(safe-area-inset-left); padding-right: env(safe-area-inset-right);
   }
-  .mu-hoja[data-tam="completa"] { height: calc(100% - var(--barra-pestanas)); border-radius: 0; }
-  .mu-hoja__cab { position: relative; padding: 18px 8px 6px 16px; border-radius: 16px 16px 0 0; }
-  .mu-hoja__asa {
-    display: block; position: absolute; left: 50%; top: 0; transform: translateX(-50%);
-    width: 96px; height: 22px; border: 0; background: none; padding: 0;
-  }
+  .mu-hoja[data-estado="cerrado"] { height: 100px; }
+  .mu-hoja[data-estado="intermedio"] { height: min(330px, 62%); }
+  .mu-hoja[data-estado="expandido"] { height: calc(100% - 48px); }
+  .mu-hoja__cab { display: flex; position: relative; align-items: center; justify-content: flex-end; min-height: 48px; padding: 0 8px; flex: none; }
+  .mu-hoja__asa { position: absolute; inset: 0; width: 100%; border: 0; background: none; padding: 0; cursor: grab; touch-action: none; }
   .mu-hoja__asa::before {
-    content: ''; position: absolute; left: 50%; top: 8px; width: 40px; height: 5px; margin-left: -20px;
+    content: ''; position: absolute; left: 50%; top: 9px; width: 44px; height: 5px; margin-left: -22px;
     border-radius: 3px; background: var(--niebla);
   }
-  .mu-hoja__mapa { order: 3; flex-basis: 100%; margin: 0; }
-  .mu-hoja__cab .mu-cerrar { margin-left: auto; }
-  .mu-hoja .mu-dia, .mu-hoja .mu-prev, .mu-hoja .mu-ruta { padding: 14px 16px 24px; }
-  .mu-dec__secs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .mu-decision { padding: 14px var(--gutter) 12px; }
+  .mu-hoja__botones { position: relative; display: flex; gap: 6px; margin-top: 14px; }
+  .mu-hoja__b { font: 650 12.5px var(--fuente-datos); color: var(--senal); background: var(--hielo); border: 1px solid #C9D9EA; border-radius: 8px; padding: 0 12px; }
+  .mu-hoja[data-estado="cerrado"] .mu-hoja__scroll { overflow: hidden; }
+  .mu-hoja[data-estado="cerrado"] .mu-hs { padding-top: 0; }
+  .mu-hoja[data-estado="cerrado"] .mu-hs__tira {
+    display: flex; align-items: center; gap: 8px; min-height: 44px; font-size: 14px; font-weight: 650; color: var(--marino);
+  }
+  .mu-hs__tira b { letter-spacing: .1em; text-transform: uppercase; font-size: 12px; }
+  .mu-hs__tira span:last-child { margin-left: auto; color: var(--acero); font-weight: 600; }
+  .mu-hoja[data-estado="cerrado"] .mu-hs__inter,
+  .mu-hoja:not([data-estado="expandido"]) .mu-hs__exp,
+  .mu-hoja:not([data-estado="expandido"]) .mu-hoja__scroll > :not(#hojaSector) { display: none !important; }
+  .mu-hoja[data-estado="intermedio"] .mu-hs__datos { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .mu-hs { padding: 0 var(--gutter) 6px; }
+  .mu-hs__tit { font-size: 21px; margin: 2px 0 6px; }
+  .mu-hs__datos > div { padding: 6px 9px; }
+  .mu-hs__datos dd { font-size: 14px; }
+  .mu-hs__datos dd small { font-size: 11px; }
+  .mu-cmp, .mu-hoja .mu-dia, .mu-hoja .mu-prev { padding-left: var(--gutter); padding-right: var(--gutter); }
+}
+@media (max-width: 999px) {
+  /* La tarjeta, corta: «Comparar» está también en la hoja. */
+  .mu-tarjeta .mu-tj__btn { display: none; }
+  .mu-tj__pie .mu-natur { padding: 2px 7px; }
+  /* Intermedia: lo esencial en tres columnas, para dejar mapa a la vista. */
+  .mu-hoja[data-estado="intermedio"] { height: min(282px, 60%); }
+  /* La montaña cabe en lo que la hoja deja libre: no se esconde detrás. */
+  .mu-mapa-area { place-items: start center; }
+  .mu-hoy:has(.mu-hoja[data-estado="cerrado"]) .mu-hero { height: calc(100% - 92px); }
+  .mu-hoy:has(.mu-hoja[data-estado="intermedio"]) .mu-hero { height: calc(100% - min(282px, 60%) + 14px); }
+  .mu-hoy:has(.mu-hoja[data-estado="expandido"]) .mu-hero { height: 100%; }
+  .mu-hoja[data-estado="intermedio"] .mu-hs__datos { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+  .mu-hoja[data-estado="intermedio"] .mu-hs__val { grid-column: auto; }
+  .mu-hoja[data-estado="intermedio"] .mu-hs__datos dd small { display: none; }
+  .mu-hoja[data-estado="intermedio"] .mu-hs__cta { margin-top: 8px; }
+  .mu-hs__datos dd { font-size: 13.5px; }
+}
+@media (max-width: 520px) {
+  .mu-cabecera { gap: 6px; padding-left: max(12px, env(safe-area-inset-left)); padding-right: max(12px, env(safe-area-inset-right)); }
+  .mu-marca span { display: none; }
+  .mu-marca svg { width: 24px; height: 20px; }
+  .mu-estacion select { max-width: 124px; font-size: 13px; padding-right: 24px; background-position: right 8px center; }
+  .mu-modo a { padding: 0 8px; font-size: 12px; }
+  .mu-modo .ico { display: none; }
+  .mu-ajustes__etq { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .mu-ajustes { width: 44px; padding: 0; justify-content: center; }
+}
+@media (max-width: 359px) {
+  .mu-tj__datos { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .mu-estacion select { max-width: 98px; }
+  .mu-modo a { padding: 0 6px; font-size: 11px; }
 }
 @media (prefers-reduced-motion: reduce) { .mu-hoja { transition: none; } }
 
-/* --- momento sobre el mapa --------------------------------------------- */
-.mu-momento {
-  position: absolute; left: 50%; bottom: 10px; transform: translateX(-50%);
-  pointer-events: auto; display: flex; align-items: center; gap: 10px;
-  background: #FFFFFFdd; border: 1px solid #fff; border-radius: 10px; padding: 4px 4px 4px 12px;
-  max-width: calc(100% - 2 * var(--gutter));
-}
-.mu-momento .mu-grupo__etq { margin: 0; }
-.mu-momento .mu-seg { background: transparent; border: 0; padding: 0; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
-.mu-momento .mu-seg::-webkit-scrollbar { display: none; }
-.mu-momento .mu-seg button { flex: none; }
-.mu-notas { bottom: 62px; }
-.mu-norte { bottom: 62px; }
+/* ========================================================= MI PLAN / PREVISIÓN */
+.mu-plan .mu-ruta, .mu-previ .mu-prev { border-top: 0; }
+.mu-modelos-av { padding: 8px var(--gutter) 40px; border-top: 1px solid var(--linea); background: var(--hielo); }
 
-@media (min-width: 1000px) {
-  /* El mapa cede alto, no ancho, para que «¿Se esquía?» asome sin
-     desplazarse: si la ventana es baja, la escena se estrecha y los lados se
-     rellenan con el mismo azul del cielo. */
-  .mu-hero {
-    max-width: calc((100dvh - 58px - 150px) * var(--prop-n, 2.1)); margin-inline: auto;
-    box-shadow: 0 0 0 50vw #0E3A63; clip-path: inset(0 -50vw);
-  }
-  .mu-mapa-col { container-type: inline-size; }
-}
-@container (min-width: 880px) {
-  .mu-decision { display: grid; grid-template-columns: minmax(0, 1fr) minmax(400px, 1fr); column-gap: 28px; align-items: start; }
-  .mu-decision > * { grid-column: 1; }
-  .mu-decision > .mu-dec__secs { grid-column: 2; grid-row: 1 / span 5; align-self: center; grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .mu-decision > .mu-dec__nada { grid-column: 1 / -1; }
-}
-@media (max-width: 999px) {
-  .mu-momento { bottom: 8px; padding-left: 4px; }
-  .mu-momento .mu-grupo__etq { display: none; }
-  .mu-notas { bottom: 60px; }
-}
-/* Con una pantalla abierta al lado el mapa se estrecha: el titular cede
-   para no meterse bajo las etiquetas de los sectores. */
-.mu-hero { container: hero / inline-size; }
-@container hero (max-width: 1100px) and (min-width: 600px) {
-  .mu-hero__txt .mu-eyebrow, .mu-hero__sub { display: none; }
-  .mu-hero__txt h1 { font-size: 30px; letter-spacing: -.6px; }
-  .mu-hero__txt { max-width: 62%; }
-}
-@media (max-width: 999px) {
-  /* En el teléfono el cielo es poco: sólo el titular, que dice de cuándo es la montaña. */
-  .mu-hero__txt .mu-eyebrow, .mu-hero__sub { display: none; }
-  .mu-chips-sector { padding-top: 10px; }
-}
-@media (max-width: 999px) {
-  /* Con una pantalla abierta, lo poco que se ve del mapa es montaña: el
-     momento ya lo dice la cabecera de la hoja («En el mapa: …»). */
-  .mu-app:not([data-pantalla="mapa"]) .mu-hero__txt,
-  .mu-app:not([data-pantalla="mapa"]) .mu-estado { display: none; }
-}
-
-/* Navegación contextual desde el panel de un sector */
-.mu-panel__ir { margin: 12px 0 0; padding-top: 10px; border-top: 1px solid var(--linea); display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 13px; font-weight: 650; }
-.mu-panel__ir a { color: var(--senal); min-height: 36px; display: inline-flex; align-items: center; }
-.mu-panel__ir a::after { content: '→'; margin-left: 6px; }
-@media (pointer: coarse) { .mu-panel__ir a { min-height: 48px; } }
 
 /* ======================================================== uso en pistas
    Con guantes el dedo es grueso: 48 px de mínimo en todo lo que se pulsa
@@ -1141,8 +1264,7 @@ body.mu-armazon { display: flex; flex-direction: column; height: 100dvh; overflo
   .mu-ajustes { min-height: 48px; }
   .pv-celda { height: 44px; }
   .pv-hora { min-height: 44px; }
-  .mu-dec__ir a { min-height: 48px; }
-  .mu-hoja__asa { height: 28px; width: 120px; }
+  .mu-ctl, .mu-modo a, .mu-estacion select, .mu-hoja__b, .mu-tj__btn, .mu-etq { min-height: 48px; }
 }
 
 /* Sin conexión: franja fina bajo la cabecera, con la hora de lo que se ve. */
@@ -1168,7 +1290,7 @@ body.mu-armazon { display: flex; flex-direction: column; height: 100dvh; overflo
 @media (min-width: 1000px) {
   :root[data-contraste="alto"] .mu-nav a, :root[data-contraste="alto"] .mu-nav a[aria-current="page"] { color: #fff; }
 }
-:root[data-contraste="alto"] .mu-dec__nota, :root[data-contraste="alto"] .pv-dato__pie { font-weight: 600; }
+:root[data-contraste="alto"] .mu-hs__nota, :root[data-contraste="alto"] .pv-dato__pie { font-weight: 600; }
 
 /* Iconos de pista (libro de marca, «Pistas»): filete blanco de 2 px y un
    anillo marino suave, en TODAS las dificultades, para que el círculo se lea
@@ -1176,3 +1298,106 @@ body.mu-armazon { display: flex; flex-direction: column; height: 100dvh; overflo
 .mu-dif__p { width: 13px; height: 13px; border: 2px solid #fff; box-sizing: border-box;
   box-shadow: 0 0 0 1px rgba(16, 36, 58, .18); }
 .rt-pp .mu-dif__p { width: 12px; height: 12px; }
+
+/* ===================================================== Fase 3: datos
+   «Sin datos» como etiqueta propia del libro (§12 «03»): gris, con palabra. */
+.mu-natur--sd { background: #EEF1F4; color: #4A5C6B; }
+.mu-natur--sd::before { background: transparent; border: 1.5px solid currentColor; box-sizing: border-box; }
+.pv-sim--sininfo { background: #587083; color: #fff; border-radius: 50%; }
+.pv-celda--sininfo, .pv-chip--sininfo { background: #E7EDF2; }
+.pv-franja--sininfo, .mu-hs__val--sininfo { background: #EEF1F4 !important; border-color: #C4D2DD !important; }
+.mu-hs__mini { margin: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 14px; }
+.mu-hs__mini dt, .mu-hs__nieve dt { font-size: 10px; letter-spacing: 1.1px; text-transform: uppercase; font-weight: 750; color: var(--acero); display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.mu-hs__mini dd { margin: 2px 0 0; font-size: 14px; font-weight: 700; color: var(--marino); }
+.mu-hs__evo { list-style: none; margin: 8px 0 0; padding: 0; display: flex; gap: 6px; overflow-x: auto; }
+.mu-hs__evo li { flex: 1 0 44px; text-align: center; background: var(--papel); border: 1px solid var(--linea); border-radius: 8px; padding: 4px 2px; font-size: 11px; color: var(--acero); display: grid; }
+.mu-hs__evo b { font-size: 14px; color: var(--marino); }
+p.mu-hs__lee { margin: 8px 0 0; font-size: 13px; line-height: 1.45; color: var(--piedra); }
+.mu-hs__razones { margin: 0; padding-left: 18px; font-size: 13px; line-height: 1.5; color: var(--piedra); }
+.mu-hs__nieve { margin: 0; display: grid; gap: 8px; }
+.mu-hs__nieve dd { margin: 2px 0 0; font-size: 14px; color: var(--marino); }
+.mu-hs__nieve dd small { display: block; font-size: 11.5px; color: var(--acero); }
+.mu-proc__env { overflow-x: auto; }
+.mu-proc { width: 100%; border-collapse: collapse; font-size: 12px; }
+.mu-proc th, .mu-proc td { text-align: left; vertical-align: top; padding: 6px 4px; border-bottom: 1px solid var(--linea); }
+.mu-proc thead th { font-size: 9.5px; letter-spacing: 1px; text-transform: uppercase; color: var(--acero); }
+.mu-proc th[scope="row"] { font-weight: 650; color: var(--marino); min-width: 110px; }
+.mu-proc small { display: block; color: var(--acero); font-size: 11px; font-weight: 500; }
+
+/* Laboratorio (lab.html): la etiqueta «Simulado» no se va nunca. */
+.mu-lab__aviso {
+  margin: 0; flex: none; padding: 8px var(--gutter); display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+  font-size: 12.5px; font-weight: 650; background: #FFF0D6; color: #6B4510; border-bottom: 2px solid #D78E23;
+}
+.mu-lab__aviso a { color: var(--senal); text-decoration: underline; }
+.mu-lab #hoy, .mu-lab #ahora { display: none; }
+.mu-lab .mu-escena::after {
+  content: 'SIMULADO'; position: absolute; z-index: 7; right: 10px; top: 10px; pointer-events: none;
+  font: 800 11px var(--fuente-datos); letter-spacing: 2px; color: #A06715; background: #FFF0D6;
+  border-radius: 6px; padding: 4px 8px;
+}
+
+/* ============================================================ Mi plan */
+.mu-plan .mu-ruta { max-width: 1100px; margin: 0 auto; }
+.rt-grupo--fila { display: flex; gap: 10px 16px; flex-wrap: wrap; align-items: flex-end; }
+.rt-campo { display: grid; gap: 4px; font-size: 9.5px; letter-spacing: 1.2px; text-transform: uppercase; font-weight: 800; color: var(--acero); }
+.rt-campo input, .rt-campo select {
+  font: 600 15px var(--fuente-datos); color: var(--texto); min-height: 44px; padding: 0 10px;
+  border: 1px solid var(--linea); border-radius: 9px; background: #fff;
+}
+.rt-pref { flex-basis: 100%; }
+.rt-pref summary { cursor: pointer; font-size: 13px; font-weight: 650; color: var(--senal); min-height: 44px; display: inline-flex; align-items: center; }
+.rt-check { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; margin-right: 16px; font-size: 13.5px; }
+.rt-check input { width: 20px; height: 20px; accent-color: var(--senal); }
+.rt-zonas { border: 0; margin: 0; padding: 0; }
+.rt-zonas legend { font-size: 9.5px; letter-spacing: 1.2px; text-transform: uppercase; font-weight: 800; color: var(--acero); padding: 0; }
+.rt-alt { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 4px 0 14px; }
+.rt-alt__b {
+  font: inherit; text-align: left; cursor: pointer; min-height: 56px; padding: 10px 12px; border-radius: 12px;
+  background: var(--carta); border: 1px solid var(--linea); color: var(--marino); display: grid; gap: 3px;
+}
+.rt-alt__b b { font-size: 14px; }
+.rt-alt__b small { font-size: 12px; color: var(--acero); }
+.rt-alt__b[aria-pressed="true"] { border-color: var(--senal); box-shadow: 0 0 0 2px var(--senal); background: var(--hielo); }
+.rt-tarjeta { background: var(--carta); border: 1px solid var(--linea); border-radius: 14px; padding: 14px 16px; margin-bottom: 14px; }
+.rt-tarjeta__orden { margin: 0 0 10px; font-size: 18px; color: var(--marino); display: flex; flex-wrap: wrap; gap: 4px; align-items: baseline; }
+.rt-tarjeta__orden b { font-weight: 700; letter-spacing: .06em; text-transform: uppercase; font-size: 15px; }
+.rt-tarjeta__datos { margin: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.rt-tarjeta__datos dt { font-size: 9.5px; letter-spacing: 1.1px; text-transform: uppercase; font-weight: 800; color: var(--acero); }
+.rt-tarjeta__datos dd { margin: 3px 0 0; font-size: 16px; font-weight: 700; color: var(--marino); }
+.rt-sub { margin: 14px 0 6px; font-size: 10.5px; letter-spacing: 1.4px; text-transform: uppercase; font-weight: 800; color: var(--acero); }
+.rt-porque, .rt-limites { margin: 0; padding-left: 18px; font-size: 13px; line-height: 1.5; color: var(--piedra); }
+.rt-nota-c { margin: 0; font-size: 13px; color: var(--piedra); }
+.rt-acciones { margin: 12px 0 0; }
+@media (max-width: 999px) {
+  .rt-tarjeta__datos { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .rt-alt { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* ========================================================== Previsión */
+.mu-previ .mu-prev { max-width: 1240px; margin: 0 auto; }
+.se-dia__viento { font-size: 11.5px; color: var(--piedra); }
+.se-dia[aria-pressed="true"] { border-color: var(--senal); box-shadow: 0 0 0 2px var(--senal); }
+.se-detalle { margin: 14px 0 6px; padding: 14px 16px; background: var(--carta); border: 1px solid var(--linea); border-radius: 12px; max-width: 900px; }
+.se-detalle__tit { margin: 0 0 6px; font-size: 16px; color: var(--marino); }
+.se-detalle h4 { margin: 12px 0 4px; font-size: 10.5px; letter-spacing: 1.3px; text-transform: uppercase; font-weight: 800; color: var(--acero); }
+.se-detalle ul { margin: 0; padding-left: 18px; font-size: 13.5px; line-height: 1.5; color: var(--piedra); }
+.se-detalle p { margin: 0; font-size: 13.5px; color: var(--piedra); }
+.se-detalle__ir { margin-top: 12px !important; }
+
+/* Lo «sólo para lectores» (.mu-oculto) es absoluto: sin un ancestro
+   posicionado se colocaba respecto al documento y lo alargaba aunque la
+   página no se desplace. Cada contenedor con scroll es su referencia. */
+.mu-vista, .mu-hoja__scroll { position: relative; }
+
+/* ===================================================== Fase 7: QA
+   Contraste AA en texto pequeño sobre fondos claros, y 48 px con el dedo. */
+.mu-tj__btn, .mu-hoja__b, .mu-hs__btn--2, .mu-dec__ir a, .rt-pref summary, .mu-lab__aviso a,
+.mu-ajustes__paginas a, .mu-panel__ir a { color: var(--senal-texto); }
+.mu-natur--sim { color: #8A5A08; }   /* el ámbar del libro, oscurecido a AA sobre su fondo */
+@media (pointer: coarse) {
+  #segTiempo button, #segCota button { min-width: 48px; }
+  .mu-hs__btn, .mu-otrahora select, .pv-ir__btn, .rt-check, .rt-pref summary { min-height: 48px; }
+  .pv-ir__btn { display: inline-flex; align-items: center; }
+  .mu-marca { min-height: 48px; min-width: 48px; }
+}
