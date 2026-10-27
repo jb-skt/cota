@@ -179,17 +179,17 @@ async function estado(pagina) {
     // INVARIANTE 3: de noche no puede haber sol
     if (e.esNoche && e.directa > 0) mal(`${id}: es de noche y la luz directa vale ${e.directa}`);
 
-    // INVARIANTE 4: el titular del resumen del hero tiene que coincidir con lo que se dibuja
-    const texto = await pagina.evaluate(() =>
-      [...document.querySelectorAll('#resumenes .mu-res')].map(f => ({
-        sector: f.dataset.sector,
-        titular: f.querySelector('.mu-res__cond').textContent.trim(),
-      })));
-    if (texto.length !== 4) mal(`${id}: ${texto.length} resúmenes de sector en el hero`);
-    for (const t of texto) {
-      if (t.titular !== e.sectores[t.sector].titular) {
-        mal(`${id}/${t.sector}: el resumen dice "${t.titular}" y el modelo "${e.sectores[t.sector].titular}"`);
-      }
+    // INVARIANTE 4: la temperatura de cada etiqueta de sector es la del
+    // modelo en la cota elegida (lo que se dibuja y lo que se lee, lo mismo).
+    const texto = await pagina.evaluate(() => {
+      const nivel = document.querySelector('#segCota [aria-pressed="true"]')?.dataset.cota || 'media';
+      return { nivel, etq: [...document.querySelectorAll('#etiquetasMapa .mu-etq')].map(f => ({ sector: f.dataset.sector, t: f.querySelector('span').textContent.trim() })) };
+    });
+    if (texto.etq.length !== 4) mal(`${id}: ${texto.etq.length} etiquetas de sector sobre el relieve`);
+    for (const t of texto.etq) {
+      const m = e.sectores[t.sector].cotas[texto.nivel].t;
+      const modelo = m == null ? '—' : `${Math.round(m)}°`.replace('-', '−');
+      if (t.t !== modelo) mal(`${id}/${t.sector}: la etiqueta dice ${t.t} y el modelo ${modelo}`);
     }
     await pagina.screenshot({ path: path.join(SALIDA, `${id}.png`) });
   }
@@ -312,14 +312,16 @@ async function estado(pagina) {
   await pagina.waitForTimeout(400);
 
 
-  console.log('\n6. Portada: el sector elegido en la hoja');
+  console.log('\n6. Montaña: el sector elegido en su ficha');
   await pagina.goto(URL, { waitUntil: 'networkidle' });
   await pagina.waitForFunction(
     () => [...document.querySelectorAll('.mu-lamina')].some(i => i.complete && i.naturalWidth > 600),
     null, { timeout: 25000 });
   await pagina.waitForTimeout(800);
-  await pagina.click('#resumenes button[data-sector="baqueira"]');
+  await pagina.click('.mu-etq[data-sector="baqueira"]');
   await pagina.waitForTimeout(350);
+  await pagina.click('#hojaSector [data-estado="expandido"]');
+  await pagina.waitForFunction(() => document.querySelector('#panelSector .mu-lista--panel'), null, { timeout: 5000 }).catch(() => {});
   const panel = await pagina.evaluate(() => {
     const h = document.getElementById('hojaSector');
     return { tit: document.getElementById('hojaTit')?.textContent.trim() || '',
@@ -329,28 +331,32 @@ async function estado(pagina) {
              zona: document.querySelector('#zonas [data-sector="baqueira"]')?.dataset.sel,
              demo: !!document.getElementById('segEscenario') };
   });
-  if (/Baqueira/.test(panel.tit)) ok('pulsar un sector lo abre en la hoja, sin cambiar de página'); else mal(`la hoja no enseña el sector: «${panel.tit}»`);
-  if (/Pistas y remontes/.test(panel.inventario) && /Ver remontes y pistas/.test(panel.inventario)) ok('la hoja lleva las pistas y remontes del sector');
-  else mal('a la hoja le faltan las pistas y remontes');
-  if (panel.nieve) ok('la hoja dice la nieve del sector'); else mal('a la hoja le falta la nieve');
+  if (/Baqueira/.test(panel.tit)) ok('tocar un sector abre su ficha sobre la montaña'); else mal(`la ficha no enseña el sector: «${panel.tit}»`);
+  if (/Pistas y remontes/.test(panel.inventario) && /Ver remontes y pistas/.test(panel.inventario)) ok('el detalle lleva las pistas y remontes del sector');
+  else mal('al detalle le faltan las pistas y remontes');
+  if (panel.nieve) ok('el detalle dice la nieve del sector'); else mal('al detalle le falta la nieve');
   if (panel.zona === 'si') ok('el sector elegido queda destacado en el mapa'); else mal('el sector elegido no se destaca en el mapa');
   if (!panel.demo) ok('la portada no tiene escenarios ni editor (están en el laboratorio)'); else mal('la portada sigue teniendo el simulador');
-  // Los resúmenes dicen lo mismo que el modelo para la previsión real.
+  // Las etiquetas dicen la temperatura del modelo en la cota elegida.
   const real = await pagina.evaluate(async () => {
     const meteo = await import('./mundo/meteo.js'), datos = await import('./mundo/datos.js');
     const doc = await fetch('datos/prevision.json').then(r => r.json());
     const e = meteo.normaliza(doc, datos.indiceDeHora(doc, new Date()));
-    return [...document.querySelectorAll('#resumenes .mu-res')].map(f => ({ s: f.dataset.sector,
-      dice: f.querySelector('.mu-res__cond').textContent.trim(), modelo: e.sectores[f.dataset.sector].titular }));
+    const nivel = document.querySelector('#segCota [aria-pressed="true"]').dataset.cota;
+    return [...document.querySelectorAll('.mu-etq')].map(f => ({ s: f.dataset.sector, dice: f.querySelector('span').textContent.trim(),
+      modelo: `${Math.round(e.sectores[f.dataset.sector].cotas[nivel].temperatura)}°`.replace('-', '−') }));
   });
   const distintos = real.filter(x => x.dice !== x.modelo);
-  if (real.length === 4 && !distintos.length) ok('real: los cuatro resúmenes dicen lo mismo que el modelo');
-  else mal(`real: resúmenes distintos del modelo ${JSON.stringify(distintos)}`);
+  if (real.length === 4 && !distintos.length) ok('las cuatro etiquetas dicen la temperatura del modelo en su cota');
+  else mal(`etiquetas distintas del modelo ${JSON.stringify(distintos)}`);
   console.log(`       ${panel.texto}`);
   await pagina.screenshot({ path: path.join(SALIDA, 'panel-sector.png') });
+  await pagina.click('#hojaCerrar');
 
   console.log('\n6b. Previsión «Hora a hora»: tres días hacia atrás');
   await pantalla(pagina, 'prevision');
+  await pagina.click('#diasPrev [data-detalle]');
+  await pagina.waitForTimeout(500);
   const plegada = await pagina.evaluate(() => ({
     tabla: !!document.querySelector('#prevision .pv-tabla'),
     dias: document.querySelectorAll('#prevision .se-dia').length,
@@ -398,10 +404,10 @@ async function estado(pagina) {
       obs: !!s?.querySelector('.mu-natur--obs'),
       tit: s?.querySelector('.mu-cap__tit')?.textContent || '',
       datos: s ? s.querySelectorAll('.pv-dato').length : 0,
-      menu: !!document.querySelector('#vistaHoy #ahora'),
+      menu: !!document.querySelector('#panelDia #ahora'),
     };
   });
-  if (ahora.obs && ahora.menu) ok('rotulado «Medido», dentro de Hoy'); else mal('al bloque «Ahora» le falta la píldora o no está en Hoy');
+  if (ahora.obs && ahora.menu) ok('rotulado «Medido», dentro de «Evolución del día»'); else mal('al bloque «Ahora» le falta la píldora o no está en su panel');
   if (ahora.datos === 4) ok(`XEMA leída: «${ahora.tit}»`);
   else if (/sin conexión|sin lecturas/.test(ahora.tit)) aviso(`sin XEMA ahora mismo, y lo dice: «${ahora.tit}»`);
   else mal(`el bloque «Ahora» no enseña datos ni dice por qué: «${ahora.tit}»`);
@@ -445,16 +451,19 @@ async function estado(pagina) {
   // vista conserva sector y cota.
   await pagina.evaluate(() => document.querySelector('#prevision button[data-nivel="alta"]').click());
   await pagina.waitForTimeout(300);
-  await pantalla(pagina, '/hoy');
-  await pagina.click('#resumenes button[data-sector="bonaigua"]');
+  await pantalla(pagina, '/montana');
+  await pagina.click('.mu-etq[data-sector="bonaigua"]');
   await pagina.waitForTimeout(400);
+  await pagina.click('#hojaCerrar');
   await pantalla(pagina, '/prevision');
+  await pagina.click('#diasPrev [data-detalle]');
+  await pagina.waitForTimeout(500);
   const tit = () => pagina.evaluate(() => document.querySelector('#prevision .mu-cap__tit')?.textContent || '');
   const enTramos = await tit();
   await vistaPrev('horas');
   const enHoras = await tit();
   await vistaPrev('tramos');
-  if (/^Bonaigua, a 2\.\d{3} m$/.test(enTramos)) ok(`el sector elegido en el hero manda en la previsión: «${enTramos}»`);
+  if (/^Bonaigua, a 2\.\d{3} m$/.test(enTramos)) ok(`el sector elegido en la montaña manda en la previsión: «${enTramos}»`);
   else mal(`la previsión no sigue al sector elegido: «${enTramos}»`);
   if (enHoras === enTramos) ok('al cambiar de vista se conservan sector y cota');
   else mal(`al cambiar de vista cambia el punto: «${enTramos}» → «${enHoras}»`);
@@ -528,19 +537,19 @@ async function estado(pagina) {
   await pagina.evaluate(() => document.querySelector('#ruta button[data-completo="0"]')?.click());
   await pagina.waitForTimeout(300);
 
-  console.log('\n6f. Tres vistas, rutas y estado compartido');
-  await pantalla(pagina, '/hoy');
+  console.log('\n6f. Montaña · Previsión · Mi plan sobre la misma escena');
+  await pantalla(pagina, '/montana');
   const nav = await pagina.evaluate(() => ({
     pest: [...document.querySelectorAll('#nav a')].map(a => a.textContent.trim()),
-    modo: [...document.querySelectorAll('.mu-modo a')].map(a => a.textContent.trim()),
+    menu: [...document.querySelectorAll('#panelMenu a, #panelMenu button')].map(a => a.textContent.trim()),
     estacion: document.getElementById('selEstacion').selectedOptions[0]?.textContent,
-    marcada: document.querySelector('#nav a[aria-current="page"]')?.textContent.trim(),
+    columna: [...document.querySelectorAll('.mu-panel, .mu-ficha')].some(e => getComputedStyle(e).display !== 'none' && !e.hidden),
   }));
-  if (nav.pest.join(' · ') === 'Hoy · Mi plan · Previsión') ok('tres pestañas: Hoy · Mi plan · Previsión'); else mal(`pestañas: ${nav.pest.join(' · ')}`);
-  if (nav.modo.join('|') === 'Estación|Travesía') ok('Travesía, en el selector de modo'); else mal(`modo: ${nav.modo.join('|')}`);
+  if (nav.pest.join(' · ') === 'Montaña · Previsión · Mi plan') ok('tres secciones: Montaña · Previsión · Mi plan'); else mal(`secciones: ${nav.pest.join(' · ')}`);
+  if (['Travesía', 'Modelos meteorológicos', 'Metodología y fuentes', 'Acerca de COTA'].every(x => nav.menu.includes(x))) ok('menú secundario: Travesía, Modelos, Metodología y fuentes, Acerca de COTA'); else mal(`menú: ${nav.menu.join(' · ')}`);
   if (nav.estacion === 'Baqueira Beret') ok('selector de estación: Baqueira Beret'); else mal(`estación: ${nav.estacion}`);
-  // Las direcciones de antes siguen llevando a su sitio.
-  for (const [vieja, vista] of [['hero', 'hoy'], ['mapa', 'hoy'], ['ahora', 'hoy'], ['hoy', 'hoy'], ['ruta', 'plan'], ['prevision', 'prevision']]) {
+  if (!nav.columna) ok('al abrir, ningún panel ni columna: sólo la montaña'); else mal('al abrir hay un panel abierto');
+  for (const [vieja, vista] of [['hero', 'montana'], ['mapa', 'montana'], ['ahora', 'montana'], ['hoy', 'montana'], ['ruta', 'plan'], ['prevision', 'prevision']]) {
     await pantalla(pagina, vieja);
     const r = await pagina.evaluate(() => ({ v: document.getElementById('app').dataset.vista, h: location.hash }));
     if (r.v === vista && r.h === `#/${vista}`) ok(`#${vieja} → #/${vista}`); else mal(`#${vieja} lleva a ${r.v} (${r.h})`);
@@ -551,66 +560,28 @@ async function estado(pagina) {
   const atr = await pagina.evaluate(() => document.getElementById('app').dataset.vista);
   await pagina.goForward(); await pagina.waitForTimeout(400);
   const ade = await pagina.evaluate(() => document.getElementById('app').dataset.vista);
-  if (atr === 'plan' && ade === 'prevision') ok('atrás y adelante del navegador recorren las vistas'); else mal(`atrás: ${atr}, adelante: ${ade}`);
+  if (atr === 'plan' && ade === 'prevision') ok('atrás y adelante del navegador recorren las secciones'); else mal(`atrás: ${atr}, adelante: ${ade}`);
 
-  // Hoy: hora, cota y sector, sincronizados.
-  await pantalla(pagina, '/hoy');
-  const lee = () => pagina.evaluate(() => ({
-    tj: document.querySelector('#decision .mu-tj__pie')?.textContent.replace(/\s+/g, ' ') || '',
-    frase: document.getElementById('tjFrase')?.textContent || '',
-    kick: document.querySelector('#hojaSector .mu-hs__kick')?.textContent.replace(/\s+/g, ' ') || '',
-    hsel: document.querySelector('#hojaSector .mu-hs__h.is-sel')?.dataset.i || null,
-    res: document.querySelector('#resumenes .mu-res__met span')?.textContent || '',
-    secs: document.querySelectorAll('#decision .mu-tj__secs li').length,
-    veredicto: /¿Se esquía|Se esquía bien|Buenas condiciones|Mejor sector/.test(document.getElementById('decision').textContent),
-  }));
-  const t0h = await lee();
-  if (t0h.secs === 4 && !t0h.veredicto && /Previsto/.test(t0h.tj) && /modelo hace/.test(t0h.tj))
-    ok(`«Condiciones de hoy»: «${t0h.frase}», condicionante por sector, hora y naturaleza, sin veredicto`);
-  else mal(`tarjeta incompleta: ${JSON.stringify(t0h)}`);
-  await pagina.click('#segTiempo button[data-v="3"]');
+  // Montaña: hora, cota y sector, sincronizados.
+  await pantalla(pagina, '/montana');
+  const frase0 = await pagina.evaluate(() => document.getElementById('tjFrase').textContent);
+  if (frase0.length > 10 && !/¿Se esquía|Se esquía bien|Buenas condiciones/.test(frase0)) ok(`«Condiciones de hoy»: «${frase0}»`); else mal(`frase: «${frase0}»`);
+  const nHoras = await pagina.evaluate(() => document.querySelectorAll('#segTiempo button').length);
+  if (nHoras > 24) ok(`línea de tiempo: Ahora y ${nHoras - 1} horas`); else mal(`línea de tiempo con ${nHoras} botones`);
+  await pagina.evaluate(() => [...document.querySelectorAll('#segTiempo button')].find(b => b.textContent === '15')?.click());
   await pagina.waitForTimeout(400);
-  const t3h = await lee();
-  if (t3h.tj !== t0h.tj && /hoy a las|mañana a las|Ahora/i.test(t3h.tj)) ok(`+3 h cambia la tarjeta: «${t3h.tj.slice(0, 60)}…»`); else mal('+3 h no cambia la tarjeta');
-  const selHora = await pagina.evaluate(() => document.querySelectorAll('#selHora option').length);
-  if (selHora > 24) ok(`«Otra hora»: ${selHora - 1} horas sin arrastrar nada`); else mal('«Otra hora» sin horas');
-  const tarde = await pagina.evaluate(() => [...document.querySelectorAll('#segTiempo button')].map(b => b.textContent));
-  if (tarde.slice(0, 3).join('|') === 'Ahora|+1 h|+3 h' && /tarde/i.test(tarde[3] || '')) ok(`selector: ${tarde.join(' · ')}`); else mal(`selector temporal: ${tarde.join(' · ')}`);
-  await pagina.click(`#segCota button[data-cota="baja"]`);
+  await pagina.click('.mu-etq[data-sector="baqueira"]');
+  await pagina.waitForTimeout(300);
+  const k1 = await pagina.evaluate(() => document.querySelector('#hojaSector .mu-hs__kick').textContent);
+  await pagina.click('#segCota button[data-cota="baja"]');
   await pagina.waitForTimeout(400);
-  const alta = await lee();
-  if (/Cota baja/.test(alta.kick) && alta.res !== t3h.res) ok(`cota baja: hoja «${alta.kick.slice(0, 40)}…» y resúmenes a ${alta.res}`); else mal(`la cota no cambia hoja y mapa: ${JSON.stringify(alta)}`);
-  await pagina.click('#segTiempo button[data-v="0"]');
-  await pagina.waitForTimeout(300);
-  // Lista alternativa al mapa
-  await pagina.click('#btnLista');
-  await pagina.waitForTimeout(300);
-  const lista = await pagina.evaluate(() => ({ filas: document.querySelectorAll('#listaSectores tbody tr').length, vis: !document.getElementById('listaSectores').hidden }));
-  if (lista.vis && lista.filas === 4) ok('lista de sectores alternativa al mapa'); else mal(`lista: ${JSON.stringify(lista)}`);
-  await pagina.click('#listaSectores button[data-sector="beret"]');
-  await pagina.waitForTimeout(300);
-  if (/Beret/.test(await pagina.evaluate(() => document.getElementById('hojaTit').textContent))) ok('elegir en la lista abre el sector'); else mal('la lista no elige sector');
-  await pagina.click('#btnLista');
-  // Leyenda
-  await pagina.click('#btnLeyenda');
-  await pagina.waitForTimeout(200);
-  const ley = await pagina.evaluate(() => document.getElementById('leyendaMapa').textContent);
-  await pagina.keyboard.press('Escape');
-  await pagina.waitForTimeout(200);
-  if (/Condicionante/.test(ley) && /Medido/.test(ley) && /Sin datos/.test(ley) && await pagina.evaluate(() => document.getElementById('leyendaMapa').hidden))
-    ok('leyenda accesible, con estados y naturaleza del dato; Escape la cierra'); else mal('leyenda incompleta o no se cierra');
-  // Comparar sectores sin perder el mapa
-  await pagina.click('#decision [data-accion="comparar"]');
-  await pagina.waitForTimeout(400);
-  const cmp = await pagina.evaluate(() => ({ filas: [...document.querySelectorAll('#comparar tbody th')].map(t => t.textContent),
-    mapa: document.getElementById('escena').getBoundingClientRect().width > 300 }));
-  if (cmp.filas.join('|') === 'Condicionante|Viento|Visibilidad|Nieve|Temperatura|Limitación principal' && cmp.mapa) ok('comparar dos sectores con el mapa a la vista');
-  else mal(`comparación: ${JSON.stringify(cmp)}`);
-  await pagina.selectOption('#comparar select[data-cmp="b"]', 'bonaigua');
-  await pagina.waitForTimeout(300);
-  if (/Bonaigua/.test(await pagina.evaluate(() => document.querySelector('#comparar thead').textContent))) ok('se elige el segundo sector'); else mal('no cambia el sector B');
-  // Trazabilidad y razones: el detalle se pinta al entrar en la vista.
-  await pagina.evaluate(() => document.querySelector('#hojaSector .mu-hs__exp')?.scrollIntoView({ block: 'start' }));
+  const k2 = await pagina.evaluate(() => document.querySelector('#hojaSector .mu-hs__kick').textContent);
+  if (/15:00/.test(k1) && /15:00/.test(k2) && /cota baja/.test(k2)) ok(`la ficha sigue la hora y la cota: «${k2.replace(/\s+/g, ' ').trim()}»`); else mal(`ficha: «${k1}» → «${k2}»`);
+  const comp = await pagina.evaluate(() => ({ datos: document.querySelectorAll('#hojaSector .mu-hs__datos > div').length,
+    alto: document.getElementById('hoja').getBoundingClientRect().width, mapa: document.getElementById('escena').getBoundingClientRect().width }));
+  if (comp.datos >= 2 && comp.datos <= 3 && comp.alto <= 400 && comp.mapa > 1000) ok(`ficha compacta: ${comp.datos} variables, ${Math.round(comp.alto)} px de ancho, montaña entera`); else mal(`ficha: ${JSON.stringify(comp)}`);
+  // Detalle: trazabilidad y razones.
+  await pagina.click('#hojaSector [data-estado="expandido"]');
   await pagina.waitForFunction(() => document.querySelector('#hojaSector .mu-proc'), null, { timeout: 5000 }).catch(() => {});
   const traza = await pagina.evaluate(() => ({
     filas: document.querySelectorAll('#hojaSector .mu-proc tbody tr').length,
@@ -620,32 +591,55 @@ async function estado(pagina) {
     nieve: [...document.querySelectorAll('#hojaSector .mu-hs__nieve dt')].map(d => d.textContent.trim()),
     cierre: /no una decisión de cierre/.test(document.getElementById('hojaSector').textContent),
   }));
-  if (traza.filas >= 10 && traza.tipos.includes('Previsto') && traza.tipos.includes('Estimado')) ok(`procedencia de ${traza.filas} datos: ${traza.tipos.join(', ')}`); else mal(`procedencia: ${JSON.stringify(traza)}`);
-  if (traza.razones >= 4) ok(`la valoración da ${traza.razones} razones`); else mal('la valoración no da sus razones');
-  if (['Sostenido', 'Rachas', 'Dirección', 'Próximas horas'].every(x => traza.viento.includes(x)) && traza.cierre) ok('viento: sostenido, rachas, dirección y evolución; no es un cierre');
-  else mal(`viento: ${traza.viento.join(', ')}`);
+  if (traza.filas >= 10 && traza.tipos.includes('Previsto') && traza.tipos.includes('Estimado')) ok(`detalle: procedencia de ${traza.filas} datos (${traza.tipos.join(', ')})`); else mal(`procedencia: ${JSON.stringify(traza)}`);
+  if (traza.razones >= 4) ok(`detalle: ${traza.razones} variables miradas`); else mal('el detalle no dice lo que se ha mirado');
+  if (['Sostenido', 'Rachas', 'Dirección', 'Próximas horas'].every(x => traza.viento.includes(x)) && traza.cierre) ok('viento: sostenido, rachas, dirección y evolución; no es un cierre'); else mal(`viento: ${traza.viento.join(', ')}`);
   if (traza.nieve.length === 5) ok('nieve separada en 5 conceptos con su periodo y unidad'); else mal(`nieve: ${traza.nieve.join(' | ')}`);
-  await pagina.screenshot({ path: path.join(SALIDA, 'hoy-escritorio.png') });
+  await pagina.click('#hojaSector [data-accion="comparar"]');
+  await pagina.waitForTimeout(400);
+  const cmp = await pagina.evaluate(() => [...document.querySelectorAll('#comparar tbody th')].map(t => t.textContent).join('|'));
+  if (cmp === 'Condicionante|Viento|Visibilidad|Nieve|Temperatura|Limitación principal') ok('comparar dos sectores, en la misma ficha'); else mal(`comparación: ${cmp}`);
+  await pagina.click('#hojaCerrar');
+  await pagina.waitForTimeout(300);
+  if (await pagina.evaluate(() => document.getElementById('hoja').dataset.estado === 'cerrado' && document.querySelector('#zonas [data-sel="si"]') == null)) ok('cerrar la ficha deja sólo la montaña'); else mal('la ficha no se cierra del todo');
+  await pagina.click('#segCota button[data-cota="media"]');
+  await pagina.click('#segTiempo .mu-linea__ahora');
+  // Lista, leyenda, capas: un panel a la vez.
+  await pagina.click('#btnLista');
+  await pagina.waitForTimeout(300);
+  const lista = await pagina.evaluate(() => document.querySelectorAll('#listaSectores tbody tr').length);
+  await pagina.click('#btnLeyenda');
+  await pagina.waitForTimeout(200);
+  const uno = await pagina.evaluate(() => ({ lista: !document.getElementById('listaSectores').hidden, ley: !document.getElementById('leyendaMapa').hidden,
+    texto: document.getElementById('leyendaMapa').textContent }));
+  if (lista === 4 && !uno.lista && uno.ley) ok('lista de sectores y leyenda: un panel a la vez'); else mal(`lista/leyenda: ${lista}, ${JSON.stringify({ lista: uno.lista, ley: uno.ley })}`);
+  if (/Condicionante/.test(uno.texto) && /Medido/.test(uno.texto) && /Sin datos/.test(uno.texto)) ok('leyenda con condicionantes y naturaleza del dato'); else mal('leyenda incompleta');
+  await pagina.keyboard.press('Escape');
+  await pagina.click('#btnAjustes');
+  const capas = await pagina.evaluate(() => [...document.querySelectorAll('#panelAjustes label')].map(l => l.textContent.trim()));
+  if (capas.length === 4) ok(`Capas: ${capas.join(' · ')}`); else mal(`capas: ${capas.join(' · ')}`);
+  await pagina.keyboard.press('Escape');
+  await pagina.screenshot({ path: path.join(SALIDA, 'montana-escritorio.png') });
 
-  // Mi plan: dos alternativas y restricciones.
+  // Mi plan sobre la montaña: dos alternativas y restricciones.
   await pantalla(pagina, '/plan');
   await pagina.waitForFunction(() => document.querySelectorAll('#ruta .rt-alt__b small').length === 2
     && ![...document.querySelectorAll('#ruta .rt-alt__b small')].some(s => /calculando/.test(s.textContent)), null, { timeout: 20000 }).catch(() => {});
   const plan = await pagina.evaluate(() => ({
     alt: [...document.querySelectorAll('#ruta .rt-alt__b')].map(b => b.textContent.replace(/\s+/g, ' ').trim()),
-    tarjeta: !!document.querySelector('#ruta .rt-tarjeta'), mapa: !!document.querySelector('#ruta .rt-mapa'),
-    limites: document.querySelectorAll('#ruta .rt-limites li').length,
-    orden: [...document.querySelectorAll('#ruta > *')].map(x => x.className),
-    campos: ['#rtDesde', '#rtDur', '#rtNegras'].every(q => document.querySelector(q)),
+    destacados: document.querySelectorAll('#zonas [data-plan="si"]').length,
+    mapa: document.getElementById('escena').getBoundingClientRect().width,
   }));
   if (plan.alt.length === 2 && /Plan A/.test(plan.alt[0]) && /Plan B/.test(plan.alt[1]) && plan.alt.every(a => /km/.test(a))) ok(`dos alternativas: ${plan.alt.map(a => a.slice(0, 70)).join(' | ')}`);
   else mal(`alternativas: ${JSON.stringify(plan.alt)}`);
-  if (plan.tarjeta && plan.mapa && plan.limites >= 3 && plan.campos) ok('tarjeta del recorrido, mapa, límites de la información y pocos controles'); else mal(`plan: ${JSON.stringify(plan)}`);
+  if (plan.destacados >= 1 && plan.mapa > 1000) ok(`la propuesta se ve sobre la montaña: ${plan.destacados} sectores destacados`); else mal(`plan sobre la montaña: ${JSON.stringify(plan)}`);
+  await pagina.click('#ruta .rt-config > summary');
   await pagina.selectOption('#rtDur', '120');
   await pagina.waitForTimeout(300);
-  await pagina.click('#ruta .rt-pref summary');   // «Preferencias», plegadas
+  await pagina.click('#ruta .rt-config > summary').catch(() => {});
+  if (!(await pagina.evaluate(() => document.querySelector('#ruta .rt-config')?.open))) await pagina.click('#ruta .rt-config > summary');
+  await pagina.click('#ruta .rt-pref summary');
   await pagina.check('#rtNegras');
-  // Mientras se recalcula, el plan anterior sigue a la vista con aria-busy.
   await pagina.waitForFunction(() => document.querySelector('#ruta .rt-tarjeta')
     && !document.querySelector('#ruta-panel[aria-busy="true"]'), null, { timeout: 20000 }).catch(() => {});
   await pagina.waitForTimeout(500);
@@ -654,28 +648,32 @@ async function estado(pagina) {
     const [a, b] = h.split('–').map(x => x.split(':').map(Number)).map(([hh, mm]) => hh * 60 + mm);
     document.querySelector('#ruta button[data-completo="1"]')?.click();
     await new Promise(r => setTimeout(r, 600));
-    const negras = [...document.querySelectorAll('#ruta .rt-linea .mu-dif__t--negra')].length;
-    return { h, min: b - a, negras, url: location.search };
+    return { h, min: b - a, negras: document.querySelectorAll('#ruta .rt-linea .mu-dif__t--negra').length, url: location.search };
   });
   if (corto.min > 0 && corto.min <= 140) ok(`2 h disponibles: plan de ${corto.h}`); else mal(`duración no respetada: ${JSON.stringify(corto)}`);
   if (!corto.negras) ok('«Evitar pistas negras»: ninguna negra en el plan'); else mal(`${corto.negras} pistas negras con «evitar negras»`);
   if (/plan_dur=120/.test(corto.url) && /plan_sin_negras=1/.test(corto.url)) ok('el plan se puede compartir: duración y preferencias en la dirección'); else mal(`URL del plan: ${corto.url}`);
-  await pagina.uncheck('#rtNegras'); await pagina.waitForTimeout(400); await pagina.selectOption('#rtDur', ''); await pagina.waitForTimeout(400);
+  await pagina.evaluate(() => { if (!document.querySelector('#ruta .rt-config')?.open) document.querySelector('#ruta .rt-config > summary')?.click(); });
+  await pagina.uncheck('#rtNegras').catch(() => {}); await pagina.waitForTimeout(400);
+  await pagina.evaluate(() => { if (!document.querySelector('#ruta .rt-config')?.open) document.querySelector('#ruta .rt-config > summary')?.click(); });
+  await pagina.selectOption('#rtDur', '').catch(() => {}); await pagina.waitForTimeout(400);
   await pagina.evaluate(() => document.querySelector('#ruta button[data-completo="0"]')?.click());
 
-  // Previsión: niveles 2 y 3.
+  // Previsión sobre la montaña: días, frase, detalle y modelos.
   await pantalla(pagina, '/prevision');
+  const dias = await pagina.evaluate(() => ({ n: document.querySelectorAll('#diasPrev [data-dia]').length, frase: document.querySelector('.mu-dias__frase')?.textContent || '',
+    tabla: !document.getElementById('panelPrev').hidden }));
+  if (dias.n >= 5 && dias.frase && !dias.tabla) ok(`Previsión: ${dias.n} días y una frase; sin tablas hasta pedirlas`); else mal(`Previsión: ${JSON.stringify(dias)}`);
+  await pagina.click('#diasPrev [data-detalle]');
+  await pagina.waitForTimeout(500);
   const det = await pagina.evaluate(() => ({ d: document.querySelector('#prevision .se-detalle')?.textContent.replace(/\s+/g, ' ') || '',
     viento: document.querySelectorAll('#prevision .se-dia__viento').length }));
-  if (/Cambios relevantes/.test(det.d) && /Incertidumbre/.test(det.d)) ok('nivel 2: cambios relevantes e incertidumbre del día'); else mal(`nivel 2: «${det.d.slice(0, 80)}»`);
-  if (det.viento >= 5) ok('la tira de días dice el viento'); else mal('la tira de días no dice el viento');
+  if (/Cambios relevantes/.test(det.d) && /Incertidumbre/.test(det.d)) ok('detalle del día: cambios relevantes e incertidumbre'); else mal(`detalle del día: «${det.d.slice(0, 80)}»`);
   await pagina.click('#prevision [data-modelos]');
   await pagina.waitForFunction(() => document.querySelector('#modelosAv .mo-lectura'), null, { timeout: 15000 }).catch(() => {});
   const mod = await pagina.evaluate(() => ({ h: location.hash, lect: document.querySelector('#modelosAv .mo-lectura')?.textContent || '',
-    series: document.querySelectorAll('#modelosAv .mo-serie').length,
-    sector: document.querySelector('#modelosAv [aria-label="Sector"] [aria-checked="true"]')?.textContent.trim() }));
-  if (mod.h === '#/prevision/modelos' && /mismo punto/.test(mod.lect) && mod.series === 3) ok(`nivel 3: modelos dentro de Previsión, en ${mod.sector}, con lectura y series ocultables`);
-  else mal(`nivel 3: ${JSON.stringify(mod)}`);
+    series: document.querySelectorAll('#modelosAv .mo-serie').length }));
+  if (mod.h === '#/prevision/modelos' && /mismo punto/.test(mod.lect) && mod.series === 3) ok('modelos: en su vista avanzada, con lectura y series ocultables'); else mal(`modelos: ${JSON.stringify(mod)}`);
   await pagina.click('#modelosAv .mo-serie >> nth=0');
   await pagina.waitForTimeout(300);
   if (await pagina.evaluate(() => document.querySelector('#modelosAv .mo-serie')?.getAttribute('aria-pressed') === 'false')) ok('una serie de modelo se oculta y se vuelve a enseñar'); else mal('las series no se ocultan');
@@ -685,60 +683,44 @@ async function estado(pagina) {
   await movil.setViewportSize({ width: 390, height: 844 });
   await movil.goto(URL, { waitUntil: 'networkidle' });
   await movil.waitForTimeout(2500);
-  const bv = await movil.evaluate(() => { const b = document.getElementById('bienvenida'); return b && !b.hidden ? Math.round(b.getBoundingClientRect().height) : 0; });
-  if (bv && bv <= 56) ok(`móvil: mensaje principal en una fila (${bv} px)`); else if (bv) mal(`móvil: el mensaje principal ocupa ${bv} px`);
-  await movil.click('#bienvenida [data-bv="cerrar"]').catch(() => {});
-  await movil.waitForTimeout(400);
   const m = await movil.evaluate(() => {
     const vis = [...document.querySelectorAll('#nav a')].filter(a => a.offsetParent);
     const r = vis.map(a => a.getBoundingClientRect());
+    const cab = document.querySelector('.mu-cabecera').getBoundingClientRect();
+    const esc = document.getElementById('escena').getBoundingClientRect();
     return {
       modo: document.getElementById('escenaWrap').dataset.modo,
       desborda: document.documentElement.scrollWidth > window.innerWidth + 1,
-      anchoDoc: document.documentElement.scrollWidth, ventana: window.innerWidth,
       sinScroll: document.documentElement.scrollHeight <= innerHeight + 1,
-      tabs: vis.length, abajo: r.every(x => x.bottom > innerHeight - 90),
-      minAlto: Math.min(...r.map(x => x.height)), minAncho: Math.min(...r.map(x => x.width)),
-      modoSel: [...document.querySelectorAll('.mu-modo a')].filter(a => a.offsetParent).length,
-      etiquetas: [...document.querySelectorAll('#etiquetasMapa .mu-etq')].filter(b => b.offsetParent).length,
-      tarjeta: document.getElementById('decision').getBoundingClientRect().bottom < innerHeight,
-      momento: document.getElementById('momento').getBoundingClientRect().bottom < innerHeight,
-      hoja: document.getElementById('hoja').dataset.estado,
+      tabs: vis.length, abajo: r.every(x => x.bottom > innerHeight - 80), altoBarra: Math.round(Math.max(...r.map(x => x.height))),
+      cab: Math.round(cab.height), montana: Math.round(esc.height / innerHeight * 100),
+      etiquetas: [...document.querySelectorAll('#etiquetasMapa .mu-etq')].filter(b => { const x = b.getBoundingClientRect(); return x.right > 0 && x.left < innerWidth; }).length,
+      ctl: Math.max(...[...document.querySelectorAll('.mu-ctl')].filter(e => e.offsetParent).map(e => e.getBoundingClientRect().height)),
+      ficha: document.getElementById('hoja').dataset.estado,
     };
   });
-  if (m.modo === 'recorrer') ok('en móvil el mapa se recorre en horizontal'); else mal(`modo en móvil: ${m.modo}`);
-  if (!m.desborda) ok('sin desbordamiento horizontal'); else mal(`la página desborda: ${m.anchoDoc} px en ${m.ventana}`);
-  if (m.sinScroll) ok('nada de scroll de página: tarjeta, hora, mapa, hoja y pestañas caben'); else mal('la página necesita scroll vertical');
-  if (m.tabs === 3 && m.abajo) ok('tres pestañas fijas abajo'); else mal(`pestañas: ${m.tabs}, abajo: ${m.abajo}`);
-  if (m.minAlto >= 48 && m.minAncho >= 48) ok(`pestañas de ${Math.round(m.minAncho)}×${Math.round(m.minAlto)} px`); else mal(`pestañas pequeñas: ${Math.round(m.minAncho)}×${Math.round(m.minAlto)}`);
-  if (m.modoSel === 2) ok('selector de modo (Estación | Travesía) en la cabecera'); else mal('falta el selector de modo en móvil');
-  if (m.etiquetas === 4) ok('cuatro etiquetas de sector sobre el mapa'); else mal(`${m.etiquetas} etiquetas de sector en el mapa`);
-  if (m.tarjeta && m.momento) ok('tarjeta y selector de hora a la vista sin desplazarse'); else mal('tarjeta o selector fuera de la pantalla');
-  if (m.hoja === 'intermedio') ok('la hoja arranca intermedia'); else mal(`hoja al arrancar: ${m.hoja}`);
+  if (m.modo === 'recorrer') ok('en móvil la montaña se recorre de lado sin deformarse'); else mal(`modo en móvil: ${m.modo}`);
+  if (!m.desborda && m.sinScroll) ok('sin desbordes ni scroll de página'); else mal(`desborda: ${m.desborda}, scroll: ${!m.sinScroll}`);
+  if (m.tabs === 3 && m.abajo && m.altoBarra <= 64) ok(`tres pestañas abajo, de ${m.altoBarra} px`); else mal(`pestañas: ${JSON.stringify(m)}`);
+  if (m.cab <= 52) ok(`cabecera de ${m.cab} px`); else mal(`cabecera de ${m.cab} px`);
+  if (m.montana >= 70) ok(`la montaña ocupa el ${m.montana} % del alto`); else mal(`la montaña ocupa sólo el ${m.montana} %`);
+  if (m.ctl <= 40) ok(`controles del mapa compactos (${Math.round(m.ctl)} px)`); else mal(`controles de ${m.ctl} px`);
+  if (m.etiquetas >= 2) ok(`${m.etiquetas} sectores a la vista sobre el relieve`); else mal(`${m.etiquetas} etiquetas a la vista`);
+  if (m.ficha === 'cerrado') ok('sin paneles abiertos al empezar'); else mal(`ficha al arrancar: ${m.ficha}`);
   await movil.screenshot({ path: path.join(SALIDA, 'movil.png'), fullPage: false });
-  // Hoja: tres estados, con botones y con gesto.
-  await movil.click('#hojaSector button[data-estado="expandido"]');
-  await movil.waitForTimeout(350);
-  const e1 = await movil.evaluate(() => ({ e: document.getElementById('hoja').dataset.estado, ver: !!document.querySelector('#hojaSector .mu-hs__exp')?.offsetParent }));
+  await movil.click('#etiquetasMapa .mu-etq[data-sector="baqueira"]');
+  await movil.waitForTimeout(400);
+  const f1 = await movil.evaluate(() => ({ e: document.getElementById('hoja').dataset.estado, alto: Math.round(document.getElementById('hoja').getBoundingClientRect().height / innerHeight * 100) }));
+  const asa = await movil.evaluate(() => { const r = document.getElementById('hojaAsa').getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; });
+  await movil.mouse.move(asa.x, asa.y); await movil.mouse.down(); await movil.mouse.move(asa.x, asa.y - 150, { steps: 6 }); await movil.mouse.up();
+  await movil.waitForTimeout(400);
+  const f2 = await movil.evaluate(() => document.getElementById('hoja').dataset.estado);
   await movil.screenshot({ path: path.join(SALIDA, 'movil-hoja.png'), fullPage: false });
   await movil.click('#hojaCerrar');
-  await movil.waitForTimeout(350);
-  const e2 = await movil.evaluate(() => ({ e: document.getElementById('hoja').dataset.estado, tira: !!document.querySelector('#hojaSector .mu-hs__tira')?.offsetParent }));
-  const asa = await movil.evaluate(() => { const r = document.getElementById('hojaAsa').getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; });
-  await movil.mouse.move(asa.x, asa.y); await movil.mouse.down(); await movil.mouse.move(asa.x, asa.y - 120, { steps: 6 }); await movil.mouse.up();
-  await movil.waitForTimeout(350);
-  const e3 = await movil.evaluate(() => document.getElementById('hoja').dataset.estado);
-  if (e1.e === 'expandido' && e1.ver && e2.e === 'cerrado' && e2.tira && e3 === 'intermedio') ok('hoja: expandida (botón), cerrada (botón, con su tira) e intermedia (deslizando)');
-  else mal(`hoja: ${JSON.stringify({ e1, e2, e3 })}`);
-  await movil.click('#etiquetasMapa button[data-sector="bonaigua"]');
-  await movil.waitForTimeout(350);
-  if (/Bonaigua/.test(await movil.evaluate(() => document.getElementById('hojaTit').textContent))) ok('una pulsación en la etiqueta elige el sector'); else mal('la etiqueta del mapa no elige sector');
-  const hojaM = await movil.evaluate(() => {
-    const h = document.getElementById('hoja').getBoundingClientRect();
-    const e = document.getElementById('escena').getBoundingClientRect();
-    return { libre: Math.round(h.top - e.top), alto: Math.round(e.height) };
-  });
-  if (hojaM.alto <= hojaM.libre + 16) ok(`la montaña cabe sobre la hoja (${hojaM.alto} px de escena)`); else mal(`la hoja tapa la montaña: ${JSON.stringify(hojaM)}`);
+  await movil.waitForTimeout(300);
+  const f3 = await movil.evaluate(() => document.getElementById('hoja').dataset.estado);
+  if (f1.e === 'intermedio' && f1.alto <= 27 && f2 === 'expandido' && f3 === 'cerrado') ok(`ficha: compacta (${f1.alto} % del alto), ampliada deslizando y cerrada con su botón`);
+  else mal(`ficha: ${JSON.stringify({ f1, f2, f3 })}`);
   for (const [w, h] of [[320, 640], [375, 812], [430, 932], [768, 1024], [1024, 768]]) {
     await movil.setViewportSize({ width: w, height: h });
     await movil.waitForTimeout(500);
@@ -750,16 +732,20 @@ async function estado(pagina) {
   await movil.setViewportSize({ width: 390, height: 844 });
   await movil.waitForTimeout(400);
 
-  console.log('\n8c. En pistas: contexto, sol, guantes y sin conexión');
-  await movil.click('#hojaSector button[data-estado="expandido"]');
+  console.log('\n8c. Contexto, contraste y sin conexión');
+  await movil.click('#etiquetasMapa .mu-etq[data-sector="bonaigua"]');
   await movil.waitForTimeout(300);
-  const ir = await movil.evaluate(() => [...document.querySelectorAll('#panelSector .mu-panel__ir a')].map(a => a.getAttribute('href')));
+  await movil.click('#hojaSector button[data-estado="expandido"]');
+  await movil.waitForFunction(() => document.querySelector('#hojaSector .mu-panel__ir'), null, { timeout: 5000 }).catch(() => {});
+  const ir = await movil.evaluate(() => [...document.querySelectorAll('#hojaSector .mu-panel__ir a')].map(a => a.getAttribute('href')));
   if (ir.includes('#/prevision') && ir.includes('#/plan')) ok('el detalle del sector lleva a su previsión y a Mi plan'); else mal(`enlaces del sector: ${ir.join(', ')}`);
-  await movil.click('#panelSector a[href="#/prevision"]');
+  await movil.click('#hojaSector .mu-panel__ir a[href="#/prevision"]');
+  await movil.waitForTimeout(500);
+  await movil.click('#diasPrev [data-detalle]');
   await movil.waitForTimeout(500);
   const ctx = await movil.evaluate(() => ({ v: document.getElementById('app').dataset.vista, tit: document.querySelector('#prevision .mu-cap__tit')?.textContent || '' }));
   if (ctx.v === 'prevision' && /Bonaigua/.test(ctx.tit)) ok(`la previsión se abre en el sector elegido: «${ctx.tit}»`); else mal(`del sector a la previsión: ${JSON.stringify(ctx)}`);
-  await pantalla(movil, '/hoy');
+  await pantalla(movil, '/montana');
   const filete = await movil.evaluate(() => {
     document.body.insertAdjacentHTML('beforeend', '<i id="__p" class="mu-dif__p mu-dif__t--negra"></i>');
     const c = getComputedStyle(document.getElementById('__p'));
@@ -768,17 +754,16 @@ async function estado(pagina) {
     return r;
   });
   if (filete.w === '2px' && filete.col === 'rgb(255, 255, 255)') ok('iconos de pista con filete blanco de 2 px'); else mal(`icono de pista sin filete: ${JSON.stringify(filete)}`);
-  await movil.evaluate(() => { document.getElementById('btnAjustes').click(); document.getElementById('optContraste').click(); });
+  await movil.evaluate(() => { document.getElementById('btnMenu').click(); document.getElementById('optContraste').click(); });
   const alto = await movil.evaluate(() => ({ attr: document.documentElement.dataset.contraste, guardado: localStorage.getItem('cota.contraste'),
     capas: [...document.querySelectorAll('#panelAjustes label')].map(l => l.textContent.trim()) }));
-  if (alto.attr === 'alto' && alto.guardado === 'alto') ok('«Alto contraste» se aplica y se recuerda'); else mal(`alto contraste: ${JSON.stringify(alto)}`);
-  if (alto.capas.length === 4 && /Animación/.test(alto.capas[0])) ok(`panel «Capas»: ${alto.capas.join(' · ')}`); else mal(`capas: ${alto.capas.join(' · ')}`);
+  if (alto.attr === 'alto' && alto.guardado === 'alto') ok('«Alto contraste», en el menú, se aplica y se recuerda'); else mal(`alto contraste: ${JSON.stringify(alto)}`);
   await movil.screenshot({ path: path.join(SALIDA, 'movil-contraste.png'), fullPage: false });
   await movil.evaluate(() => { document.getElementById('optContraste').click(); document.getElementById('optAnim').click(); });
   await movil.waitForTimeout(300);
   const sinAnim = await movil.evaluate(() => document.querySelectorAll('#etiquetasMapa .mu-etq').length);
   if (sinAnim === 4) ok('sin animación el mapa sigue funcionando'); else mal('sin animación el mapa deja de funcionar');
-  await movil.evaluate(() => { document.getElementById('optAnim').click(); document.getElementById('btnAjustes').click(); });
+  await movil.evaluate(() => { document.getElementById('optAnim').click(); });
   // Sin conexión: con el service worker activo y una visita hecha, la
   // portada vuelve a abrir y dice de cuándo es lo que se ve.
   await movil.evaluate(() => navigator.serviceWorker?.ready);
@@ -788,7 +773,7 @@ async function estado(pagina) {
   await movil.reload({ waitUntil: 'load' }).catch(() => {});
   await movil.waitForTimeout(3000);
   const red = await movil.evaluate(() => ({ aviso: !document.getElementById('sinConexion').hidden && document.getElementById('sinConexion').textContent,
-    etq: document.querySelectorAll('#etiquetasMapa .mu-etq').length, frase: document.getElementById('tjFrase')?.textContent })).catch(e => ({ error: String(e) }));
+    etq: document.querySelectorAll('#etiquetasMapa .mu-etq').length, frase: document.getElementById('tjFrase')?.textContent !== 'Cargando…' && document.getElementById('tjFrase')?.textContent })).catch(e => ({ error: String(e) }));
   await contexto.setOffline(false);
   if (red.etq === 4 && red.frase && /última previsión guardada/.test(red.aviso || '')) ok(`sin conexión abre con lo guardado y lo dice: «${red.aviso}»`);
   else mal(`sin conexión: ${JSON.stringify(red)}`);
@@ -851,16 +836,16 @@ async function estado(pagina) {
   console.log('\n8e. Laboratorio de escenarios');
   const lab = await contexto.newPage();
   await lab.goto(LAB, { waitUntil: 'networkidle' });
-  await lab.waitForFunction(() => document.querySelector('#decision .mu-natur--sim'), null, { timeout: 15000 }).catch(() => {});
+  await lab.waitForFunction(() => /inventado/i.test(document.getElementById('tjFrase')?.textContent || ''), null, { timeout: 15000 }).catch(() => {});
   const lb = await lab.evaluate(() => ({ aviso: document.querySelector('.mu-lab__aviso')?.textContent || '',
     real: !!document.querySelector('#segEscenario button[data-v="real"]'),
-    pildoras: [...document.querySelectorAll('#resumenes .mu-natur')].map(x => x.textContent),
+    pildoras: [...document.querySelectorAll('.mu-lab__aviso .mu-natur')].map(x => x.textContent),
     medido: [...document.querySelectorAll('#hojaSector .mu-natur--obs')].length,
     tarjeta: document.getElementById('decision').textContent }));
   if (/Simulado/.test(lb.aviso) && /inventado/.test(lb.aviso)) ok('etiqueta «Simulado» persistente'); else mal('al laboratorio le falta la etiqueta');
   if (!lb.real && lb.pildoras.every(p => p === 'Simulado')) ok('en el laboratorio no hay datos reales: todo «Simulado»'); else mal(`laboratorio: ${JSON.stringify(lb)}`);
   if (!lb.medido) ok('ningún valor inventado sale como «Medido»'); else mal(`${lb.medido} valores inventados rotulados «Medido»`);
-  if (/escenario inventado/.test(lb.tarjeta)) ok('sin valoración ni recomendación con datos inventados'); else mal('la tarjeta valora un escenario');
+  if (/inventado/i.test(lb.tarjeta)) ok('sin resumen de condiciones con datos inventados'); else mal('se resumen condiciones de un escenario');
   const redirige = await contexto.newPage();
   await redirige.goto(URL + '?demo', { waitUntil: 'load' });
   await redirige.waitForTimeout(800);

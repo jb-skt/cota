@@ -103,37 +103,17 @@ function frase(m, doc, normaliza) {
  *  semáforos ni notas de calidad.
  *  op: { iAhora, i (-1 con un escenario), haceCuanto, simulado } */
 export function pintaTarjeta(cont, doc, pano, normaliza, op) {
-  const cab = '<p class="mu-tj__kick"><span class="mu-tj__nom">Condiciones de hoy</span></p>';
-  if (op.simulado) {
-    cont.innerHTML = `${cab}<p class="mu-tj__nada"><span class="mu-natur mu-natur--sim">Simulado</span>
-      El mapa enseña un escenario inventado. Las condiciones de hoy sólo se calculan con la previsión real.</p>`;
-    return null;
-  }
-  if (!doc) {
-    cont.innerHTML = `${cab}<p class="mu-tj__nada"><span class="mu-natur mu-natur--sd">Sin datos</span>
-      Sin previsión disponible${op.error ? ` (${esc(op.error)})` : ''}: no hay condiciones que enseñar.</p>`;
-    return null;
-  }
+  // Una frase sobre la montaña; el detalle (evolución del día, lo medido),
+  // al tocarla. Sin tarjetas de métricas en el primer nivel.
+  const t = cont.querySelector('#tjFrase');
+  if (op.simulado) { t.textContent = 'Escenario inventado: no hay condiciones reales que resumir.'; return null; }
+  if (!doc) { t.textContent = `Sin previsión disponible${op.error ? ` (${op.error})` : ''}.`; return null; }
   const m = momento(doc, pano, normaliza, op);
-  // Previsión caducada (más de 36 h): no se saca ninguna conclusión de ella.
   const caduca = (op.viejo ?? 0) > 36;
-  const cambioTxt = m.fuera || caduca ? null
-    : !m.cambio ? 'Sin cambios hasta las 17 h'
-    : `${m.cambio.hora} h: ${m.cambio.empeora ? (m.cambio.motivo || 'más condicionantes') : `${m.cambio.motivo ? `deja de haber ${m.cambio.motivo}` : 'menos condicionantes'}`}`;
-  const hora = `${m.i === m.iAhora ? 'Ahora' : may(m.cuando)}, ${String(m.p.hora).padStart(2, '0')}:00`;
-  const secs = caduca ? '' : `<ul class="mu-tj__secs" aria-label="Condicionante por sector">${m.secs.map(({ s, v }) => {
-    const f = factor(v), donde = v.motivo ? dondeSector(m.estado.sectores[s.id], v.motivo) : '';
-    return `<li><button type="button" data-sector="${s.id}" aria-controls="hojaSector"
-      aria-label="${esc(`${s.nombre}: ${f.texto.toLowerCase()}${donde ? ` ${donde}` : ''}. Ver el sector`)}">
-      <b translate="no">${esc(s.nombre)}</b><span>${marcaFactor(v)}${esc(f.texto)}${donde ? ` <small>${esc(donde)}</small>` : ''}</span></button></li>`;
-  }).join('')}</ul>`;
-  cont.innerHTML = `${cab}
-    <p class="mu-tj__frase" id="tjFrase">${esc(caduca ? `Previsión de ${op.haceCuanto}: demasiado vieja para describir las condiciones de hoy.` : m.est.nivel === 3 ? `${may(m.cuando)} no hay datos suficientes: ${m.est.motivo}.` : frase(m, doc, normaliza))}</p>
-    ${secs}
-    ${cambioTxt ? `<p class="mu-tj__cambio"><span>Próximo cambio</span> ${esc(cambioTxt)}</p>` : ''}
-    <p class="mu-tj__pie"><span class="mu-natur mu-natur--prev">Previsto</span>
-      <span>${esc(hora)} · modelo ${esc(op.haceCuanto)}${(op.viejo ?? 0) > 9 ? ' · puede estar desactualizada' : ''}${m.suelo.estado === 'sin_datos' ? ' · sin datos del sensor de nieve' : ''} · no es el parte de pistas</span>
-      <button type="button" class="mu-tj__btn" data-accion="comparar">Comparar sectores</button></p>`;
+  t.textContent = caduca ? `Previsión de ${op.haceCuanto}: demasiado vieja para resumir las condiciones.`
+    : m.est.nivel === 3 ? `${may(m.cuando)} no hay datos suficientes: ${m.est.motivo}.`
+    : frase(m, doc, normaliza);
+  cont.title = `Previsión COTA · ${m.i === m.iAhora ? 'ahora' : m.cuando} · modelo ${op.haceCuanto}. No es el parte de pistas.`;
   return m;
 }
 
@@ -291,6 +271,24 @@ function bloqueNieve(datos) {
  */
 let turnoDetalle = 0;
 
+/** Las dos o tres variables que explican la condición principal del
+ *  sector: con viento, viento y rachas; con niebla, visibilidad; nevando,
+ *  intensidad y nieve nueva; sin nada destacable, temperatura y cielo. */
+function prioritarios(v, c, sec, suelo, datos, luz) {
+  const d = n => datos.find(x => x.variable.startsWith(n));
+  const val = (x, def = 'Sin datos') => (x?.estado === 'ok' ? `${x.valor}${x.unidad ? ` ${x.unidad}` : ''}` : def);
+  const t = ['Temperatura', grados(c.temperatura), c.sensacion != null && c.temperatura - c.sensacion >= 1 ? `sensación ${grados(c.sensacion)}` : ''];
+  const w = ['Viento', c.viento == null ? 'Sin datos' : `${Math.round(c.viento)} km/h`, c.rachas == null ? '' : `rachas ${Math.round(c.rachas)} km/h`];
+  const m = v.motivo || '';
+  if (/viento/.test(m)) return [w, ['Dirección', val(d('Dirección del viento'))], t];
+  if (/niebla/.test(m)) return [['Visibilidad', val(d('Visibilidad')), c.enNube ? 'dentro de la nube' : ''], ['Nubosidad', val(d('Nubosidad'))], t];
+  if (/nevando|lluvia|llovizna|aguanieve/.test(m)) return [['Intensidad', `${String((c.precipitacion ?? 0).toFixed(1)).replace('.', ',')} mm/h`, c.tipoPrecip],
+    ['Nieve nueva', val(d('Nieve nueva prevista')), 'próximas 24 h'], ['Cota de nieve', val(d('Cota de nieve'))]];
+  if (/frío/.test(m)) return [t, w];
+  if (/nieve acumulada/.test(m)) return [['Nieve acumulada', suelo.cm == null ? 'Sin datos' : `${suelo.cm} cm`, 'sensor de Bonaigua'], t];
+  return [t, ['Cielo', c.cielo?.texto || '—', fraseCota(c, luz.esNoche)], w];
+}
+
 export function pintaHojaSector(cont, ctx) {
   const { doc, pano, estado, sector, nivel, suelo, operativa, luz } = ctx;
   const s = pano.sectores.find(x => x.id === sector) || pano.sectores[0];
@@ -321,6 +319,10 @@ export function pintaHojaSector(cont, ctx) {
   }
 
   const datos = datosDeCota({ doc, estado, sector: s.id, nivel, i: ctx.i, simulado: ctx.simulado });
+  const cuandoTxt = doc && ctx.i >= 0 ? (() => {
+    const p = partes(doc.horas[ctx.i]), hoy = partes(doc.horas[ctx.iAhora]).fecha;
+    return `${ctx.i === ctx.iAhora ? 'Ahora' : p.fecha === hoy ? 'Hoy' : nombreDia(p.fecha, hoy).corto} ${String(p.hora).padStart(2, '0')}:00`;
+  })() : 'Escenario';
   const pasadas = doc ? Object.entries(doc.pasadas || {}).map(([k, t]) => `${k} ${t.slice(5, 13).replace('T', ' ')}Z`).join(' · ') : '';
   cont.innerHTML = `
     <div class="mu-hs__tira">
@@ -328,17 +330,13 @@ export function pintaHojaSector(cont, ctx) {
       <span>${grados(c.temperatura)} · ${miles(c.m)} m</span>
     </div>
     <div class="mu-hs__inter">
-      <p class="mu-hs__kick">${pildora(ctx.simulado ? 'simulated' : 'forecast')} Cota ${esc(nivel)} · ${miles(c.m)} m · ${esc(c.ref)}</p>
+      <p class="mu-hs__kick">${pildora(ctx.simulado ? 'simulated' : 'forecast')} ${esc(cuandoTxt)} · cota ${esc(nivel)} · ${miles(c.m)} m</p>
       <h2 class="mu-hs__tit" id="hojaTit" tabindex="-1"><span translate="no">${esc(s.nombre)}</span></h2>
-      <dl class="mu-hs__datos">
-        <div class="mu-hs__val"><dt>Condicionante</dt><dd>${marcaFactor(v)}${esc(etq)}</dd></div>
-        <div><dt>Viento</dt><dd>${esc(c.viento_cat.texto)}<small>${c.viento == null ? 'sin datos' : `${Math.round(c.viento)} km/h · rachas ${Math.round(c.rachas ?? 0)}`}</small></dd></div>
-        <div><dt>Visibilidad</dt><dd>${c.visibilidadCat.id === 'desconocida' ? 'Sin datos' : esc(c.visibilidadCat.texto)}<small>${c.enNube ? 'dentro de la nube' : esc(fraseCota(c, luz.esNoche))}</small></dd></div>
-        <div><dt>Nieve acumulada</dt><dd>${suelo.cm == null ? 'Sin datos' : `${suelo.cm} cm`}<small>${esc(nieveTexto(suelo, op))}</small></dd></div>
-        <div><dt>Temperatura</dt><dd>${grados(c.temperatura)}<small>${c.sensacion != null && c.temperatura - c.sensacion >= 1 ? `sensación ${grados(c.sensacion)}` : 'sin efecto del viento'}</small></dd></div>
-      </dl>
+      <p class="mu-hs__cond">${marcaFactor(v)}<span>${esc(etq)}${v.motivo && dondeSector(sec, v.motivo) ? ` ${esc(dondeSector(sec, v.motivo))}` : ''}</span></p>
+      <dl class="mu-hs__datos">${prioritarios(v, c, sec, suelo, datos, luz).map(([k, val, pie]) =>
+        `<div><dt>${esc(k)}</dt><dd>${esc(val)}${pie ? `<small>${esc(pie)}</small>` : ''}</dd></div>`).join('')}</dl>
       <p class="mu-hs__cta"><button type="button" class="mu-hs__btn" data-estado="expandido">Ver detalle</button>
-        <button type="button" class="mu-hs__btn mu-hs__btn--2" data-accion="comparar">Comparar con otro sector</button></p>
+        <button type="button" class="mu-hs__btn mu-hs__btn--2" data-accion="comparar">Comparar</button></p>
     </div>
     <div class="mu-hs__exp" aria-busy="true"></div>`;
   // El detalle (evolución, cotas con el inventario, razones, viento,
@@ -369,6 +367,7 @@ export function pintaHojaSector(cont, ctx) {
       <h3 class="mu-hs__sub">Lo que se ha mirado</h3>
       <ul class="mu-hs__razones">${(v.razones || []).map(r => `<li>${esc(r)}</li>`).join('')}</ul>
       <p class="mu-hs__nota">Condiciones previstas en esta cota a esta hora. No dicen si una pista está abierta ni si es segura.</p>
+      <p class="mu-panel__ir"><a href="#/prevision">Su previsión, día a día</a><a href="#/plan">Planificar el día</a></p>
       ${bloqueViento(c, evolucionViento(doc, s.id, nivel, ctx.i), datos.find(d => d.variable === 'Dirección del viento'))}
       ${bloqueVisibilidad(c, datos.find(d => d.variable === 'Visibilidad'))}
       ${bloqueNieve(datos)}

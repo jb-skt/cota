@@ -1161,6 +1161,11 @@ export function pintaRuta(cont, doc, pano, sol, normaliza, op) {
   const desdeDefecto = ahora.fecha === fecha ? Math.max(ABRE, Math.ceil((ahora.hora * 60) / 15) * 15) : ABRE;
   const desde = x.desdeMin ?? desdeDefecto;
   const nombre = id => NOMBRE_SECTOR[id] || id;
+  // La configuración, plegada en una línea: las propuestas van primero. Se
+  // queda abierta si la persona la abrió.
+  const configAbierta = cont.querySelector('.rt-config')?.open ?? false;
+  const resumenConfig = `${NIVELES_ESQUI.find(n => n.id === op.nivel)?.etq || ''} · ${ENTRADAS.find(e => e.id === op.inicio)?.etq || ''} · ${hhmm(desde)}`
+    + ` · ${x.durMin ? `${x.durMin / 60} h` : 'hasta el cierre'}${x.sinNegras ? ' · sin negras' : ''}`;
 
   // Configuración: lo justo. Día, nivel, desde dónde, a qué hora y cuánto
   // tiempo; lo demás, plegado en «Preferencias».
@@ -1171,6 +1176,7 @@ export function pintaRuta(cont, doc, pano, sol, normaliza, op) {
         : '<span class="mu-natur mu-natur--est">Estimado</span> Mi plan · propuesta COTA'}</p>
       <h2 class="mu-cap__tit">${calculando ? 'Calculando el plan…' : esc(ruta?.titular || 'Sin plan para este día')}</h2>
       ${simulado ? `<p class="pv-nota rt-simulado">${esc(`${suelo.estado === 'poca' ? 'Poca nieve para esquiar' : 'No hay nieve para esquiar'}. Este recorrido es una simulación con el tiempo previsto de ese día, como si la estación estuviera innivada y abierta: no es una recomendación para ir.`)}</p>` : ''}
+      <details class="rt-config"${configAbierta ? ' open' : ''}><summary>${esc(resumenConfig)}</summary>
       <div class="pv-controles rt-controles">
         ${pestanasDia('ruta', dias, fecha)}
         <div class="rt-grupo"><span class="rt-grupo__etq">Nivel</span>${seg('Nivel', NIVELES_ESQUI, op.nivel, 'nivel')}</div>
@@ -1188,6 +1194,7 @@ export function pintaRuta(cont, doc, pano, sol, normaliza, op) {
             `<label class="rt-check"><input type="checkbox" data-zona="${id}"${x.zonas.includes(id) ? ' checked' : ''}> ${nombre(id)}</label>`).join('')}</fieldset>
         </details>
       </div>
+      </details>
       <p class="rt-movilidad">${esc(MOVILIDAD[op.nivel] || '')}</p>
     </header>`;
 
@@ -1312,6 +1319,8 @@ export function pintaRuta(cont, doc, pano, sol, normaliza, op) {
     </div>`;
 
   controles();
+  // Los sectores de la alternativa elegida, destacados en la montaña.
+  op.alPlan?.(ruta?.resumen?.orden || []);
   const wa = trabajador(doc, pano, sol);
   if (wa) adelanta(wa, doc, dias, fecha, op);
   const linea = cont.querySelector('.rt-linea');

@@ -59,22 +59,23 @@ meteorológico), `docs/COTA_MOUNTAIN_MODEL.md` (validaciones y su evidencia),
 
 ## Estado (2026-10-15)
 
-- **Rediseño map-first** (2026-10-27, rama `ux-map-first`, SIN desplegar;
-  estado, decisiones y pendientes en `COTA_UX_PLAN.md`). La portada es una
-  app de tres vistas con dirección propia: **Hoy** (`#/hoy`: tarjeta «¿Se
-  esquía?» de una frase, hora, mapa y hoja del sector de tres estados;
-  `mundo/hoy.js`), **Mi plan** (`#/plan`: dos alternativas A/B sobre
-  `ruta.js → calculaRuta` con hora de inicio, duración, evitar negras y
-  zonas) y **Previsión** (`#/prevision`, con los modelos dentro en
-  `#/prevision/modelos`). Travesía es un modo (selector Estación |
-  Travesía). Anclas viejas (`#hero`, `#ahora`, `#hoy`, `#ruta`,
-  `#prevision`) siguen valiendo. El simulador vive en `web/lab.html`
-  (`?demo` redirige). Valoración con cuatro estados y razones
-  (`prevision.js → valoraCota`, `SIN_INFO`); procedencia de cada dato en
-  `mundo/dato.js`; etiquetas Medido · Previsto · Estimado · Simulado · Sin
-  datos. Pruebas: `node ver_mundo.js` y `node qa_ux.js` (accesibilidad y
-  estados de error). La página no se desplaza entera: para mover la vista,
-  `ui.js → desplaza`.
+- **Rediseño definitivo «la montaña»** (2026-10-27, en `main` local, SIN
+  desplegar; estado y pendientes en `COTA_UX_PLAN.md`). La montaña ocupa toda
+  la pantalla; encima, una cabecera compacta (COTA · Montaña · Previsión ·
+  Mi plan · estación · Menú), la frase «Condiciones de hoy» (`#tjFrase`, sin
+  veredicto), los controles del mapa (cota, Capas, lista, leyenda), la línea
+  de horas abajo (`#segTiempo`) y, sólo al elegir un sector, su ficha
+  (`#hoja`: cerrada · compacta · detalle). Un panel abierto a la vez
+  (`main.js → abrePanel`). Vistas: **Montaña** (`#/montana`), **Previsión**
+  (`#/prevision`: tira de días sobre la montaña `#diasPrev`, el detalle en
+  `#panelPrev`, modelos en `#/prevision/modelos`) y **Mi plan** (`#/plan`:
+  panel flotante con dos alternativas A/B sobre `ruta.js → calculaRuta`; los
+  sectores del recorrido se destacan en la montaña). Menú: Travesía, Modelos,
+  Metodología y fuentes, alto contraste, Acerca de. Anclas y rutas viejas
+  (`#/hoy`, `#/ruta`, `#hero`, `#ahora`…) se reescriben a las nuevas. El
+  simulador vive en `web/lab.html` (`?demo` redirige). Valoración con cuatro
+  estados (`prevision.js → valoraCota`, `SIN_INFO`); procedencia en
+  `mundo/dato.js`. Pruebas: `node ver_mundo.js` y `node qa_ux.js`.
 - **Portada** (`web/index.html`): mini mundo (panorama del relieve
   real con el tiempo dibujado encima), «Ahora», «El día en la estación», «Tu plan del
   día» y «Previsión». Cada sector, en su panel (tres cotas, nieve, pistas y
@@ -189,7 +190,7 @@ meteorológico), `docs/COTA_MOUNTAIN_MODEL.md` (validaciones y su evidencia),
 
 ```
 web/                 lo que se publica (Vercel despliega esta carpeta)
-  index.html         la app: Hoy · Mi plan · Previsión (armazón map-first)
+  index.html         la app: Montaña · Previsión · Mi plan (la montaña a pantalla completa)
   lab.html           laboratorio de escenarios (simulado, nunca datos reales)
   sw.js              sin conexión: la red primero, la última copia si falla
   mundo/             módulos ES: main, datos, meteo, ahora, prevision, semana, ruta, afluencia,

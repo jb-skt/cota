@@ -15,6 +15,10 @@ actualización.
   trae fase 3 ni fase 6**: no se inventa su contenido (lo que pide la 7 de
   Travesía y del simulador se comprueba igual).
 
+- **Rediseño definitivo «la montaña»** (2026-10-27, sobre `main` local, sin
+  desplegar): sustituye la columna lateral y las tarjetas de la iteración 2.
+  Ver la sección «Rediseño definitivo» al final.
+
 ---
 
 ## Fase 0 · Auditoría previa — HECHO
@@ -403,3 +407,43 @@ web/datos/`) antes de hacer commit.
    frío de Environment Canada) son decisiones de contenido a confirmar.
 5. Publicar = fusionar `ux-map-first` en `main`; el workflow despliega en la
    siguiente actualización.
+
+---
+
+## Rediseño definitivo · experiencia centrada en la montaña — HECHO EN LOCAL (sin desplegar)
+
+Sustituye cualquier columna lateral, tablero de tarjetas o control
+sobredimensionado de las iteraciones anteriores.
+
+- **P0 · La montaña a pantalla completa.** `.mu-app` fija a la ventana; el
+  relieve llena el escritorio y, en el teléfono, más del 90 % del alto (encuadre
+  en el sector elegido, desplazamiento horizontal). Cabecera superpuesta de
+  52 px (48 en el teléfono): COTA · Montaña · Previsión · Mi plan · estación ·
+  Menú. Línea de horas abajo (Ahora + las horas con previsión, separadores de
+  día). Cota (con metros), Capas (pistas y remontes, sectores, curvas,
+  animaciones), lista y leyenda en una columna compacta a la derecha.
+- **P1 · Ficha del sector** sólo al elegirlo: compacta (nombre, condición,
+  2–3 variables según el condicionante, «Ver detalle», «Comparar») y detalle
+  (todas las variables, cotas, horas, nieve, procedencia, enlaces a su
+  previsión y a Mi plan). Escritorio: 360 px flotante; teléfono: hoja inferior
+  (compacta ≤ 26 % del alto, detalle casi entero). Cierre visible, Escape, clic
+  fuera o cambio de vista. Un panel abierto a la vez (`abrePanel`).
+- **P2 · Previsión** sobre la montaña: tira de días con la frase del día,
+  «Ver detalle del día» abre el panel con las gráficas; «Comparar modelos» y
+  Menú → Modelos meteorológicos.
+- **P3 · Mi plan** flotante: formulario plegado en una línea (nivel · salida ·
+  hora · duración · sin negras) que conserva las preferencias; alternativas A
+  (según el tiempo) y B (más kilómetros y variedad) con su justificación; los
+  sectores del recorrido numerados sobre la montaña.
+- **P4 · Menú y textos**: Travesía, Modelos, Metodología y fuentes, alto
+  contraste, Acerca de COTA (con el lema). «Condiciones de hoy», «El tiempo
+  cambia con la cota», «Evolución del día», «Tu día de esquí, según el tiempo».
+
+Se conservan: avisos de datos caducados y sin conexión, aviso de seguridad de
+Travesía, laboratorio sólo simulado, URLs viejas (se reescriben), estado en la
+dirección, almacén local de preferencias.
+
+Límites por falta de datos: sin parte oficial de pistas/remontes, colas ni
+ubicación del usuario; el recorrido exacto del plan sólo en su mapa de detalle
+(en la montaña, los sectores destacados); los días sin previsión horaria no
+tienen escena propia; no probado en teléfonos físicos.

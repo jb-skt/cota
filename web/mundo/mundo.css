@@ -332,7 +332,7 @@ input, select, textarea { font-size: 16px; }
 }
 .mu-seg button:active:not(:disabled) { transform: scale(.97); }
 .mu-seg button[aria-pressed="true"] { background: var(--marino); color: #fff; }
-.mu-seg--demo button[aria-pressed="true"] { background: var(--alerta); }
+.mu-seg--demo button[aria-pressed="true"] { background: var(--alerta); color: var(--marino); }
 .mu-seg button:disabled { opacity: .45; cursor: default; }
 .mu-barra__nota { margin: 0 0 3px auto; font-size: 11.5px; color: #3E566B; max-width: 46ch; text-align: right; }
 @media (hover: hover) and (pointer: fine) {
@@ -914,342 +914,6 @@ input, select, textarea { font-size: 16px; }
 }
 
 
-/* ================================================================ armazón
-   AppShell: la página no se desplaza entera. Tres vistas (Hoy · Mi plan ·
-   Previsión) ocupan el alto disponible (100dvh menos la cabecera y, en el
-   teléfono, la barra de pestañas); cada una desplaza lo suyo por dentro.
-   La manda el #ancla (main.js → ponVista). */
-svg.ico { fill: none; stroke: currentColor; stroke-width: 1.65; stroke-linecap: round; stroke-linejoin: round; flex: none; }
-body.mu-armazon { display: flex; flex-direction: column; height: 100dvh; overflow: hidden; }
-.mu-armazon .mu-cabecera { position: relative; flex: none; }
-.mu-armazon .mu-ajustes-panel { flex: none; }
-.mu-app { flex: 1; min-height: 0; display: flex; position: relative; }
-.mu-vista { flex: 1; min-width: 0; min-height: 0; outline: none; }
-.mu-plan, .mu-previ { overflow-y: auto; overscroll-behavior: contain; background: var(--papel); }
-.mu-cabecera__dcha { margin-left: 0; }
-
-/* --- cabecera: estación y modo ------------------------------------------- */
-.mu-estacion { flex: none; }
-.mu-estacion select {
-  font: 650 14px var(--fuente-datos); color: #fff; min-height: 40px; max-width: 200px;
-  padding: 0 30px 0 11px; border-radius: 8px; border: 1px solid #2A4A68; cursor: pointer;
-  background: #12304C url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5 6 6.5l5-5' fill='none' stroke='%23AFC2D3' stroke-width='1.6'/%3E%3C/svg%3E") no-repeat right 10px center / 11px;
-  appearance: none; -webkit-appearance: none; text-overflow: ellipsis;
-}
-.mu-estacion select option { color: var(--texto); background: #fff; }
-.mu-modo { display: flex; gap: 2px; padding: 3px; background: #0A1B2C; border-radius: 10px; flex: none; }
-.mu-modo a {
-  display: inline-flex; align-items: center; gap: 6px; padding: 0 12px; min-height: 36px;
-  border-radius: 7px; font-size: 12.5px; font-weight: 650; color: #AFC2D3;
-}
-.mu-modo a[aria-current="page"] { background: #fff; color: var(--marino); }
-.mu-modo .ico { width: 16px; height: 16px; }
-@media (hover: hover) and (pointer: fine) { .mu-modo a:not([aria-current]):hover { color: #fff; background: #12304C; } }
-.mu-ajustes { width: auto; padding: 0 12px; gap: 7px; grid-auto-flow: column; }
-.mu-ajustes .ico { width: 18px; height: 18px; }
-.mu-ajustes__etq { position: static; width: auto; height: auto; clip-path: none; font-size: 12.5px; font-weight: 650; }
-.mu-ajustes[aria-expanded="true"] { background: #12304C; color: #fff; }
-
-/* ================================================================== HOY
-   Escritorio: panel izquierdo (tarjeta arriba, hoja del sector debajo, ~33 %)
-   y el mapa a la derecha (~67 %), con el selector de hora flotando encima. */
-.mu-hoy {
-  display: grid; grid-template-columns: minmax(340px, 33%) minmax(0, 1fr);
-  grid-template-rows: auto minmax(0, 1fr); grid-template-areas: "tarjeta mapa" "hoja mapa";
-}
-.mu-tarjeta { grid-area: tarjeta; background: var(--carta); border-right: 1px solid var(--linea); border-bottom: 1px solid var(--linea); padding: 16px 20px 12px; }
-.mu-mapa-area { grid-area: mapa; }
-.mu-momento { grid-area: mapa; }
-.mu-hoja { grid-area: hoja; }
-
-/* --- tarjeta de estado ---------------------------------------------------- */
-.mu-tj__frase {
-  margin: 0 0 10px; font-family: var(--fuente-titulo); font-weight: 400; color: var(--marino);
-  font-size: clamp(19px, .6vw + 14px, 24px); line-height: 1.2; letter-spacing: -.3px; text-wrap: balance;
-}
-.mu-tj__datos { margin: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 14px; }
-.mu-tj__datos dt { font-size: 10px; letter-spacing: 1.1px; text-transform: uppercase; font-weight: 750; color: var(--acero); }
-.mu-tj__datos dd { margin: 2px 0 0; font-size: 13.5px; font-weight: 650; color: var(--texto); display: flex; align-items: center; gap: 6px; }
-.mu-tj__pie { margin: 10px 0 0; display: flex; align-items: center; gap: 6px 10px; flex-wrap: wrap; font-size: 11.5px; color: var(--acero); }
-.mu-tj__btn {
-  margin-left: auto; font: 650 12.5px var(--fuente-datos); color: var(--senal); background: var(--hielo);
-  border: 1px solid #C9D9EA; border-radius: 8px; padding: 0 12px; min-height: 36px;
-}
-.mu-tj__nada { margin: 0; font-size: 13.5px; color: var(--piedra); display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
-
-/* --- selector temporal ----------------------------------------------------- */
-.mu-momento {
-  z-index: 7; align-self: start; justify-self: center; margin-top: 12px;
-  display: flex; align-items: center; gap: 8px; max-width: calc(100% - 24px);
-  background: #FFFFFFee; border: 1px solid #fff; border-radius: 10px; padding: 4px 4px 4px 12px;
-  box-shadow: 0 8px 22px -14px rgba(7,23,41,.6);
-}
-.mu-momento .mu-grupo__etq { margin: 0; }
-.mu-momento .mu-seg { background: transparent; border: 0; padding: 0; flex-wrap: nowrap; }
-.mu-momento .mu-seg button { flex: none; }
-.mu-otrahora select {
-  font: 650 12px var(--fuente-datos); color: #44607A; min-height: 36px; border-radius: 6px;
-  border: 1px solid var(--linea); background: #fff; padding: 0 6px; max-width: 128px;
-}
-
-/* --- mapa ------------------------------------------------------------------ */
-.mu-mapa-area {
-  position: relative; min-width: 0; min-height: 0; overflow: hidden; background: #0E3A63;
-  container-type: size; display: grid; place-items: center;
-}
-/* La escena guarda la proporción del panorama y cabe entera en su área. */
-.mu-hero { width: min(100cqw, 100cqh * var(--prop-n, 2.1)); position: relative; }
-.mu-escena-wrap[data-modo="recorrer"] { overflow-x: auto; overscroll-behavior-x: contain; height: 100%; }
-.mu-escena-wrap[data-modo="recorrer"] .mu-escena { height: 100%; width: auto; aspect-ratio: var(--prop, 1760 / 910); }
-.mu-notas { bottom: 74px; }
-.mu-norte { bottom: 74px; }
-/* Sector elegido: fondo y filete de la zona; las etiquetas y la hoja lo nombran. */
-.mu-zona[data-sel="si"] { background: rgba(103,200,235,.16); box-shadow: inset 2px 0 0 #67C8EB, inset -2px 0 0 #67C8EB; }
-
-.mu-mapa-ctl {
-  position: absolute; z-index: 9; left: 12px; bottom: 12px; right: 12px; pointer-events: none;
-  display: flex; align-items: flex-end; justify-content: space-between; gap: 8px;
-}
-.mu-mapa-ctl > * { pointer-events: auto; }
-.mu-seg--cota { background: #FFFFFFee; border-color: #fff; flex-wrap: nowrap; }
-.mu-mapa-ctl__iconos { display: flex; gap: 6px; }
-.mu-ctl {
-  display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 12px;
-  font: 650 12.5px var(--fuente-datos); color: var(--marino); background: #FFFFFFee;
-  border: 1px solid #fff; border-radius: 9px; cursor: pointer;
-  transition: transform var(--dur-pulsa) var(--ease-out);
-}
-.mu-ctl .ico { width: 18px; height: 18px; }
-.mu-ctl:active { transform: scale(.96); }
-.mu-ctl[aria-pressed="true"], .mu-ctl[aria-expanded="true"] { background: var(--marino); color: #fff; border-color: var(--marino); }
-
-/* Etiquetas de sector sobre la montaña (teléfono): botón con nombre,
-   «¿Se esquía?» (símbolo y palabra en su etiqueta accesible) y temperatura. */
-.mu-etiquetas { position: absolute; inset: 0; z-index: 6; pointer-events: none; display: none; }
-.mu-etq {
-  position: absolute; transform: translate(-50%, calc(-100% - 8px)); pointer-events: auto;
-  display: inline-flex; align-items: center; gap: 6px; padding: 0 10px; min-height: 40px; white-space: nowrap;
-  font: 600 12px var(--fuente-datos); color: var(--texto); background: #FFFFFFee;
-  border: 1px solid #fff; border-radius: 8px; box-shadow: 0 6px 16px -10px rgba(7,23,41,.7);
-}
-.mu-etq b { font-size: 11px; font-weight: 650; letter-spacing: .1em; text-transform: uppercase; color: var(--acero); }
-.mu-etq span { font-size: 15px; font-weight: 600; color: var(--senal); }
-.mu-etq.is-sel { border-color: var(--senal); box-shadow: 0 0 0 2px var(--senal); }
-.mu-etq.is-sel b { color: var(--marino); }
-
-/* Lista: la alternativa al mapa, en su misma área. */
-.mu-listasec { position: absolute; inset: 0; z-index: 8; background: var(--carta); overflow: auto; padding: 14px 16px 76px; }
-.mu-listasec__tab { width: 100%; border-collapse: collapse; font-size: 13px; }
-.mu-listasec__tab caption { text-align: left; font-size: 11.5px; color: var(--acero); padding-bottom: 8px; }
-.mu-listasec__tab th, .mu-listasec__tab td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--linea); vertical-align: middle; }
-.mu-listasec__tab thead th { font-size: 10px; letter-spacing: 1.1px; text-transform: uppercase; color: var(--acero); font-weight: 750; }
-.mu-listasec__tab td small, .mu-listasec__sec small { display: block; font-size: 11px; color: var(--acero); font-weight: 500; }
-.mu-listasec__tab td .pv-sim, .mu-listasec__tab td .ico { vertical-align: middle; }
-.mu-listasec__tab tr.is-sel { background: var(--hielo); }
-.mu-listasec__sec {
-  font: inherit; text-align: left; background: none; border: 0; padding: 4px 0; min-height: 48px; cursor: pointer;
-  color: var(--marino); font-weight: 700; letter-spacing: .08em; text-transform: uppercase; font-size: 12px;
-}
-.mu-listasec__sec[aria-pressed="true"] { color: var(--senal); }
-
-/* Leyenda */
-.mu-leyenda {
-  position: absolute; z-index: 10; left: 12px; bottom: 64px; width: min(340px, calc(100% - 24px));
-  max-height: calc(100% - 90px); overflow: auto; background: var(--carta); border: 1px solid var(--linea);
-  border-radius: 12px; padding: 12px 14px 14px; box-shadow: 0 18px 40px -20px rgba(7,23,41,.5); font-size: 12.5px;
-}
-.mu-ley__cab { display: flex; align-items: center; justify-content: space-between; }
-.mu-leyenda h3 { margin: 0; font-size: 15px; color: var(--marino); }
-.mu-leyenda h4 { margin: 12px 0 6px; font-size: 10px; letter-spacing: 1.1px; text-transform: uppercase; color: var(--acero); }
-.mu-leyenda ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
-.mu-leyenda li { display: flex; align-items: center; gap: 8px; }
-
-/* --- hoja del sector -------------------------------------------------------- */
-.mu-hoja {
-  min-height: 0; display: flex; flex-direction: column; background: var(--carta);
-  border-right: 1px solid var(--linea);
-}
-.mu-hoja__cab { display: none; }
-.mu-hoja__scroll { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
-.mu-hs { padding: 14px 20px 6px; }
-.mu-hs__tira { display: none; }
-.mu-hs__kick { margin: 0; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 11px; color: var(--acero); font-weight: 600; }
-.mu-hs__tit { margin: 6px 0 8px; font-family: var(--fuente-titulo); font-weight: 400; font-size: 24px; color: var(--marino); letter-spacing: -.2px; outline: none; }
-.mu-hs__datos { margin: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
-.mu-hs__datos > div { background: var(--papel); border: 1px solid var(--linea); border-radius: 10px; padding: 8px 10px; min-width: 0; }
-.mu-hs__datos dt { font-size: 10px; letter-spacing: 1.1px; text-transform: uppercase; font-weight: 750; color: var(--acero); }
-.mu-hs__datos dd { margin: 3px 0 0; font-size: 15px; font-weight: 700; color: var(--marino); display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
-.mu-hs__datos dd small { flex-basis: 100%; font-size: 11.5px; font-weight: 500; color: var(--piedra); }
-.mu-hs__val { grid-column: 1 / -1; }
-.mu-hs__val--buena { background: #E6F6EC !important; border-color: #A8DDBB !important; }
-.mu-hs__val--regular { background: #FDF3E1 !important; border-color: #F1D29A !important; }
-.mu-hs__val--mala { background: #FBE8E8 !important; border-color: #EDB5B5 !important; }
-.mu-hs__cta { margin: 10px 0 4px; display: flex; gap: 8px; flex-wrap: wrap; }
-.mu-hs__btn {
-  font: 650 13px var(--fuente-datos); min-height: 44px; padding: 0 14px; border-radius: 9px; cursor: pointer;
-  background: var(--marino); color: #fff; border: 1px solid var(--marino);
-}
-.mu-hs__btn--2 { background: var(--carta); color: var(--senal); border-color: #C9D9EA; }
-.mu-hs__sub { margin: 18px 0 8px; font-size: 11px; letter-spacing: 1.6px; text-transform: uppercase; font-weight: 800; color: var(--acero); outline: none; }
-.mu-hs__horas { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 6px; }
-.mu-hs__h {
-  width: 100%; font: inherit; cursor: pointer; display: grid; grid-template-columns: auto auto 1fr; align-items: center; gap: 2px 6px;
-  padding: 6px 8px; min-height: 48px; border: 1px solid var(--linea); border-radius: 8px; background: var(--papel); color: var(--marino);
-  font-size: 13px; font-weight: 650;
-}
-.mu-hs__h small { grid-column: 1 / -1; font-size: 10.5px; color: var(--acero); font-weight: 500; text-align: left; }
-.mu-hs__h.is-sel { border-color: var(--senal); box-shadow: 0 0 0 1px var(--senal); }
-.mu-hs__lee { margin: 0; display: grid; gap: 8px; }
-.mu-hs__lee dt { font-size: 10px; letter-spacing: 1.1px; text-transform: uppercase; font-weight: 750; color: var(--acero); }
-.mu-hs__lee dd { margin: 2px 0 0; font-size: 13px; line-height: 1.45; color: var(--piedra); }
-.mu-hs__nota { margin: 6px 0 0; font-size: 12px; line-height: 1.5; color: var(--acero); }
-.mu-hs__cotas .mu-cota:first-child { border-top: 0; }
-.mu-hs__cotas .mu-panel__ir { margin-top: 10px; }
-
-/* Comparar sectores */
-.mu-cmp { padding: 4px 20px 14px; border-top: 1px solid var(--linea); }
-.mu-cmp__cab { display: flex; align-items: center; justify-content: space-between; }
-.mu-cmp__sels { display: flex; gap: 10px; flex-wrap: wrap; }
-.mu-cmp__sel { display: grid; gap: 3px; font-size: 10px; letter-spacing: 1.1px; text-transform: uppercase; font-weight: 750; color: var(--acero); }
-.mu-cmp__sel select { font: 600 14px var(--fuente-datos); min-height: 44px; border: 1px solid var(--linea); border-radius: 8px; padding: 0 8px; background: #fff; color: var(--texto); }
-.mu-cmp__ver { margin: 10px 0 6px; font-weight: 700; color: var(--marino); }
-.mu-cmp__tab { width: 100%; border-collapse: collapse; font-size: 13px; }
-.mu-cmp__tab th, .mu-cmp__tab td { text-align: left; padding: 7px 6px; border-bottom: 1px solid var(--linea); vertical-align: top; }
-.mu-cmp__tab thead th { color: var(--marino); }
-.mu-cmp__tab th[scope="row"] { font-size: 10px; letter-spacing: 1.1px; text-transform: uppercase; font-weight: 750; color: var(--acero); width: 30%; }
-.mu-cmp__tab small { display: block; font-size: 11px; color: var(--acero); }
-
-/* Lo de la estación, dentro de la hoja */
-.mu-hoja .mu-dia, .mu-hoja .mu-prev { padding: 18px 20px 24px; border-top: 1px solid var(--linea); }
-.mu-hoja .mu-cap__tit { font-size: clamp(20px, .8vw + 14px, 26px); }
-.mu-hoja .pv-resumen, .mu-hoja .pv-resumen--6 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.mu-hoja .pv-franja { grid-column: 1 / -1; }
-.mu-hoja .ah-datos { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.mu-hoja .mu-barra { padding: 12px 20px; }
-.mu-hoja .mu-credito { padding: 0 20px 14px; }
-
-/* ============================================================ teléfono */
-@media (max-width: 999px) {
-  .mu-marca small, .mu-reloj { display: none; }
-  .mu-cabecera { height: calc(56px + env(safe-area-inset-top, 0px)); gap: 8px;
-    padding-left: max(var(--gutter), env(safe-area-inset-left)); padding-right: max(var(--gutter), env(safe-area-inset-right)); }
-  .mu-cabecera__dcha { margin-left: auto; }
-  /* Barra de pestañas fija abajo (libro §12, «05 / Navegación»): tres
-     pestañas con icono y rótulo, la activa en azul señal. */
-  .mu-nav {
-    position: fixed; z-index: 35; left: 0; right: 0; bottom: 0; margin: 0;
-    height: var(--barra-pestanas); padding: 0 max(4px, env(safe-area-inset-right)) env(safe-area-inset-bottom, 0px) max(4px, env(safe-area-inset-left));
-    background: var(--carta); border-top: 1px solid var(--linea);
-    display: flex; gap: 0; justify-content: space-around; color: var(--acero);
-  }
-  .mu-nav a {
-    flex: 1 1 0; min-width: 0; flex-direction: column; justify-content: center; gap: 4px;
-    padding: 6px 2px; font-size: 11.5px; font-weight: 650; letter-spacing: .1px;
-  }
-  .mu-nav .ico { width: 24px; height: 24px; }
-  .mu-nav a[aria-current="page"] { color: var(--senal); box-shadow: none; }
-  body:not(.mu-armazon) { padding-bottom: var(--barra-pestanas); }
-  .mu-app { padding-bottom: var(--barra-pestanas); }
-
-  /* Hoy, de arriba abajo: tarjeta, momento, mapa (lo que queda) y la hoja
-     encima del mapa, desde abajo. Nada de esto se desplaza para navegar. */
-  .mu-hoy { position: relative; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto minmax(0, 1fr);
-    grid-template-areas: "tarjeta" "momento" "mapa"; }
-  .mu-tarjeta { border-right: 0; padding: 10px var(--gutter) 8px; }
-  .mu-tj__frase { font-size: 17px; margin-bottom: 6px; }
-  .mu-tj__datos { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px 8px; }
-  .mu-tj__datos dt { font-size: 9px; letter-spacing: .6px; }
-  .mu-tj__datos dd { font-size: 12px; line-height: 1.25; }
-  .mu-tj__datos dd .pv-sim { width: 16px; height: 16px; }
-  .mu-tj__pie { margin-top: 6px; font-size: 11px; }
-  .mu-momento {
-    grid-area: momento; margin: 0; justify-self: stretch; max-width: none; border-radius: 0;
-    box-shadow: none; border: 0; border-bottom: 1px solid var(--linea); background: var(--carta);
-    padding: 4px var(--gutter); overflow-x: auto; scrollbar-width: none;
-  }
-  .mu-momento::-webkit-scrollbar { display: none; }
-  .mu-momento .mu-grupo__etq { display: none; }
-  .mu-hero { width: 100%; height: 100%; }
-  .mu-escena-wrap[data-modo="recorrer"] .mu-escena { height: 100%; }
-  .mu-resumenes, .mu-estado { display: none; }
-  .mu-etiquetas { display: block; }
-  .mu-mapa-ctl { top: 8px; bottom: auto; left: 8px; right: 8px; align-items: flex-start; }
-  .mu-ctl { padding: 0; width: 48px; justify-content: center; }
-  .mu-ctl span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-  .mu-notas { bottom: 8px; max-width: 74%; }
-  .mu-norte { bottom: 8px; }
-  .mu-leyenda { left: 8px; right: 8px; width: auto; top: 64px; bottom: 120px; max-height: none; }
-
-  /* La hoja: cerrada (una tira), intermedia (lo esencial) o expandida. */
-  .mu-hoja {
-    position: absolute; z-index: 20; left: 0; right: 0; bottom: 0; border-right: 0;
-    border-radius: 16px 16px 0 0; box-shadow: 0 -18px 40px -22px rgba(7,23,41,.55);
-    transition: height var(--dur-panel) var(--ease-out);
-    padding-left: env(safe-area-inset-left); padding-right: env(safe-area-inset-right);
-  }
-  .mu-hoja[data-estado="cerrado"] { height: 100px; }
-  .mu-hoja[data-estado="intermedio"] { height: min(330px, 62%); }
-  .mu-hoja[data-estado="expandido"] { height: calc(100% - 48px); }
-  .mu-hoja__cab { display: flex; position: relative; align-items: center; justify-content: flex-end; min-height: 48px; padding: 0 8px; flex: none; }
-  .mu-hoja__asa { position: absolute; inset: 0; width: 100%; border: 0; background: none; padding: 0; cursor: grab; touch-action: none; }
-  .mu-hoja__asa::before {
-    content: ''; position: absolute; left: 50%; top: 9px; width: 44px; height: 5px; margin-left: -22px;
-    border-radius: 3px; background: var(--niebla);
-  }
-  .mu-hoja__botones { position: relative; display: flex; gap: 6px; margin-top: 14px; }
-  .mu-hoja__b { font: 650 12.5px var(--fuente-datos); color: var(--senal); background: var(--hielo); border: 1px solid #C9D9EA; border-radius: 8px; padding: 0 12px; }
-  .mu-hoja[data-estado="cerrado"] .mu-hoja__scroll { overflow: hidden; }
-  .mu-hoja[data-estado="cerrado"] .mu-hs { padding-top: 0; }
-  .mu-hoja[data-estado="cerrado"] .mu-hs__tira {
-    display: flex; align-items: center; gap: 8px; min-height: 44px; font-size: 14px; font-weight: 650; color: var(--marino);
-  }
-  .mu-hs__tira b { letter-spacing: .1em; text-transform: uppercase; font-size: 12px; }
-  .mu-hs__tira span:last-child { margin-left: auto; color: var(--acero); font-weight: 600; }
-  .mu-hoja[data-estado="cerrado"] .mu-hs__inter,
-  .mu-hoja:not([data-estado="expandido"]) .mu-hs__exp,
-  .mu-hoja:not([data-estado="expandido"]) .mu-hoja__scroll > :not(#hojaSector) { display: none !important; }
-  .mu-hoja[data-estado="intermedio"] .mu-hs__datos { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .mu-hs { padding: 0 var(--gutter) 6px; }
-  .mu-hs__tit { font-size: 21px; margin: 2px 0 6px; }
-  .mu-hs__datos > div { padding: 6px 9px; }
-  .mu-hs__datos dd { font-size: 14px; }
-  .mu-hs__datos dd small { font-size: 11px; }
-  .mu-cmp, .mu-hoja .mu-dia, .mu-hoja .mu-prev { padding-left: var(--gutter); padding-right: var(--gutter); }
-}
-@media (max-width: 999px) {
-  /* La tarjeta, corta: «Comparar» está también en la hoja. */
-  .mu-tarjeta .mu-tj__btn { display: none; }
-  .mu-tj__pie .mu-natur { padding: 2px 7px; }
-  /* Intermedia: lo esencial en tres columnas, para dejar mapa a la vista. */
-  .mu-hoja[data-estado="intermedio"] { height: min(282px, 60%); }
-  /* La montaña cabe en lo que la hoja deja libre: no se esconde detrás. */
-  .mu-mapa-area { place-items: start center; }
-  .mu-hoy:has(.mu-hoja[data-estado="cerrado"]) .mu-hero { height: calc(100% - 92px); }
-  .mu-hoy:has(.mu-hoja[data-estado="intermedio"]) .mu-hero { height: calc(100% - min(282px, 60%) + 14px); }
-  .mu-hoy:has(.mu-hoja[data-estado="expandido"]) .mu-hero { height: 100%; }
-  .mu-hoja[data-estado="intermedio"] .mu-hs__datos { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
-  .mu-hoja[data-estado="intermedio"] .mu-hs__val { grid-column: auto; }
-  .mu-hoja[data-estado="intermedio"] .mu-hs__datos dd small { display: none; }
-  .mu-hoja[data-estado="intermedio"] .mu-hs__cta { margin-top: 8px; }
-  .mu-hs__datos dd { font-size: 13.5px; }
-}
-@media (max-width: 520px) {
-  .mu-cabecera { gap: 6px; padding-left: max(12px, env(safe-area-inset-left)); padding-right: max(12px, env(safe-area-inset-right)); }
-  .mu-marca span { display: none; }
-  .mu-marca svg { width: 24px; height: 20px; }
-  .mu-estacion select { max-width: 124px; font-size: 13px; padding-right: 24px; background-position: right 8px center; }
-  .mu-modo a { padding: 0 8px; font-size: 12px; }
-  .mu-modo .ico { display: none; }
-  .mu-ajustes__etq { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-  .mu-ajustes { width: 44px; padding: 0; justify-content: center; }
-}
-@media (max-width: 359px) {
-  .mu-tj__datos { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .mu-estacion select { max-width: 98px; }
-  .mu-modo a { padding: 0 6px; font-size: 11px; }
-}
-@media (prefers-reduced-motion: reduce) { .mu-hoja { transition: none; } }
-
 /* ========================================================= MI PLAN / PREVISIÓN */
 .mu-plan .mu-ruta, .mu-previ .mu-prev { border-top: 0; }
 .mu-modelos-av { padding: 8px var(--gutter) 40px; border-top: 1px solid var(--linea); background: var(--hielo); }
@@ -1259,12 +923,8 @@ body.mu-armazon { display: flex; flex-direction: column; height: 100dvh; overflo
    Con guantes el dedo es grueso: 48 px de mínimo en todo lo que se pulsa
    con el teléfono. */
 @media (pointer: coarse) {
-  .mu-seg button, .pv-dias button, .pv-seg button { min-height: 48px; }
-  .mu-cerrar { width: 48px; height: 48px; }
-  .mu-ajustes { min-height: 48px; }
-  .pv-celda { height: 44px; }
-  .pv-hora { min-height: 44px; }
-  .mu-ctl, .mu-modo a, .mu-estacion select, .mu-hoja__b, .mu-tj__btn, .mu-etq { min-height: 48px; }
+  .pv-dias button, .pv-seg button { min-height: 44px; }
+  .mu-cerrar { width: 40px; height: 40px; }
 }
 
 /* Sin conexión: franja fina bajo la cabecera, con la hora de lo que se ve. */
@@ -1396,10 +1056,8 @@ p.mu-hs__lee { margin: 8px 0 0; font-size: 13px; line-height: 1.45; color: var(-
 .mu-ajustes__paginas a, .mu-panel__ir a { color: var(--senal-texto); }
 .mu-natur--sim { color: #8A5A08; }   /* el ámbar del libro, oscurecido a AA sobre su fondo */
 @media (pointer: coarse) {
-  #segTiempo button, #segCota button { min-width: 48px; }
-  .mu-hs__btn, .mu-otrahora select, .pv-ir__btn, .rt-check, .rt-pref summary { min-height: 48px; }
+  .pv-ir__btn, .rt-check, .rt-pref summary { min-height: 44px; }
   .pv-ir__btn { display: inline-flex; align-items: center; }
-  .mu-marca { min-height: 48px; min-width: 48px; }
 }
 
 /* Rendimiento (medido con la GPU real): cambiar de hora rehacía y maquetaba
@@ -1411,71 +1069,6 @@ p.mu-hs__lee { margin: 8px 0 0; font-size: 13px; line-height: 1.45; color: var(-
 }
 /* Hueco del detalle mientras no se ha pintado: así entra en la vista al bajar. */
 .mu-hs__exp[aria-busy="true"] { min-height: 400px; }
-
-/* ===================================================== textos (marketing)
-   Mensaje principal: una franja, hasta que se usa o se cierra. En el
-   teléfono sólo el lema y las dos acciones: no desplaza el mapa. */
-.mu-bienvenida {
-  flex: none; position: relative; display: flex; align-items: center; gap: 6px 18px; flex-wrap: wrap;
-  padding: 10px 56px 10px var(--gutter); background: var(--hielo); border-bottom: 1px solid var(--linea);
-}
-.mu-bienvenida p { margin: 0; }
-.mu-bienvenida__tit { font-family: var(--fuente-titulo); font-weight: 400; font-size: 19px; color: var(--marino); letter-spacing: -.2px; }
-.mu-bienvenida__sub { font-size: 13.5px; color: var(--piedra); max-width: 62ch; }
-.mu-bienvenida__cta { display: flex; gap: 8px; margin-left: auto !important; }
-.mu-bienvenida__b, .mu-bienvenida__b2 {
-  display: inline-flex; align-items: center; min-height: 40px; padding: 0 14px; border-radius: 9px;
-  font-size: 13px; font-weight: 650;
-}
-.mu-bienvenida__b { background: var(--marino); color: #fff; }
-.mu-bienvenida__b2 { color: var(--senal-texto); border: 1px solid #C9D9EA; background: #fff; }
-.mu-bienvenida__x { position: absolute; right: 10px; top: 50%; transform: translateY(-50%); }
-@media (max-width: 999px) {
-  /* Una sola fila: lema, la acción principal y cerrar. */
-  .mu-bienvenida { padding: 4px 52px 4px 12px; gap: 8px; flex-wrap: nowrap; }
-  .mu-bienvenida__sub, .mu-bienvenida__b2 { display: none !important; }
-  .mu-bienvenida__tit { font-size: 15px; flex: 1; min-width: 0; line-height: 1.2; }
-  .mu-bienvenida__cta { margin-left: 0 !important; flex: none; }
-  .mu-bienvenida__b { min-height: 44px; font-size: 12.5px; padding: 0 10px; }
-}
-@media (pointer: coarse) { .mu-bienvenida__b, .mu-bienvenida__b2 { min-height: 48px; } }
-
-/* Encabezado de cada vista: uno, con una frase. */
-.mu-vista__cab { padding: 16px var(--gutter) 0; max-width: 1240px; margin: 0 auto; }
-.mu-vista__tit { margin: 0; font-family: var(--fuente-titulo); font-weight: 300; font-size: var(--tipo-h2); color: var(--marino); letter-spacing: -.4px; line-height: 1.1; }
-.mu-vista__sub { margin: 4px 0 0; font-size: 14px; color: var(--piedra); }
-.mu-vista__cab--hoy { grid-area: cabecera; padding: 14px 20px 0; margin: 0; background: var(--carta); border-right: 1px solid var(--linea); }
-.mu-vista__cab--hoy .mu-vista__tit { font-size: 24px; }
-.mu-hoy { grid-template-rows: auto auto minmax(0, 1fr); grid-template-areas: "cabecera mapa" "tarjeta mapa" "hoja mapa"; }
-@media (max-width: 999px) {
-  .mu-vista__cab--hoy { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); padding: 0; }
-  .mu-vista__cab { padding-top: 12px; }
-  .mu-hoy { grid-template-rows: auto auto minmax(0, 1fr); grid-template-areas: "tarjeta" "momento" "mapa"; }
-}
-
-/* «Condiciones de hoy»: el condicionante, sin semáforo. */
-.mu-tarjeta { outline: none; }
-.mu-tj__kick { margin: 0 0 4px; }
-.mu-tj__nom { font-size: 10.5px; letter-spacing: 1.6px; text-transform: uppercase; font-weight: 800; color: var(--acero); }
-.mu-tj__secs { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
-.mu-tj__secs button {
-  width: 100%; text-align: left; font: inherit; cursor: pointer; min-height: 44px; padding: 5px 9px;
-  background: var(--papel); border: 1px solid var(--linea); border-radius: 8px; color: var(--texto); display: grid; gap: 1px;
-}
-.mu-tj__secs b { font-size: 10.5px; letter-spacing: .12em; text-transform: uppercase; color: var(--acero); font-weight: 700; }
-.mu-tj__secs span { display: flex; align-items: center; gap: 5px; font-size: 13px; font-weight: 650; color: var(--marino); flex-wrap: wrap; }
-.mu-tj__secs small { font-weight: 500; color: var(--piedra); }
-.mu-tj__cambio { margin: 8px 0 0; font-size: 13px; color: var(--texto); }
-.mu-tj__cambio span { font-size: 10.5px; letter-spacing: 1.1px; text-transform: uppercase; font-weight: 750; color: var(--acero); margin-right: 6px; }
-@media (max-width: 999px) {
-  .mu-tj__kick { display: none; }
-  .mu-tj__secs { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; }
-  .mu-tj__secs button { padding: 4px 6px; min-height: 48px; }
-  .mu-tj__secs span { font-size: 11.5px; line-height: 1.2; }
-  .mu-tj__secs small { display: none; }
-  .mu-tj__cambio { margin-top: 4px; font-size: 12px; }
-}
-@media (max-width: 359px) { .mu-tj__secs { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 
 /* Iconos de condicionante: neutros, sin color de estado. */
 .pv-fac { display: inline-grid; place-items: center; width: 18px; height: 18px; flex: none; font-style: normal; color: var(--piedra); font-weight: 700; }
@@ -1489,4 +1082,348 @@ p.mu-hs__lee { margin: 8px 0 0; font-size: 13px; line-height: 1.45; color: var(-
 .mu-etq .pv-fac { color: var(--marino); }
 .mu-listasec__tab caption b { display: block; font-family: var(--fuente-titulo); font-weight: 400; font-size: 18px; color: var(--marino); margin-bottom: 2px; }
 
-/* Travesía: su encabezado, compacto, en el escritorio. */
+
+
+/* ======================================================== la montaña
+   COTA es la montaña a pantalla completa. Encima, sólo lo justo: cabecera
+   compacta, una frase, los controles del mapa, la línea de tiempo y, a
+   petición, una ficha o un panel (uno a la vez). Nada de columnas. */
+svg.ico { fill: none; stroke: currentColor; stroke-width: 1.65; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+body.mu-armazon { height: 100dvh; overflow: hidden; background: #0E3A63; }
+.mu-app { position: fixed; inset: 0; overflow: hidden; }
+.mu-mapa-area { position: absolute; inset: 0; display: grid; place-items: center; background: linear-gradient(#123E66, #0E3A63 55%, #0B2F51); container-type: size; }
+/* La escena entera, del mayor tamaño que quepa: la estación no se recorta. */
+.mu-hero { position: relative; width: min(100cqw, 100cqh * var(--prop-n, 2.1)); }
+.mu-escena-wrap[data-modo="recorrer"] { overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; height: 100%; }
+.mu-escena-wrap[data-modo="recorrer"]::-webkit-scrollbar { display: none; }
+.mu-escena-wrap[data-modo="recorrer"] .mu-escena { height: 100%; width: auto; aspect-ratio: var(--prop, 1760 / 910); }
+.mu-hero__capa { pointer-events: none; }
+.mu-notas { left: 12px; bottom: 8px; }
+.mu-norte { display: none; }
+
+/* Cabecera compacta, sobre el cielo. */
+.mu-armazon .mu-cabecera {
+  position: absolute; z-index: 30; top: 0; left: 0; right: 0; height: calc(52px + env(safe-area-inset-top, 0px));
+  padding: env(safe-area-inset-top, 0px) 14px 0; gap: 14px;
+  background: linear-gradient(rgba(16,36,58,.92), rgba(16,36,58,.72)); backdrop-filter: none;
+}
+.mu-armazon .mu-marca span { font-size: 17px; letter-spacing: 5px; }
+.mu-armazon .mu-nav { margin-left: 12px; gap: 4px; }
+.mu-armazon .mu-nav a { padding: 6px 10px; border-radius: 8px; font-size: 13px; }
+.mu-armazon .mu-nav a[aria-current="page"] { background: rgba(255,255,255,.12); box-shadow: none; }
+.mu-armazon .mu-estacion { margin-left: auto; }
+.mu-estacion select {
+  font: 650 13px var(--fuente-datos); color: #fff; min-height: 34px; max-width: 170px;
+  padding: 0 28px 0 10px; border-radius: 8px; border: 1px solid #2A4A68; cursor: pointer;
+  background: #12304C url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5 6 6.5l5-5' fill='none' stroke='%23AFC2D3' stroke-width='1.6'/%3E%3C/svg%3E") no-repeat right 9px center / 10px;
+  appearance: none; -webkit-appearance: none; text-overflow: ellipsis;
+}
+.mu-estacion select option { color: var(--texto); background: #fff; }
+.mu-menu-b { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 10px; border: 0; border-radius: 8px;
+  background: none; color: #DCE6EF; font: 650 13px var(--fuente-datos); cursor: pointer; }
+.mu-menu-b .ico { width: 20px; height: 20px; }
+.mu-menu-b[aria-expanded="true"] { background: rgba(255,255,255,.12); color: #fff; }
+.mu-armazon .mu-sinred { position: absolute; z-index: 29; left: 0; right: 0; top: calc(52px + env(safe-area-inset-top, 0px)); }
+.mu-lab__aviso { position: absolute; z-index: 29; left: 0; right: 0; top: calc(52px + env(safe-area-inset-top, 0px));
+  margin: 0; padding: 6px 14px; display: flex; gap: 8px; align-items: center; flex-wrap: wrap;
+  font-size: 12.5px; font-weight: 650; background: #FFF0D6; color: #6B4510; border-bottom: 2px solid #D78E23; }
+.mu-lab__aviso a { color: var(--senal-texto); text-decoration: underline; }
+.mu-lab .mu-escena::after { content: 'SIMULADO'; position: absolute; z-index: 7; right: 10px; top: 10px; pointer-events: none;
+  font: 800 11px var(--fuente-datos); letter-spacing: 2px; color: #8A5A08; background: #FFF0D6; border-radius: 6px; padding: 4px 8px; }
+
+/* Menú secundario. */
+.mu-menu { position: absolute; z-index: 40; right: 10px; top: calc(56px + env(safe-area-inset-top, 0px)); width: 250px;
+  background: var(--carta); border: 1px solid var(--linea); border-radius: 12px; padding: 6px; box-shadow: 0 18px 40px -18px rgba(7,23,41,.55);
+  display: grid; gap: 2px; }
+.mu-menu a, .mu-menu button, .mu-menu__op { display: flex; align-items: center; gap: 10px; min-height: 40px; padding: 0 10px; border-radius: 8px;
+  font: 600 13.5px var(--fuente-datos); color: var(--texto); background: none; border: 0; text-align: left; cursor: pointer; }
+.mu-menu .ico { width: 18px; height: 18px; color: var(--acero); }
+.mu-menu__op input { width: 16px; height: 16px; accent-color: var(--senal); }
+@media (hover: hover) and (pointer: fine) { .mu-menu a:hover, .mu-menu button:hover, .mu-menu__op:hover { background: var(--hielo); } }
+
+/* «Condiciones de hoy»: una frase, arriba, sobre el cielo. */
+.mu-resumen {
+  position: absolute; z-index: 20; left: 50%; transform: translateX(-50%); top: calc(62px + env(safe-area-inset-top, 0px));
+  max-width: min(640px, calc(100% - 28px)); display: flex; align-items: baseline; gap: 10px;
+  padding: 7px 14px; border-radius: 10px; border: 1px solid rgba(255,255,255,.6); cursor: pointer; text-align: left;
+  background: rgba(255,255,255,.92); color: var(--marino); font: inherit; box-shadow: 0 8px 22px -14px rgba(7,23,41,.7);
+}
+.mu-resumen__k { flex: none; font-size: 10px; letter-spacing: 1.4px; text-transform: uppercase; font-weight: 800; color: var(--acero); }
+.mu-resumen__t { font-size: 14px; font-weight: 600; line-height: 1.3; }
+.mu-app[data-panel]:not([data-panel=""]) .mu-resumen, .mu-app[data-vista="prevision"] .mu-resumen { display: none; }
+.mu-lab .mu-resumen { top: calc(92px + env(safe-area-inset-top, 0px)); }
+
+/* Controles del mapa, en un lateral (sin columna). */
+.mu-mapa-ctl { position: absolute; z-index: 20; right: 12px; top: 50%; transform: translateY(-50%);
+  display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
+.mu-seg--cota { flex-direction: column; background: rgba(255,255,255,.92); border-color: rgba(255,255,255,.6); padding: 3px; gap: 2px; }
+.mu-seg--cota button { min-height: 34px; padding: 2px 10px; font-size: 12px; display: grid; justify-items: center; line-height: 1.15; }
+.mu-seg--cota button small { font-size: 10px; font-weight: 500; opacity: .85; }
+.mu-ctl { display: inline-grid; place-items: center; width: 38px; height: 38px; padding: 0; border-radius: 10px; cursor: pointer;
+  background: rgba(255,255,255,.92); border: 1px solid rgba(255,255,255,.6); color: var(--marino); }
+.mu-ctl .ico { width: 19px; height: 19px; }
+.mu-ctl span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.mu-ctl[aria-pressed="true"], .mu-ctl[aria-expanded="true"] { background: var(--marino); color: #fff; border-color: var(--marino); }
+.mu-capas { position: absolute; z-index: 40; right: 60px; top: 50%; transform: translateY(-50%); width: 260px;
+  background: var(--carta); border: 1px solid var(--linea); border-radius: 12px; padding: 10px 12px; display: grid; gap: 2px;
+  box-shadow: 0 18px 40px -18px rgba(7,23,41,.55); font-size: 13px; font-weight: 600; }
+.mu-capas label { display: flex; align-items: center; gap: 8px; min-height: 36px; }
+.mu-capas input { width: 16px; height: 16px; accent-color: var(--senal); }
+.mu-escena[data-sectores="no"] .mu-etiquetas, .mu-escena[data-sectores="no"] .mu-zona { visibility: hidden; }
+
+/* Nombres de sector integrados en el relieve. */
+.mu-etiquetas { position: absolute; inset: 0; z-index: 6; pointer-events: none; }
+.mu-etq {
+  position: absolute; transform: translate(-50%, calc(-100% - 6px)); pointer-events: auto;
+  display: inline-flex; align-items: center; gap: 5px; padding: 0 9px; min-height: 30px; white-space: nowrap;
+  font: 600 12px var(--fuente-datos); color: var(--texto); background: rgba(255,255,255,.9);
+  border: 1px solid #fff; border-radius: 7px; box-shadow: 0 6px 16px -10px rgba(7,23,41,.7); cursor: pointer;
+}
+.mu-etq b { font-size: 11px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--piedra); }
+.mu-etq span { font-size: 14px; font-weight: 600; color: var(--senal-texto); }
+.mu-etq .pv-fac { color: var(--marino); width: 16px; height: 16px; }
+.mu-etq .pv-fac svg { width: 14px; height: 14px; }
+.mu-etq.is-sel { border-color: var(--senal); box-shadow: 0 0 0 2px var(--senal); }
+.mu-etq.is-sel b { color: var(--marino); }
+.mu-etq[data-plan]:not([data-plan=""])::before { content: attr(data-plan); display: inline-grid; place-items: center; width: 18px; height: 18px;
+  border-radius: 50%; background: var(--senal); color: #fff; font-size: 11px; font-weight: 800; }
+.mu-zona[data-sel="si"] { background: rgba(103,200,235,.16); box-shadow: inset 2px 0 0 #67C8EB, inset -2px 0 0 #67C8EB; }
+.mu-zona[data-plan="si"] { background: rgba(27,110,243,.12); }
+
+/* Línea de tiempo, abajo. */
+.mu-linea { position: absolute; z-index: 20; left: 50%; transform: translateX(-50%); bottom: 14px; max-width: min(860px, calc(100% - 28px));
+  background: rgba(255,255,255,.94); border: 1px solid rgba(255,255,255,.6); border-radius: 12px; padding: 4px;
+  box-shadow: 0 10px 26px -16px rgba(7,23,41,.7); }
+.mu-linea__horas { display: flex; align-items: center; gap: 2px; overflow-x: auto; scrollbar-width: none; overscroll-behavior-x: contain; scroll-behavior: smooth; }
+.mu-linea__horas::-webkit-scrollbar { display: none; }
+.mu-linea__horas button { flex: none; min-width: 34px; height: 34px; padding: 0 6px; border: 0; border-radius: 8px; background: none;
+  font: 650 12.5px var(--fuente-datos); color: var(--piedra); cursor: pointer; font-variant-numeric: tabular-nums; }
+.mu-linea__horas button.mu-linea__ahora { padding: 0 10px; color: var(--marino); }
+.mu-linea__horas button[aria-pressed="true"] { background: var(--marino); color: #fff; }
+.mu-linea__horas button:disabled { opacity: .45; cursor: default; }
+.mu-linea__dia { flex: none; padding: 0 6px 0 10px; font-size: 10.5px; letter-spacing: 1px; text-transform: uppercase; font-weight: 800; color: var(--acero); border-left: 1px solid var(--linea); }
+.mu-linea__nada { padding: 8px 12px; font-size: 13px; color: var(--acero); }
+@media (hover: hover) and (pointer: fine) { .mu-linea__horas button:not([aria-pressed="true"]):not(:disabled):hover { background: var(--hielo); } }
+
+/* Previsión: tira de días y frase, sobre la montaña. */
+.mu-dias { position: absolute; z-index: 21; left: 50%; transform: translateX(-50%); top: calc(62px + env(safe-area-inset-top, 0px));
+  max-width: min(720px, calc(100% - 28px)); background: rgba(255,255,255,.95); border: 1px solid rgba(255,255,255,.6);
+  border-radius: 12px; padding: 6px 10px 8px; box-shadow: 0 10px 26px -16px rgba(7,23,41,.7); }
+.mu-dias__tira { display: flex; gap: 3px; overflow-x: auto; scrollbar-width: none; }
+.mu-dias__tira button { flex: none; min-height: 32px; padding: 0 10px; border: 0; border-radius: 8px; background: none; cursor: pointer;
+  font: 650 12.5px var(--fuente-datos); color: var(--piedra); }
+.mu-dias__tira button[aria-pressed="true"] { background: var(--marino); color: #fff; }
+.mu-dias__frase { margin: 6px 2px 4px; font-size: 13.5px; font-weight: 600; color: var(--marino); line-height: 1.35; }
+.mu-dias__acc { margin: 0; display: flex; gap: 14px; align-items: center; }
+.mu-dias__b { font: 650 12.5px var(--fuente-datos); color: #fff; background: var(--marino); border: 0; border-radius: 8px; min-height: 32px; padding: 0 12px; cursor: pointer; }
+.mu-dias__l { font-size: 12.5px; font-weight: 650; color: var(--senal-texto); }
+.mu-app[data-panel="panelPrev"] .mu-dias { display: none; }
+
+/* Ficha del sector: flotante, sólo al elegir uno. */
+.mu-ficha { position: absolute; z-index: 25; left: 14px; bottom: 70px; width: 360px; max-height: calc(100% - 150px);
+  display: flex; flex-direction: column; background: var(--carta); border: 1px solid var(--linea); border-radius: 14px;
+  box-shadow: 0 24px 50px -24px rgba(7,23,41,.6); overflow: hidden; }
+.mu-ficha[data-estado="cerrado"] { display: none; }
+.mu-ficha .mu-hoja__cab { display: flex; justify-content: flex-end; padding: 6px 6px 0; flex: none; position: absolute; right: 0; top: 0; z-index: 2; }
+.mu-ficha .mu-hoja__asa { display: none; }
+.mu-hoja__botones { display: flex; gap: 6px; }
+.mu-hoja__scroll { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; position: relative; }
+.mu-ficha .mu-hs { padding: 12px 14px 10px; }
+.mu-ficha[data-estado="intermedio"] .mu-hs__exp, .mu-ficha[data-estado="intermedio"] .mu-cmp { display: none !important; }
+.mu-ficha .mu-hs__tira { display: none; }
+.mu-hs__kick { margin: 0 70px 0 0; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; font-size: 11px; color: var(--acero); font-weight: 600; }
+.mu-hs__tit { margin: 4px 0 2px; font-family: var(--fuente-titulo); font-weight: 400; font-size: 22px; color: var(--marino); outline: none; }
+.mu-hs__cond { margin: 0 0 8px; display: flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 650; color: var(--texto); }
+.mu-ficha .mu-hs__datos { margin: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.mu-ficha .mu-hs__datos > div { background: var(--papel); border: 1px solid var(--linea); border-radius: 8px; padding: 6px 8px; min-width: 0; }
+.mu-ficha .mu-hs__datos dt { font-size: 9.5px; letter-spacing: 1px; text-transform: uppercase; font-weight: 750; color: var(--acero); }
+.mu-ficha .mu-hs__datos dd { margin: 2px 0 0; font-size: 14px; font-weight: 700; color: var(--marino); }
+.mu-ficha .mu-hs__datos dd small { display: block; font-size: 11px; font-weight: 500; color: var(--piedra); }
+.mu-hs__cta { margin: 10px 0 2px; display: flex; gap: 8px; }
+.mu-hs__btn { font: 650 13px var(--fuente-datos); min-height: 36px; padding: 0 14px; border-radius: 9px; cursor: pointer; background: var(--marino); color: #fff; border: 1px solid var(--marino); }
+.mu-hs__btn--2 { background: var(--carta); color: var(--senal-texto); border-color: #C9D9EA; }
+.mu-ficha[data-estado="expandido"] .mu-hs__cta [data-estado="expandido"] { display: none; }
+.mu-ficha[data-estado="intermedio"] #hojaReducir { display: none; }
+
+/* Paneles a petición: flotan, nunca columna. */
+.mu-panel { position: absolute; z-index: 26; left: 14px; top: calc(62px + env(safe-area-inset-top, 0px)); bottom: 70px; width: 380px;
+  display: flex; flex-direction: column; background: var(--carta); border: 1px solid var(--linea); border-radius: 14px;
+  box-shadow: 0 24px 50px -24px rgba(7,23,41,.6); overflow: hidden; }
+.mu-panel--ancho { width: min(760px, calc(100% - 90px)); }
+.mu-panel--plan { width: 420px; }
+.mu-panel--lab { top: auto; bottom: 70px; height: auto; max-height: 45%; width: min(560px, calc(100% - 90px)); }
+.mu-panel__cab { flex: none; display: flex; align-items: center; gap: 8px; padding: 8px 8px 8px 16px; border-bottom: 1px solid var(--linea); }
+.mu-panel__cab h2 { margin: 0 auto 0 0; font-family: var(--fuente-titulo); font-weight: 400; font-size: 19px; color: var(--marino); }
+.mu-panel__scroll { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; position: relative; }
+.mu-panel .mu-dia, .mu-panel .mu-prev, .mu-panel .mu-ruta { padding: 14px 16px 20px; border-top: 0; }
+.mu-panel .mu-cap__tit { font-size: clamp(19px, .6vw + 14px, 24px); }
+.mu-panel .pv-resumen, .mu-panel .pv-resumen--6 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.mu-panel .pv-franja { grid-column: 1 / -1; }
+.mu-panel .ah-datos { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.mu-panel .rt-cuerpo { grid-template-columns: minmax(0, 1fr); }
+.mu-panel .rt-tarjeta__datos { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.mu-panel .rt-alt { grid-template-columns: minmax(0, 1fr); }
+.mu-panel .rt-mapa-wrap { overflow-x: auto; }
+.mu-panel .rt-mapa-wrap > .rt-mapa { width: max(100%, 520px); }
+.mu-panel--plan[data-plegado="si"] { bottom: auto; }
+.mu-panel--plan[data-plegado="si"] .mu-panel__scroll { display: none; }
+.mu-panel .mu-hoja__b, .mu-ficha .mu-hoja__b { font: 650 12.5px var(--fuente-datos); color: var(--senal-texto); background: var(--hielo); border: 1px solid #C9D9EA; border-radius: 8px; min-height: 32px; padding: 0 10px; cursor: pointer; }
+.mu-info { padding: 14px 16px; font-size: 13.5px; color: var(--piedra); }
+.mu-info__lema { font-family: var(--fuente-titulo); font-size: 22px; color: var(--marino); margin: 0 0 8px; }
+.mu-info .mu-credito, .mu-info .mu-barra__nota { padding: 0; margin: 0 0 10px; text-align: left; max-width: none; }
+.mu-panel--lab .mu-barra { background: none; border: 0; padding: 12px 14px; }
+.mu-panel--lab .mu-editor { margin: 0 14px 14px; }
+.mu-listasec { position: absolute; z-index: 26; left: 14px; top: calc(62px + env(safe-area-inset-top, 0px)); width: min(560px, calc(100% - 90px));
+  max-height: calc(100% - 140px); overflow: auto; background: var(--carta); border: 1px solid var(--linea); border-radius: 14px; padding: 12px 14px;
+  box-shadow: 0 24px 50px -24px rgba(7,23,41,.6); }
+.mu-leyenda { position: absolute; z-index: 40; right: 60px; top: 50%; transform: translateY(-50%); width: 300px; max-height: 70%; overflow: auto;
+  background: var(--carta); border: 1px solid var(--linea); border-radius: 12px; padding: 12px 14px; box-shadow: 0 18px 40px -18px rgba(7,23,41,.55); font-size: 12.5px; }
+
+/* ============================================================ teléfono */
+@media (max-width: 999px) {
+  :root { --barra-pestanas: calc(56px + env(safe-area-inset-bottom, 0px)); }
+  .mu-armazon .mu-cabecera { height: calc(48px + env(safe-area-inset-top, 0px)); gap: 8px; padding-left: max(10px, env(safe-area-inset-left)); padding-right: max(6px, env(safe-area-inset-right)); }
+  .mu-armazon .mu-marca span { display: none; }
+  .mu-armazon .mu-estacion { margin-left: auto; }
+  .mu-estacion select { max-width: 150px; min-height: 32px; font-size: 12.5px; }
+  .mu-menu-b span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .mu-menu-b { width: 40px; height: 40px; padding: 0; justify-content: center; }
+  .mu-armazon .mu-sinred, .mu-lab__aviso { top: calc(48px + env(safe-area-inset-top, 0px)); }
+  /* Pestañas abajo: compactas. */
+  .mu-armazon .mu-nav { position: fixed; z-index: 35; left: 0; right: 0; bottom: 0; margin: 0; height: var(--barra-pestanas);
+    padding: 0 max(4px, env(safe-area-inset-right)) env(safe-area-inset-bottom, 0px) max(4px, env(safe-area-inset-left));
+    background: var(--carta); border-top: 1px solid var(--linea); display: flex; justify-content: space-around; color: var(--acero); gap: 0; }
+  .mu-armazon .mu-nav a { flex: 1 1 0; flex-direction: column; justify-content: center; gap: 3px; padding: 4px 2px; font-size: 11.5px; font-weight: 650; border-radius: 0; }
+  .mu-armazon .mu-nav .ico { width: 21px; height: 21px; }
+  .mu-armazon .mu-nav a[aria-current="page"] { color: var(--senal); background: none; }
+  .mu-app { bottom: var(--barra-pestanas); }
+  /* La montaña llena el alto; se recorre de lado sin deformarse. */
+  .mu-hero { width: 100%; height: 100%; }
+  .mu-escena-wrap[data-modo="recorrer"] .mu-escena { height: 100%; }
+  .mu-resumen { top: calc(56px + env(safe-area-inset-top, 0px)); padding: 6px 10px; flex-direction: column; gap: 1px; }
+  .mu-resumen__t { font-size: 13px; }
+  .mu-lab .mu-resumen { top: calc(84px + env(safe-area-inset-top, 0px)); }
+  .mu-mapa-ctl { top: auto; bottom: 64px; transform: none; right: 8px; }
+  .mu-seg--cota button { min-height: 34px; padding: 1px 8px; }
+  .mu-capas, .mu-leyenda { right: 56px; top: auto; bottom: 64px; transform: none; width: min(280px, calc(100% - 70px)); }
+  .mu-linea { bottom: 8px; left: 8px; right: 8px; transform: none; max-width: none; }
+  .mu-linea__horas button { min-width: 36px; height: 36px; }
+  .mu-notas { bottom: 56px; max-width: 70%; }
+  .mu-dias { top: calc(56px + env(safe-area-inset-top, 0px)); left: 8px; right: 8px; transform: none; max-width: none; }
+  /* Ficha: desde abajo; compacta ≤ 25 % del alto, ampliada a petición. */
+  .mu-ficha { left: 0; right: 0; bottom: 0; width: auto; border-radius: 14px 14px 0 0; max-height: none; }
+  .mu-ficha[data-estado="intermedio"] { max-height: 26%; }
+  .mu-ficha[data-estado="expandido"] { height: calc(100% - 56px); }
+  .mu-ficha .mu-hoja__cab { position: relative; justify-content: flex-end; min-height: 22px; padding: 4px 6px 0; }
+  .mu-ficha .mu-hoja__asa { display: block; position: absolute; inset: 0; width: 100%; border: 0; background: none; padding: 0; cursor: grab; touch-action: none; }
+  .mu-ficha .mu-hoja__asa::before { content: ''; position: absolute; left: 50%; top: 7px; width: 40px; height: 4px; margin-left: -20px; border-radius: 2px; background: var(--niebla); }
+  .mu-hoja__botones { position: relative; }
+  .mu-ficha .mu-hs { padding: 0 12px 8px; }
+  .mu-hs__kick { margin-right: 0; }
+  .mu-hs__tit { font-size: 18px; margin: 2px 0 0; }
+  .mu-hs__cond { font-size: 13px; margin-bottom: 6px; }
+  .mu-ficha[data-estado="intermedio"] .mu-hs__datos dd small { display: none; }
+  .mu-ficha .mu-hs__datos dd { font-size: 13px; }
+  .mu-hs__cta { margin-top: 6px; }
+  .mu-hs__btn { min-height: 34px; }
+  /* Paneles: desde abajo, con su cierre; el plan se puede plegar. */
+  .mu-panel, .mu-listasec { left: 0; right: 0; bottom: 0; top: auto; width: auto !important; height: 72%; border-radius: 14px 14px 0 0; max-height: none; }
+  .mu-panel--lab { height: auto; max-height: 50%; }
+  .mu-panel--plan[data-plegado="si"] { height: auto; }
+}
+@media (max-width: 359px) { .mu-estacion select { max-width: 112px; } }
+
+/* Componentes de la ficha, la comparación, la lista y la leyenda. */
+  font: 650 14px var(--fuente-datos); color: #fff; min-height: 40px; max-width: 200px;
+  padding: 0 30px 0 11px; border-radius: 8px; border: 1px solid #2A4A68; cursor: pointer;
+  background: #12304C url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5 6 6.5l5-5' fill='none' stroke='%23AFC2D3' stroke-width='1.6'/%3E%3C/svg%3E") no-repeat right 10px center / 11px;
+  appearance: none; -webkit-appearance: none; text-overflow: ellipsis;
+}
+  display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 12px;
+  font: 650 12.5px var(--fuente-datos); color: var(--marino); background: #FFFFFFee;
+  border: 1px solid #fff; border-radius: 9px; cursor: pointer;
+  transition: transform var(--dur-pulsa) var(--ease-out);
+}
+  position: absolute; transform: translate(-50%, calc(-100% - 8px)); pointer-events: auto;
+  display: inline-flex; align-items: center; gap: 6px; padding: 0 10px; min-height: 40px; white-space: nowrap;
+  font: 600 12px var(--fuente-datos); color: var(--texto); background: #FFFFFFee;
+  border: 1px solid #fff; border-radius: 8px; box-shadow: 0 6px 16px -10px rgba(7,23,41,.7);
+}
+.mu-listasec__tab { width: 100%; border-collapse: collapse; font-size: 13px; }
+.mu-listasec__tab caption { text-align: left; font-size: 11.5px; color: var(--acero); padding-bottom: 8px; }
+.mu-listasec__tab th, .mu-listasec__tab td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--linea); vertical-align: middle; }
+.mu-listasec__tab thead th { font-size: 10px; letter-spacing: 1.1px; text-transform: uppercase; color: var(--acero); font-weight: 750; }
+.mu-listasec__tab td small, .mu-listasec__sec small { display: block; font-size: 11px; color: var(--acero); font-weight: 500; }
+.mu-listasec__tab td .pv-sim, .mu-listasec__tab td .ico { vertical-align: middle; }
+.mu-listasec__tab tr.is-sel { background: var(--hielo); }
+.mu-listasec__sec {
+  font: inherit; text-align: left; background: none; border: 0; padding: 4px 0; min-height: 48px; cursor: pointer;
+  color: var(--marino); font-weight: 700; letter-spacing: .08em; text-transform: uppercase; font-size: 12px;
+}
+.mu-listasec__sec[aria-pressed="true"] { color: var(--senal); }
+  position: absolute; z-index: 10; left: 12px; bottom: 64px; width: min(340px, calc(100% - 24px));
+  max-height: calc(100% - 90px); overflow: auto; background: var(--carta); border: 1px solid var(--linea);
+  border-radius: 12px; padding: 12px 14px 14px; box-shadow: 0 18px 40px -20px rgba(7,23,41,.5); font-size: 12.5px;
+}
+.mu-ley__cab { display: flex; align-items: center; justify-content: space-between; }
+.mu-leyenda h3 { margin: 0; font-size: 15px; color: var(--marino); }
+.mu-leyenda h4 { margin: 12px 0 6px; font-size: 10px; letter-spacing: 1.1px; text-transform: uppercase; color: var(--acero); }
+.mu-leyenda ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.mu-leyenda li { display: flex; align-items: center; gap: 8px; }
+.mu-hs__val--buena { background: #E6F6EC !important; border-color: #A8DDBB !important; }
+.mu-hs__val--regular { background: #FDF3E1 !important; border-color: #F1D29A !important; }
+.mu-hs__val--mala { background: #FBE8E8 !important; border-color: #EDB5B5 !important; }
+  font: 650 13px var(--fuente-datos); min-height: 44px; padding: 0 14px; border-radius: 9px; cursor: pointer;
+  background: var(--marino); color: #fff; border: 1px solid var(--marino);
+}
+.mu-hs__sub { margin: 18px 0 8px; font-size: 11px; letter-spacing: 1.6px; text-transform: uppercase; font-weight: 800; color: var(--acero); outline: none; }
+.mu-hs__horas { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 6px; }
+.mu-hs__h {
+  width: 100%; font: inherit; cursor: pointer; display: grid; grid-template-columns: auto auto 1fr; align-items: center; gap: 2px 6px;
+  padding: 6px 8px; min-height: 48px; border: 1px solid var(--linea); border-radius: 8px; background: var(--papel); color: var(--marino);
+  font-size: 13px; font-weight: 650;
+}
+.mu-hs__h small { grid-column: 1 / -1; font-size: 10.5px; color: var(--acero); font-weight: 500; text-align: left; }
+.mu-hs__h.is-sel { border-color: var(--senal); box-shadow: 0 0 0 1px var(--senal); }
+.mu-hs__lee { margin: 0; display: grid; gap: 8px; }
+.mu-hs__lee dt { font-size: 10px; letter-spacing: 1.1px; text-transform: uppercase; font-weight: 750; color: var(--acero); }
+.mu-hs__lee dd { margin: 2px 0 0; font-size: 13px; line-height: 1.45; color: var(--piedra); }
+.mu-hs__nota { margin: 6px 0 0; font-size: 12px; line-height: 1.5; color: var(--acero); }
+.mu-hs__cotas .mu-cota:first-child { border-top: 0; }
+.mu-hs__cotas .mu-panel__ir { margin-top: 10px; }
+.mu-cmp { padding: 4px 20px 14px; border-top: 1px solid var(--linea); }
+.mu-cmp__cab { display: flex; align-items: center; justify-content: space-between; }
+.mu-cmp__sels { display: flex; gap: 10px; flex-wrap: wrap; }
+.mu-cmp__sel { display: grid; gap: 3px; font-size: 10px; letter-spacing: 1.1px; text-transform: uppercase; font-weight: 750; color: var(--acero); }
+.mu-cmp__sel select { font: 600 14px var(--fuente-datos); min-height: 44px; border: 1px solid var(--linea); border-radius: 8px; padding: 0 8px; background: #fff; color: var(--texto); }
+.mu-cmp__ver { margin: 10px 0 6px; font-weight: 700; color: var(--marino); }
+.mu-cmp__tab { width: 100%; border-collapse: collapse; font-size: 13px; }
+.mu-cmp__tab th, .mu-cmp__tab td { text-align: left; padding: 7px 6px; border-bottom: 1px solid var(--linea); vertical-align: top; }
+.mu-cmp__tab thead th { color: var(--marino); }
+.mu-cmp__tab th[scope="row"] { font-size: 10px; letter-spacing: 1.1px; text-transform: uppercase; font-weight: 750; color: var(--acero); width: 30%; }
+.mu-cmp__tab small { display: block; font-size: 11px; color: var(--acero); }
+@media (min-width: 1000px) {
+  /* La escena empieza bajo la cabecera; la línea de tiempo queda debajo. */
+  .mu-mapa-area { place-items: start center; padding-top: 52px; }
+}
+.mu-etq .pv-fac--nada { display: none; }
+@media (max-width: 999px) {
+  .mu-resumen__t { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+}
+@media (max-width: 999px) {
+  /* La escena se recorre DENTRO de la pantalla: el contenedor no se estira. */
+  .mu-mapa-area { display: block; }
+  .mu-hero, .mu-escena-wrap { width: 100%; height: 100%; }
+}
+@media (max-width: 999px) {
+  .mu-seg--cota button small, .mu-notas { display: none; }
+}
+.mu-hs__cond .pv-fac--nada { display: none; }
+.rt-config { margin: 6px 0 8px; }
+.rt-config > summary { cursor: pointer; display: flex; align-items: center; gap: 8px; min-height: 36px; font-size: 13px; font-weight: 650; color: var(--senal-texto); list-style: none; }
+.rt-config > summary::-webkit-details-marker { display: none; }
+.rt-config > summary::before { content: 'Configuración'; font-size: 10px; letter-spacing: 1.1px; text-transform: uppercase; font-weight: 800; color: var(--acero); }
+.rt-config > summary::after { content: '▾'; margin-left: auto; transition: transform var(--dur-corta) var(--ease-out); }
+.rt-config[open] > summary::after { transform: rotate(180deg); }
+@media (max-width: 999px) { .mu-panel--plan { height: 58%; } }
+.mu-hs__exp > .mu-panel__ir { display: flex; flex-wrap: wrap; gap: 4px 18px; margin: 10px 0 4px; font-size: .875rem; }

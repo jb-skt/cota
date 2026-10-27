@@ -15,7 +15,7 @@ import { normaliza, luzDe } from './meteo.js';
 import { construyeSVG, construyeZonas, Superficie } from './panorama.js';
 import { Mundo } from './cielo.js';
 import * as ui from './ui.js';
-import { pintaDia, pintaPrevision, partes, sueloDelDia, nombreDia } from './prevision.js';
+import { pintaDia, pintaPrevision, partes, sueloDelDia, nombreDia, titular, resumenDia } from './prevision.js';
 import { pintaSemana, tramosDeLaSemana, tiraSemana, botonTabla } from './semana.js';
 import { iniciaAhora } from './ahora.js';
 import { pintaRuta, precalculaRuta, ENTRADAS, NIVELES_ESQUI } from './ruta.js';
@@ -63,7 +63,7 @@ const app = {
           ...prefsPlan() },
   pistasSol: null,
   // Vista abierta y, en Hoy, estado de la hoja, lista, leyenda y comparación.
-  vista: 'hoy', hoja: 'intermedio', lista: false, leyenda: false, comparar: null,
+  vista: 'montana', hoja: 'cerrado', lista: false, leyenda: false, comparar: null, planSectores: [],
 };
 
 function prefsPlan() {
@@ -86,6 +86,8 @@ function reloj() {
   const f = new Intl.DateTimeFormat('es-ES', {
     hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Madrid',
   });
+  // La cabecera compacta no lleva reloj; si una página lo tiene, se pinta.
+  if (!$('reloj')) return;
   const pinta = () => { $('reloj').textContent = f.format(new Date()); };
   pinta();
   setInterval(pinta, 20000);
@@ -137,66 +139,94 @@ const esMovil = () => innerWidth < 1000;
 
 /* ---------------------------------------------------------------- vistas */
 
-// Las direcciones de antes siguen valiendo: #hero, #mapa, #ahora y #hoy
-// abren Hoy (las dos últimas, con su bloque a la vista); #ruta, Mi plan;
-// #prevision, Previsión; #modelos, la comparación de modelos.
-const VISTAS = { hoy: 'Hoy', plan: 'Mi plan', prevision: 'Previsión' };
-const VIEJAS = { '': ['hoy'], hero: ['hoy'], mapa: ['hoy'], ahora: ['hoy', 'ahora'], hoy: ['hoy', 'dia'],
+// Montaña · Previsión · Mi plan: la misma escena, distinto encima. Las
+// direcciones de antes siguen valiendo: #hero, #mapa, #/hoy → Montaña;
+// #ahora y #hoy → Montaña con la evolución del día abierta; #ruta → Mi plan;
+// #prevision → Previsión; #modelos → la comparación de modelos.
+const VISTAS = { montana: 'Montaña', prevision: 'Previsión', plan: 'Mi plan' };
+const VIEJAS = { '': ['montana'], hero: ['montana'], mapa: ['montana'], ahora: ['montana', 'ahora'], hoy: ['montana', 'dia'],
                  ruta: ['plan'], prevision: ['prevision'], modelos: ['prevision', 'modelos'] };
 
 function rutaDeURL() {
-  if (LAB) return { vista: 'hoy', sub: null };
+  if (LAB) return { vista: 'montana', sub: null };
   const h = decodeURIComponent(location.hash.slice(1));
   if (h.startsWith('/')) {
-    const [v, sub] = h.slice(1).split('/');
-    return v in VISTAS ? { vista: v, sub: sub || null } : { vista: 'hoy', sub: null };
+    let [v, sub] = h.slice(1).split('/');
+    if (v === 'hoy') return { vista: 'montana', sub: sub || null, vieja: true };
+    return v in VISTAS ? { vista: v, sub: sub || null } : { vista: 'montana', sub: null };
   }
-  const [vista, sub] = VIEJAS[h] || ['hoy'];
+  const [vista, sub] = VIEJAS[h] || ['montana'];
   return { vista, sub: sub || null, vieja: h !== '' };
 }
 
-/** Abre una vista. Lo que no se ve no se pinta (ni se anima el cielo):
- *  al abrirla se pinta su bloque, que se salta si nada cambió. */
-function ponVista({ vista, sub, vieja }, { foco = true } = {}) {
+// Paneles: como mucho uno abierto (la ficha del sector cuenta como uno).
+const PANELES = ['panelDia', 'panelPrev', 'panelPlan', 'panelInfo', 'panelMenu', 'panelAjustes', 'listaSectores', 'leyendaMapa'];
+const BOTON_DE = { panelMenu: 'btnMenu', panelAjustes: 'btnAjustes', leyendaMapa: 'btnLeyenda' };
+
+function abrePanel(id) {
+  for (const p of PANELES) {
+    const el = $(p);
+    if (!el) continue;
+    el.hidden = p !== id;
+    const b = BOTON_DE[p] && $(BOTON_DE[p]);
+    if (b) b.setAttribute('aria-expanded', String(p === id));
+  }
+  app.lista = id === 'listaSectores';
+  $('btnLista').setAttribute('aria-pressed', String(app.lista));
+  app.leyenda = id === 'leyendaMapa';
+  if (id && app.hoja !== 'cerrado') ponHoja('cerrado');
+  $('app').dataset.panel = id || '';
+  // Lo que se acaba de abrir se pinta ahora (lo cerrado no se pinta).
+  if (id === 'panelDia' && app.prevision) repinta('hoy');
+  if (id === 'panelPrev' && app.prevision) repinta('prevision');
+  if (id === 'panelPlan' && app.prevision) repinta('ruta');
+  if (id === 'listaSectores') repinta();
+}
+const cierraPaneles = () => abrePanel(null);
+
+/** Abre una sección. La escena no se rehace: cambia lo que hay encima. */
+function ponVista({ vista, sub, vieja }) {
   if (vieja) {
     // La dirección vieja se cambia por la nueva sin añadir un paso al historial.
     const nueva = `#/${vista}${sub === 'modelos' ? '/modelos' : ''}`;
     try { history.replaceState(history.state, '', `${location.pathname}${location.search}${nueva}`); } catch { /* igual */ }
   }
-  const antes = app.vista;
+  // Cambiar de vista es otra interacción principal: la ficha se cierra (el
+  // sector sigue elegido para la previsión y el plan).
+  if (vista !== app.vista && app.hoja !== 'cerrado') ponHoja('cerrado');
   app.vista = vista;
   $('app').dataset.vista = vista;
-  for (const v of document.querySelectorAll('.mu-vista')) v.hidden = v.dataset.vista !== vista;
   for (const a of $('nav').querySelectorAll('a[data-vista]')) {
     if (a.dataset.vista === vista && !LAB) a.setAttribute('aria-current', 'page');
     else a.removeAttribute('aria-current');
   }
   document.title = LAB ? 'COTA · Laboratorio de escenarios' : `COTA · ${VISTAS[vista]} · Baqueira Beret`;
-  if (app.mundo) {
-    if (vista === 'hoy' && $('optAnim').checked && !document.hidden) app.mundo.arranca();
-    else if (vista !== 'hoy') app.mundo.para();
-  }
+  $('diasPrev').hidden = vista !== 'prevision';
   if (!app.pano) return;
-  if (vista === 'hoy') {
-    // El mapa estaba oculto: el cielo y los palitos se miden de nuevo.
-    if (antes !== 'hoy') dispatchEvent(new Event('resize'));
-    repinta();
-    if (sub === 'ahora' || sub === 'dia') {
-      ponHoja('expandido');
-      requestAnimationFrame(() => $(sub === 'ahora' ? 'ahora' : 'hoy').scrollIntoView({ block: 'start' }));
-    }
-  } else if (app.prevision) {
-    repinta(vista === 'plan' ? 'ruta' : 'prevision');
-  } else {
-    $(vista === 'plan' ? 'ruta' : 'prevision').innerHTML =
-      '<p class="mu-sindato">Sin previsión disponible: esta vista no tiene datos que enseñar.</p>';
-  }
-  if (vista === 'prevision') { if (sub === 'modelos') abreModelos(); else cierraModelos(); }
-  if (foco && antes !== vista) $(`vista${vista[0].toUpperCase()}${vista.slice(1)}`).focus({ preventScroll: true });
+  if (vista === 'plan') abrePanel('panelPlan');
+  else if (vista === 'prevision' && sub === 'modelos') { abrePanel('panelPrev'); abreModelos(); }
+  else if (sub === 'ahora' || sub === 'dia') {
+    abrePanel('panelDia');
+    requestAnimationFrame(() => $(sub === 'ahora' ? 'ahora' : 'hoy').scrollIntoView({ block: 'start' }));
+  } else cierraPaneles();
+  if (!(vista === 'prevision' && sub === 'modelos')) cierraModelos();
+  if (vista !== 'plan') marcaPlan([]);
+  repinta();
 }
 
-const visible = bloque => (bloque === 'hoy' ? app.vista === 'hoy'
-  : bloque === 'ruta' ? app.vista === 'plan' : app.vista === 'prevision');
+/** ¿Está a la vista el bloque? Lo cerrado no se pinta. */
+const visible = bloque => (bloque === 'hoy' ? !$('panelDia').hidden
+  : bloque === 'ruta' ? !$('panelPlan').hidden : !$('panelPrev').hidden);
+
+/** Mi plan: los sectores del recorrido elegido, destacados en la montaña. */
+function marcaPlan(orden) {
+  app.planSectores = orden;
+  for (const z of $('zonas').children) z.dataset.plan = orden.includes(z.dataset.sector) ? 'si' : 'no';
+  for (const e of $('etiquetasMapa').children) {
+    const k = orden.indexOf(e.dataset.sector);
+    e.dataset.plan = k >= 0 ? String(k + 1) : '';
+  }
+}
 
 /* ---------------------------------------------------------------- la hoja */
 
@@ -206,8 +236,14 @@ const TXT_ASA = { cerrado: 'Abrir la hoja del sector', intermedio: 'Ver el detal
 /** Cerrada, intermedia o expandida. En el escritorio la hoja es el panel
  *  izquierdo y se ve siempre entera; el estado sólo cuenta en el teléfono. */
 function ponHoja(estado) {
+  // Abrir la ficha cierra cualquier otro panel: uno a la vez.
+  if (estado !== 'cerrado' && app.hoja === 'cerrado') {
+    for (const p of PANELES) if ($(p) && p !== 'panelPlan') $(p).hidden = true;
+    if (app.vista !== 'plan') $('panelPlan').hidden = true;
+  }
   app.hoja = estado;
   $('hoja').dataset.estado = estado;
+  for (const z of $('zonas').children) if (estado === 'cerrado') z.dataset.sel = 'no';
   $('hojaAsa').setAttribute('aria-expanded', String(estado === 'expandido'));
   $('hojaAsaTxt').textContent = TXT_ASA[estado];
   $('hojaReducir').hidden = estado !== 'expandido';
@@ -218,7 +254,8 @@ function ponHoja(estado) {
 }
 
 const subeHoja = () => ponHoja(ESTADOS_HOJA[Math.min(2, ESTADOS_HOJA.indexOf(app.hoja) + 1)]);
-const bajaHoja = () => ponHoja(ESTADOS_HOJA[Math.max(0, ESTADOS_HOJA.indexOf(app.hoja) - 1)]);
+// Bajar desde la ficha compacta no la cierra del todo por error: se queda.
+const bajaHoja = () => ponHoja(app.hoja === 'expandido' ? 'intermedio' : 'cerrado');
 
 /** Deslizar el asa arriba o abajo cambia de estado; pulsarla, también. Los
  *  mismos cambios tienen botones: el gesto nunca es la única forma. */
@@ -226,7 +263,7 @@ function gestoHoja() {
   const cab = $('hoja').querySelector('.mu-hoja__cab');
   let y0 = null;
   cab.addEventListener('pointerdown', e => {
-    if (e.target.closest('.mu-hoja__b')) return;
+    if (e.target.closest('.mu-hoja__botones')) return;
     y0 = e.clientY;
     // El dedo sale del asa al deslizar: sin capturarlo, el «pointerup» se perdía.
     cab.setPointerCapture?.(e.pointerId);
@@ -242,7 +279,10 @@ function gestoHoja() {
   cab.addEventListener('pointercancel', () => { y0 = null; });
   // Con teclado, Intro sobre el asa (el clic de puntero lo atiende pointerup).
   $('hojaAsa').addEventListener('click', e => { if (e.detail === 0) (app.hoja === 'expandido' ? bajaHoja : subeHoja)(); });
-  for (const b of $('hoja').querySelectorAll('.mu-hoja__b')) b.addEventListener('click', () => ponHoja(b.dataset.estado));
+  for (const b of $('hoja').querySelectorAll('.mu-hoja__botones [data-estado]')) b.addEventListener('click', () => {
+    ponHoja(b.dataset.estado);
+    if (b.dataset.estado === 'cerrado') repinta();   // fuera el resaltado del sector
+  });
 }
 
 /* -------------------------------------------------------- estado en la URL */
@@ -269,7 +309,7 @@ function leeURL() {
   if (!sectores.includes(app.prev.sector)) app.prev.sector = PV_DEFECTO.sector;
   if (!COTAS_PREV.includes(app.prev.nivel)) app.prev.nivel = PV_DEFECTO.nivel;
   // ?sector= era el panel abierto: ahora elige el sector y abre su hoja.
-  if (vale('sector', sectores)) { app.prev.sector = q.get('sector'); app.hoja = 'expandido'; }
+  if (vale('sector', sectores)) { app.prev.sector = q.get('sector'); app.hoja = 'intermedio'; }
   app.prev.sector = vale('prev_sector', sectores) ?? app.prev.sector;
   app.prev.nivel = vale('prev_cota', COTAS_PREV) ?? app.prev.nivel;
   app.prev.paso = Number(vale('prev_paso', ['1', '3']) ?? app.prev.paso);
@@ -397,6 +437,9 @@ function pintaTodo() {
     // de sustitución.
     pintaTarjeta($('decision'), null, app.pano, normaliza, { error: app.errorMeteo });
     $('hojaSector').innerHTML = '<p class="mu-hs__nota">Sin previsión disponible: no hay datos del sector que enseñar.</p>';
+    for (const id of ['ruta', 'prevision', 'hoy']) {
+      $(id).innerHTML = '<p class="mu-sindato">Sin previsión disponible: esta vista no tiene datos que enseñar.</p>';
+    }
     return;
   }
   const i = indiceActivo(doc);
@@ -411,7 +454,7 @@ function pintaTodo() {
   const suelo = sueloDelDia(doc, partes(doc.horas[i]).fecha, iAhora, normaliza);
   const sector = app.prev.sector, nivel = app.prev.nivel;
 
-  if (app.vista === 'hoy') {
+  {
     // La nieve acumulada medida decide si el viento puede levantar nieve en
     // las crestas; los escenarios no la traen y sólo cuenta lo que nieva.
     app.mundo.aplica(estado, luz, { nieveAcumuladaCm: doc.nieve_suelo?.cm ?? null });
@@ -421,10 +464,9 @@ function pintaTodo() {
     // Sin parte oficial por remonte, los vehículos están quietos (libro §15).
     $('notaVida').textContent = `${notaVida} Remontes: sin parte oficial, vehículos quietos.`;
   }
-  // Resúmenes sobre el cielo en el escritorio, etiquetas en el teléfono: la
-  // otra pieza está oculta y pintarla costaba en cada cambio de hora.
-  if (esMovil()) pintaEtiquetas($('etiquetasMapa'), app.pano, estado, nivel, sector, suelo);
-  else ui.pintaResumenes($('resumenes'), app.pano, estado, luz, sector, nivel);
+  // Los nombres de sector, integrados en el relieve (sin tarjetas de métricas).
+  pintaEtiquetas($('etiquetasMapa'), app.pano, estado, nivel, app.hoja === 'cerrado' ? null : sector, suelo);
+  if (app.planSectores?.length) marcaPlan(app.planSectores);
   if (app.lista) pintaLista($('listaSectores'), app.pano, estado, nivel, sector, suelo, luz);
   pintaHojaSector($('hojaSector'), { doc: real ? doc : null, pano: app.pano, estado, i: real ? i : -1, iAhora,
     sector, nivel, suelo, operativa, luz, normaliza, haceCuanto: haceCuanto(doc.generado_en), simulado: !real,
@@ -463,9 +505,12 @@ function pintaTodo() {
   // El sector elegido, destacado en el mapa (filete y fondo, no sólo color:
   // la hoja y las etiquetas lo nombran).
   for (const z of $('zonas').children) {
-    z.dataset.sel = z.dataset.sector === sector ? 'si' : 'no';
-    z.setAttribute('aria-pressed', String(z.dataset.sector === sector));
+    const on = app.hoja !== 'cerrado' && z.dataset.sector === sector;
+    z.dataset.sel = on ? 'si' : 'no';
+    z.setAttribute('aria-pressed', String(on));
   }
+  pintaLinea();
+  pintaDias();
 }
 
 /** El día y la previsión leen siempre la previsión real: un escenario de
@@ -544,7 +589,8 @@ function pintaPlan({ doc, iAhora }) {
     },
     // El plan se calcula aparte (ruta_calculo.js): cuando llega, sólo él.
     alListo: () => repinta('ruta'),
-    alVerHora: k => { verHora(k); location.hash = '#/hoy'; },
+    alVerHora: k => verHora(k),
+    alPlan: orden => marcaPlan(orden),
   });
 }
 
@@ -564,7 +610,7 @@ function pintaPrev({ doc, iAhora, iSel }) {
       repinta('prevision');
       if (aparecida) aparece(cont.querySelector('.pv-tabla-wrap'));
     },
-    alElegirHora: k => { verHora(k); location.hash = '#/hoy'; },
+    alElegirHora: k => verHora(k),
     // Nivel 3: los modelos, en este punto y ese día.
     alModelos: fecha => { app.modelosDia = fecha; location.hash = '#/prevision/modelos'; },
   };
@@ -618,7 +664,7 @@ function ponCota(nivel, repintar = true) {
 function pintaCota() {
   const s = app.pano.sectores.find(x => x.id === app.prev.sector);
   $('segCota').innerHTML = COTAS_PREV.map(n => `<button type="button" data-cota="${n}" aria-pressed="${n === app.prev.nivel}"
-    title="Cota ${n}${s?.cotas?.[n]?.m ? `: ${s.cotas[n].m} m en ${s.nombre}` : ''}">${NOMBRE_COTA[n]}</button>`).join('');
+    title="Cota ${n}${s?.cotas?.[n]?.m ? `: ${s.cotas[n].m} m en ${s.nombre}` : ''}">${NOMBRE_COTA[n]}${s?.cotas?.[n]?.m ? `<small>${s.cotas[n].m.toLocaleString('es-ES')} m</small>` : ''}</button>`).join('');
 }
 
 /** La lámina del relieve a mediodía: fondo del mapa del plan. */
@@ -648,17 +694,87 @@ function etiquetaHora(doc, i) {
 
 /* -------------------------------------------------------------- controles */
 
-/** Los saltos del selector temporal: Ahora, +1 h, +3 h y Tarde (las 15 h de
- *  hoy o, pasadas, las de mañana). Cualquier otra hora, en «Otra hora». */
-function saltos() {
-  const doc = app.prevision;
-  const s = [{ id: 0, etq: 'Ahora' }, { id: 1, etq: '+1 h' }, { id: 3, etq: '+3 h' }];
-  if (doc) {
-    const iA = indiceDeHora(doc, new Date()), h = partes(doc.horas[iA]).hora;
-    const id = h < 15 ? 15 - h : 24 - h + 15;
-    if (iA + id < doc.horas.length) s.push({ id, etq: h < 15 ? 'Tarde' : 'Mañana tarde', titulo: '15 h' });
+/** Línea de tiempo: «Ahora» y cada hora de la previsión, con el día
+ *  marcado. Se recorre de lado; la elegida queda resaltada y a la vista.
+ *  Sólo se rehace cuando cambia la hora actual o el documento. */
+let lineaHecha = null;
+function pintaLinea() {
+  const doc = app.prevision, cont = $('segTiempo');
+  const real = esReal();
+  if (!doc) { cont.innerHTML = '<span class="mu-linea__nada">Sin previsión</span>'; return; }
+  const iA = indiceDeHora(doc, new Date());
+  const clave = `${doc.generado_en}|${iA}`;
+  if (lineaHecha !== clave) {
+    lineaHecha = clave;
+    const hoy = partes(doc.horas[iA]).fecha;
+    let html = `<button type="button" data-k="${iA}" class="mu-linea__ahora">Ahora</button>`, dia = null;
+    for (let k = iA + 1; k < doc.horas.length; k++) {
+      const p = partes(doc.horas[k]);
+      if (p.fecha !== dia) {
+        dia = p.fecha;
+        html += `<span class="mu-linea__dia" aria-hidden="true">${nombreDia(p.fecha, hoy).corto}</span>`;
+      }
+      html += `<button type="button" data-k="${k}" aria-label="${nombreDia(p.fecha, hoy).corto} ${p.hora} h">${String(p.hora).padStart(2, '0')}</button>`;
+    }
+    cont.innerHTML = html;
+    cont.onclick = e => {
+      const b = e.target.closest('button[data-k]');
+      if (b) verHora(Number(b.dataset.k));
+    };
   }
-  return s;
+  const sel = real ? indiceActivo(doc) : -1;
+  for (const b of cont.querySelectorAll('button')) {
+    b.setAttribute('aria-pressed', String(Number(b.dataset.k) === sel));
+    b.disabled = !real;
+  }
+  const b = cont.querySelector('button[aria-pressed="true"]');
+  if (b) {
+    // A la vista sin mover la página: sólo el desplazamiento de la línea.
+    const r = b.getBoundingClientRect(), c = cont.getBoundingClientRect();
+    if (r.left < c.left + 40 || r.right > c.right - 40) cont.scrollLeft += r.left - c.left - c.width / 2 + r.width / 2;
+  }
+}
+
+/** Previsión: tira de días (los de la previsión horaria y los siguientes)
+ *  y una frase del día elegido. El detalle, a petición. */
+function pintaDias() {
+  const doc = app.prevision, cont = $('diasPrev');
+  if (!doc || app.vista !== 'prevision') return;
+  const iA = indiceDeHora(doc, new Date()), hoy = partes(doc.horas[iA]).fecha;
+  const cols = tramosDeLaSemana(doc, iA, app.prev.sector, app.prev.nivel, normaliza);
+  const fechas = [...new Set(cols.filter(c => c.dia).map(c => c.fecha))].slice(0, 7);
+  const horarias = new Set(doc.horas.slice(iA).map(h => h.slice(0, 10)));
+  const sel = fechas.includes(app.prev.dia) ? app.prev.dia : fechas[0];
+  const d = nombreDia(sel, hoy);
+  let frase = '';
+  const r = horarias.has(sel) && resumenDia(doc, sel, iA, normaliza);
+  if (r) frase = titular(r, d, sueloDelDia(doc, sel, iA, normaliza));
+  else {
+    const deDia = cols.filter(c => c.fecha === sel && c.dia);
+    const t = deDia.map(c => c.temperatura).filter(Number.isFinite), ra = deDia.map(c => c.rachas).filter(Number.isFinite);
+    const nieve = deDia.reduce((a, c) => a + (c.nieve || 0), 0);
+    const f = deDia.map(c => c.valor?.motivo).find(Boolean);
+    frase = `${d.corto === 'Mañana' ? 'Mañana' : `El ${d.largo.replace(/^el /, '')}`}: ${f || 'sin condicionantes destacados'}` +
+      `${t.length ? `, máxima de ${Math.round(Math.max(...t))}°` : ''}${ra.length ? `, rachas de ${Math.round(Math.max(...ra))} km/h` : ''}` +
+      `${nieve >= 0.5 ? `, ${Math.round(nieve)} cm de nieve nueva` : ''}. Sin escena de ese día: la previsión hora a hora llega a tres días.`;
+  }
+  cont.innerHTML = `<div class="mu-dias__tira" role="group" aria-label="Días">${fechas.map(f => {
+    const n = nombreDia(f, hoy), p = partes(`${f}T00:00`);
+    return `<button type="button" data-dia="${f}" aria-pressed="${f === sel}">${['Hoy', 'Mañana'].includes(n.corto) ? n.corto : `${p.corto} ${p.dia}`}</button>`;
+  }).join('')}</div>
+    <p class="mu-dias__frase">${frase.replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]))}</p>
+    <p class="mu-dias__acc"><button type="button" class="mu-dias__b" data-detalle>Ver detalle del día</button>
+      <a href="#/prevision/modelos" class="mu-dias__l">Comparar modelos</a></p>`;
+  cont.onclick = e => {
+    const b = e.target.closest('button');
+    if (!b) return;
+    if (b.dataset.detalle != null) { app.prev.irA = sel; abrePanel('panelPrev'); return; }
+    if (!b.dataset.dia) return;
+    app.prev.dia = b.dataset.dia;
+    // La escena del día, si la previsión horaria llega: a la misma hora o a las 12.
+    const misma = doc.horas.indexOf(`${b.dataset.dia}T${String(Math.max(9, Math.min(16, partes(doc.horas[indiceActivo(doc)]).hora))).padStart(2, '0')}:00`);
+    if (misma >= 0) verHora(misma); else { pintaDias(); escribeURL(); }
+  };
 }
 
 function segmentado(cont, opciones, activo, alPulsar) {
@@ -671,15 +787,8 @@ function segmentado(cont, opciones, activo, alPulsar) {
 }
 
 function controles() {
-  segmentado($('segTiempo'), saltos(), app.offset, v => {
-    app.offset = Number(v);
-    app.editor = false; ocultaEditor();
-    if (app.fuente !== 'real') app.fuente = 'real';
-    pintaControles();
-    repinta();
-  });
-  pintaOtraHora();
-  $('selHora').onchange = e => { if (e.target.value !== '') verHora(Number(e.target.value)); };
+  lineaHecha = null;
+  pintaLinea();
   if (!LAB) return;
   // En el laboratorio no hay «datos reales»: sólo escenarios inventados.
   const ops = app.escenarios.map(e => ({ id: e.id, etq: e.titulo }));
@@ -691,40 +800,13 @@ function controles() {
   });
 }
 
-/** «Otra hora»: todas las horas de la previsión, agrupadas por día. */
-function pintaOtraHora() {
-  const doc = app.prevision, sel = $('selHora');
-  if (!doc) { sel.innerHTML = '<option value="">Sin previsión</option>'; sel.disabled = true; return; }
-  const iA = indiceDeHora(doc, new Date()), hoy = partes(doc.horas[iA]).fecha;
-  const grupos = new Map();
-  for (let k = iA; k < doc.horas.length; k++) {
-    const p = partes(doc.horas[k]);
-    if (!grupos.has(p.fecha)) grupos.set(p.fecha, []);
-    grupos.get(p.fecha).push(`<option value="${k}">${String(p.hora).padStart(2, '0')}:00</option>`);
-  }
-  sel.innerHTML = '<option value="">Otra hora…</option>' + [...grupos].map(([f, o]) =>
-    `<optgroup label="${nombreDia(f, hoy).corto}">${o.join('')}</optgroup>`).join('');
-}
-
 function pintaControles() {
-  const real = app.fuente === 'real' && !app.editor;
-  const fijos = saltos();
-  for (const b of $('segTiempo').children) {
-    b.setAttribute('aria-pressed', String(Number(b.dataset.v) === app.offset && real));
-    b.disabled = !real;
-  }
-  // Una hora que no es ningún salto fijo se ve elegida en «Otra hora».
-  const sel = $('selHora');
-  sel.disabled = !real || !app.prevision;
-  sel.value = real && app.prevision && !fijos.some(s => s.id === app.offset)
-    ? String(indiceActivo(app.prevision)) : '';
+  pintaLinea();
   if (!LAB) return;
   for (const b of $('segEscenario').children) {
     b.setAttribute('aria-pressed', String(b.dataset.v === app.fuente && !app.editor));
   }
   $('btnEditor').setAttribute('aria-expanded', String(app.editor));
-  // Si hay un escenario puesto, el desplegable se queda abierto: es donde
-  // está el botón para volver a los datos reales.
   $('demo').open = true;
 }
 
@@ -812,7 +894,7 @@ function iniciaEditor() {
  *  los resúmenes. La hoja se abre si estaba cerrada. */
 function seleccion(id, { centra = false } = {}) {
   ponSectorPrev(id);
-  if (app.hoja === 'cerrado') ponHoja('intermedio');
+  if (app.hoja === 'cerrado' || app.lista) ponHoja('intermedio');
   repinta();
   if (centra) centraEn(id);
 }
@@ -823,7 +905,8 @@ function centraEn(id) {
   if (w.dataset.modo !== 'recorrer') return;
   const s = app.pano.sectores.find(x => x.id === id) || app.pano.sectores.find(x => x.id === 'baqueira');
   w.scrollTo({ left: (s.cx / app.pano.ancho) * w.scrollWidth - w.clientWidth / 2,
-               behavior: MOV_REDUCIDO.matches ? 'instant' : 'smooth' });
+               behavior: MOV_REDUCIDO.matches || !app.centrado ? 'instant' : 'smooth' });
+  app.centrado = true;
 }
 
 function abreComparar() {
@@ -843,19 +926,14 @@ function cierraComparar() {
 }
 
 function ponLista(on) {
-  app.lista = on;
-  $('btnLista').setAttribute('aria-pressed', String(on));
+  abrePanel(on ? 'listaSectores' : null);
   $('btnLista').querySelector('span').textContent = on ? 'Mapa' : 'Lista';
-  $('listaSectores').hidden = !on;
-  if (on) repinta();
 }
 
 function ponLeyenda(on) {
-  app.leyenda = on;
-  $('btnLeyenda').setAttribute('aria-expanded', String(on));
   const l = $('leyendaMapa');
   if (on && !l.childElementCount) l.innerHTML = leyendaHTML();
-  l.hidden = !on;
+  abrePanel(on ? 'leyendaMapa' : null);
   if (on) l.querySelector('[data-accion="cerrar-leyenda"]').focus();
   else $('btnLeyenda').focus({ preventScroll: true });
 }
@@ -969,10 +1047,10 @@ async function inicia() {
   controles();
   if (LAB) iniciaEditor();
   pintaControles();
-  ponHoja(esMovil() ? app.hoja : 'expandido');
+  ponHoja(app.hoja);
   gestoHoja();
-  ponVista(rutaDeURL(), { foco: false });
-  if (app.vista === 'hoy') app.mundo.arranca();
+  ponVista(rutaDeURL());
+  app.mundo.arranca();
 
   // Vistas: las abre la dirección (pestañas, enlaces, «atrás»).
   addEventListener('hashchange', () => ponVista(rutaDeURL()));
@@ -992,11 +1070,7 @@ async function inicia() {
     const b = e.target.closest('button[data-cota]');
     if (b) ponCota(b.dataset.cota);
   });
-  $('decision').addEventListener('click', e => {
-    if (e.target.closest('[data-accion="comparar"]')) abreComparar();
-    const b = e.target.closest('button[data-sector]');
-    if (b) seleccion(b.dataset.sector);
-  });
+
   $('hojaSector').addEventListener('click', e => {
     const b = e.target.closest('button');
     if (!b) return;
@@ -1020,36 +1094,41 @@ async function inicia() {
   });
   $('btnCentrar').addEventListener('click', () => centraEn(app.prev.sector));
   addEventListener('keydown', e => {
-    if (e.key !== 'Escape' || app.vista !== 'hoy') return;
-    if (app.leyenda) ponLeyenda(false);
-    else if (app.comparar) cierraComparar();
-    else if (esMovil() && app.hoja !== 'cerrado') bajaHoja();
+    if (e.key !== 'Escape') return;
+    if (app.comparar) cierraComparar();
+    else if (app.hoja !== 'cerrado') { ponHoja('cerrado'); repinta(); }
+    else if (PANELES.some(p => $(p) && !$(p).hidden)) cierraPaneles();
   });
   ui.teclasDeGrupo(document);
 
-  // Mensaje principal: hasta que se usa una de sus acciones o se cierra.
-  // Se recuerda en el navegador: no se repite en cada visita.
-  const bv = $('bienvenida');
-  if (bv && guardado('cota.bienvenida', '') !== 'vista' && !LAB) {
-    bv.hidden = false;
-    bv.addEventListener('click', e => {
-      const a = e.target.closest('[data-bv]');
-      if (!a) return;
-      bv.hidden = true;
-      guarda('cota.bienvenida', 'vista');
-      // «Ver condiciones de hoy» lleva a la tarjeta; el resto, a su vista.
-      if (a.dataset.bv === 'hoy') requestAnimationFrame(() => $('decision').focus?.({ preventScroll: false }));
-    });
-  }
-
-  // Capas
-  $('btnAjustes').addEventListener('click', () => {
-    const p = $('panelAjustes');
-    p.hidden = !p.hidden;
-    $('btnAjustes').setAttribute('aria-expanded', String(!p.hidden));
+  // Capas, menú y paneles: un botón abre su panel y cierra los demás.
+  const alterna = id => abrePanel($(id).hidden ? id : null);
+  $('btnAjustes').addEventListener('click', () => alterna('panelAjustes'));
+  $('btnMenu').addEventListener('click', () => alterna('panelMenu'));
+  $('decision').addEventListener('click', () => alterna('panelDia'));
+  $('panelMenu').addEventListener('click', e => {
+    const b = e.target.closest('[data-info]');
+    if (b) {
+      $('infoAcerca').hidden = b.dataset.info !== 'acerca';
+      $('infoFuentes').hidden = b.dataset.info !== 'fuentes';
+      $('ttInfo').textContent = b.dataset.info === 'acerca' ? 'Acerca de COTA' : 'Metodología y fuentes';
+      abrePanel('panelInfo');
+    } else if (e.target.closest('a')) cierraPaneles();
   });
+  for (const b of document.querySelectorAll('[data-cierra]')) b.addEventListener('click', () => cierraPaneles());
+  $('planPlegar').addEventListener('click', () => {
+    const p = $('panelPlan'), plegado = p.dataset.plegado !== 'si';
+    p.dataset.plegado = plegado ? 'si' : 'no';
+    $('planPlegar').setAttribute('aria-expanded', String(!plegado));
+    $('planPlegar').textContent = plegado ? 'Desplegar' : 'Plegar';
+  });
+  // Tocar el mapa fuera de la escena (el cielo de los lados) cierra lo abierto.
+  $('mapaArea').addEventListener('click', e => {
+    if (e.target === $('mapaArea') || e.target === $('hero')) { cierraPaneles(); ponHoja('cerrado'); repinta(); }
+  });
+  $('optSectores').addEventListener('change', e => { $('escena').dataset.sectores = e.target.checked ? 'si' : 'no'; });
   $('optAnim').addEventListener('change', e => {
-    if (e.target.checked && app.vista === 'hoy') app.mundo.arranca(); else app.mundo.para();
+    if (e.target.checked) app.mundo.arranca(); else app.mundo.para();
   });
   $('optCurvas').addEventListener('change', e => {
     $('escena').dataset.curvas = e.target.checked ? 'si' : 'no';
@@ -1079,22 +1158,21 @@ async function inicia() {
     $('escenaWrap').dataset.modo = estrecho ? 'recorrer' : 'ajustar';
     // Centrar sólo tiene sentido donde el mapa se recorre.
     $('btnCentrar').hidden = !estrecho;
-    // La hoja: en el escritorio, panel siempre entero.
-    if (estrecho !== (antes === 'recorrer')) ponHoja(estrecho ? 'intermedio' : 'expandido');
     // Sólo al pasar a recorrer: cada «resize» del teléfono devolvía la
     // vista a Baqueira.
     if (estrecho && antes !== 'recorrer') centraEn(app.prev.sector);
   };
   ajustaModo();
-  ui.ponPalitos($('resumenes'), app.pano, 3, app.prev.nivel);   // el primer pintado fue antes de fijar el modo
+  // En el teléfono, la escena ya maquetada: se centra en el sector elegido
+  // (al arrancar todavía no mide su ancho).
+  setTimeout(() => centraEn(app.prev.sector), 400);
   // Las etiquetas del mapa se separan según el ancho de la escena: se
   // recolocan cuando cambia (una vez por fotograma como mucho).
   let recoloca = 0;
   addEventListener('resize', () => {
     ajustaModo();
-    ui.ponPalitos($('resumenes'), app.pano, 3, app.prev.nivel);
     cancelAnimationFrame(recoloca);
-    recoloca = requestAnimationFrame(() => { if (app.vista === 'hoy') repinta(); });
+    recoloca = requestAnimationFrame(() => repinta());
   }, { passive: true });
   // El área del mapa cambia de tamaño sin que cambie la ventana (la hoja, la
   // tarjeta): el cielo (cielo.js) y los palitos sólo escuchan «resize».
@@ -1109,7 +1187,7 @@ async function inicia() {
   // No gastar batería pintando una pestaña que nadie ve.
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) app.mundo.para();
-    else if ($('optAnim').checked && app.vista === 'hoy') app.mundo.arranca();
+    else if ($('optAnim').checked) app.mundo.arranca();
   });
 
   $('fuentes').innerHTML =

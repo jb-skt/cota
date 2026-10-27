@@ -111,13 +111,18 @@ async function objetivos(p, minimo) {
   for (const [w, h, tag] of [[1440, 900, 'escritorio'], [390, 844, 'móvil']]) {
     const ctx = await nav.newContext({ viewport: { width: w, height: h }, hasTouch: w < 500, isMobile: w < 500 });
     const p = await ctx.newPage();
-    for (const ruta of ['#/hoy', '#/plan', '#/prevision', 'modelos.html', 'travesia.html', 'lab.html']) {
+    for (const ruta of ['#/montana', '#/plan', '#/prevision', 'modelos.html', 'travesia.html', 'lab.html']) {
       const url = ruta.startsWith('#') ? pagina('') + ruta : pagina(ruta);
       await p.goto(url, { waitUntil: 'networkidle' });
       await listo(p);
       if (ruta === '#/plan') await p.waitForFunction(() => document.querySelector('#ruta .rt-tarjeta'), null, { timeout: 15000 }).catch(() => {});
       // En el teléfono la hoja se mide abierta: es donde está casi todo el texto.
-      if (w < 500 && ruta === '#/hoy') { await p.click('#hojaSector button[data-estado="expandido"]').catch(() => {}); await p.waitForTimeout(400); }
+      if (ruta === '#/montana') {
+        await p.click('#etiquetasMapa .mu-etq[data-sector="baqueira"]').catch(() => {});
+        await p.waitForTimeout(300);
+        await p.click('#hojaSector button[data-estado="expandido"]').catch(() => {});
+        await p.waitForTimeout(500);
+      }
       const r = await contraste(p);
       if (!r.malos.length) ok(`${tag} ${ruta}: ${r.medidos} textos con contraste suficiente (${r.sobreImagen} sobre el mapa, en su caja)`);
       else { mal(`${tag} ${ruta}: ${r.malos.length} textos con poco contraste`); r.malos.slice(0, 12).forEach(x => console.log(`         ${x}`)); }
@@ -129,7 +134,7 @@ async function objetivos(p, minimo) {
   {
     const ctx = await nav.newContext({ viewport: { width: 1440, height: 900 } });
     const p = await ctx.newPage();
-    await p.goto(pagina('') + '#/hoy', { waitUntil: 'networkidle' });
+    await p.goto(pagina('') + '#/montana', { waitUntil: 'networkidle' });
     await listo(p);
     const sinFoco = [], recorridos = [];
     for (let k = 0; k < 45; k++) {
@@ -156,26 +161,30 @@ async function objetivos(p, minimo) {
     await ctx.close();
   }
 
-  console.log('\n3. Objetivos táctiles en el teléfono (48 px en lo principal)');
+  console.log('\n3. Objetivos táctiles en el teléfono (44 px al dedo en lo principal)');
   {
     const ctx = await nav.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
     const p = await ctx.newPage();
-    for (const ruta of ['#/hoy', '#/plan', '#/prevision']) {
+    for (const ruta of ['#/montana', '#/plan', '#/prevision']) {
       await p.goto(pagina('') + ruta, { waitUntil: 'networkidle' });
       await listo(p);
       const chicos = await objetivos(p, 44);
       if (!chicos.length) ok(`${ruta}: todos los controles visibles miden 44 px o más`);
       else { aviso(`${ruta}: ${chicos.length} controles por debajo de 44 px`); chicos.slice(0, 10).forEach(x => console.log(`         ${x}`)); }
     }
-    await p.goto(pagina('') + '#/hoy', { waitUntil: 'networkidle' });
+    await p.goto(pagina('') + '#/montana', { waitUntil: 'networkidle' });
     await listo(p);
-    const principales = await p.evaluate(() => ['#nav a', '.mu-modo a', '#segTiempo button', '#segCota button', '.mu-ctl:not([hidden])', '#etiquetasMapa .mu-etq', '#hojaSector .mu-hs__btn']
+    // Rediseño definitivo: controles compactos (34–40 px a la vista) con
+    // ~44 px al dedo. No se optimiza para guantes.
+    await p.click('#etiquetasMapa .mu-etq[data-sector="baqueira"]').catch(() => {});
+    await p.waitForTimeout(300);
+    const principales = await p.evaluate(() => ['#nav a', '#segTiempo button', '#segCota button', '.mu-ctl:not([hidden])', '#hojaSector .mu-hs__btn', '#hojaCerrar']
       .flatMap(q => [...document.querySelectorAll(q)].filter(e => e.offsetParent).map(e => { const r = e.getBoundingClientRect(); return [q, Math.round(r.width), Math.round(r.height)]; }))
-      .filter(([, w, h]) => w < 48 || h < 48));
-    if (!principales.length) ok('controles principales de Hoy: 48×48 px o más'); else mal(`principales por debajo de 48 px: ${JSON.stringify(principales.slice(0, 6))}`);
-    // Una mano: lo principal en la mitad de abajo.
-    const abajo = await p.evaluate(() => ['#nav', '#hoja'].every(q => document.querySelector(q).getBoundingClientRect().top > innerHeight * 0.4));
-    if (abajo) ok('pestañas y hoja en la mitad de abajo: al alcance del pulgar'); else aviso('pestañas u hoja fuera del alcance del pulgar');
+      .filter(([, w, h]) => Math.min(w, h) < 34));
+    if (!principales.length) ok('controles principales de la Montaña: 34 px o más a la vista'); else mal(`principales por debajo de 34 px: ${JSON.stringify(principales.slice(0, 6))}`);
+    // Una mano: pestañas, línea de horas y ficha en la mitad de abajo.
+    const abajo = await p.evaluate(() => ['#nav', '#momento', '#hoja'].every(q => document.querySelector(q).getBoundingClientRect().top > innerHeight * 0.4));
+    if (abajo) ok('pestañas, horas y ficha en la mitad de abajo: al alcance del pulgar'); else aviso('pestañas, horas o ficha fuera del alcance del pulgar');
     await ctx.close();
   }
 
@@ -184,7 +193,7 @@ async function objetivos(p, minimo) {
     for (const [w, h, tag] of [[844, 390, 'teléfono apaisado'], [640, 400, 'escritorio con zoom 200 % (1280×800)'], [1024, 768, 'tableta apaisada']]) {
       const ctx = await nav.newContext({ viewport: { width: w, height: h } });
       const p = await ctx.newPage();
-      await p.goto(pagina('') + '#/hoy', { waitUntil: 'networkidle' });
+      await p.goto(pagina('') + '#/montana', { waitUntil: 'networkidle' });
       await listo(p);
       const r = await p.evaluate(() => ({ x: document.documentElement.scrollWidth <= innerWidth + 1,
         mapa: document.getElementById('escena').getBoundingClientRect().height, tj: !!document.getElementById('tjFrase') }));
@@ -194,7 +203,7 @@ async function objetivos(p, minimo) {
     }
     const ctx = await nav.newContext({ viewport: { width: 1440, height: 900 }, reducedMotion: 'reduce' });
     const p = await ctx.newPage();
-    await p.goto(pagina('') + '#/hoy', { waitUntil: 'networkidle' });
+    await p.goto(pagina('') + '#/montana', { waitUntil: 'networkidle' });
     await listo(p);
     const mov = await p.evaluate(() => ({ hoja: getComputedStyle(document.getElementById('hoja')).transitionDuration,
       scroll: getComputedStyle(document.documentElement).scrollBehavior }));
@@ -212,14 +221,14 @@ async function objetivos(p, minimo) {
     const errores = [];
     p.on('pageerror', e => errores.push(String(e)));
     await p.route('**/datos/prevision.json*', r => r.fulfill({ status: 500, body: 'error' }));
-    await p.goto(pagina('') + '#/hoy', { waitUntil: 'networkidle' });
+    await p.goto(pagina('') + '#/montana', { waitUntil: 'networkidle' });
     await p.waitForTimeout(2500);
     const e = await p.evaluate(() => ({ tj: document.getElementById('decision').textContent.replace(/\s+/g, ' '),
-      sd: !!document.querySelector('#decision .mu-natur--sd'), escenario: !!document.querySelector('.mu-natur--sim'),
+      escenario: !!document.querySelector('.mu-natur--sim'),
       plan: (location.hash = '#/plan', null) }));
     await p.waitForTimeout(400);
     const plan = await p.evaluate(() => document.getElementById('ruta').textContent.trim());
-    if (e.sd && /Sin previsión/.test(e.tj) && !e.escenario) ok(`error de la API: «${e.tj.trim().slice(0, 90)}», sin escenario de sustitución`); else mal(`error de la API: ${JSON.stringify(e)}`);
+    if (/Sin previsión/.test(e.tj) && !e.escenario) ok(`error de la API: «${e.tj.trim().slice(0, 90)}», sin escenario de sustitución`); else mal(`error de la API: ${JSON.stringify(e)}`);
     if (/Sin previsión/.test(plan)) ok('Mi plan dice que no hay datos'); else mal(`Mi plan sin datos: «${plan.slice(0, 60)}»`);
     if (!errores.length) ok('sin errores de JavaScript con la API caída'); else mal(`errores con la API caída: ${errores.join(' | ')}`);
     await p.unroute('**/datos/prevision.json*');
@@ -239,12 +248,11 @@ async function objetivos(p, minimo) {
       j.generado_en = new Date(Date.now() - 40 * 3600e3).toISOString();
       await r.fulfill({ response: res, json: j });
     });
-    await p2.goto(pagina('') + '#/hoy', { waitUntil: 'networkidle' });
+    await p2.goto(pagina('') + '#/montana', { waitUntil: 'networkidle' });
     await listo(p2);
     const v = await p2.evaluate(() => ({ frase: document.getElementById('tjFrase')?.textContent || '',
-      mejor: [...document.querySelectorAll('#decision dd')][1]?.textContent || '',
       franja: !document.getElementById('sinConexion').hidden && document.getElementById('sinConexion').textContent }));
-    if (/demasiado vieja/.test(v.frase) && /Sin recomendación/.test(v.mejor) && /desactualizada/.test(v.franja || '')) ok(`previsión de hace 40 h: «${v.franja}», sin recomendación`);
+    if (/demasiado vieja/.test(v.frase) && /desactualizada/.test(v.franja || '')) ok(`previsión de hace 40 h: «${v.franja}», sin resumir condiciones`);
     else mal(`previsión caducada: ${JSON.stringify(v)}`);
     await ctx.close();
   }
