@@ -307,6 +307,9 @@ permisos rotos).
 - Horas de `prevision.json`: `horas` en reloj de Madrid, `horas_utc` en UTC. En
   el navegador, convertir con `instanteDe()` (datos.js), nunca `new Date(hora)`.
 - Crear un `Intl.DateTimeFormat` cuesta milisegundos: se guardan en caché.
+- Una pasada del GFS sólo cuenta si ya está su paso f384 (si no, la anterior):
+  lanzar el workflow a mano poco después de las horas programadas ya no corta
+  la previsión. El IFS y el ICON-EU miran sólo el paso 0.
 - GFS/ICON-EU nubosidad en %, IFS en fracción. ICON-EU: sólo pasadas largas
   (00/06/12/18Z). ECMWF da 429 en la hora punta. Más en `docs/MOTOR.md`.
 - Overpass (OSM) se cae a menudo: por eso sus datos están versionados.

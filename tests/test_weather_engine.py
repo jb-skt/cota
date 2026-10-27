@@ -665,6 +665,30 @@ class TestConectorMetadatos(unittest.TestCase):
         self.assertTrue(all(h.hour in (0, 6, 12, 18) for h in cand))
         self.assertTrue(all(h.tzinfo is not None for h in cand))
 
+    def test_gfs_a_medio_subir_no_cuenta_y_se_usa_la_anterior(self):
+        # Lo que pasó el 2026-10-27 a las 22:02 UTC: la 18Z tenía el paso 0
+        # pero no los largos. No debe detectarse; la 12Z, entera, sí.
+        from cota.conectores.noaa_gfs import ConectorGFS, ULTIMO_PASO
+        c = ConectorGFS.__new__(ConectorGFS)          # sin __init__: no toca red
+        publicados = {("18", 0), ("12", 0), ("12", ULTIMO_PASO)}
+
+        class ClienteFalso:
+            def get(self, url, usar_cache=True):
+                paso = int(url.split(".f")[1][:3])
+                hora = url.split("gfs.t")[1][:2]
+                if (hora, paso) in publicados:
+                    return b"GRIB..."
+                raise urllib.error.HTTPError(url, 404, "no", None, None)
+
+        c.cliente = ClienteFalso()
+        self.assertIsNone(c.detecta_ejecucion(datetime(2026, 10, 27, 18, tzinfo=UTC)))
+        e = c.detecta_ejecucion(datetime(2026, 10, 27, 12, tzinfo=UTC))
+        self.assertIsNotNone(e)
+        self.assertEqual(e.run_time_utc, datetime(2026, 10, 27, 12, tzinfo=UTC))
+        # Y la búsqueda de la última disponible salta la 18Z.
+        c.pasadas_candidatas = lambda cuantas=4: [datetime(2026, 10, 27, h, tzinfo=UTC) for h in (18, 12)]
+        self.assertEqual(c.ultima_disponible().run_time_utc, datetime(2026, 10, 27, 12, tzinfo=UTC))
+
     def test_ifs_tiene_mas_retardo_que_gfs(self):
         from cota.conectores.ecmwf_ifs import ConectorIFS
         from cota.conectores.noaa_gfs import ConectorGFS

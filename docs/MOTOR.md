@@ -53,6 +53,13 @@ las pasadas 00/12Z (decisión de Javier, 2026-10-15): con las de 06/18Z, desde
 actualizaciones de 05:10 y 17:10 UTC el IFS tiene hasta 6 h más que los otros. El ICON-EU es horario hasta 78 h y COTA lo baja cada 3 h: posible
 mejora aparte.
 
+Una pasada del GFS cuenta como publicada sólo cuando están su paso 0 **y**
+su último paso (f384): NOAA sube los pasos en orden durante hora y media, y
+con sólo el paso 0 una actualización lanzada a destiempo bajaba la pasada a
+medias y la web perdía los días 6–14 (2026-10-27, 22:02 UTC). Si el f384 no
+está, se usa la pasada anterior, completa (`noaa_gfs.py → detecta_ejecucion`).
+El IFS y el ICON-EU siguen mirando sólo el paso 0.
+
 `cota/registro.py` es la puerta de licencias: la ingesta se niega a usar una
 fuente que no esté APROBADA. SnowSure está RECHAZADA (no se usa nunca).
 Meteocat (XEMA) está aprobada para validación; AEMET no sirve para esto.

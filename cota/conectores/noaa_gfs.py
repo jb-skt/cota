@@ -33,6 +33,9 @@ from ..http import NO_PUBLICADO
 from .base import Conector, celda_mas_cercana, intensidad_horaria
 
 BASE = "https://nomads.ncep.noaa.gov/cgi-bin/filter_gfs_0p25.pl"
+# Último paso de cada pasada del GFS (16 días): con él publicado, la pasada
+# está entera.
+ULTIMO_PASO = 384
 
 # Niveles y variables que se piden al filtro.
 NIVELES = ["lev_2_m_above_ground", "lev_10_m_above_ground", "lev_surface",
@@ -95,22 +98,32 @@ class ConectorGFS(Conector):
         params += [(f"var_{v}", "on") for v in variables]
         return BASE + "?" + urllib.parse.urlencode(params)
 
-    def detecta_ejecucion(self, run_time: datetime) -> Ejecucion | None:
-        url = self._url(run_time, 0, (42.0, 0.0, 42.5, 0.5),
+    def _paso_publicado(self, run_time: datetime, paso: int) -> bool:
+        url = self._url(run_time, paso, (42.0, 0.0, 42.5, 0.5),
                         ["lev_2_m_above_ground"], ["TMP"])
         try:
             datos = self.cliente.get(url, usar_cache=False)
         except urllib.error.HTTPError as e:
             if e.code in NO_PUBLICADO:
-                return None      # la pasada no está: se espera a la siguiente
+                return False     # el paso no está: se espera a la siguiente
             raise                # 429, 5xx…: es un fallo y debe verse como tal
-        if not datos.startswith(b"GRIB"):
-            return None          # NOMADS devuelve HTML de error si no existe
+        return datos.startswith(b"GRIB")   # NOMADS devuelve HTML si no existe
+
+    def detecta_ejecucion(self, run_time: datetime) -> Ejecucion | None:
+        # NOAA sube los pasos en orden durante hora y media. Con sólo el paso 0
+        # una pasada a medio subir contaba como publicada, se bajaba sin los
+        # pasos largos y la web perdía los días 6–14 (2026-10-27, 22:02 UTC:
+        # la 18Z llegaba a 132 h). Por eso se exige también el último paso: si
+        # no está, `ultima_disponible` sigue con la pasada anterior, completa.
+        if not self._paso_publicado(run_time, 0):
+            return None
+        if not self._paso_publicado(run_time, ULTIMO_PASO):
+            return None
         return Ejecucion(
             provider_id=self.provider_id, model_id=self.model_id,
             run_time_utc=run_time, descubierta_en_utc=ahora_utc(),
             resolucion_grados=self.resolucion_grados, estado="detectada",
-            nota="detectada mediante el filtro GRIB2 de NOMADS")
+            nota=f"detectada mediante el filtro GRIB2 de NOMADS (pasos 0 y {ULTIMO_PASO} publicados)")
 
     # ------------------------------------------------------------ descarga
     def descarga_y_normaliza(self, ejecucion: Ejecucion,
