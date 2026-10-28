@@ -30,6 +30,47 @@ Orden resultante en pantalla, que coincide con el del plano oficial:
 Beret · Baciver · Baqueira · Bonaigua
 ```
 
+### Formigal-Panticosa: dos panoramas
+
+Segunda estación (2026-10-28). Formigal y Panticosa son **dos panoramas**,
+uno por dominio (lo decidió Javier): entre ellos hay ~7 km de valle sin pistas
+y uno solo dejaba Panticosa diminuta y el centro vacío. La previsión es una,
+con los cinco valles. Cada panorama es un escenario de
+`construccion/escenario.py` (`COTA_ESCENARIO=formigal|panticosa`); sin
+variable, Baqueira con sus valores de siempre (comprobado: mismo
+`panorama.json` salvo la fecha, y PNG y láminas idénticos byte a byte).
+
+La cámara se eligió como la de Baqueira: midiendo (`--medir`) en 24 ángulos
+cuánto tapa el relieve a remontes y pistas (`registros/encuadres.log`).
+
+| | Formigal | Panticosa |
+|---|---|---|
+| Eje horizontal (`angulo`) | 120° | 150° |
+| Observador | al ENE (lado de Sallent), mirando al OSO | al NNE (el pueblo), mirando al SSO |
+| Remontes / pistas ocultos | 4,7 % / 6,8 % | 1,0 % / 2,4 % |
+| Imagen | 1760 × 1160 (1,52:1) | 1760 × 1147 (1,53:1) |
+| Orden en pantalla | Sextas · Izas-Sarrios · Anayet · Portalet | Panticosa |
+
+En Baqueira, con su cámara, quedan ocultos el 8,4 % y el 16,3 %. Panticosa
+tiene sólo 1,6 km de cara a la cámara y salía más alta que ancha (0,94:1)
+con el relieve exagerado por la escala: lleva un **ancho mínimo de 8 km**
+(`ancho_min_m`), relleno con el terreno real de los lados. El MDT05 llega a
+42,64° N para tener entera la cresta de Peña Roya detrás.
+
+Diferencias con Baqueira, todas en las entradas, no en el método:
+- Las cotas de cada sector son las del catálogo del motor
+  (`cota/estaciones.py`), las mismas que la previsión, y no las que
+  recalcularía el panorama sobre los remontes que se ven.
+- Pistas: sólo `downhill`, `connection`, `snow_park` y `playground`. OSM
+  tiene en Formigal 195 vías de esquí de travesía, que no son pistas.
+- Cimas rotuladas: las de OSM dentro de la caja de pistas y remontes (+400 m).
+  Con todo el ámbito el panorama de Formigal se alargaba hasta 1,19:1.
+- Ráster de altitud desde 1.080 m en Panticosa (su telecabina sale a 1.146 m;
+  Baqueira y Formigal, desde 1.180 m). La web lo lee de `raster.base_m`.
+- Al norte de la frontera el MDT05 vale 0: el panorama de Formigal no llega
+  a verlo (la cámara mira al OSO), pero el RGE ALTI francés haría falta para
+  dibujar el Portalet desde el norte.
+
 ### El primer plano
 
 Hasta el 2026-10-26 el dibujo terminaba en una recta (`v_min`, 240 m delante

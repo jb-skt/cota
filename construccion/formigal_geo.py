@@ -14,6 +14,10 @@ cada escenario de `construccion/escenario.py` («formigal» y «panticosa»):
   Pistas: sólo `piste:type` downhill, connection, snow_park y playground. En
   OSM Formigal tiene además 195 vías de esquí de travesía (Baqueira, 2): no
   son pistas de la estación y taparían el dibujo.
+- Bosque y edificios (`bosque.json`, `edificios.json`, mismo formato que
+  `osm_paisaje.py`, para `relieve_render.py`), de las consultas a Overpass
+  guardadas en `osm_bosque/` (cuatro trozos: la consulta entera daba 504) y
+  `osm_edificios_*.json`. Como en Baqueira, sólo vías, no relaciones.
 - Lugares: cimas y collados con nombre de OSM dentro de la caja de las
   pistas y remontes del escenario (más MARGEN_LUGARES), con la altitud del
   MDT05 (máximo local, como en Baqueira), las más altas. Fuera de esa caja
@@ -113,7 +117,34 @@ def _lugares(cimas, dem: Dem, cajas: dict[str, tuple]) -> dict[str, list]:
     return por_escenario
 
 
+def paisaje() -> None:
+    """bosque.json y edificios.json comunes a los dos escenarios."""
+    vistos, poligonos = set(), []
+    for f in sorted((FORMIGAL_INTERNOS / "osm_bosque").glob("*.json")):
+        for el in json.loads(f.read_text()).get("elements", []):
+            geo = el.get("geometry")
+            if el["id"] in vistos or not geo or len(geo) < 4:
+                continue
+            vistos.add(el["id"])
+            poligonos.append([[round(q["lon"], 5), round(q["lat"], 5)] for q in geo])
+    if poligonos:
+        escribe_json(FORMIGAL_INTERNOS / "bosque.json",
+                     {"fuente": "OpenStreetMap (ODbL)", "poligonos": poligonos},
+                     separators=(",", ":"))
+    puntos = []
+    for f in sorted(FORMIGAL_INTERNOS.glob("osm_edificios_*.json")):
+        for el in json.loads(f.read_text()).get("elements", []):
+            if c := el.get("center"):
+                puntos.append([round(c["lon"], 5), round(c["lat"], 5)])
+    if puntos:
+        escribe_json(FORMIGAL_INTERNOS / "edificios.json",
+                     {"fuente": "OpenStreetMap (ODbL)", "puntos": puntos},
+                     separators=(",", ":"))
+    print(f"  paisaje: {len(poligonos)} polígonos de bosque, {len(puntos)} edificios")
+
+
 def main() -> None:
+    paisaje()
     leer = lambda n: json.loads((FORMIGAL_INTERNOS / n).read_text())["elements"]
     esc = todos()
     pistas, p_fuera = _lineas(leer("osm_pistas_raw.json"), "pista")

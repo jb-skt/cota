@@ -156,24 +156,38 @@ sigue, por orden, y lo que espera una decisión.
      sería +1 min por ejecución, ~125 al mes. Medirlo en Actions con la
      primera ejecución tras el merge.
 
-   **Fase 2 · relieve y panorama** (lo que falta):
-   - El MDT05 del ámbito ya está bajado (`cache/dem/mosaico_formigal-panticosa.npz`,
-     42,68–42,84 N / 0,48–0,20 O; no versionado, se rehace con
-     `construccion/estacion_formigal.py`). Al norte de la frontera vale 0: para
-     las crestas del Portalet hará falta el RGE ALTI del IGN francés.
-   - `construccion/panorama.py`, `relieve_render.py`, `solar.py` y
-     `export_mapa.py` tienen fijos el origen, el ángulo, las anclas de sector y
-     el bbox de Baqueira: hay que sacarlos a un descriptor por estación.
-     Decisión: Formigal y Panticosa están a ~8 km; ¿un panorama o dos?
-   - OSM de pistas (`piste:type=downhill`), bosque y edificios del ámbito;
-     `pistas_geojson.py` filtra por un círculo centrado en Baqueira.
-   - `pipeline/nieve.py` (estado de la nieve por zona) usa las zonas solares
-     de Baqueira; `export_modelos.py` («Modelos») y la comparación con
-     Meteocat son sólo de Baqueira (el equivalente sería la predicción
-     municipal de AEMET para Sallent de Gállego, id 22204).
-   - La web carga un único `datos/prevision.json`: hace falta elegir
-     estación (ruta o selector) sin tocar la portada de Baqueira; el buscador
-     de la cabecera es el sitio natural (paso 9).
+   **Fase 2 · relieve, panorama y página** (2026-10-28, misma rama):
+   - **Dos panoramas**, Formigal y Panticosa (decidido por Javier el
+     2026-10-28), cada uno un escenario de `construccion/escenario.py`;
+     `panorama.py` y `relieve_render.py` los leen de ahí (`COTA_ESCENARIO`) y
+     Baqueira sale idéntico. Cámaras elegidas midiendo; detalle en
+     `docs/PANORAMA.md` → «Formigal-Panticosa: dos panoramas».
+   - Entradas de OSM versionadas en `datos_internos/formigal-panticosa/`
+     (`construccion/formigal_geo.py`): pistas, remontes, cimas, bosque y
+     edificios. MDT05 de 42,64–42,84 N / 0,48–0,20 O (no versionado).
+   - **Selector en la cabecera** de las cuatro páginas (decidido por Javier):
+     Baqueira Beret | Formigal | Panticosa, control segmentado del libro de
+     marca (`web/mundo/estacion.js`). La portada carga de
+     `web/datos/formigal-panticosa/` con `?estacion=formigal-panticosa&zona=…`;
+     sin parámetro y sin elección guardada, Baqueira de siempre. La previsión
+     de Formigal se publica desde aquí (D-19 cerrada).
+   - Fuera de Baqueira la página no enseña lo que aún no tiene: sin Plan,
+     Modelos ni Travesía en el menú; nieve acumulada «sin sensor de nieve en
+     la estación»; sol y luna calculados en su origen.
+   - Comprobado: tests de Python; `ver_mundo.js` con 0 fallos, con un
+     apartado nuevo (8c) para Formigal, Panticosa y la vuelta a Baqueira.
+
+   Lo que queda de la fase 2:
+   - `pipeline/nieve.py` (estado de la nieve por zona) y `construccion/solar.py`
+     son de Baqueira: sin ellos, Formigal no tiene `nieve_zonas.json`.
+   - «Modelos» (`export_modelos.py`) y la comparación con una predicción
+     oficial (para Formigal sería la municipal de AEMET de Sallent de
+     Gállego, id 22204; hace falta `AEMET_API_KEY`).
+   - Observación en directo y verificación: dependen de D-18 (SAIH Ebro).
+   - RGE ALTI del IGN francés si algún día se dibuja el Portalet desde el
+     norte (al otro lado de la frontera el MDT05 vale 0).
+   - La temporada que rotula la portada (1 dic – 12 abr) es la supuesta para
+     Baqueira; la de Formigal no está verificada.
 
    **Fase 3 · plan del día** (lo que falta):
    - `construccion/rutas_sol.py` (grafo pistas–remontes con sol) y
@@ -190,8 +204,8 @@ sigue, por orden, y lo que espera una decisión.
    del libro en toda la previsión, el panel y «El día» (falta la luna: el
    libro no la tiene y de noche sigue la propia).
 9. **Higiene**: correr
-   `ver_mundo.js` en CI; dominio propio en Vercel; el buscador de la cabecera
-   no hace nada (o se conecta a varias estaciones o se quita).
+   `ver_mundo.js` en CI; dominio propio en Vercel. (El buscador de la
+   cabecera ya no existía; su sitio lo ocupa el selector de estación, paso 7.)
 10. **Ideas de Javier aún sin empezar**: reportes de usuarios por zona (tipo
     Waze), sombras/estado de nieve por zona con más detalle, alertas
     personales con avisos reales.

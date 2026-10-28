@@ -19,6 +19,8 @@ motivo, y exponían interioridades del modelo.
 | `travesia_c2c.json` | `construccion/travesia_c2c.py` (API de camptocamp, CC BY-SA) | `construccion/travesia.py` |
 | `formigal-panticosa/osm_remontes_raw.json` | `construccion/estacion_formigal.py` (Overpass, 2026-10-27) | `construccion/estacion_formigal.py` |
 | `formigal-panticosa/puntos.json` | `construccion/estacion_formigal.py` (remontes de OSM + MDT05 del IGN) | `cota/estaciones.py` (las 15 cotas de Formigal-Panticosa) |
+| `formigal-panticosa/osm_pistas_raw.json`, `osm_cimas_raw.json`, `osm_bosque/`, `osm_edificios_*.json` | consultas a Overpass del 2026-10-27/28 | `construccion/formigal_geo.py` |
+| `formigal-panticosa/{formigal,panticosa}/{pistas,remontes,lugares}.geojson`, `formigal-panticosa/{bosque,edificios}.json` | `construccion/formigal_geo.py` | `construccion/panorama.py`, `relieve_render.py` con `COTA_ESCENARIO` |
 
 **Se versionan a propósito.** `bosque.json` y `edificios.json` salen de
 Overpass, que ya ha fallado varias veces (riesgo R-01), y su caché no está en
