@@ -131,12 +131,14 @@ sigue, por orden, y lo que espera una decisión.
      celdas (Formigal ya caía dentro); IFS e ICON-EU bajan el campo entero.
      La descarga no cambia.
    - `python -m pipeline.export_prevision --estacion formigal-panticosa` →
-     `web/datos/formigal-panticosa/prevision.json` (mismo formato; 5
+     `datos_cota/estaciones/formigal-panticosa/prevision.json` (mismo formato; 5
      sectores, 72 h + 11 días a 6 h). La salida de Baqueira es idéntica
      byte a byte salvo `generado_en` (comparada con la de `main` sobre la
      misma base). `comprueba_publicacion --estacion` aplica las mismas
      reglas. En `actualiza.sh` va detrás de Baqueira y nunca la bloquea; si
-     falla, ese fichero no se publica.
+     falla, el fichero se borra. **No se publica hasta la fase 2** (D-19,
+     decidido por Javier el 2026-10-28): queda fuera de `web/` y no se
+     versiona.
    - **Sin observación**: `observado` = null y `nieve_suelo` «sin datos». La
      XEMA es sólo de Cataluña. Lo más cercano es el SAIH Ebro (Sarrios-Formigal
      N014, 1.800 m, dentro de la estación; Izas N002, 2.080 m; Bachimaña N004,
@@ -209,7 +211,6 @@ sigue, por orden, y lo que espera una decisión.
 | D-15 | ¿Gradiente sólo con niveles por encima del terreno del modelo? | Hoy no se puede medir: de 925/900/850/700 hPa sólo 700 queda por encima del terreno de los tres modelos (1.760–2.306 m). Exige ingerir 600 o 500 hPa (~coste de dos campos más por paso) |
 | D-17 | Renovar la clave de Meteocat | Caduca el 31-10-2027: contestar al correo de renovación del SMC (la actualización avisa desde el 1-9-2027). Las fechas de temporada ya no hacen falta: desde el 2026-10-22 se consulta todo el año |
 | D-18 | ¿Se pide al SAIH Ebro permiso para leer sus telenivómetros? | Única observación abierta dentro de Formigal-Panticosa (Sarrios N014). El aviso legal de la CHE autoriza reproducir citando el origen, pero es genérico; su JSON no está documentado y la web sirve una cadena de certificados incompleta. Ver `cota/registro.py → saih_ebro` |
-| D-19 | ¿Se publica la previsión de Formigal antes de tener página? | La fase 1 la deja en `web/datos/formigal-panticosa/prevision.json` (se despliega con la web aunque nadie la lea todavía; excepción declarada en `tests/test_artefactos.py`). La alternativa es generarla fuera de `web/` hasta la fase 2 |
 
 ## Riesgos
 

@@ -72,8 +72,9 @@ class ExportacionPorEstacion(unittest.TestCase):
         from pipeline.export_prevision import DESTINO, destino_de
         self.assertEqual(destino_de("baqueira-beret"), DESTINO)
         self.assertEqual(DESTINO, RAIZ / "web" / "datos" / "prevision.json")
+        # D-19: hasta tener página, fuera de web/ (lo que se publica).
         self.assertEqual(destino_de("formigal-panticosa"),
-                         RAIZ / "web" / "datos" / "formigal-panticosa" / "prevision.json")
+                         RAIZ / "datos_cota" / "estaciones" / "formigal-panticosa" / "prevision.json")
 
     def test_sin_sensor_la_nieve_acumulada_es_sin_datos(self):
         from pipeline.export_prevision import sin_observacion
@@ -104,12 +105,12 @@ class ComprobacionPorEstacion(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d:
             (Path(d) / "formigal-panticosa").mkdir()
             (Path(d) / "formigal-panticosa" / "prevision.json").write_text(self.doc(sectores))
-            original, C.DATOS = C.DATOS, Path(d)
+            original, C.ESTACIONES = C.ESTACIONES, Path(d)
             try:
                 return C.fallos(datetime(2026, 10, 15, 17, 10, tzinfo=timezone.utc),
                                 estacion="formigal-panticosa")
             finally:
-                C.DATOS = original
+                C.ESTACIONES = original
 
     def test_cinco_sectores_se_publica(self):
         self.assertEqual(self.comprueba(["a", "b", "c", "d", "e"]), [])

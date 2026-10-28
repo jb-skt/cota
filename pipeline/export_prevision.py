@@ -37,7 +37,8 @@ Lo que falta en un modelo no se rellena con otro: cuenta con los que lo
 tengan, y `miembros` dice cuántos son.
 
 Otras estaciones del catálogo (`cota/estaciones.py`) con `--estacion`: la
-misma previsión, en `web/datos/<estacion>/prevision.json`. Sus nombres y
+misma previsión, en `datos_cota/estaciones/<estacion>/prevision.json`: fuera
+de `web/`, sin publicar, hasta que tenga página (D-19). Sus nombres y
 referencias salen del catálogo y no del panorama, y sin estación de
 observación abierta no hay `observado` y la nieve acumulada es «sin datos»
 (nunca se toma la de otra estación). La ingesta es una sola para todas: los
@@ -347,10 +348,14 @@ SERIES = ("temperatura", "rocio", "viento", "rachas", "direccion", "precipitacio
           "nubosidadAlta", "visibilidad", "congelacion", "miembros", "acuerdo")
 
 
+ESTACIONES = RAIZ / "datos_cota" / "estaciones"
+
+
 def destino_de(estacion: str) -> Path:
-    """La piloto sigue en `web/datos/prevision.json`, que es lo que lee la web;
-    las demás, cada una en su carpeta."""
-    return DESTINO if estacion == PILOTO else RAIZ / "web" / "datos" / estacion / "prevision.json"
+    """La piloto sigue en `web/datos/prevision.json`, que es lo que lee la web.
+    Las demás no se publican hasta tener página (D-19): cada una en su carpeta
+    de `datos_cota/estaciones/`, que no se versiona."""
+    return DESTINO if estacion == PILOTO else ESTACIONES / estacion / "prevision.json"
 
 
 def sin_observacion(estacion) -> dict:

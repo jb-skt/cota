@@ -93,12 +93,7 @@ class SoloLoQueCargaElNavegador(unittest.TestCase):
 
     # Lo que el navegador NO carga y aun así se publica, con su motivo. Añadir
     # algo aquí debe ser una decisión, no un descuido.
-    PUBLICO_SIN_LECTOR: dict[str, str] = {
-        "formigal-panticosa/prevision.json": (
-            "Segunda estación, fase 1 (docs/ROADMAP.md, paso 7): la previsión "
-            "se genera y se publica antes de tener página, para medir su coste y "
-            "comprobarla en producción. La leerá la web de Formigal en la fase 2."),
-    }
+    PUBLICO_SIN_LECTOR: dict[str, str] = {}
 
     def test_las_entradas_de_construccion_no_se_publican(self):
         for nombre in ("bosque.json", "edificios.json", "pesos_modelos.json",
