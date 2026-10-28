@@ -156,6 +156,23 @@ meteorológico), `docs/PARTE.md` (el parte de Baqueira, preparado y sin conectar
   `web/datos/pistas_sol.json`), con sol por ladera (horizonte real del MDT05),
   viento, tiempos y colas (`web/mundo/afluencia.js`, estimadas; preparado para
   medidas en `prevision.json → afluencia`).
+  **2026-10-28, a petición de Javier («no puede ser que un experto baje por
+  verdes»):** la dificultad de OSM en Baqueira es la **escala europea**
+  (novice verde, easy azul, intermediate roja, advanced negra, expert negra muy
+  difícil, freeride itinerario; «Pla de Baqueira Azul» es `easy`, Luis Arias
+  `advanced`) y el plan, el panel y el panorama pintaban `easy` de verde: corregido
+  en `ruta.js`, `ui.js`, `mundo.css` y `cota/parte.py`. La nota de cada bajada
+  se multiplica por lo que **apetece a cada nivel** (`GUSTO`: el avanzado usa
+  las azules sólo para cruzar) y por el **trazado** (`trazado()`: desnivel y
+  pendiente; las pistas casi llanas cuentan como caminos). La nieve sin
+  transformar va primero (polvo > acumulada > fría > transformada en su punto
+  > … > rehelada y derretida). «Evitar negras» quita advanced y expert (antes
+  sólo expert). **Plan C · con itinerarios** (sólo avanzado): itinerarios sólo
+  a las horas con ≥10 cm de nieve nueva en polvo y buen tiempo; si no, «Hoy
+  no» y el motivo; nunca se vuelve al coche por un itinerario. Medido con la
+  previsión del 29-oct: el avanzado pasa del 51 % de metros en azules al 30 %
+  (con nevada simulada, del 71 % al 17 %); el intermedio, en rojas, del 28 %
+  al 30 % (del 18 % al 61 % con la nevada). Convención COTA, sin validar.
 - **Parte de Baqueira preparado y sin conectar** (2026-10-28, `docs/PARTE.md`):
   `cota/parte.py` (normaliza, cruza con OSM, filtra sensores),
   `pipeline/parte.py` (en `actualiza.sh`; `--archiva` en el workflow) y
@@ -312,6 +329,11 @@ permisos rotos).
   no consultas repetidas.
 
 ## Trampas conocidas
+
+- **`web/datos/prevision.json` del repo es viejo** (lo actualiza el workflow
+  al desplegar, no en git): con él `plan.html` sale vacío y `ver_mundo.js` da
+  7 fallos y un TimeoutError que no son de código. Para probar, `./actualiza.sh`
+  o bajar el publicado (`/datos/prevision.json` de la web) a una copia de `web/`.
 
 - **Fluidez** (medido el 2026-10-23 con la GPU del Mac de 2017: Playwright con
   `channel: 'chromium'` y `--use-angle=metal`; el headless por defecto rasteriza

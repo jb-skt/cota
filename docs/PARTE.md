@@ -161,3 +161,8 @@ y en OSM una es `easy` y otra `intermediate`; «Lebre» (azul) está como
 `intermediate`. El parte trae la dificultad oficial de cada pista. Hoy el panel
 la enseña, pero el plan sigue usando la de OSM para decidir por dónde baja cada
 nivel. Usar la oficial cambia los planes: es decisión de Javier.
+
+OSM usa en Europa la escala europea (`easy` = azul, `intermediate` = roja,
+`advanced` = negra, `expert` = doble negra): desde el 2026-10-28 `cota/parte.py`
+traduce la dificultad oficial a esa escala (antes, verde → `easy`), y el plan y
+el panel la pintan con ese color.

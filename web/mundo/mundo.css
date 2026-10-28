@@ -165,10 +165,11 @@ input, select, textarea { font-size: 16px; }
 .mu-escena[data-pistas="color"] .pa-pistas {
   filter: drop-shadow(0 0 1.1px #fff) drop-shadow(0 0 1.1px #fff);
 }
-.mu-escena[data-pistas="color"] .pa-pistas [data-dif="novice"],
-.mu-escena[data-pistas="color"] .pa-pistas [data-dif="easy"] { stroke: var(--pista-verde); }
-.mu-escena[data-pistas="color"] .pa-pistas [data-dif="intermediate"] { stroke: var(--pista-azul); }
-.mu-escena[data-pistas="color"] .pa-pistas [data-dif="advanced"] { stroke: var(--pista-roja); }
+/* Escala europea de OSM: easy es azul, intermediate roja, advanced y expert negras. */
+.mu-escena[data-pistas="color"] .pa-pistas [data-dif="novice"] { stroke: var(--pista-verde); }
+.mu-escena[data-pistas="color"] .pa-pistas [data-dif="easy"] { stroke: var(--pista-azul); }
+.mu-escena[data-pistas="color"] .pa-pistas [data-dif="intermediate"] { stroke: var(--pista-roja); }
+.mu-escena[data-pistas="color"] .pa-pistas [data-dif="advanced"],
 .mu-escena[data-pistas="color"] .pa-pistas [data-dif="expert"] { stroke: var(--pista-negra); }
 .mu-escena[data-pistas="color"] .pa-pistas [data-dif="freeride"] {
   stroke: #D78E23; stroke-dasharray: 5 4;     /* itinerario: ámbar discontinuo */
@@ -1106,6 +1107,7 @@ input, select, textarea { font-size: 16px; }
 }
 .rt-res { margin-bottom: 14px; }
 .rt-alt { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 4px 0 14px; }
+.rt-alt--3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .rt-alt__b {
   font: inherit; text-align: left; cursor: pointer; min-height: 56px; padding: 10px 12px; border-radius: 12px;
   background: var(--carta); border: 1px solid var(--linea); color: var(--marino); display: grid; gap: 3px;

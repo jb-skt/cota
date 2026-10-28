@@ -57,11 +57,13 @@ _ESTADOS = {
     "delayed": ESPERA, "forecast": ESPERA, "scheduled": ESPERA, "pending": ESPERA,
 }
 
-# Dificultad de la estación → la de OSM que usa COTA (ui.js → DIF). La
-# «doble negra» se conserva aparte: la estación la distingue.
+# Dificultad de la estación → la de OSM que usa COTA (ui.js → DIF). OSM sigue
+# en Europa la escala europea: novice verde, easy azul, intermediate roja,
+# advanced negra (comprobado en Baqueira: «Pla de Baqueira Azul» es `easy`,
+# Luis Arias `advanced`). La «doble negra» va a `expert`.
 _DIFICULTAD = {
-    "pista verde": "easy", "pista azul": "intermediate", "pista roja": "advanced",
-    "pista negra": "expert", "pista doble negra": "expert", "itinerario": "freeride",
+    "pista verde": "novice", "pista azul": "easy", "pista roja": "intermediate",
+    "pista negra": "advanced", "pista doble negra": "expert", "itinerario": "freeride",
     "j": "nordic",                      # «Circuito de Fondo»
 }
 

@@ -398,18 +398,19 @@ function inventarioParte(s, ps) {
 
 /* --------------------------------------------------------------- detalle */
 
-const DIF = { novice: 'Debutantes', easy: 'Fácil', intermediate: 'Media',
-              advanced: 'Difícil', expert: 'Muy difícil', freeride: 'Itinerario',
+// Dificultad de OSM con la escala europea (ruta.js → GUSTO): easy es azul.
+const DIF = { novice: 'Verde', easy: 'Azul', intermediate: 'Roja',
+              advanced: 'Negra', expert: 'Negra, muy difícil', freeride: 'Itinerario',
               nordic: 'Fondo' };
 
-const DIF_N = { novice: ['debutantes', 'debutantes'], easy: ['fácil', 'fáciles'],
-                intermediate: ['media', 'medias'], advanced: ['difícil', 'difíciles'],
-                expert: ['muy difícil', 'muy difíciles'], freeride: ['itinerario', 'itinerarios'] };
+const DIF_N = { novice: ['verde', 'verdes'], easy: ['azul', 'azules'],
+                intermediate: ['roja', 'rojas'], advanced: ['negra', 'negras'],
+                expert: ['negra muy difícil', 'negras muy difíciles'], freeride: ['itinerario', 'itinerarios'] };
 const difN = (d, n) => `${n} ${(DIF_N[d] || [d, d])[n === 1 ? 0 : 1]}`;
 
 const ORDEN_DIF = ['novice', 'easy', 'intermediate', 'advanced', 'expert', 'freeride'];
-const COLOR_DIF = { novice: 'verde', easy: 'verde', intermediate: 'azul',
-                    advanced: 'roja', expert: 'negra', freeride: 'itinerario' };
+const COLOR_DIF = { novice: 'verde', easy: 'azul', intermediate: 'roja',
+                    advanced: 'negra', expert: 'negra', freeride: 'itinerario' };
 
 /** Inventario de un sector, dentro de su panel: lo que hay, a qué altura y
  *  de qué dificultad. El listado completo queda plegado; quien lo quiere lo

@@ -49,7 +49,7 @@ function leeURL() {
   // Un enlace compartido manda en esta visita, pero no pisa lo guardado.
   plan.inicio = vale('aparco', ENTRADAS.map(e => e.id)) ?? plan.inicio;
   plan.nivel = vale('nivel', NIVELES_ESQUI.map(n => n.id)) ?? plan.nivel;
-  plan.objetivo = vale('plan_alt', ['A', 'B']) ?? plan.objetivo;
+  plan.objetivo = vale('plan_alt', ['A', 'B', 'C']) ?? plan.objetivo;
   plan.desdeMin = aMin(q.get('plan_desde')) ?? plan.desdeMin;
   const dur = Number(q.get('plan_dur'));
   if (Number.isInteger(dur) && dur >= 30 && dur <= 8 * 60) plan.durMin = dur;

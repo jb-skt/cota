@@ -59,18 +59,53 @@ export const NIVELES_ESQUI = [
     velocidad: 2.2, explora: 0, vuelve: 0, sinSalir: true },
   { id: 'intermedio', etq: 'Intermedio', dif: ['novice', 'easy', 'intermediate'],
     velocidad: 4.2, explora: 10, vuelve: 15, sinSalir: false },
-  { id: 'experto', etq: 'Avanzado', dif: ['easy', 'intermediate', 'advanced', 'expert', 'freeride'],
+  { id: 'experto', etq: 'Avanzado', dif: ['easy', 'intermediate', 'advanced', 'expert'],
     velocidad: 6, explora: 25, vuelve: 10, sinSalir: false },
 ];
 // Una pista más difícil se baja más despacio, también para quien sabe.
 const RITMO_DIF = { novice: 1, easy: 1, intermediate: 0.85, advanced: 0.75, expert: 0.65, freeride: 0.6 };
 
+/* Dificultad: la de OpenStreetMap, que en Europa sigue la escala europea
+ * (novice verde, easy azul, intermediate roja, advanced negra, expert negra
+ * muy difícil, freeride itinerario). Comprobado en Baqueira: «Pla de Baqueira
+ * Azul» y Cara Nord (azul) son `easy`; Luis Arias y Tubo Nere (negras),
+ * `advanced`. Hasta el 2026-10-28 el plan pintaba `easy` de verde.
+ *
+ * Lo que apetece a cada nivel. Poder bajar por una pista no es querer bajar
+ * por ella: el avanzado puede usar una azul para cruzar, pero no hace el día
+ * en azules. Multiplica la nota de la nieve y el tiempo; la nieve sigue
+ * mandando (una negra dura no gana a una roja con nieve fría). Convención COTA. */
+const GUSTO = {
+  debutante: { novice: 1, easy: 0.9 },
+  intermedio: { novice: 0.4, easy: 1, intermediate: 1.1 },
+  experto: { easy: 0.3, intermediate: 0.8, advanced: 1.15, expert: 1.25, freeride: 1.35 },
+};
+/* Trazado: una bajada de 400 m de desnivel vale más que una de 80, y al
+ * avanzado le gusta la pendiente. Las pistas casi llanas (menos de 9° de
+ * media o menos de 60 m de desnivel: «Ta Beret», enlaces, la meseta de Beret)
+ * son caminos para moverse, no para hacer vueltas. Convención COTA. */
+const CAMINO_PEND = 9, CAMINO_DESNIVEL = 60;
+function trazado(p, nivel) {
+  if (nivel === 'debutante') return 1;
+  const desnivel = p.z_alta - p.z_baja;
+  if ((p.pendiente ?? 15) < CAMINO_PEND || desnivel < CAMINO_DESNIVEL) return 0.5;
+  const empinada = nivel === 'experto' ? 0.15 * Math.min(1, Math.max(0, ((p.pendiente ?? 15) - 16) / 10)) : 0;
+  return 0.75 + 0.25 * Math.min(1, desnivel / 400) + empinada;
+}
+
+/* Itinerarios (Plan C, sólo avanzado): no se pisan, así que sólo entran con
+ * nieve nueva suelta de verdad (10 cm o más, polvo o polvo acumulado) y buen
+ * tiempo a esa hora. Con nieve dura, venteada o transformada, o con niebla o
+ * viento, no. Convención COTA; abrirlos o no es cosa de la estación. */
+const ITINERARIO_CM = 10;
+const ITINERARIO_ESTADOS = new Set(['polvo', 'acumulada']);
+
 /* Repetir: nadie baja diez veces la misma pista. Como mucho tres veces la
  * misma pista o el mismo remonte en el día, salvo que las condiciones sean
- * excepcionales (nieve en su punto o polvo, y buen tiempo): entonces cinco. */
+ * excepcionales (polvo, y buen tiempo): entonces cinco. */
 const REPITE = 3;
 const REPITE_EXCEPCIONAL = 5;
-const EXCEPCIONAL = 2.95;              // sólo «en su punto» o polvo, con buen tiempo
+const EXCEPCIONAL = 2.75;              // sólo polvo o polvo acumulado, con buen tiempo
 
 // Horario: primera subida a las 9:00, última a las 16:30, remontes cerrados
 // a las 17:00. Es el horario habitual de temporada, no el oficial del día.
@@ -97,17 +132,20 @@ const TRANSPORTE_RACHA = 50;
 const TRANSPORTE_MEDIO = 30;
 const EXPUESTA_DESDE_M = 2100;
 
+/* Lo que se busca es nieve sin transformar: polvo y nieve fría. La que el sol
+ * ha transformado puede estar en su punto un rato, pero va detrás; la
+ * derretida (pesada) y la rehelada (dura) es lo que se evita. */
 const ESTADOS = {
-  punto: { etq: 'En su punto', nota: 3, clase: 'buena' },
   polvo: { etq: 'Polvo', nota: 3, clase: 'buena' },
   acumulada: { etq: 'Polvo acumulado por el viento', nota: 2.8, clase: 'buena' },
-  fria: { etq: 'Fría, buen agarre', nota: 2.4, clase: 'buena' },
-  blanda: { etq: 'Blanda', nota: 2, clase: 'regular' },
+  fria: { etq: 'Fría, sin transformar', nota: 2.5, clase: 'buena' },
+  punto: { etq: 'Transformada, en su punto', nota: 2.2, clase: 'buena' },
   irregular: { etq: 'Polvo irregular, con zonas barridas', nota: 1.8, clase: 'regular' },
-  apelmazada: { etq: 'Nieve nueva apelmazada', nota: 1.6, clase: 'regular' },
+  blanda: { etq: 'Blanda', nota: 1.6, clase: 'regular' },
+  apelmazada: { etq: 'Nieve nueva apelmazada', nota: 1.5, clase: 'regular' },
   venteada: { etq: 'Venteada: barrida por el viento', nota: 1.1, clase: 'mala' },
-  dura: { etq: 'Dura', nota: 1, clase: 'mala' },
-  pesada: { etq: 'Pesada', nota: 1, clase: 'mala' },
+  dura: { etq: 'Dura, rehelada', nota: 0.9, clase: 'mala' },
+  pesada: { etq: 'Pesada, derretida', nota: 0.8, clase: 'mala' },
 };
 const POR_TIEMPO = [1, 0.55, 0.15, 0.55];  // buenas, variables, complicadas, sin información
 
@@ -370,8 +408,10 @@ function pasosDe(g, nodos) {
  *  empieza más de 20 m por encima de donde acabó el anterior) y de cuatro
  *  tramos como mucho: así se baja de verdad, no se dan vueltas por la meseta
  *  de Beret enlazando siete pistas. Por cada base de llegada, las tres más
- *  cortas con distinto recorrido. */
-function bajadas(g, r, permitido, velocidad) {
+ *  cortas con distinto recorrido y las tres que más gustan a ese nivel
+ *  (`interes` de cada tramo): si no, la negra que acaba en la misma base que
+ *  dos azules más cortas no llegaba nunca al cálculo. */
+function bajadas(g, r, permitido, velocidad, interes) {
   const todas = [];
   const visita = (t, camino) => {
     const tr = g.tramo[t];
@@ -391,11 +431,21 @@ function bajadas(g, r, permitido, velocidad) {
     if (vistas.has(clave)) continue;
     vistas.add(clave);
     b.min = b.tramos.reduce((a, t) => a + minTramo(g.tramo[t], velocidad), 0);
+    b.gusto = b.tramos.reduce((a, t) => a + interes(g.tramo[t]) * minTramo(g.tramo[t], velocidad), 0) / (b.min || 1);
     b.nombres = nombres;
     if (!porFin.has(b.fin)) porFin.set(b.fin, []);
     porFin.get(b.fin).push(b);
   }
-  return [...porFin.values()].flatMap(l => l.sort((a, c) => a.min - c.min).slice(0, 3));
+  return [...porFin.values()].flatMap(l => {
+    // Los itinerarios van aparte: sólo valen las horas en que están bien, y
+    // si ocuparan los huecos de las mejores, a las demás horas no quedaría
+    // ninguna buena bajada de pista.
+    const itin = d => d.tramos.some(t => g.tramo[t].dif === 'freeride');
+    const porGusto = x => [...x].sort((a, c) => c.gusto - a.gusto || a.min - c.min).slice(0, 3);
+    const pista = l.filter(d => !itin(d));
+    const cortas = [...pista].sort((a, c) => a.min - c.min).slice(0, 3);
+    return [...new Set([...cortas, ...porGusto(pista), ...porGusto(l.filter(itin))])];
+  });
 }
 
 const gemelos = (a, b) => a.id === b.id || (metros(a.base, b.base) <= 250 && metros(a.cima, b.cima) <= 250);
@@ -416,11 +466,18 @@ export function calculaRuta(doc, pano, sol, normaliza,
     cierres = null }) {
   // Restricciones obligatorias: nivel (y negras fuera si se pide), horario,
   // duración, tipo de remonte, volver al coche. Criterio que se optimiza:
-  // A, el tiempo y la nieve en cada pista; B, kilómetros y variedad.
+  // A, el tiempo y la nieve en cada pista; B, kilómetros y variedad; C (sólo
+  // avanzado), como A y además los itinerarios a las horas en que están bien.
   const base = NIVELES_ESQUI.find(n => n.id === nivel) || NIVELES_ESQUI[1];
-  const nv = sinNegras ? { ...base, dif: base.dif.filter(d => d !== 'expert') } : base;
+  const conItinerarios = objetivo === 'C' && base.id === 'experto' && !sinNegras;
+  const nv = sinNegras ? { ...base, dif: base.dif.filter(d => d !== 'advanced' && d !== 'expert') }
+    : conItinerarios ? { ...base, dif: [...base.dif, 'freeride'] } : base;
   const porKm = objetivo === 'B';
   const prefiere = new Set(zonas || []);
+  const gusto = GUSTO[nv.id] || {};
+  // Lo que apetece cada tramo a este nivel; los enlaces sin dificultad, poco.
+  const interes = t => (t.dif && t.dif !== 'desconocida' ? (gusto[t.dif] ?? 0.3) : 0.5) *
+    (g.pistaDe.get(t.id) ? trazado(g.pistaDe.get(t.id), nv.id) : 1);
   const g = grafoDe(sol);
   // Lo que el parte da por cerrado ese día (parte.js → paraRuta): ni se sube
   // en esos remontes ni se baja por esos tramos.
@@ -462,14 +519,28 @@ export function calculaRuta(doc, pano, sol, normaliza,
       const e = estadoNieve(reg, p, energia.get(p), temp);
       const tiempo = tiempoEnPista(sec, p);
       let nota = ESTADOS[e].nota * POR_TIEMPO[tiempo.nivel];
-      if (reg.id === 'fria' && w > 150) nota += 0.4;            // al sol se está mejor
+      if (reg.id === 'fria' && w > 150) nota += 0.2;            // al sol se está mejor
       // Con niebla o nevando, el bosque da relieve a la luz: se ve dónde se pisa.
       if (tiempo.nivel > 0 && (p.bosque ?? 0) >= 0.3) nota += 0.4;
-      pista.set(p, { nota, estado: e, sol: w, tiempo, temp });
+      // Un itinerario sólo vale con nieve nueva suelta y buen tiempo.
+      const apto = p.dificultad !== 'freeride' ||
+        (reg.cm >= ITINERARIO_CM && ITINERARIO_ESTADOS.has(e) && tiempo.nivel === 0);
+      pista.set(p, { nota, estado: e, sol: w, tiempo, temp, apto });
     }
     if (hora >= DIA_ESQUI.desde && hora < DIA_ESQUI.hasta) porHora.set(hora, { i, hora, pista });
   }
   if (!porHora.size) return null;
+  // ¿Están bien los itinerarios algún rato del día? Y si no, por qué.
+  let itinerarios = null;
+  if (conItinerarios) {
+    const its = [...porHora.values()].flatMap(h => [...h.pista].filter(([p]) => p.dificultad === 'freeride'));
+    const horas = new Set([...porHora.values()].filter(h => [...h.pista].some(([p, x]) => p.dificultad === 'freeride' && x.apto)).map(h => h.hora));
+    itinerarios = { aptos: horas.size > 0, horas: [...horas].sort((a, b) => a - b), usados: [],
+      motivo: horas.size ? null
+        : reg.cm < ITINERARIO_CM ? (reg.cm ? `poca nieve nueva (unos ${reg.cm} cm; hacen falta ${ITINERARIO_CM})` : 'sin nieve nueva')
+        : its.every(([, x]) => !ITINERARIO_ESTADOS.has(x.estado)) ? 'el viento o el sol ya han estropeado la nieve nueva'
+        : 'el tiempo no acompaña (niebla, viento o precipitación)' };
+  }
   const ultimaHora = Math.max(...porHora.keys());
   const horaDe = min => porHora.get(Math.min(ultimaHora, Math.floor(min / 60))) || porHora.get(ultimaHora);
 
@@ -490,7 +561,7 @@ export function calculaRuta(doc, pano, sol, normaliza,
   const desde = new Map();
   for (const r of sol.remontes) {
     if (!usable(r)) continue;
-    let b = bajadas(g, r.id, permitido, nv.velocidad);
+    let b = bajadas(g, r.id, permitido, nv.velocidad, interes);
     if (nv.sinSalir) b = b.filter(x => g.remonte[x.fin].sector === entrada.sector);
     if (b.length) desde.set(r.id, b);
   }
@@ -498,7 +569,8 @@ export function calculaRuta(doc, pano, sol, normaliza,
   // Volver al coche desde la base de un remonte (subiendo lo que haga falta).
   const memo = new Map();
   const ruta = o => {
-    if (!memo.has(o)) memo.set(o, caminos(g, o, permitido));
+    // Para moverse y volver al coche, nunca por un itinerario.
+    if (!memo.has(o)) memo.set(o, caminos(g, o, t => t.dif !== 'freeride' && permitido(t)));
     return memo.get(o);
   };
   const vuelta = base => (base === parking.id ? 0 : ruta(`b${base}`).dist.get(`b${parking.id}`) ?? null);
@@ -506,11 +578,14 @@ export function calculaRuta(doc, pano, sol, normaliza,
   const puntos = (d, h) => {
     d.memo ||= new Map();
     if (d.memo.has(h.hora)) return d.memo.get(h.hora);
-    let pts = 0, nombradas = 0, excepcional = true;
+    let pts = 0, nombradas = 0, excepcional = true, itinerario = false;
     for (const t of d.tramos) {
       const tr = g.tramo[t], m = minTramo(tr, nv.velocidad);
       const p = g.pistaDe.get(t), x = p && h.pista.get(p);
-      const pref = p && prefiere.has(p.sector) ? 1.3 : 1;
+      // Itinerario sin condiciones a esta hora: esta bajada no se hace.
+      if (tr.dif === 'freeride' && !x?.apto) { d.memo.set(h.hora, null); return null; }
+      if (tr.dif === 'freeride') itinerario = true;
+      const pref = (p && prefiere.has(p.sector) ? 1.3 : 1) * interes(tr);
       if (porKm) {
         // B: cuenta la distancia bajada; sólo se castiga el tiempo malo.
         pts += ((tr.largo_m || 0) / 100) * (x ? (x.tiempo.nivel === 2 ? 0.3 : 1) : 0.8) * pref;
@@ -519,9 +594,9 @@ export function calculaRuta(doc, pano, sol, normaliza,
       } else if (x) {
         pts += x.nota * m * pref; nombradas++;
         if (x.nota < EXCEPCIONAL || x.tiempo.nivel > 0) excepcional = false;
-      } else pts += 0.8 * m;              // enlace: ni bueno ni malo
+      } else pts += 0.8 * m * (conector(tr) ? 1 : pref);   // enlace: ni bueno ni malo
     }
-    const x = { pts, excepcional: nombradas > 0 && excepcional };
+    const x = { pts, excepcional: nombradas > 0 && excepcional, itinerario };
     d.memo.set(h.hora, x);
     return x;
   };
@@ -584,7 +659,9 @@ export function calculaRuta(doc, pano, sol, normaliza,
           const v = vuelta(d.fin);
           if (v == null && d.fin !== parking.id) continue;
           if (llega + (v || 0) > CIERRA_P + 20) continue;
-          const { pts, excepcional } = puntos(d, h);
+          const pu = puntos(d, h);
+          if (!pu) continue;
+          const { pts, excepcional } = pu;
           const lim = excepcional ? REPITE_EXCEPCIONAL : REPITE;
           if ((s.usoR[r.id] || 0) >= lim) continue;
           if (d.nombres.some(n => (s.usoP[n] || 0) >= lim)) continue;
@@ -683,7 +760,11 @@ export function calculaRuta(doc, pano, sol, normaliza,
   const orden = etapas.filter(e => !e.traslado && e.sector).map(e => e.sector)
     .filter((x, k, a) => k === 0 || a[k - 1] !== x);
   const distintas = new Set(elegido.pasos.filter(p => p.tipo === 'baja').flatMap(p => p.d.nombres)).size;
-  return { regimen: reg, items: final, nivel: nv,
+  if (itinerarios) {
+    itinerarios.usados = [...new Set(elegido.pasos.filter(p => p.tipo === 'baja')
+      .flatMap(p => p.d.tramos.map(t => g.pistaDe.get(t)).filter(p => p?.dificultad === 'freeride').map(p => p.nombre)))];
+  }
+  return { regimen: reg, items: final, nivel: nv, itinerarios,
            titular: titular(etapas.filter(e => !e.traslado), reg, subidas, distintas),
            resumen: { subidas, distintas, km: metrosBajados / 1000, orden, desde: t0, hasta: elegido.t,
                       minEsqui: Math.round(elegido.pasos.filter(p => p.tipo === 'baja').reduce((a, p) => a + p.min, 0)) } };
@@ -826,8 +907,9 @@ function titular(bloques, reg, subidas, distintas) {
 
 /* --------------------------------------------------------------- pintado */
 
-const DIF = { novice: 'verde', easy: 'verde', intermediate: 'azul', advanced: 'roja', expert: 'negra', freeride: 'itinerario' };
-const DIF_TXT = { novice: 'debutantes', easy: 'fácil', intermediate: 'media', advanced: 'difícil', expert: 'muy difícil', freeride: 'itinerario' };
+// Escala europea de OSM (ver GUSTO arriba): easy es azul, no verde.
+const DIF = { novice: 'verde', easy: 'azul', intermediate: 'roja', advanced: 'negra', expert: 'negra', freeride: 'itinerario' };
+const DIF_TXT = { novice: 'verde', easy: 'azul', intermediate: 'roja', advanced: 'negra', expert: 'negra, muy difícil', freeride: 'itinerario, sin pisar' };
 const minutos = m => `${Math.max(1, Math.round(m))} min`;
 
 const pistaHtml = x => `<span class="rt-pp"><i class="mu-dif__p mu-dif__t--${DIF[x.dif] || 'sin'}" aria-hidden="true"></i>${esc(x.nombre)}</span>`;
@@ -1063,9 +1145,9 @@ function avisoParte(parte, pt) {
 }
 
 const MOVILIDAD = {
-  debutante: 'Debutante: pistas verdes y fáciles, sin salir del sector donde aparcas.',
-  intermedio: 'Intermedio: hasta azules; cambias de sector cuando compensa.',
-  experto: 'Experto: todas las pistas, por toda la estación.',
+  debutante: 'Principiante: verdes y azules, sin salir del sector donde aparcas.',
+  intermedio: 'Intermedio: azules y rojas (las verdes, sólo para moverte); cambias de sector cuando compensa.',
+  experto: 'Avanzado: rojas y negras por toda la estación; las azules, sólo para cruzar. Con nieve nueva y buen tiempo, Plan C con itinerarios.',
 };
 
 /**
@@ -1141,26 +1223,34 @@ export function pintaRuta(cont, doc, pano, sol, normaliza, op) {
   const cerrada = !!pt?.estacionCerrada;
   const simulado = cerrada || suelo.estado === 'sin_nieve' || suelo.estado === 'poca';
   const x = extras(op, fecha);
+  // El Plan C (itinerarios) es sólo del avanzado que no evita las negras.
+  const altIds = op.nivel === 'experto' && !x.sinNegras ? ['A', 'B', 'C'] : ['A', 'B'];
+  if (!altIds.includes(x.objetivo)) x.objetivo = 'A';
   const clave = claveDe(doc, fecha, op.iAhora, op.nivel, op.inicio, op.afluencia, x);
   const opCalculo = { fecha, iAhora: op.iAhora, nivel: op.nivel, inicio: op.inicio, afluencia: op.afluencia, ...x };
-  // La otra alternativa (A ↔ B), para compararlas: se pide detrás.
-  const xOtra = { ...x, objetivo: x.objetivo === 'A' ? 'B' : 'A' };
-  const claveOtra = claveDe(doc, fecha, op.iAhora, op.nivel, op.inicio, op.afluencia, xOtra);
-  if (op.recalcula) { planes.delete(clave); planes.delete(claveOtra); fallidas.delete(clave); fallidas.delete(claveOtra); }
+  // Las otras alternativas, para compararlas: se piden detrás.
+  const otrasAlt = altIds.filter(id => id !== x.objetivo).map(id => {
+    const xo = { ...x, objetivo: id };
+    return { id, xo, clave: claveDe(doc, fecha, op.iAhora, op.nivel, op.inicio, op.afluencia, xo) };
+  });
+  if (op.recalcula) for (const k of [clave, ...otrasAlt.map(o => o.clave)]) { planes.delete(k); fallidas.delete(k); }
   cont.dataset.clave = clave;
-  cont.dataset.claveOtra = claveOtra;
-  avisar = c => { if (c === null || c === cont.dataset.clave || c === cont.dataset.claveOtra) op.alListo?.(); };
+  cont.dataset.claveOtra = otrasAlt.map(o => o.clave).join('\n');
+  avisar = c => { if (c === null || c === cont.dataset.clave || cont.dataset.claveOtra.split('\n').includes(c)) op.alListo?.(); };
   let ruta = planes.get(clave);
   const w = ruta === undefined && !fallidas.has(clave) ? trabajador(doc, pano, sol) : null;
   const calculando = ruta === undefined && !!w;
   if (calculando) pide(w, clave, opCalculo, true);
-  let otra = planes.get(claveOtra);
-  if (otra === undefined && !fallidas.has(claveOtra)) {
-    const w2 = trabajador(doc, pano, sol);
-    if (w2) pide(w2, claveOtra, { ...opCalculo, ...xOtra }, false);
-    else { otra = calculaRuta(doc, pano, sol, normaliza, { ...opCalculo, ...xOtra }); guardaPlan(claveOtra, otra); }
+  const otras = {};
+  for (const o of otrasAlt) {
+    otras[o.id] = planes.get(o.clave);
+    if (otras[o.id] === undefined && !fallidas.has(o.clave)) {
+      const w2 = trabajador(doc, pano, sol);
+      if (w2) pide(w2, o.clave, { ...opCalculo, ...o.xo }, false);
+      else { otras[o.id] = calculaRuta(doc, pano, sol, normaliza, { ...opCalculo, ...o.xo }); guardaPlan(o.clave, otras[o.id]); }
+    }
   }
-  else if (ruta === undefined) { ruta = calculaRuta(doc, pano, sol, normaliza, opCalculo); guardaPlan(clave, ruta); }
+  if (ruta === undefined && !calculando) { ruta = calculaRuta(doc, pano, sol, normaliza, opCalculo); guardaPlan(clave, ruta); }
   const bloques = (ruta?.items || []).filter(x => x.tipo === 'etapa' && !x.traslado);
   // -1 = todos cerrados.
   const sel = Math.min(op.sel ?? 0, Math.max(0, bloques.length - 1));
@@ -1168,7 +1258,7 @@ export function pintaRuta(cont, doc, pano, sol, normaliza, op) {
   // Si el plan pintado es este mismo y sólo cambia el tramo abierto, se
   // cambia el tramo y nada más. Rehacerlo entero (lista, mapa SVG y lámina
   // del relieve) entre plegar un tramo y desplegar otro hacía saltar fotogramas.
-  const pintada = `${clave}|${op.lamina}|${otra ? 'otra' : ''}`;
+  const pintada = `${clave}|${op.lamina}|${otrasAlt.map(o => (otras[o.id] ? o.id : '')).join('')}`;
   const lineaPintada = cont.querySelector('.rt-linea');
   if (!calculando && ruta && lineaPintada && cont.dataset.pintada === pintada) {
     for (const el of cont.querySelectorAll('.rt-bloque, .rt-capa, .rt-marca')) {
@@ -1232,14 +1322,27 @@ export function pintaRuta(cont, doc, pano, sol, normaliza, op) {
     </header></div>`;
 
   // Las dos alternativas, con objetivos distintos.
-  const ALT = { A: 'Plan A · el más aprovechado según las condiciones', B: 'Plan B · más kilómetros y variedad' };
-  const resumenAlt = (rr, id) => !rr?.resumen ? (rr ? 'sin plan' : 'calculando…')
-    : `${rr.resumen.orden.map(nombre).join(' → ') || '—'} · ${dec1(rr.resumen.km)} km · ${rr.resumen.subidas} subidas`;
-  const alternativas = `<div class="rt-alt" role="group" aria-label="Alternativa">${['A', 'B'].map(id => {
-    const rr = id === x.objetivo ? ruta : otra;
+  const ALT = { A: 'Plan A · el más aprovechado según las condiciones', B: 'Plan B · más kilómetros y variedad',
+                C: 'Plan C · con itinerarios' };
+  const resumenAlt = (rr, id) => {
+    if (!rr?.resumen) return rr ? 'sin plan' : 'calculando…';
+    const it = rr.itinerarios;
+    if (id === 'C' && it && !it.aptos) return `Hoy no: ${it.motivo}.`;
+    if (id === 'C' && it && !it.usados.length) return 'Itinerarios bien, pero no compensan frente a las pistas.';
+    return `${id === 'C' && it ? `${it.usados.join(', ')} · ` : ''}${rr.resumen.orden.map(nombre).join(' → ') || '—'} · ${dec1(rr.resumen.km)} km · ${rr.resumen.subidas} subidas`;
+  };
+  const alternativas = `<div class="rt-alt${altIds.length > 2 ? ' rt-alt--3' : ''}" role="group" aria-label="Alternativa">${altIds.map(id => {
+    const rr = id === x.objetivo ? ruta : otras[id];
     return `<button type="button" class="rt-alt__b" data-objetivo="${id}" aria-pressed="${id === x.objetivo}">
       <b>${ALT[id]}</b><small>${esc(resumenAlt(rr, id))}</small></button>`;
   }).join('')}</div>`;
+  // Con itinerarios en el plan, lo que hay que saber antes de meterse.
+  const it = x.objetivo === 'C' ? ruta?.itinerarios : null;
+  const avisoIt = !it ? '' : `<p class="rt-aviso"><b>Itinerarios.</b> ${it.aptos
+    ? `Condiciones COTA buenas ${it.horas.length ? `de ${it.horas[0]} a ${it.horas.at(-1) + 1} h` : ''}: nieve nueva suelta (unos ${ruta.regimen.cm} cm) y buen tiempo.`
+    : `Hoy no entran en el plan: ${esc(it.motivo)}.`}
+    No se pisan ni se garantizan: sólo se bajan si la estación los abre ese día (míralo en el parte) y con el boletín de aludes
+    (<a href="https://lauegi.report/" target="_blank" rel="noopener">Lauegi</a> · <a href="https://bpa.icgc.cat/" target="_blank" rel="noopener">ICGC</a>).</p>`;
 
   // Cambios del tiempo en la estación dentro de las horas del plan.
   const cambios = [];
@@ -1269,6 +1372,7 @@ export function pintaRuta(cont, doc, pano, sol, normaliza, op) {
           <p class="rt-nota-c">${cambios.length ? esc(cambios.join(' · ')) : 'Sin cambios de la valoración en la estación durante el plan.'}</p></div>
       </div>
       <p class="rt-aviso">${esc(avisoParte(op.parte, pt))}</p>
+      ${avisoIt}
     </section>`;
   // Los límites y el criterio, juntos al final, después del recorrido.
   const saber = `
@@ -1354,7 +1458,12 @@ export function pintaRuta(cont, doc, pano, sol, normaliza, op) {
       misma pista o el mismo remonte salvo con condiciones excepcionales. Tiempos: subida por la longitud y el tipo de
       remonte; bajada a ${NIVELES_ESQUI.map(n => `${Math.round(n.velocidad * 3.6)} km/h`).join(', ')} de media según el nivel;
       colas ${op.afluencia ? 'medidas' : 'estimadas (todavía no se mide la afluencia)'}. Horario supuesto de 9:00 a 16:30.
+      Primero la nieve sin transformar (polvo y nieve fría); la transformada va detrás, y la derretida o rehelada se
+      evita. Después, lo que apetece a tu nivel: el avanzado hace el día en rojas y negras y usa las azules para
+      cruzar; el intermedio, en azules y rojas; y para todos cuentan el desnivel y la pendiente, no los caminos llanos.
       Plan B: cuenta la distancia bajada y premia pisar más sectores; sólo evita las horas con tiempo complicado.
+      Plan C (avanzado): como el A, y con los itinerarios sólo a las horas con ${ITINERARIO_CM} cm o más de nieve nueva
+      suelta y buen tiempo.
       Las acumulaciones de viento fuera de pista son terreno de aludes: consulta el boletín.</p>
     <p class="rt-acciones"><button type="button" class="pv-ir__btn" data-recalcula="1">Recalcular con la previsión actual</button></p>
     </section>` : ''}

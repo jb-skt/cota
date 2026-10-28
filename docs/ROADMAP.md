@@ -74,6 +74,9 @@ sigue, por orden, y lo que espera una decisión.
    barre, «excepcional», velocidades de bajada, tiempos de remonte). En cuanto
    haya nieve: contrastar con observación (XEMA), con el parte y con lo que
    digan esquiadores. Ajustar en `web/mundo/ruta.js` (constantes arriba).
+   Desde el 2026-10-28 también `GUSTO` (qué dificultad apetece a cada nivel),
+   `trazado()` (desnivel, pendiente, caminos llanos) y las condiciones del
+   Plan C con itinerarios (`ITINERARIO_CM`, `ITINERARIO_ESTADOS`).
 2. **Parte oficial de Baqueira** (apertura de pistas y remontes, espesor en
    pistas). Sin él el plan supone todo abierto. Mirado el 2026-10-22: la web
    de la estación carga el parte desde unos JSON propios (resumen, pistas y
@@ -225,7 +228,7 @@ sigue, por orden, y lo que espera una decisión.
 |---|---|---|
 | D-04 | ¿Contorno blanco en las pistas? | El libro pide gris de bajo contraste en el mini mundo; hoy el filete blanco sólo sale con la capa de dificultad |
 | D-05 | ¿Se pide a Baqueira autorización para leer su parte? | Lo publica en JSON, pero su aviso legal prohíbe reproducirlo sin autorización expresa. Todo preparado y sin conectar; qué pedirles y los pasos del día de la autorización en `docs/PARTE.md` |
-| D-18 | ¿Dificultad oficial del parte en el plan? | La de OSM es incoherente en Baqueira (Dera Reina 1 y 2, azules, salen `easy` e `intermediate`). Cambia los planes. `docs/PARTE.md` |
+| D-18 | ¿Dificultad oficial del parte en el plan? | La de OSM sigue la escala europea (`easy` = azul, `intermediate` = roja, `advanced` = negra) y hasta el 2026-10-28 el plan la leía como la americana (`easy` = verde): corregido. Quedan casos sueltos incoherentes (Dera Reina 1 y 2, azules, salen `easy` e `intermediate`). Cambia los planes. `docs/PARTE.md` |
 | D-07 | ¿Se corrige el sesgo frío del GFS (−0,9 °C)? | Medido con 637 casos de octubre: hace falta una temporada para fijarlo |
 | D-08 | ¿Se busca bajar de 1,26 °C de error? | Exige AROME u observación local, no más código |
 | D-09 | ¿Observación por debajo de 1.400 m? | No hay estación abierta entre 1.029 y 1.691 m: la inversión de valle no se puede medir |
