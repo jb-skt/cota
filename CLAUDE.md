@@ -64,9 +64,9 @@ meteorológico), `docs/COTA_MOUNTAIN_MODEL.md` (validaciones y su evidencia),
   remontes de OSM + MDT05) en `cota/estaciones.py`; misma ingesta;
   `export_prevision --estacion formigal-panticosa`. Fase 2: dos panoramas
   (Formigal y Panticosa) como escenarios de `construccion/escenario.py`
-  (`COTA_ESCENARIO`; sin él, Baqueira idéntico) y selector Baqueira Beret |
-  Formigal | Panticosa en la cabecera (`web/mundo/estacion.js`,
-  `?estacion=…&zona=…`). Fuera de Baqueira no hay Plan, Modelos, Travesía,
+  (`COTA_ESCENARIO`; sin él, Baqueira idéntico) y buscador de estación y
+  sector en la cabecera (`web/mundo/estacion.js`, `?estacion=…&zona=…`;
+  Javier lo prefirió al selector segmentado). Fuera de Baqueira no hay Plan, Modelos, Travesía,
   observación ni nieve por zona; el SAIH Ebro está pendiente (D-18).
 - **2026-10-27: rediseños de UX descartados.** Javier rechazó los rediseños
   del día (map-first, tres vistas, «la montaña»): la portada es la de la

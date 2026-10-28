@@ -529,7 +529,7 @@ async function estado(pagina) {
   for (const e of erroresPM) mal(`consola en modelos.html: ${e}`);
   await pm.screenshot({ path: path.join(SALIDA, 'modelos.png'), fullPage: false });
 
-  console.log('\n8c. Segunda estación: Formigal y Panticosa (selector de la cabecera)');
+  console.log('\n8c. Segunda estación: Formigal y Panticosa (buscador de la cabecera)');
   // Contexto aparte: elegir estación se recuerda en el navegador y no debe
   // tocar lo que se ha comprobado de Baqueira.
   const ctxF = await navegador.newContext({ viewport: { width: 1440, height: 900 } });
@@ -545,15 +545,14 @@ async function estado(pagina) {
     const v = await pf.evaluate(() => ({
       nombre: document.getElementById('nombreEstacion')?.textContent,
       tarjetas: [...document.querySelectorAll('#resumenes button[data-sector]')].map(b => b.dataset.sector),
-      marcado: document.querySelector('#selEstacion button[aria-pressed="true"]')?.textContent,
       lamina: [...document.querySelectorAll('.mu-lamina')].find(i => i.style.opacity === '1')?.src || '',
       soloBaqueira: [...document.querySelectorAll('.mu-nav a')].filter(a => !a.hidden).map(a => a.textContent)
         .filter(t => /Plan|Modelos|Travesía/.test(t)),
       sub: document.getElementById('subtitulo')?.textContent || '',
     }));
     const nombreZ = zona === 'formigal' ? 'Formigal' : 'Panticosa';
-    if (v.nombre === nombreZ && v.marcado === nombreZ) ok(`${nombreZ}: título y selector`);
-    else mal(`${nombreZ}: título «${v.nombre}», selector «${v.marcado}»`);
+    if (v.nombre === nombreZ) ok(`${nombreZ}: título`);
+    else mal(`${nombreZ}: título «${v.nombre}»`);
     if (JSON.stringify([...v.tarjetas].sort()) === JSON.stringify([...sectores].sort())) ok(`${nombreZ}: sectores ${v.tarjetas.join(', ')}`);
     else mal(`${nombreZ}: sectores ${v.tarjetas.join(', ')} en vez de ${sectores.join(', ')}`);
     if (v.lamina.includes(`formigal-panticosa/${zona}/relieve/`)) ok(`${nombreZ}: lámina de relieve propia`);
@@ -567,18 +566,27 @@ async function estado(pagina) {
   await miraZona('panticosa', ['panticosa']);
   // Elegida otra estación, el plan (sólo Baqueira) sigue siendo el de Baqueira.
   await pf.goto(raiz.replace(/\/$/, '/plan.html'), { waitUntil: 'networkidle' });
-  const planF = await pf.evaluate(() => document.querySelector('#selEstacion button[aria-pressed="true"]')?.textContent);
-  if (planF === 'Baqueira Beret') ok('plan.html marca Baqueira aunque se haya elegido Panticosa');
-  else mal(`plan.html marca «${planF}»`);
-  // Y el selector devuelve a Baqueira.
-  await pf.goto(raiz, { waitUntil: 'networkidle' });
-  await pf.click('#selEstacion button[data-estacion="baqueira-beret"]');
-  await pf.waitForLoadState('networkidle');
+  await pf.waitForTimeout(1500);
+  const planF = await pf.evaluate(() => document.body.innerText);
+  if (/Baqueira|Beret|Bonaigua/.test(planF) && !/Anayet|Sextas|Panticosa ahora/.test(planF)) ok('plan.html sigue en Baqueira aunque se haya elegido Panticosa');
+  else mal('plan.html no enseña el plan de Baqueira tras elegir Panticosa');
+  // El buscador: un sector lleva a su estación con el panel abierto…
+  await pf.fill('#campoBuscador', 'anay');
+  await pf.waitForSelector('#buscaLista:not([hidden]) [role="option"]');
+  const opcion = await pf.textContent('#buscaLista [role="option"]');
+  await Promise.all([pf.waitForNavigation({ waitUntil: 'networkidle' }), pf.press('#campoBuscador', 'Enter')]);
+  const trasBuscar = await pf.evaluate(() => [location.search, document.title]);
+  if (/Anayet/.test(opcion) && /zona=formigal/.test(trasBuscar[0]) && /sector=anayet/.test(trasBuscar[0])) ok(`buscador: «anay» → ${trasBuscar[0]}`);
+  else mal(`buscador: «anay» dio «${opcion}» y ${JSON.stringify(trasBuscar)}`);
+  // …y escribir «baq» devuelve a Baqueira, sin parámetros en la dirección.
+  await pf.fill('#campoBuscador', 'baq');
+  await pf.waitForSelector('#buscaLista:not([hidden]) [role="option"]');
+  await Promise.all([pf.waitForNavigation({ waitUntil: 'networkidle' }), pf.press('#campoBuscador', 'Enter')]);
   await pf.waitForFunction(() => document.querySelectorAll('#resumenes [data-sector]').length > 0,
     null, { timeout: 15000 }).catch(() => {});
   const vuelta = await pf.evaluate(() => [location.search, document.getElementById('nombreEstacion')?.textContent,
     document.querySelectorAll('#resumenes button[data-sector]').length]);
-  if (vuelta[0] === '' && vuelta[1] === 'Baqueira Beret' && vuelta[2] === 4) ok('el selector vuelve a Baqueira (sin parámetros en la dirección)');
+  if (vuelta[0] === '' && vuelta[1] === 'Baqueira Beret' && vuelta[2] === 4) ok('el buscador vuelve a Baqueira (sin parámetros en la dirección)');
   else mal(`vuelta a Baqueira: ${JSON.stringify(vuelta)}`);
   for (const e of erroresF) mal(`consola (Formigal-Panticosa): ${e}`);
   await ctxF.close();

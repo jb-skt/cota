@@ -165,9 +165,12 @@ sigue, por orden, y lo que espera una decisión.
    - Entradas de OSM versionadas en `datos_internos/formigal-panticosa/`
      (`construccion/formigal_geo.py`): pistas, remontes, cimas, bosque y
      edificios. MDT05 de 42,64–42,84 N / 0,48–0,20 O (no versionado).
-   - **Selector en la cabecera** de las cuatro páginas (decidido por Javier):
-     Baqueira Beret | Formigal | Panticosa, control segmentado del libro de
-     marca (`web/mundo/estacion.js`). La portada carga de
+   - **Buscador de estación en la cabecera** de las cuatro páginas
+     (`web/mundo/estacion.js`; Javier lo prefirió el 2026-10-28 al selector
+     segmentado que hubo antes). Es el campo que la cabecera tuvo hasta el
+     2026-10-14, ahora con resultados: estaciones, zonas y sectores
+     («Anayet» lleva a Formigal con ese sector abierto); ratón o teclado
+     (flechas, Intro, Esc), como un combobox de ARIA. La portada carga de
      `web/datos/formigal-panticosa/` con `?estacion=formigal-panticosa&zona=…`;
      sin parámetro y sin elección guardada, Baqueira de siempre. La previsión
      de Formigal se publica desde aquí (D-19 cerrada).
@@ -205,7 +208,7 @@ sigue, por orden, y lo que espera una decisión.
    libro no la tiene y de noche sigue la propia).
 9. **Higiene**: correr
    `ver_mundo.js` en CI; dominio propio en Vercel. (El buscador de la
-   cabecera ya no existía; su sitio lo ocupa el selector de estación, paso 7.)
+   cabecera ya funciona: busca estaciones y sectores, paso 7.)
 10. **Ideas de Javier aún sin empezar**: reportes de usuarios por zona (tipo
     Waze), sombras/estado de nieve por zona con más detalle, alertas
     personales con avisos reales.

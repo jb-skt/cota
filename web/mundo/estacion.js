@@ -1,57 +1,115 @@
-/* COTA · selector de estación en la cabecera.
+/* COTA · buscador de estación en la cabecera.
  *
- * Control segmentado del libro de marca (§12, «selector temporal»: el mismo
- * `.mu-seg` de «Por tramos | Hora a hora»). Se pinta en `#selEstacion` de
- * cada página, con una opción por panorama: Baqueira Beret | Formigal |
- * Panticosa (las dos últimas son la misma estación y la misma previsión, con
- * un panorama por dominio). La elección se recuerda en el navegador y lleva
- * a la portada de esa estación. En las páginas que sólo existen para Baqueira (plan,
- * modelos, travesía) el contenedor lleva `data-fija`: marca Baqueira, que es
- * lo que enseñan, y elegir otra lleva a su portada.
+ * Lo pidió Javier el 2026-10-28 en lugar del selector segmentado. Es el
+ * buscador que la cabecera tuvo hasta el 2026-10-14 (mismo aspecto), ahora
+ * con resultados: se escribe una estación, una zona o un sector («Anayet»,
+ * «Beret», «Sallent») y se elige con el ratón o con el teclado (flechas,
+ * Intro, Esc), como un combobox de ARIA. Al enfocarlo sin escribir enseña
+ * todas las estaciones, para que se sepa cuáles hay.
+ *
+ * Elegir lleva a la portada de esa estación (y abre el sector, si se buscó
+ * un sector) y se recuerda en el navegador.
  */
 
-import { ESTACIONES, PILOTO, estacionActual } from './datos.js';
+import { ESTACIONES, PILOTO } from './datos.js';
 
 function guarda(clave, valor) {
   try { localStorage.setItem(clave, valor); } catch { /* modo privado: sin memoria */ }
 }
 
-/** Dirección de la portada de una estación (y zona, si tiene varias). */
-export function urlEstacion(id, zona = null) {
+/** Dirección de la portada de una estación, zona y sector. */
+export function urlEstacion(id, zona = null, sector = null) {
   const q = new URLSearchParams();
   if (id !== PILOTO) q.set('estacion', id);
-  if (zona) q.set('zona', zona);
+  if (zona && Object.keys(ESTACIONES[id].zonas).length > 1) q.set('zona', zona);
+  if (sector) q.set('sector', sector);
   const s = q.toString();
   return `./${s ? `?${s}` : ''}`;
 }
 
-export function vaA(id, zona = null) {
+export function vaA(id, zona = null, sector = null) {
   guarda('cota.estacion', id);
   if (zona) guarda(`cota.zona.${id}`, zona);
-  location.href = urlEstacion(id, zona);
+  location.href = urlEstacion(id, zona, sector);
 }
 
-export function pintaSelector(cont = document.getElementById('selEstacion')) {
-  if (!cont) return;
-  const est = estacionActual(cont.dataset.fija || null);
-  cont.classList.add('mu-seg', 'mu-estaciones');
-  cont.setAttribute('role', 'group');
-  cont.setAttribute('aria-label', 'Estación');
-  const opciones = Object.entries(ESTACIONES).flatMap(([id, e]) => {
-    const zonas = Object.entries(e.zonas);
-    return zonas.length > 1
-      ? zonas.map(([zona, z]) => ({ id, zona, nombre: z.nombre, titulo: `${z.nombre} (${e.nombre})` }))
-      : [{ id, zona: null, nombre: e.nombre, titulo: e.nombre }];
-  });
-  const marcada = o => o.id === est.id && (o.zona == null || o.zona === est.zona);
-  cont.innerHTML = opciones.map(o =>
-    `<button type="button" data-estacion="${o.id}"${o.zona ? ` data-zona="${o.zona}"` : ''}` +
-    ` title="${o.titulo}" aria-pressed="${marcada(o)}">${o.nombre}</button>`).join('');
-  cont.addEventListener('click', ev => {
-    const b = ev.target.closest('button[data-estacion]');
-    if (!b || b.getAttribute('aria-pressed') === 'true') return;
-    vaA(b.dataset.estacion, b.dataset.zona || null);
-  });
+const normal = t => t.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
+
+/** Una entrada por zona (panorama) y una por sector. */
+function entradas() {
+  const lista = [];
+  for (const [id, e] of Object.entries(ESTACIONES)) {
+    for (const [zona, z] of Object.entries(e.zonas)) {
+      const varias = Object.keys(e.zonas).length > 1;
+      lista.push({ id, zona, sector: null, nombre: z.nombre, detalle: z.region,
+                   claves: [z.nombre, e.nombre, ...(z.alias || [])].map(normal) });
+      for (const [sid, snombre] of Object.entries(z.sectores || {})) {
+        if (normal(snombre) === normal(z.nombre)) continue;   // «Panticosa · Panticosa»
+        lista.push({ id, zona, sector: sid, nombre: snombre,
+                     detalle: `Sector de ${varias ? z.nombre : e.nombre}`, claves: [normal(snombre)] });
+      }
+    }
+  }
+  return lista;
 }
 
-pintaSelector();
+/** Coincidencias de `texto`: primero las que empiezan así, después las que
+ *  lo contienen. Sin texto, sólo las estaciones. */
+function busca(texto, lista) {
+  const q = normal(texto);
+  if (!q) return lista.filter(x => !x.sector);
+  const empieza = lista.filter(x => x.claves.some(c => c.startsWith(q) || c.split(/[\s·'-]+/).some(p => p.startsWith(q))));
+  const contiene = lista.filter(x => !empieza.includes(x) && x.claves.some(c => c.includes(q)));
+  return [...empieza, ...contiene].slice(0, 8);
+}
+
+export function iniciaBuscador(form = document.getElementById('buscador')) {
+  if (!form) return;
+  const campo = form.querySelector('input');
+  const lista = form.querySelector('[role="listbox"]');
+  const todas = entradas();
+  let res = [], activa = -1;
+
+  const pinta = () => {
+    lista.innerHTML = res.length
+      ? res.map((r, k) =>
+        `<li role="option" id="buscaOp${k}" aria-selected="${k === activa}" data-k="${k}">` +
+        `<b>${r.nombre}</b><small>${r.detalle ?? ''}</small></li>`).join('')
+      : '<li class="mu-buscador__nada" role="presentation">Ninguna estación con ese nombre</li>';
+    lista.hidden = false;
+    campo.setAttribute('aria-expanded', 'true');
+    if (activa >= 0) campo.setAttribute('aria-activedescendant', `buscaOp${activa}`);
+    else campo.removeAttribute('aria-activedescendant');
+  };
+  const cierra = () => {
+    lista.hidden = true; activa = -1;
+    campo.setAttribute('aria-expanded', 'false');
+    campo.removeAttribute('aria-activedescendant');
+  };
+  const elige = r => { if (r) vaA(r.id, r.zona, r.sector); };
+  const actualiza = () => { res = busca(campo.value, todas); activa = res.length ? 0 : -1; pinta(); };
+
+  campo.addEventListener('focus', actualiza);
+  campo.addEventListener('input', actualiza);
+  campo.addEventListener('keydown', e => {
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      e.preventDefault();
+      if (lista.hidden) actualiza();
+      else if (res.length) {
+        activa = (activa + (e.key === 'ArrowDown' ? 1 : res.length - 1)) % res.length;
+        pinta();
+      }
+    } else if (e.key === 'Escape') {
+      if (!lista.hidden) { e.preventDefault(); e.stopPropagation(); cierra(); }
+    }
+  });
+  form.addEventListener('submit', e => { e.preventDefault(); elige(res[Math.max(activa, 0)]); });
+  // pointerdown y no click: el click llega después del blur del campo.
+  lista.addEventListener('pointerdown', e => {
+    const li = e.target.closest('[data-k]');
+    if (li) { e.preventDefault(); elige(res[+li.dataset.k]); }
+  });
+  campo.addEventListener('blur', cierra);
+}
+
+iniciaBuscador();

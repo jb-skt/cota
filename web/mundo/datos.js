@@ -39,14 +39,29 @@ export const ESTACIONES = {
   'baqueira-beret': {
     nombre: 'Baqueira Beret', datos: '../datos/', completa: true,
     // lat/lon: origen del panorama (construccion/escenario.py), donde se
-    // calculan el sol y la luna.
-    zonas: { baqueira: { nombre: 'Baqueira Beret', datos: '../datos/', lat: 42.70, lon: 0.96 } },
+    // calculan el sol y la luna. region, alias y sectores: lo que encuentra
+    // el buscador de la cabecera (estacion.js).
+    zonas: {
+      baqueira: {
+        nombre: 'Baqueira Beret', datos: '../datos/', lat: 42.70, lon: 0.96,
+        region: "Val d'Aran · Lleida", alias: ['Baqueira', "Val d'Aran", 'Naut Aran'],
+        sectores: { beret: 'Beret', baciver: 'Baciver', baqueira: 'Baqueira', bonaigua: 'Bonaigua' },
+      },
+    },
   },
   'formigal-panticosa': {
     nombre: 'Formigal-Panticosa', datos: '../datos/formigal-panticosa/', completa: false,
     zonas: {
-      formigal: { nombre: 'Formigal', datos: '../datos/formigal-panticosa/formigal/', lat: 42.775, lon: -0.405 },
-      panticosa: { nombre: 'Panticosa', datos: '../datos/formigal-panticosa/panticosa/', lat: 42.706, lon: -0.270 },
+      formigal: {
+        nombre: 'Formigal', datos: '../datos/formigal-panticosa/formigal/', lat: 42.775, lon: -0.405,
+        region: 'Valle de Tena · Huesca', alias: ['Formigal-Panticosa', 'Aramón', 'Sallent de Gállego'],
+        sectores: { sextas: 'Sextas · Tres Hombres', izas: 'Izas-Sarrios', anayet: 'Anayet', portalet: 'Portalet' },
+      },
+      panticosa: {
+        nombre: 'Panticosa', datos: '../datos/formigal-panticosa/panticosa/', lat: 42.706, lon: -0.270,
+        region: 'Valle de Tena · Huesca', alias: ['Formigal-Panticosa', 'Aramón'],
+        sectores: { panticosa: 'Panticosa' },
+      },
     },
   },
 };

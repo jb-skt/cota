@@ -330,13 +330,32 @@ input, select, textarea { font-size: 16px; }
   .mu-seg--demo button[aria-pressed="true"]:hover { background: var(--alerta); }
 }
 
-/* Selector de estación en la cabecera: el mismo control segmentado del libro
-   de marca (§12). Una opción por panorama: Baqueira Beret | Formigal |
-   Panticosa. */
-.mu-estaciones { flex: none; }
-.mu-estaciones button { min-height: 30px; padding: 5px 10px; white-space: nowrap; }
+/* Buscador de estación en la cabecera (mundo/estacion.js). El campo es el
+   que la cabecera tuvo hasta el 2026-10-14; la lista, una tarjeta clara. */
+.mu-buscador {
+  position: relative; display: flex; align-items: center; gap: 7px;
+  border: 1px solid #33587A; border-radius: 8px; padding: 0 10px; height: 34px; color: #B9CCDC;
+}
+.mu-buscador:focus-within { border-color: #85A0B8; }
+.mu-buscador svg { width: 14px; height: 14px; flex: none; }
+.mu-buscador input { background: none; border: 0; color: #fff; width: 150px; font-size: 13px; padding: 0; outline: none; }
+.mu-buscador input::placeholder { color: #85A0B8; }
+.mu-buscador input::-webkit-search-cancel-button { display: none; }
+.mu-buscador__lista {
+  position: absolute; top: calc(100% + 6px); right: 0; z-index: 60; min-width: 250px;
+  margin: 0; padding: 4px; list-style: none; background: var(--carta, #fff); color: var(--marino);
+  border: 1px solid var(--linea); border-radius: 8px; box-shadow: 0 8px 24px rgba(16,36,58,.18);
+}
+.mu-buscador__lista[hidden] { display: none; }
+.mu-buscador__lista li { display: flex; flex-direction: column; gap: 1px; padding: 8px 10px; border-radius: 6px; cursor: pointer; }
+.mu-buscador__lista li b { font-size: 13px; font-weight: 650; }
+.mu-buscador__lista li small { font-size: 11px; color: var(--acero); }
+.mu-buscador__lista li[aria-selected="true"] { background: #E6EEF4; }
+.mu-buscador__lista .mu-buscador__nada { cursor: default; font-size: 12px; color: var(--acero); }
 @media (max-width: 760px) {
-  .mu-estaciones button { font-size: 11px; padding: 4px 7px; }
+  .mu-buscador input { width: 118px; }
+  /* el campo está a la izquierda de la hora: la lista crece hacia la derecha */
+  .mu-buscador__lista { left: 0; right: auto; max-width: calc(100vw - 2 * var(--gutter, 16px)); }
 }
 
 /* --------------------------------------------------------------- editor */
