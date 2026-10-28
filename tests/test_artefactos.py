@@ -115,9 +115,11 @@ class SoloLoQueCargaElNavegador(unittest.TestCase):
             relativo = f.relative_to(DATOS).as_posix()
             if relativo in self.PUBLICO_SIN_LECTOR:
                 continue
-            # En una subcarpeta se busca la ruta entera: `prevision.json` de
-            # otra estación no lo pide quien pide el de Baqueira.
-            if (relativo if "/" in relativo else f.name) not in fuentes:
+            # En una subcarpeta tienen que aparecer su nombre y la carpeta
+            # (`formigal-panticosa/`, `relieve/`): `prevision.json` de otra
+            # estación no lo pide quien pide el de Baqueira.
+            carpeta = relativo.split("/", 1)[0] + "/" if "/" in relativo else ""
+            if f.name not in fuentes or carpeta not in fuentes:
                 huerfanos.append(relativo)
         for f in DATOS.glob("*.geojson"):
             if f.name not in fuentes:

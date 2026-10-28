@@ -25,6 +25,8 @@ diferir unos grados de la real. El azimut, que es lo que manda en qué ladera
 queda en sombra, se respeta por construcción. Queda documentado en el JSON.
 
 Uso: .venv/bin/python -m construccion.relieve_render
+     COTA_ESCENARIO=formigal .venv/bin/python -m construccion.relieve_render
+(mismo escenario que el panorama: construccion/escenario.py)
 """
 import json
 import math
@@ -33,15 +35,16 @@ from pathlib import Path
 
 import numpy as np
 from PIL import Image, ImageDraw
+from construccion.escenario import actual
 from cota.escritura import ahora_utc_iso, escribe_json, guarda_imagen
 
+ESC = actual()
 RAIZ = Path(__file__).resolve().parent.parent
-DIR_DATOS = RAIZ / "web" / "datos"
-DIR_INTERNOS = RAIZ / "datos_internos"   # no se publica: ver datos_internos/LEEME.md
+DIR_DATOS = ESC.salida
 DIR_LAMINAS = DIR_DATOS / "relieve"
-CAMPOS = RAIZ / "cache" / "dem" / "panorama_campos.npz"
+CAMPOS = ESC.campos
 
-LAT, LON = 42.70, 0.96
+LAT, LON = ESC.lat0, ESC.lon0         # origen de la proyección y del sol
 FECHA_REF = datetime(2027, 2, 1)     # mitad de temporada
 PASO_MIN = 20                        # una lámina cada 20 min de sol
 COTA_NIEVE_BASE = 1500               # la lámina es la cara invernal
@@ -213,11 +216,11 @@ def proyector(pano):
     E, margen = pr["exageracion_vertical"], pr["margen_cielo"]
     v_min, v_max, z_max = pr["v_min"], pr["v_max"], pr["z_max"]
     # u_min se recupera del ancho y la escala
-    cos_l = math.cos(math.radians(42.70))
+    cos_l = math.cos(math.radians(LAT))
 
     def u_de(lon, lat):
-        este = (np.asarray(lon) - 0.96) * 111320.0 * cos_l
-        norte = (np.asarray(lat) - 42.70) * 111320.0
+        este = (np.asarray(lon) - LON) * 111320.0 * cos_l
+        norte = (np.asarray(lat) - LAT) * 111320.0
         u = este * math.cos(ang) + norte * math.sin(ang)
         v = -este * math.sin(ang) + norte * math.cos(ang)
         return u, v
@@ -255,14 +258,14 @@ def puntos_de_bosque(pano, cotas, proyecta, paso_m=24):
     """Siembra árboles dentro de los polígonos de bosque de OSM y se queda con
     los que de verdad se ven (su altitud coincide con la pintada en ese
     píxel)."""
-    ruta = DIR_INTERNOS / "bosque.json"
+    ruta = ESC.bosque
     if not ruta.exists():
         print("  sin bosque.json: no se dibuja arbolado")
         return []
     polis = json.loads(ruta.read_text())["poligonos"]
     alto, ancho = cotas.shape
     paso_lat = paso_m / 111320.0
-    paso_lon = paso_m / (111320.0 * math.cos(math.radians(42.70)))
+    paso_lon = paso_m / (111320.0 * math.cos(math.radians(LAT)))
     arboles = []
     for poli in polis:
         lons = [p[0] for p in poli]; lats = [p[1] for p in poli]
@@ -305,7 +308,7 @@ def puntos_de_bosque(pano, cotas, proyecta, paso_m=24):
 
 
 def nucleos(pano, cotas, proyecta):
-    ruta = DIR_INTERNOS / "edificios.json"
+    ruta = ESC.edificios
     if not ruta.exists():
         print("  sin edificios.json: no se dibujan casas")
         return []

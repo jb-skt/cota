@@ -30,6 +30,9 @@ con geografía real, porque en longitud pura el orden sería Baqueira, Beret,
 Bonaigua, Baciver. Se documenta como lo que es: una rotación, no un invento.
 
 Uso: .venv/bin/python -m construccion.panorama
+     COTA_ESCENARIO=formigal .venv/bin/python -m construccion.panorama
+(el escenario —estación, cámara, entradas y salidas— sale de
+construccion/escenario.py; sin variable, Baqueira)
 """
 import json
 import math
@@ -39,15 +42,17 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 import numpy as np
+from construccion.escenario import actual
 from cota.escritura import ahora_utc_iso, escribe_json, guarda_imagen
 
+ESC = actual()
 RAIZ = Path(__file__).resolve().parent.parent
-DIR_DATOS = RAIZ / "web" / "datos"
-DIR_INTERNOS = RAIZ / "datos_internos"   # entradas de construcción, no se publican
-MOSAICO = RAIZ / "cache" / "dem" / "mosaico.npz"
+DIR_DATOS = ESC.salida
+DIR_INTERNOS = ESC.internos              # entradas de construcción, no se publican
+MOSAICO = ESC.mosaico
 
 # ---------------------------------------------------------------- proyección
-LAT0, LON0 = 42.70, 0.96          # origen local
+LAT0, LON0 = ESC.lat0, ESC.lon0    # origen local (Baqueira: 42,70 / 0,96)
 # Rotación del eje horizontal. -80° sitúa el "derecha" de la pantalla casi al
 # sur (azimut 170°), es decir: observador al oeste mirando al este, con Beret
 # al norte (izquierda) y Bonaigua al sur (derecha). Verificado abajo con el
@@ -65,9 +70,9 @@ LAT0, LON0 = 42.70, 0.96          # origen local
 # más de un cuarto oculto). Coste: la imagen es un 10 % más alta (proporción
 # 1,93 en vez de 2,13) y el relieve un 22 % menos dramático. Más allá de esto
 # la montaña empieza a parecer un plano, que no es lo que se busca.
-ANGULO = float(os.environ.get("COTA_ANGULO", -80.0))
-K_PROF = float(os.environ.get("COTA_K_PROF", 0.32))         # acortamiento de la profundidad (oblicua)
-EXAGERACION = float(os.environ.get("COTA_EXAG", 1.60))      # exageración vertical, documentada
+ANGULO = float(os.environ.get("COTA_ANGULO", ESC.angulo))
+K_PROF = float(os.environ.get("COTA_K_PROF", ESC.k_prof))   # acortamiento de la profundidad (oblicua)
+EXAGERACION = float(os.environ.get("COTA_EXAG", ESC.exageracion))  # exageración vertical, documentada
 ANCHO = 1760                       # px del viewBox
 MARGEN_CIELO = 232                 # px de cielo sobre la cresta más alta
 
@@ -76,26 +81,15 @@ PASO_PROF = 14.0                   # m entre muestras en profundidad
 # corte dejaba vacío (ver «primer plano» en main): nunca tapa la estación.
 PRIMER_PLANO_M = 6000.0
 CADA_PERFIL = 7                    # 1 de cada N filas se dibuja como perfil
-CURVAS = [1600, 1800, 2000, 2200, 2400, 2600]
+CURVAS = list(ESC.curvas)
+RASTER_BASE_M = ESC.raster_base_m  # altitud del nivel 1 del ráster (Baqueira: 1180)
 RASTER_ANCHO = 1040                 # retícula de superficie para el frontend
 
 # Anclas por sector: infraestructura real (bases y cabeceras de remonte,
 # collados). La asignación es por ancla más próxima; OSM no trae el sector.
-ANCLAS = {
-    "beret": [(0.9479, 42.7117), (0.9658, 42.7249), (0.9395, 42.7247),
-              (0.9958, 42.7380), (0.9900, 42.7259), (0.9424, 42.7213),
-              (0.9664, 42.7282), (0.9813, 42.7178)],
-    "baciver": [(0.9880, 42.7070), (0.9960, 42.7094), (0.9783, 42.7097),
-                (1.0208, 42.7091), (0.9782, 42.7043)],
-    "baqueira": [(0.9341, 42.6997), (0.9462, 42.6982), (0.9666, 42.6919),
-                 (0.9720, 42.6920), (0.9530, 42.7000), (0.9585, 42.6996),
-                 (0.9757, 42.6923), (0.9474, 42.7006)],
-    "bonaigua": [(0.9824, 42.6635), (0.9831, 42.6773), (0.9767, 42.6647),
-                 (0.9941, 42.6801), (0.9989, 42.6542), (0.9663, 42.6833),
-                 (0.9700, 42.6850), (0.9628, 42.6845)],
-}
-NOMBRES = {"beret": "Beret", "baciver": "Baciver",
-           "baqueira": "Baqueira", "bonaigua": "Bonaigua"}
+# Las de cada estación están en construccion/escenario.py.
+ANCLAS = ESC.anclas
+NOMBRES = ESC.nombres
 
 
 def a_metros(lon, lat):
@@ -213,6 +207,9 @@ def main():
     e, n = a_metros(lons, lats)
     u_geo, v_geo = rota(e, n)
     u_min, u_max = float(u_geo.min()) - 420, float(u_geo.max()) + 420
+    if u_max - u_min < ESC.ancho_min_m:          # dominio estrecho: más terreno a los lados
+        falta = (ESC.ancho_min_m - (u_max - u_min)) / 2
+        u_min, u_max = u_min - falta, u_max + falta
     # El margen cercano se recorta: el fondo del valle de Aran en primer plano
     # ocupaba un cuarto de la imagen sin aportar nada.
     v_min, v_max = float(v_geo.min()) - 240, float(v_geo.max()) + 1100
@@ -430,7 +427,7 @@ def main():
     orient_r = orient[np.ix_(fy, fx)]
     inclin_r = inclin[np.ix_(fy, fx)]
 
-    campos = RAIZ / "cache" / "dem" / "panorama_campos.npz"
+    campos = ESC.campos
     np.savez_compressed(campos, cotas=cotas, orient=orient, inclin=inclin,
                         prof=prof, ancho=ANCHO, alto=alto_img)
     print(f"Campos a resolución completa: {campos.name} "
@@ -645,6 +642,22 @@ def main():
             medio = min((q for q in puntos if q is not alta and q is not baja),
                         key=lambda q: abs(q["m"] - objetivo), default=alta)
             cotas_sec = {"alta": alta, "media": medio, "baja": baja}
+        if ESC.id != "baqueira":
+            # Fuera de Baqueira las cotas ya están en el catálogo del motor
+            # (cota/estaciones.py, con el mismo criterio sobre TODOS los
+            # remontes): se usan ésas, para que el panorama y la previsión
+            # hablen de los mismos puntos.
+            from cota.estaciones import NIVEL_A_EXPOSICION, catalogo
+            for nivel, expo in NIVEL_A_EXPOSICION.items():
+                p = next((q for q in catalogo()[ESC.estacion].puntos
+                          if q.sector == clave and q.exposicion == expo), None)
+                if p is None:
+                    continue
+                x, y, _, _ = proyecta([[p.lon, p.lat]])
+                cotas_sec[nivel] = {"m": round(p.altitud_m),
+                                    "ref": p.nombre.removeprefix(f"{nombre} · "),
+                                    "p": [round(float(x[0]), 1), round(float(y[0]), 1)],
+                                    "ll": [p.lon, p.lat]}
         sectores.append({
             "id": clave, "nombre": nombre,
             "x0": round(x0, 1), "x1": round(x1, 1),
@@ -671,7 +684,7 @@ def main():
     # ---- salida ------------------------------------------------------------
     DIR_DATOS.mkdir(parents=True, exist_ok=True)
     # Ráster de superficie, en un PNG de 3 canales:
-    #   R = altitud (1180 m + 7 m por nivel; 0 = cielo)
+    #   R = altitud (RASTER_BASE_M + 7 m por nivel; 0 = cielo)
     #   G = orientación de la ladera (azimut de brújula, 1,41° por nivel)
     #   B = pendiente (0,35° por nivel)
     # El frontend lo lee una vez con getImageData y con eso calcula niebla a su
@@ -679,7 +692,7 @@ def main():
     from PIL import Image
     rgb = np.zeros((raster_alto, RASTER_ANCHO, 3), dtype=np.uint8)
     rgb[:, :, 0] = np.where(cotas_r > 0,
-                            np.clip((cotas_r - 1180.0) / 7.0, 1, 255), 0).astype(np.uint8)
+                            np.clip((cotas_r - float(RASTER_BASE_M)) / 7.0, 1, 255), 0).astype(np.uint8)
     rgb[:, :, 1] = np.clip(orient_r / 360.0 * 255.0, 0, 255).astype(np.uint8)
     rgb[:, :, 2] = np.clip(np.degrees(inclin_r) / 90.0 * 255.0, 0, 255).astype(np.uint8)
     destino_png = DIR_DATOS / "panorama_superficie.png"
@@ -701,13 +714,17 @@ def main():
             "z_min": round(z_min, 1), "z_max": round(z_max, 1),
             "v_min": round(v_min, 2), "v_max": round(v_max, 2),
             "margen_cielo": MARGEN_CIELO,
-            "nota": ("El eje horizontal es una dirección de brújula, no la "
-                     "longitud: es lo que coloca Beret a la izquierda y "
-                     "Bonaigua a la derecha con geometría real. La altura está "
-                     f"exagerada {EXAGERACION}x respecto a la escala horizontal."),
+            "nota": (("El eje horizontal es una dirección de brújula, no la "
+                      "longitud: es lo que coloca Beret a la izquierda y "
+                      "Bonaigua a la derecha con geometría real. La altura está "
+                      f"exagerada {EXAGERACION}x respecto a la escala horizontal.")
+                     if ESC.id == "baqueira" else
+                     ("El eje horizontal es una dirección de brújula, no la "
+                      "longitud (docs/PANORAMA.md). La altura está "
+                      f"exagerada {EXAGERACION}x respecto a la escala horizontal.")),
         },
         "raster": {"ancho": RASTER_ANCHO, "alto": raster_alto,
-                   "base_m": 1180, "paso_m": 7,
+                   "base_m": RASTER_BASE_M, "paso_m": 7,
                    "fichero": "panorama_superficie.png",
                    "canales": {"R": "altitud", "G": "orientacion_azimut",
                                "B": "pendiente_grados"}},

@@ -7,8 +7,7 @@ diga algo útil, y si no lo es sale con error: el workflow no despliega y la
 web se queda con la última versión buena, que enseña de qué hora es.
 
 Con `--estacion` comprueba la previsión de otra estación del catálogo
-(`datos_cota/estaciones/<estacion>/prevision.json`, sin publicar todavía)
-con las mismas reglas.
+(`web/datos/<estacion>/prevision.json`) con las mismas reglas.
 """
 from __future__ import annotations
 
@@ -20,14 +19,13 @@ from pathlib import Path
 from zoneinfo import ZoneInfo
 
 DATOS = Path(__file__).resolve().parent.parent / "web" / "datos"
-ESTACIONES = Path(__file__).resolve().parent.parent / "datos_cota" / "estaciones"
 MIN_HORAS = 36          # la web enseña hoy y mañana como mínimo
 MIN_MIEMBROS = 2        # un consenso de un solo modelo no es un consenso
 PILOTO = "baqueira-beret"
 
 
 def ruta_de(estacion: str = PILOTO) -> Path:
-    return DATOS / "prevision.json" if estacion == PILOTO else ESTACIONES / estacion / "prevision.json"
+    return DATOS / "prevision.json" if estacion == PILOTO else DATOS / estacion / "prevision.json"
 
 
 def sectores_esperados(estacion: str) -> int:

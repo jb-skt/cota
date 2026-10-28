@@ -27,13 +27,61 @@ async function json(ruta) {
   return r.json();
 }
 
+/* ------------------------------------------------------------ estaciones */
+
+/** Las estaciones de la web. Baqueira es la piloto: sin elegir otra, todo se
+ *  carga de donde siempre. Formigal-Panticosa (segunda estación, fase 2) tiene
+ *  dos panoramas, uno por dominio («zonas»), y una sola previsión con sus
+ *  cinco valles. `completa: false` = aún sin lo que sólo tiene Baqueira:
+ *  observación en directo, plan del día, «Modelos», nieve por zona y
+ *  travesía (docs/ROADMAP.md, paso 7). */
+export const ESTACIONES = {
+  'baqueira-beret': {
+    nombre: 'Baqueira Beret', datos: '../datos/', completa: true,
+    // lat/lon: origen del panorama (construccion/escenario.py), donde se
+    // calculan el sol y la luna.
+    zonas: { baqueira: { nombre: 'Baqueira Beret', datos: '../datos/', lat: 42.70, lon: 0.96 } },
+  },
+  'formigal-panticosa': {
+    nombre: 'Formigal-Panticosa', datos: '../datos/formigal-panticosa/', completa: false,
+    zonas: {
+      formigal: { nombre: 'Formigal', datos: '../datos/formigal-panticosa/formigal/', lat: 42.775, lon: -0.405 },
+      panticosa: { nombre: 'Panticosa', datos: '../datos/formigal-panticosa/panticosa/', lat: 42.706, lon: -0.270 },
+    },
+  },
+};
+export const PILOTO = 'baqueira-beret';
+
+function leeGuardado(clave) {
+  try { return localStorage.getItem(clave); } catch { return null; }
+}
+
+/** Estación y zona de esta visita: la de la URL (`?estacion=…&zona=…`) o, si
+ *  no hay, la última elegida en este navegador. Sin ninguna, Baqueira. Las
+ *  páginas que sólo existen para Baqueira (el plan) la piden con `forzada`. */
+export function estacionActual(forzada = null) {
+  const q = new URLSearchParams(location.search);
+  let id = forzada || q.get('estacion') || leeGuardado('cota.estacion') || PILOTO;
+  if (!ESTACIONES[id]) id = PILOTO;
+  const est = ESTACIONES[id];
+  let zona = q.get('zona') || leeGuardado(`cota.zona.${id}`);
+  if (!est.zonas[zona]) zona = Object.keys(est.zonas)[0];
+  const z = est.zonas[zona];
+  return { id, zona, ...est, dirZona: z.datos, lat: z.lat, lon: z.lon };
+}
+
+/** Ruta, relativa a este módulo, de un fichero del panorama de la zona
+ *  actual (ráster de superficie, láminas de relieve). */
+export const rutaZona = fichero => `${estacionActual().dirZona}${fichero}`;
+
 /** Vuelve a pedir la previsión y la nieve. La previsión se regenera sola
  *  cuatro veces al día (actualiza.sh en GitHub Actions): una pestaña abierta
  *  desde por la mañana no debe seguir enseñando la pasada de la noche. */
-export async function recargaPrevision() {
+export async function recargaPrevision(forzada = null) {
+  const est = estacionActual(forzada);
   const [prevision, nieve] = await Promise.all([
-    json('../datos/prevision.json'),
-    json('../datos/nieve_zonas.json').catch(() => null),
+    json(`${est.datos}prevision.json`),
+    est.completa ? json(`${est.datos}nieve_zonas.json`).catch(() => null) : null,
   ]);
   return { prevision, nieve };
 }
@@ -41,24 +89,29 @@ export async function recargaPrevision() {
 /** Carga el paquete completo: geometría, previsión, nieve modelada y
  *  operativa. Si falla la meteorología se conserva el relieve y se dice que
  *  no hay datos, nunca se sustituye en silencio por demo. */
-export async function cargar() {
-  const panorama = await json('../datos/panorama.json');
+export async function cargar(forzada = null) {
+  const est = estacionActual(forzada);
+  const panorama = await json(`${est.dirZona}panorama.json`);
   const resultado = { panorama, prevision: null, nieve: null, laminas: null, errorMeteo: null };
   try {
     // La previsión sale del motor COTA (export_prevision.py), no de terceros.
-    resultado.prevision = await json('../datos/prevision.json');
+    resultado.prevision = await json(`${est.datos}prevision.json`);
   } catch (e) {
     resultado.errorMeteo = e.message;
   }
-  try {
-    resultado.nieve = await json('../datos/nieve_zonas.json');
-  } catch { /* opcional */ }
+  if (est.completa) {
+    try {
+      resultado.nieve = await json(`${est.datos}nieve_zonas.json`);
+    } catch { /* opcional */ }
+  }
   // Láminas de relieve: una misma montaña con N estados de luz.
-  resultado.laminas = await json('../datos/relieve/laminas.json');
+  resultado.laminas = await json(`${est.dirZona}relieve/laminas.json`);
   // Ladera y horizonte de cada pista (rutas_sol.py): base de la ruta del día.
-  try {
-    resultado.pistasSol = await json('../datos/pistas_sol.json');
-  } catch { /* sin él no hay ruta, el resto de la página sigue */ }
+  if (est.completa) {
+    try {
+      resultado.pistasSol = await json(`${est.datos}pistas_sol.json`);
+    } catch { /* sin él no hay ruta, el resto de la página sigue */ }
+  }
   return resultado;
 }
 

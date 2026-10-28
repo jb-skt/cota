@@ -16,6 +16,8 @@
  * efecto "decorativo" que no responda a un dato.
  */
 
+import { rutaZona } from './datos.js';
+
 const COLOR = {
   noche: '#071729', navy: '#0B1F33', tecnico: '#176CE9',
   glaciar: '#67C8EB', hielo: '#F4F8FB', pizarra: '#7893A8', naranja: '#FF6B2C',
@@ -383,7 +385,7 @@ export class Mundo {
     this.laminaActual = elegida.fichero;
     const entra = this.imgs[1 - this.imgActiva];
     const sale = this.imgs[this.imgActiva];
-    const url = new URL(`../datos/relieve/${elegida.fichero}`, import.meta.url).href;
+    const url = new URL(rutaZona(`relieve/${elegida.fichero}`), import.meta.url).href;
     const pintar = () => {
       entra.style.opacity = '1';
       sale.style.opacity = '0';

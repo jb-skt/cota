@@ -55,6 +55,9 @@ CTX = ssl.create_default_context(cafile=certifi.where())
 # margen. Al oeste llega a Astún (relation/3479356), que se descarta en
 # SECTOR_DE: un remonte sin sector no entra.
 BBOX = (42.68, -0.48, 42.84, -0.20)        # sur, oeste, norte, este
+# El MDT llega 4 km más al sur: detrás de Panticosa, vista desde el pueblo,
+# está la cresta de Peña Roya (42,68), que el panorama necesita entera.
+BBOX_MDT = (42.64, -0.48, 42.84, -0.20)
 ESPEJOS = [
     "https://overpass-api.de/api/interpreter",
     "https://maps.mail.ru/osm/tools/overpass/api/interpreter",
@@ -142,7 +145,7 @@ def main() -> None:
     DIR.mkdir(parents=True, exist_ok=True)
     doc = consulta_overpass()
     if not (RAIZ / "cache" / "dem" / MOSAICO).exists():
-        s, o, n, e = BBOX
+        s, o, n, e = BBOX_MDT
         dem_descarga.main(s, n, o, e, salida=MOSAICO)
     dem = Dem(RAIZ / "cache" / "dem" / MOSAICO)
 

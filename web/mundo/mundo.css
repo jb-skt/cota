@@ -330,6 +330,15 @@ input, select, textarea { font-size: 16px; }
   .mu-seg--demo button[aria-pressed="true"]:hover { background: var(--alerta); }
 }
 
+/* Selector de estación en la cabecera: el mismo control segmentado del libro
+   de marca (§12). Una opción por panorama: Baqueira Beret | Formigal |
+   Panticosa. */
+.mu-estaciones { flex: none; }
+.mu-estaciones button { min-height: 30px; padding: 5px 10px; white-space: nowrap; }
+@media (max-width: 760px) {
+  .mu-estaciones button { font-size: 11px; padding: 4px 7px; }
+}
+
 /* --------------------------------------------------------------- editor */
 .mu-seg__solo {
   border: 1px solid var(--linea); background: #E6EEF4; color: #2F4C66;

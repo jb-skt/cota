@@ -20,10 +20,6 @@ datos_cota/*.sqlite
 datos_cota/*.sqlite-wal
 datos_cota/*.sqlite-shm
 
-# Previsión de las estaciones que aún no tienen página (D-19): se rehace en
-# cada actualización y no se publica.
-datos_cota/estaciones/
-
 # EXCEPCIÓN · la validación del descenso por altitud SÍ se versiona. No es
 # caché: es la evidencia de una afirmación que está en la documentación, y a
 # diferencia de la base de datos NO se puede regenerar, porque NOMADS sólo

@@ -6,6 +6,7 @@
  */
 
 import { cargar, recargaPrevision, indiceDeHora, instanteDe, escenarios, operativaReal, operativaDemo,
+  rutaZona, estacionActual,
          documentoDemo, PRESETS, PERILLAS_DEFECTO } from './datos.js';
 
 // El plan del día vive en su propia página: los enlaces viejos a la
@@ -121,6 +122,8 @@ function leeURL() {
   if (q.has('dia') && /^\d{4}-\d{2}-\d{2}$/.test(q.get('dia'))) app.dia = q.get('dia');
   app.sector = vale('sector', sectores) ?? app.sector;
   // Lo guardado puede ser de otra versión: si no vale, el de por defecto.
+  // Fuera de Baqueira el sector por defecto es el primero del panorama.
+  if (!sectores.includes(PV_DEFECTO.sector)) PV_DEFECTO.sector = sectores[0];
   if (!sectores.includes(app.prev.sector)) app.prev.sector = PV_DEFECTO.sector;
   if (!COTAS_PREV.includes(app.prev.nivel)) app.prev.nivel = PV_DEFECTO.nivel;
   app.prev.sector = vale('prev_sector', sectores) ?? app.prev.sector;
@@ -228,7 +231,8 @@ function pintaTodo() {
   const i = indiceActivo(doc);
   const estado = normaliza(doc, i);
   const fecha = fechaDe(doc, i);
-  const luz = luzDe(estado, fecha);
+  const est = estacionActual();
+  const luz = luzDe(estado, fecha, est.lat, est.lon);
   const operativa = doc.origen === 'demo'
     ? operativaDemo(app.pano)
     : operativaReal(app.pano, app.nieve, doc);
@@ -255,7 +259,7 @@ function pintaTodo() {
     esc ? 'Datos del tiempo inventados' : `${hora} · modelo ${haceCuanto(doc.generado_en)}`);
   $('subtitulo').innerHTML = esc
     ? `${ui.sello('demo')} · <b>${esc.titulo}</b>. ${esc.descripcion}`
-    : `${ui.sello('prevision')} · Modelo COTA: GFS, IFS e ICON-EU bajados a la altitud real de 12 puntos de la estación. No es observación.`;
+    : `${ui.sello('prevision')} · Modelo COTA: GFS, IFS e ICON-EU bajados a la altitud real de ${Object.values(doc.sectores).reduce((n, s) => n + Object.keys(s.cotas).length, 0)} puntos de la estación. No es observación.`;
 
   // Sin parte oficial por remonte, los vehículos están quietos (libro §15).
   $('notaVida').textContent = `${notaVida} Remontes: sin parte oficial, vehículos quietos.`;
@@ -266,7 +270,8 @@ function pintaTodo() {
     `Relieve: <b>IGN · MDT05 (5 m)</b>, en proyección oblicua paralela con la altura exagerada ` +
     `${String(app.pano.proyeccion.exageracion_vertical).replace('.', ',')}×. Pistas y remontes: <b>OpenStreetMap</b> (ODbL). ` +
     `Meteorología: <b>${app.prevision ? 'motor COTA (GFS · IFS · ICON-EU)' : 'no disponible'}</b>. ` +
-    `Sol y luna calculados para 42,70° N 0,96° E. ` +
+    `Sol y luna calculados para ${est.lat.toFixed(2).replace('.', ',')}° N ` +
+    `${Math.abs(est.lon).toFixed(2).replace('.', ',')}° ${est.lon < 0 ? 'O' : 'E'}. ` +
     `La posición del astro sobre la panorámica es aproximada: en una proyección ` +
     `paralela no existe una posición exacta en pantalla.`;
 
@@ -546,6 +551,22 @@ function cierraPanel() {
   if (volver && app.abridor) document.querySelector(app.abridor)?.focus({ preventScroll: true });
 }
 
+/* ------------------------------------------------------------- estación */
+
+/** Lo que cambia de una estación a otra fuera de los datos: el nombre (el del
+ *  panorama: Formigal o Panticosa) y los enlaces a lo que sólo existe para
+ *  Baqueira (plan, modelos y travesía; ROADMAP, paso 7). Se elige en la
+ *  cabecera (estacion.js). */
+function pintaEstacion(est) {
+  const nombre = est.zonas[est.zona].nombre;
+  document.title = `COTA · ${nombre} ahora`;
+  // Con un index.html viejo en la caché del navegador no existe.
+  if ($('nombreEstacion')) $('nombreEstacion').textContent = nombre;
+  if (!est.completa) {
+    for (const a of document.querySelectorAll('.mu-nav a[href="plan.html"], .mu-nav a[href="modelos.html"], .mu-nav a[href="travesia.html"]')) a.hidden = true;
+  }
+}
+
 /* --------------------------------------------------------------- arranque */
 
 async function inicia() {
@@ -558,6 +579,7 @@ async function inicia() {
     return;
   }
   app.pano = paquete.panorama;
+  pintaEstacion(estacionActual());
   app.prevision = paquete.prevision;
   app.nieve = paquete.nieve;
   app.pistasSol = paquete.pistasSol;
@@ -574,7 +596,7 @@ async function inicia() {
   // proporción y, con object-fit: fill, las láminas se aplastaban.
   $('escenaWrap').style.setProperty('--prop', `${app.pano.ancho} / ${app.pano.alto}`);
   app.sup = await new Superficie(app.pano)
-    .carga(new URL(`../datos/${app.pano.raster.fichero}?v=${version}`, import.meta.url).href);
+    .carga(new URL(`${rutaZona(app.pano.raster.fichero)}?v=${version}`, import.meta.url).href);
   app.mundo = new Mundo($('escena'), app.pano, app.sup, paquete.laminas);
   window.__mundo = app.mundo;   // sonda para ver_mundo.js / perfilado
 
@@ -664,7 +686,8 @@ async function inicia() {
     if (estrecho) {
       // arranca centrado en Baqueira, que es el corazón de la estación
       const w = $('escenaWrap');
-      const bq = app.pano.sectores.find(s => s.id === 'baqueira');
+      const bq = app.pano.sectores.find(s => s.id === 'baqueira')
+        ?? app.pano.sectores[Math.floor(app.pano.sectores.length / 2)];
       if (bq) w.scrollLeft = (bq.cx / app.pano.ancho) * w.scrollWidth - w.clientWidth / 2;
     }
   };

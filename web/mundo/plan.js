@@ -9,7 +9,7 @@
  * etapa abierta) va en la dirección, para poder compartirla.
  */
 
-import { cargar, indiceDeHora } from './datos.js';
+import { cargar, indiceDeHora, PILOTO } from './datos.js';
 import { normaliza } from './meteo.js';
 import { pintaRuta, ENTRADAS, NIVELES_ESQUI, ORDEN } from './ruta.js';
 import * as ui from './ui.js';
@@ -87,7 +87,8 @@ async function inicia() {
   const cont = $('ruta');
   let paquete;
   try {
-    paquete = await cargar();
+    // El plan del día sólo existe para Baqueira (Formigal: fase 3).
+    paquete = await cargar(PILOTO);
   } catch (e) {
     cont.innerHTML = `<p class="pv-nota">No se han podido cargar las pistas y la previsión (${e.message}).</p>`;
     return;

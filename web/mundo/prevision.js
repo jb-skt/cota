@@ -288,7 +288,8 @@ function titular(r, dia, suelo) {
   if (suelo.estado === 'poca') {
     return `${cuando}, poca nieve acumulada: menos de 30 cm en el sensor de Bonaigua. Sin el parte no se sabe si hay nieve fabricada.`;
   }
-  const sinDato = suelo.estado === 'sin_datos' ? ' Sin datos del sensor de nieve.' : '';
+  const sinDato = suelo.estado !== 'sin_datos' ? ''
+    : suelo.s && suelo.s.estacion === null ? ' Sin sensor de nieve en la estación.' : ' Sin datos del sensor de nieve.';
   return titularTiempo(r, cuando) + sinDato;
 }
 
@@ -360,6 +361,8 @@ export function pintaDia(cont, doc, pano, normaliza, op) {
   // lo primero que hay que saber; con nieve, va al lado del mejor momento.
   const nieveDonde = suelo.cm != null && suelo.s?.estacion
     ? `Nieve natural medida en ${suelo.s.estacion.nombre} (${miles(suelo.s.estacion.m)} m)${suelo.nueva >= 1 ? ', más la prevista' : ''}. No es el parte de la estación`
+    : suelo.s && suelo.s.estacion === null
+    ? 'La estación no tiene un sensor de nieve abierto que COTA pueda usar'
     : 'El sensor de nieve no ha dado lecturas';
   const franjaPie = sinNieve
     ? nieveDonde
