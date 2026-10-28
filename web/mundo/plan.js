@@ -13,6 +13,7 @@ import { cargar, indiceDeHora, PILOTO } from './datos.js';
 import { normaliza } from './meteo.js';
 import { pintaRuta, ENTRADAS, NIVELES_ESQUI, ORDEN } from './ruta.js';
 import * as ui from './ui.js';
+import { vigencia, paraRuta } from './parte.js';
 
 const $ = id => document.getElementById(id);
 
@@ -70,6 +71,8 @@ function escribeURL() {
   pon('plan_sin_negras', plan.sinNegras ? '1' : null);
   pon('plan_zonas', plan.zonas.length ? plan.zonas.join(',') : null);
   pon('etapa', plan.sel ? String(plan.sel) : null);
+  // La demostración del parte (?demo=parte) se conserva al cambiar opciones.
+  pon('demo', new URLSearchParams(location.search).get('demo'));
   const qs = q.toString() ? `?${q}` : '';
   if (qs === location.search) return;
   try { history.replaceState(history.state, '', `${location.pathname}${qs}`); } catch { /* igual */ }
@@ -106,6 +109,8 @@ async function inicia() {
     pintaRuta(cont, doc, paquete.panorama, paquete.pistasSol, normaliza, {
       fecha: plan.dia, iAhora: indiceDeHora(doc, new Date()), ...plan, lamina, recalcula,
       afluencia: doc.afluencia || null,   // colas medidas, cuando las haya
+      // Cierres del parte de Baqueira, sólo para su día (hoy, sin parte).
+      parte: paraRuta(paquete.parte, vigencia(paquete.parte), paquete.pistasSol),
       alCambiar: v => {
         if (v.fecha) plan.dia = v.fecha;
         if (v.inicio) { plan.inicio = v.inicio; guarda('cota.ruta.inicio', v.inicio); }

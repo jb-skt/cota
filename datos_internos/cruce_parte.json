@@ -1,0 +1,36 @@
+{
+  "nota": "Excepciones del cruce entre el parte de Baqueira y los trazados de OpenStreetMap (cota/parte.py → cruza_grupo). Claves: nombre de la estación normalizado (sin acentos ni signos, en minúsculas). Valor: nombres de OSM, o [] si OSM no tiene su trazado. Sólo nombres, que también están en el plano de pistas y en OSM: ningún estado del parte. Comprobado a mano el 2026-10-27 con el color de la pista y su posición; lo dudoso va en «por_confirmar» y NO se aplica.",
+  "pistas": {
+    "pla de baqueira 1": ["Pla de Baqueira Azul"],
+    "pla de baqueira 2": ["Pla de Baqueira"],
+    "salida cara nord": ["Sortida Cara Nord"],
+    "rabada": ["Rabadá BIS;Rabadá baby"],
+    "pales der arias": ["Pales der Arias 1"],
+    "audi ski kronos": ["AUDI Ski chrono"],
+    "cresta de bonaigua": ["Cresta de la Bonaigua"]
+  },
+  "remontes": {
+    "tcd cap del port": []
+  },
+  "aparcamientos": {
+    "parking 1500": "baqueira",
+    "parking orri": "orri",
+    "parking beret": "beret",
+    "parking bonaigua": "bonaigua"
+  },
+  "por_confirmar": {
+    "pistas": {
+      "pales der arias": "¿también «Pales der Arias 2»? En OSM es un tramo fácil de 1.994 a 1.897 m; la estación la da negra.",
+      "cresta de bonaigua": "¿también «Cresta de Bonaigua BIS» (2.221–2.190 m)?",
+      "ta argulls 1": "La estación tiene «Ta Argulls 1» (azul) y «2» (roja), las dos en Baqueira. OSM tiene una «Ta Argulls» en Baqueira (roja por altura) y otra en Bonaigua. Hoy las dos de la estación caen sobre la de Baqueira.",
+      "ta baciver": "¿Es «Ta TQ Baciver» de OSM?",
+      "stadium fdez ochoa": "¿Es «Slalom Beret» de OSM?",
+      "funpark": "¿Es el «Snowpark» que OSM pone en Baciver?",
+      "lebre 2": "OSM no tiene una segunda Lebre."
+    },
+    "remontes": {
+      "tq fernandez ochoa": "¿Es el «TQ Stadium» de OSM (Beret, 1.844–2.228 m)?",
+      "tq pla de beret": "¿Es el «Telesquí Beret» de OSM (Beret, 1.838–1.875 m)?"
+    }
+  }
+}

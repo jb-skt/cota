@@ -38,7 +38,7 @@ tengan, y `miembros` dice cuántos son.
 
 Otras estaciones del catálogo (`cota/estaciones.py`) con `--estacion`: la
 misma previsión, en `web/datos/<estacion>/prevision.json` (la lee la portada
-con `?estacion=`; D-19: no se publicó hasta tener página). Sus nombres y
+con `?estacion=`; no se publicó hasta tener página). Sus nombres y
 referencias salen del catálogo y no del panorama, y sin estación de
 observación abierta no hay `observado` y la nieve acumulada es «sin datos»
 (nunca se toma la de otra estación). La ingesta es una sola para todas: los

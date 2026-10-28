@@ -24,6 +24,7 @@ import * as ui from './ui.js';
 import { pintaDia, pintaPrevision, partes } from './prevision.js';
 import { pintaSemana } from './semana.js';
 import { Vida, cedeAlTiempo } from './vida.js';
+import { vigencia, porSector, remontesAbiertos, resumenEstacion, cargaParte, PARTE_DIRECTO } from './parte.js';
 
 const $ = id => document.getElementById(id);
 
@@ -236,6 +237,14 @@ function pintaTodo() {
   const operativa = doc.origen === 'demo'
     ? operativaDemo(app.pano)
     : operativaReal(app.pano, app.nieve, doc);
+  // El parte de Baqueira (parte.js): hoy, «pendiente»; con él, la apertura de
+  // cada sector, su nieve y los remontes que se mueven.
+  const vig = vigencia(app.parte);
+  const ps = porSector(app.pano, app.parte, vig);
+  if (ps) for (const id of Object.keys(operativa)) operativa[id].parte = ps[id] || null;
+  const abiertos = remontesAbiertos(app.parte, vig);
+  const firmaVeh = [...abiertos].sort().join('|');
+  if (firmaVeh !== app.firmaVeh) { app.firmaVeh = firmaVeh; app.vida.vehiculos(abiertos); }
 
   // La nieve acumulada medida decide si el viento puede levantar nieve en
   // las crestas; los escenarios no la traen y sólo cuenta lo que nieva.
@@ -243,8 +252,8 @@ function pintaTodo() {
   // Esquiadores del instante mirado y, encima, que el tiempo mande.
   const notaVida = app.vida.afluencia(fecha, doc.afluencia || null);
   cedeAlTiempo($('escena'), estado);
-  ui.pintaResumenes($('resumenes'), app.pano, estado, luz, app.sector);
-  ui.pintaChipsSector($('chipsSector'), app.pano, estado, luz, app.sector);
+  ui.pintaResumenes($('resumenes'), app.pano, estado, luz, app.sector, ps);
+  ui.pintaChipsSector($('chipsSector'), app.pano, estado, luz, app.sector, ps);
   pintaBloquesPrevision(app.fuente === 'real' && !app.editor ? i : -1);
 
   // subtítulo: qué se está mirando y de dónde sale
@@ -262,7 +271,9 @@ function pintaTodo() {
     : `${ui.sello('prevision')} · Modelo COTA: GFS, IFS e ICON-EU bajados a la altitud real de ${Object.values(doc.sectores).reduce((n, s) => n + Object.keys(s.cotas).length, 0)} puntos de la estación. No es observación.`;
 
   // Sin parte oficial por remonte, los vehículos están quietos (libro §15).
-  $('notaVida').textContent = `${notaVida} Remontes: sin parte oficial, vehículos quietos.`;
+  $('notaVida').textContent = vig.apertura
+    ? `${notaVida} Remontes: se mueven los abiertos según ${vig.demo ? 'el parte de demostración' : `el parte de las ${vig.hora}`}.`
+    : `${notaVida} Remontes: sin parte oficial vigente, vehículos quietos.`;
   $('notaEscena').textContent = esc
     ? 'Escenario simulado sobre el relieve real. Los valores del tiempo son inventados.' : '';
 
@@ -270,6 +281,7 @@ function pintaTodo() {
     `Relieve: <b>IGN · MDT05 (5 m)</b>, en proyección oblicua paralela con la altura exagerada ` +
     `${String(app.pano.proyeccion.exageracion_vertical).replace('.', ',')}×. Pistas y remontes: <b>OpenStreetMap</b> (ODbL). ` +
     `Meteorología: <b>${app.prevision ? 'motor COTA (GFS · IFS · ICON-EU)' : 'no disponible'}</b>. ` +
+    `Apertura: <b>${vig.apertura ? (vig.demo ? 'parte de demostración, inventado' : `parte oficial de Baqueira Beret (${vig.hora})`) : 'sin parte oficial'}</b>. ` +
     `Sol y luna calculados para ${est.lat.toFixed(2).replace('.', ',')}° N ` +
     `${Math.abs(est.lon).toFixed(2).replace('.', ',')}° ${est.lon < 0 ? 'O' : 'E'}. ` +
     `La posición del astro sobre la panorámica es aproximada: en una proyección ` +
@@ -314,7 +326,7 @@ function contextoBloques() {
 // «El día» sólo depende del día elegido y de la hora actual; la hora mirada
 // sólo cambia el resaltado de la rejilla. Rehacerlo en cada cambio de
 // «Momento» costaba maquetarlo entero.
-const firmaHoy = ({ iAhora }) => JSON.stringify([app.dia, iAhora]);
+const firmaHoy = ({ iAhora }) => JSON.stringify([app.dia, iAhora, app.parte?.actualizado_fuente ?? null, vigencia(app.parte).apertura]);
 
 function pintaHoy({ doc, iAhora, iSel }) {
   if (igualQueLoPintado('hoy', doc, firmaHoy({ iAhora }))) {
@@ -324,6 +336,7 @@ function pintaHoy({ doc, iAhora, iSel }) {
   pintado.hoy = { doc, firma: firmaHoy({ iAhora }) };
   pintaDia($('hoy'), doc, app.pano, normaliza, {
     fecha: app.dia, iAhora, iSel,
+    parte: { resumen: resumenEstacion(app.parte, vigencia(app.parte)) },
     alElegirDia: f => { app.dia = f; repinta('hoy'); },
     alElegirHora: (k, sector) => { if (sector) ponSectorPrev(sector); verHora(k); },
   });
@@ -583,6 +596,7 @@ async function inicia() {
   app.prevision = paquete.prevision;
   app.nieve = paquete.nieve;
   app.pistasSol = paquete.pistasSol;
+  app.parte = paquete.parte;
   app.laminas = paquete.laminas;
   app.escenarios = escenarios(app.pano);
 
@@ -625,7 +639,10 @@ async function inicia() {
   // Los escenarios de demostración son datos inventados: fuera de la
   // portada. Salen con ?demo, o sin previsión, cuando lo que se ve ya es un
   // escenario y hay que poder saber cuál.
-  $('demo').hidden = !new URLSearchParams(location.search).has('demo') && !!app.prevision;
+  // ?demo=parte es otra demostración (el parte inventado, parte.js): no abre
+  // los escenarios del tiempo.
+  const qDemo = new URLSearchParams(location.search).get('demo');
+  $('demo').hidden = (qDemo === null || qDemo === 'parte') && !!app.prevision;
   leeURL();
   controles();
   iniciaEditor();
@@ -726,6 +743,16 @@ async function inicia() {
     } catch { /* sin red: se queda lo que había, que dice de qué hora es */ }
   };
   setInterval(refresca, 30 * 60000);
+  // El parte, más a menudo: es un fichero pequeño y la apertura cambia en el
+  // día. Con lectura en directo (PARTE_DIRECTO), cada 5 min. La demostración
+  // no se recarga.
+  // Sólo Baqueira tiene parte (las demás estaciones arrancan con null).
+  if (estacionActual().completa && new URLSearchParams(location.search).get('demo') !== 'parte') {
+    setInterval(async () => {
+      const nuevo = await cargaParte(new URL('../datos/parte.json', import.meta.url).href);
+      if (nuevo && JSON.stringify(nuevo) !== JSON.stringify(app.parte)) { app.parte = nuevo; repinta(); }
+    }, (PARTE_DIRECTO ? 5 : 10) * 60000);
+  }
   document.addEventListener('visibilitychange', () => {
     if (!document.hidden && Date.now() - pedidaEn > 30 * 60000) refresca();
   });

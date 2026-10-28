@@ -439,6 +439,45 @@ input, select, textarea { font-size: 16px; }
 .mu-pastilla--espera { background: #FDF0DA; color: #8A5A08; }
 .mu-pastilla--sindatos { background: #E7EDF2; color: #4A5C6B; }
 .mu-pastilla i { font-style: normal; margin-right: 4px; }
+/* Estado operativo con el símbolo del libro (cap. 9, i-status-*): el icono
+   lleva el color del estado; la palabra, el texto oscuro de la pastilla. */
+.mu-pastilla { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
+.mu-pastilla .ico { width: 12px; height: 12px; flex: none; }
+.mu-pastilla--si .ico { color: var(--abierto); }
+.mu-pastilla--no .ico { color: var(--riesgo); }
+.mu-pastilla--espera .ico { color: var(--alerta); }
+.mu-pastilla--sindatos .ico { color: var(--sindatos); }
+.mu-pastilla b { font-weight: 800; letter-spacing: 0; }
+.mu-estado-txt--abierto { color: #11693A; } .mu-estado-txt--abierto .ico { color: var(--abierto); }
+.mu-estado-txt--cerrado { color: #9B2226; } .mu-estado-txt--cerrado .ico { color: var(--riesgo); }
+.mu-estado-txt--espera { color: #8A5A08; } .mu-estado-txt--espera .ico { color: var(--alerta); }
+.mu-estado-txt--sin_datos { color: #4A5C6B; } .mu-estado-txt--sin_datos .ico { color: var(--sindatos); }
+
+/* El parte en los resúmenes del hero y en la rejilla del teléfono */
+.mu-res__parte { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; margin-top: 6px; padding-top: 6px;
+  border-top: 1px solid var(--linea); font-size: 10.5px; color: var(--acero); }
+.mu-chip-sec__parte { display: inline-flex; align-items: center; gap: 4px; font-size: 10.5px; font-weight: 700; }
+.mu-chip-sec__parte .ico { flex: none; }
+
+/* Inventario con estados (ui.js → inventarioParte) */
+.mu-lista__estados li { flex-wrap: wrap; row-gap: 2px; }
+.mu-lista__estados li > span:first-of-type { display: inline-flex; align-items: center; gap: 7px; min-width: 9em; }
+.mu-lista__estados li > .mu-cota__ref { flex: 1 1 8em; }
+.mu-lista__cifras dd small { font-size: 12px; font-weight: 600; color: var(--acero); }
+
+/* «La estación hoy» (prevision.js → estacionHoy): métrica compacta del
+   libro, cap. 9 «Información de referencia». */
+.pv-parte { margin-top: 18px; max-width: 1240px; background: var(--carta); border: 1px solid var(--linea);
+  border-radius: 12px; padding: 14px 16px; }
+.pv-parte__cab { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 4px; }
+.pv-parte__cab h3 { margin: 0; font-size: 12px; letter-spacing: 1.6px; text-transform: uppercase; font-weight: 800; }
+.pv-parte__rej { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); column-gap: 24px; }
+.pv-parte__m { display: flex; align-items: center; gap: 11px; padding: 10px 0; border-bottom: 1px solid var(--linea); font-size: 12px; min-width: 0; }
+.pv-parte__m > span:nth-child(2) { flex: 1; min-width: 0; }
+.pv-parte__m > .ico { width: 14px; height: 14px; color: var(--sindatos); flex: none; }
+.pv-parte__m strong { font-size: 16px; font-weight: 700; }
+.pv-parte__m strong small, .pv-parte__m span small { font-size: 11px; font-weight: 500; color: var(--acero); }
+.pv-parte .pv-leyenda__nota { margin: 10px 0 0; display: block; }
 
 .mu-credito { margin: 0; padding: 0 var(--gutter) 18px; font-size: 10.5px; color: var(--acero); line-height: 1.55; }
 

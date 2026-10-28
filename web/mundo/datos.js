@@ -11,6 +11,8 @@
  *   demo       · inventado para probar el producto
  */
 
+import { cargaParte, parteDemo } from './parte.js';
+
 // Las cuatro categorías del libro de marca, con sus colores de marca.
 export const CATEGORIAS = {
   observado: { etiqueta: 'Observado', color: '#22C55E' },
@@ -127,6 +129,13 @@ export async function cargar(forzada = null) {
       resultado.pistasSol = await json(`${est.datos}pistas_sol.json`);
     } catch { /* sin él no hay ruta, el resto de la página sigue */ }
   }
+  // El parte de Baqueira (pipeline/parte.py). Hoy dice «pendiente de
+  // autorización»; con ?demo=parte se pinta uno inventado (parte.js). Las
+  // demás estaciones no tienen parte: null, y la web dice «sin parte».
+  resultado.parte = !est.completa ? null
+    : new URLSearchParams(location.search).get('demo') === 'parte'
+    ? parteDemo(panorama, resultado.pistasSol)
+    : await cargaParte(base(`${est.datos}parte.json`));
   return resultado;
 }
 
@@ -187,10 +196,9 @@ export function indiceDeHora(doc, fecha) {
 /** Estado de remontes y pistas.
  *
  * Los TOTALES son reales: salen de la geometría de OpenStreetMap proyectada
- * en panorama.py. Lo ABIERTO no: Baqueira no publica una API abierta y no se
- * hace scraping de su web sin permiso. Así que el adaptador declara que no
- * hay dato en vez de inventarlo, y queda listo para enchufar la fuente
- * oficial el día que exista.
+ * en panorama.py. Lo ABIERTO sale del parte de Baqueira (parte.js), que no se
+ * lee hasta que la estación lo autorice (D-05): mientras tanto el adaptador
+ * declara que no hay dato en vez de inventarlo.
  */
 export function operativaReal(panorama, nieve, doc = null) {
   const salida = {};

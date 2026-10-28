@@ -84,6 +84,12 @@ sigue, por orden, y lo que espera una decisión.
    autorización (D-05). Mientras tanto, la nieve acumulada sale de la XEMA
    de Bonaigua (nieve natural en un punto), y sin nieve la web ya no dice que
    se puede esquiar.
+   **Preparado el 2026-10-28** (`docs/PARTE.md`): conector, cruce con OSM
+   (34/36 remontes y 101/132 pistas), filtro de sensores, archivo para
+   verificar y todos los visuales (hero, panel, «La estación hoy», plan,
+   vehículos), con candado en el registro de fuentes. Se ve con
+   `?demo=parte`. Fuera de su web la estación responde 403: la autorización
+   tiene que traer una vía de acceso.
 3. **Afluencia real.** El módulo `web/mundo/afluencia.js` está listo para
    colas medidas por remonte y hora en `prevision.json → afluencia`. Falta la
    fuente: webcams públicas de la estación, tornos o el parte.
@@ -136,13 +142,13 @@ sigue, por orden, y lo que espera una decisión.
      byte a byte salvo `generado_en` (comparada con la de `main` sobre la
      misma base). `comprueba_publicacion --estacion` aplica las mismas
      reglas. En `actualiza.sh` va detrás de Baqueira y nunca la bloquea; si
-     falla, el fichero se borra. **No se publica hasta la fase 2** (D-19,
-     decidido por Javier el 2026-10-28): queda fuera de `web/` y no se
-     versiona.
+     falla, el fichero se borra. No se publicó hasta tener página
+     (decidido por Javier el 2026-10-28): en la fase 1 quedaba fuera de
+     `web/`.
    - **Sin observación**: `observado` = null y `nieve_suelo` «sin datos». La
      XEMA es sólo de Cataluña. Lo más cercano es el SAIH Ebro (Sarrios-Formigal
      N014, 1.800 m, dentro de la estación; Izas N002, 2.080 m; Bachimaña N004,
-     sobre Panticosa), pendiente en `cota/registro.py → saih_ebro` (D-18). Sarrios
+     sobre Panticosa), pendiente en `cota/registro.py → saih_ebro` (D-19). Sarrios
      no mide altura de nieve. AEMET sin mirar: falta `AEMET_API_KEY`.
    - Coste (medido el 2026-10-28 en el Mac de 2017, rehaciendo la ingesta
      desde la caché HTTP con los puntos de antes y de ahora, dos veces):
@@ -173,7 +179,7 @@ sigue, por orden, y lo que espera una decisión.
      (flechas, Intro, Esc), como un combobox de ARIA. La portada carga de
      `web/datos/formigal-panticosa/` con `?estacion=formigal-panticosa&zona=…`;
      sin parámetro y sin elección guardada, Baqueira de siempre. La previsión
-     de Formigal se publica desde aquí (D-19 cerrada).
+     de Formigal se publica desde aquí.
    - Fuera de Baqueira la página no enseña lo que aún no tiene: sin Plan,
      Modelos ni Travesía en el menú; nieve acumulada «sin sensor de nieve en
      la estación»; sol y luna calculados en su origen.
@@ -186,7 +192,7 @@ sigue, por orden, y lo que espera una decisión.
    - «Modelos» (`export_modelos.py`) y la comparación con una predicción
      oficial (para Formigal sería la municipal de AEMET de Sallent de
      Gállego, id 22204; hace falta `AEMET_API_KEY`).
-   - Observación en directo y verificación: dependen de D-18 (SAIH Ebro).
+   - Observación en directo y verificación: dependen de D-19 (SAIH Ebro).
    - RGE ALTI del IGN francés si algún día se dibuja el Portalet desde el
      norte (al otro lado de la frontera el MDT05 vale 0).
    - La temporada que rotula la portada (1 dic – 12 abr) es la supuesta para
@@ -218,7 +224,8 @@ sigue, por orden, y lo que espera una decisión.
 | # | Decisión | Contexto |
 |---|---|---|
 | D-04 | ¿Contorno blanco en las pistas? | El libro pide gris de bajo contraste en el mini mundo; hoy el filete blanco sólo sale con la capa de dificultad |
-| D-05 | ¿Se pide a Baqueira autorización para leer su parte? | Lo publica en JSON, pero su aviso legal prohíbe reproducirlo sin autorización expresa. Sin él no hay apertura real ni espesor en pistas |
+| D-05 | ¿Se pide a Baqueira autorización para leer su parte? | Lo publica en JSON, pero su aviso legal prohíbe reproducirlo sin autorización expresa. Todo preparado y sin conectar; qué pedirles y los pasos del día de la autorización en `docs/PARTE.md` |
+| D-18 | ¿Dificultad oficial del parte en el plan? | La de OSM es incoherente en Baqueira (Dera Reina 1 y 2, azules, salen `easy` e `intermediate`). Cambia los planes. `docs/PARTE.md` |
 | D-07 | ¿Se corrige el sesgo frío del GFS (−0,9 °C)? | Medido con 637 casos de octubre: hace falta una temporada para fijarlo |
 | D-08 | ¿Se busca bajar de 1,26 °C de error? | Exige AROME u observación local, no más código |
 | D-09 | ¿Observación por debajo de 1.400 m? | No hay estación abierta entre 1.029 y 1.691 m: la inversión de valle no se puede medir |
@@ -227,7 +234,7 @@ sigue, por orden, y lo que espera una decisión.
 | D-14 | Factores de fusión del modelo de nieve | r ≈ 0,39 con cualquiera: congelados en 0,150 / 0,00050 |
 | D-15 | ¿Gradiente sólo con niveles por encima del terreno del modelo? | Hoy no se puede medir: de 925/900/850/700 hPa sólo 700 queda por encima del terreno de los tres modelos (1.760–2.306 m). Exige ingerir 600 o 500 hPa (~coste de dos campos más por paso) |
 | D-17 | Renovar la clave de Meteocat | Caduca el 31-10-2027: contestar al correo de renovación del SMC (la actualización avisa desde el 1-9-2027). Las fechas de temporada ya no hacen falta: desde el 2026-10-22 se consulta todo el año |
-| D-18 | ¿Se pide al SAIH Ebro permiso para leer sus telenivómetros? | Única observación abierta dentro de Formigal-Panticosa (Sarrios N014). El aviso legal de la CHE autoriza reproducir citando el origen, pero es genérico; su JSON no está documentado y la web sirve una cadena de certificados incompleta. Ver `cota/registro.py → saih_ebro` |
+| D-19 | ¿Se pide al SAIH Ebro permiso para leer sus telenivómetros? | Única observación abierta dentro de Formigal-Panticosa (Sarrios N014). El aviso legal de la CHE autoriza reproducir citando el origen, pero es genérico; su JSON no está documentado y la web sirve una cadena de certificados incompleta. Ver `cota/registro.py → saih_ebro` |
 
 ## Riesgos
 

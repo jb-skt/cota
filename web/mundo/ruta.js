@@ -18,7 +18,8 @@
  * temperatura y el viento en estado de la nieve (umbrales de abajo), los
  * tiempos de remonte y de bajada, y la ruta en sí. Es un criterio COTA, no
  * está validado contra observación y no es el parte de la estación. Supone
- * la estación innivada y todo abierto: el estado real necesita el parte.
+ * la estación innivada y todo abierto, salvo lo que el parte de ese mismo
+ * día dé por cerrado (`cierres`, parte.js → paraRuta).
  */
 
 import { posicionSolar } from './meteo.js';
@@ -309,13 +310,13 @@ function caminos(g, origen, permitido) {
     const vecinos = [];
     const id = Number(n.slice(1));
     if (n[0] === 'b') {
-      vecinos.push([`c${id}`, minSubida(g.remonte[id])]);
+      if (!g.cerrado?.has(id)) vecinos.push([`c${id}`, minSubida(g.remonte[id])]);
       for (const o of g.andando.get(n) || []) vecinos.push([o, 3]);
     } else if (n[0] === 'c') {
       for (const t of g.salen.get(id) || []) if (permitido(g.tramo[t])) vecinos.push([`t${t}`, 0]);
       for (const o of g.andando.get(n) || []) vecinos.push([o, 3]);
       // En telecabina también se baja: es como baja el debutante de 1800 a 1500.
-      if (g.remonte[id].tipo === 'gondola') vecinos.push([`b${id}`, minSubida(g.remonte[id])]);
+      if (g.remonte[id].tipo === 'gondola' && !g.cerrado?.has(id)) vecinos.push([`b${id}`, minSubida(g.remonte[id])]);
     } else {
       const t = g.tramo[id], m = minBajada(t);
       for (const o of t.sigue) if (permitido(g.tramo[o])) vecinos.push([`t${o}`, m]);
@@ -411,7 +412,8 @@ const gemelos = (a, b) => a.id === b.id || (metros(a.base, b.base) <= 250 && met
  * @returns {{ regimen, items, titular, nivel }} o null si no hay día.
  */
 export function calculaRuta(doc, pano, sol, normaliza,
-  { fecha, iAhora, nivel, inicio, afluencia, objetivo = 'A', desdeMin = null, durMin = null, sinNegras = false, zonas = [] }) {
+  { fecha, iAhora, nivel, inicio, afluencia, objetivo = 'A', desdeMin = null, durMin = null, sinNegras = false, zonas = [],
+    cierres = null }) {
   // Restricciones obligatorias: nivel (y negras fuera si se pide), horario,
   // duración, tipo de remonte, volver al coche. Criterio que se optimiza:
   // A, el tiempo y la nieve en cada pista; B, kilómetros y variedad.
@@ -420,8 +422,12 @@ export function calculaRuta(doc, pano, sol, normaliza,
   const porKm = objetivo === 'B';
   const prefiere = new Set(zonas || []);
   const g = grafoDe(sol);
+  // Lo que el parte da por cerrado ese día (parte.js → paraRuta): ni se sube
+  // en esos remontes ni se baja por esos tramos.
+  g.cerrado = new Set(cierres?.remontes || []);
+  const tramoCerrado = new Set(cierres?.tramos || []);
   const conector = t => !t.dif || t.dif === 'desconocida';
-  const permitido = t => conector(t) || nv.dif.includes(t.dif);
+  const permitido = t => !tramoCerrado.has(t.id) && (conector(t) || nv.dif.includes(t.dif));
   const pistas = sol.pistas.filter(p => nv.dif.includes(p.dificultad));
   const entrada = ENTRADAS.find(e => e.id === inicio) || ENTRADAS[0];
   const parking = sol.remontes.find(r => r.nombre === entrada.remonte) ||
@@ -433,6 +439,8 @@ export function calculaRuta(doc, pano, sol, normaliza,
     if (p.fecha === fecha && p.hora >= 7 && p.hora <= DIA_ESQUI.hasta) indices.push(i);
   }
   if (!indices.length || !parking) return null;
+  if (g.cerrado.has(parking.id)) return { regimen: null, items: [], nivel: nv, resumen: null,
+    titular: `El primer remonte desde ${entrada.etq}, ${parking.nombre}, está cerrado según el parte. Elige otro punto de partida.` };
   const reg = regimen(doc, fecha, normaliza);
 
   // Nota de cada pista a cada hora. Desde las 7 se acumula el sol.
@@ -477,7 +485,7 @@ export function calculaRuta(doc, pano, sol, normaliza,
     titular: 'Con esa hora de inicio y esa duración no da tiempo a esquiar antes del cierre (17:00).' };
 
   // Remontes que se pueden usar y sus bajadas para este nivel.
-  const usable = r => !(nv.sinSalir && r.sector !== entrada.sector) &&
+  const usable = r => !g.cerrado.has(r.id) && !(nv.sinSalir && r.sector !== entrada.sector) &&
     r.tipo !== 'rope_tow' && (r.tipo !== 'magic_carpet' || nv.id === 'debutante');
   const desde = new Map();
   for (const r of sol.remontes) {
@@ -972,10 +980,15 @@ function guardaPlan(clave, ruta) {
 
 const claveDe = (doc, fecha, iAhora, nivel, inicio, afluencia, x = {}) =>
   [doc.generado_en, fecha, iAhora, nivel, inicio, afluencia?.generado_en,
-   x.objetivo || 'A', x.desdeMin ?? '', x.durMin ?? '', x.sinNegras ? 1 : 0, (x.zonas || []).join(',')].join('|');
+   x.objetivo || 'A', x.desdeMin ?? '', x.durMin ?? '', x.sinNegras ? 1 : 0, (x.zonas || []).join(','),
+   x.cierres?.firma ?? ''].join('|');
 /** Las opciones del plan que no son día, nivel ni aparcamiento. */
-const extras = op => ({ objetivo: op.objetivo || 'A', desdeMin: op.desdeMin ?? null, durMin: op.durMin ?? null,
-                        sinNegras: !!op.sinNegras, zonas: op.zonas || [] });
+/** El parte sólo vale para su día: los demás días el plan supone todo
+ *  abierto. Con la estación entera cerrada no se quita nada: el plan sale
+ *  rotulado «Simulado», como sin nieve. */
+const cierresDe = (op, fecha) => (op.parte && op.parte.fecha === fecha && !op.parte.estacionCerrada ? op.parte.cierres : null);
+const extras = (op, fecha) => ({ objetivo: op.objetivo || 'A', desdeMin: op.desdeMin ?? null, durMin: op.durMin ?? null,
+                                 sinNegras: !!op.sinNegras, zonas: op.zonas || [], cierres: cierresDe(op, fecha) });
 
 function trabajador(doc, pano, sol) {
   if (calculador === false || typeof Worker === 'undefined') return null;
@@ -1018,18 +1031,35 @@ export function precalculaRuta(doc, pano, sol, op) {
   const tarde = partes(doc.horas[op.iAhora]).hora >= 16 && dias[0].fecha === partes(doc.horas[op.iAhora]).fecha && dias[1];
   const fecha = dias.some(d => d.fecha === op.fecha) ? op.fecha : (tarde ? dias[1] : dias[0]).fecha;
   const w = trabajador(doc, pano, sol);
-  if (w) pide(w, claveDe(doc, fecha, op.iAhora, op.nivel, op.inicio, op.afluencia, extras(op)),
-    { fecha, iAhora: op.iAhora, nivel: op.nivel, inicio: op.inicio, afluencia: op.afluencia, ...extras(op) }, false);
+  if (w) pide(w, claveDe(doc, fecha, op.iAhora, op.nivel, op.inicio, op.afluencia, extras(op, fecha)),
+    { fecha, iAhora: op.iAhora, nivel: op.nivel, inicio: op.inicio, afluencia: op.afluencia, ...extras(op, fecha) }, false);
 }
 
 /** Lo que probablemente se pulse después, en ese orden. */
 function adelanta(w, doc, dias, fecha, op) {
-  const x = extras(op);
-  const pon = (f, nivel, inicio) => pide(w, claveDe(doc, f, op.iAhora, nivel, inicio, op.afluencia, x),
-    { fecha: f, iAhora: op.iAhora, nivel, inicio, afluencia: op.afluencia, ...x }, false);
+  const pon = (f, nivel, inicio) => {
+    const x = extras(op, f);
+    pide(w, claveDe(doc, f, op.iAhora, nivel, inicio, op.afluencia, x),
+      { fecha: f, iAhora: op.iAhora, nivel, inicio, afluencia: op.afluencia, ...x }, false);
+  };
   for (const n of NIVELES_ESQUI) pon(fecha, n.id, op.inicio);
   for (const e of ENTRADAS) pon(fecha, op.nivel, e.id);
   for (const d of dias) pon(d.fecha, op.nivel, op.inicio);
+}
+
+/** Lo que el plan sabe del parte, en una frase. */
+function avisoParte(parte, pt) {
+  if (!parte) return 'Sin parte oficial vigente: supone abiertas todas las pistas y remontes. No es un itinerario operativo confirmado.';
+  if (!pt) return `El parte es del ${parte.fecha.split('-').reverse().join('/')}: para este día supone abiertas todas las pistas y remontes.`;
+  const de = pt.demo ? 'el parte de demostración (inventado)' : `el parte de Baqueira de las ${pt.hora}`;
+  if (pt.estacionCerrada) return `Según ${de}, no funciona ningún remonte.`;
+  const n = (k, uno, varios) => (k === 1 ? `1 ${uno}` : `${k} ${varios}`);
+  const fuera = [pt.cerrados.remontes && n(pt.cerrados.remontes, 'remonte', 'remontes'),
+                 pt.cerrados.pistas && n(pt.cerrados.pistas, 'pista', 'pistas')].filter(Boolean);
+  return `Con ${de}: ${fuera.length ? `fuera del plan ${fuera.join(' y ')}, cerrados o en espera` : 'todo lo que usa el plan está abierto'}.` +
+    (pt.sinParte === 1 ? ' 1 remonte del mapa no sale en el parte: se supone abierto.'
+      : pt.sinParte ? ` ${pt.sinParte} remontes del mapa no salen en el parte: se suponen abiertos.` : '') +
+    ' Puede cambiar durante el día.';
 }
 
 const MOVILIDAD = {
@@ -1104,9 +1134,13 @@ export function pintaRuta(cont, doc, pano, sol, normaliza, op) {
   // plan se calcula igual, con el tiempo real, pero se rotula «Simulado» y
   // se dice que hoy no se puede esquiar (lo pidió Javier para verlo fuera de
   // temporada).
-  const suelo = sueloDelDia(doc, fecha, op.iAhora, normaliza);
-  const simulado = suelo.estado === 'sin_nieve' || suelo.estado === 'poca';
-  const x = extras(op);
+  // El parte (parte.js → paraRuta) sólo cuenta el día que es suyo.
+  const pt = op.parte && op.parte.fecha === fecha ? op.parte : null;
+  const suelo = sueloDelDia(doc, fecha, op.iAhora, normaliza,
+    pt && { fecha: pt.fecha, pistas: pt.estacionCerrada ? 0 : 1, hora: pt.hora });
+  const cerrada = !!pt?.estacionCerrada;
+  const simulado = cerrada || suelo.estado === 'sin_nieve' || suelo.estado === 'poca';
+  const x = extras(op, fecha);
   const clave = claveDe(doc, fecha, op.iAhora, op.nivel, op.inicio, op.afluencia, x);
   const opCalculo = { fecha, iAhora: op.iAhora, nivel: op.nivel, inicio: op.inicio, afluencia: op.afluencia, ...x };
   // La otra alternativa (A ↔ B), para compararlas: se pide detrás.
@@ -1172,7 +1206,7 @@ export function pintaRuta(cont, doc, pano, sol, normaliza, op) {
     <section class="rt-config rt-controles" aria-label="Elige tu día">
       ${fila('Día', pestanasDia('ruta', dias, fecha))}
       ${fila('Nivel', seg('Nivel', NIVELES_ESQUI, op.nivel, 'nivel'), MOVILIDAD[op.nivel] || '')}
-      ${fila('Salgo de', seg('Punto de partida', ENTRADAS, op.inicio, 'inicio'))}
+      ${fila('Salgo de', seg('Punto de partida', ENTRADAS.map(e => (pt?.entradasCerradas.includes(e.id) ? { ...e, etq: `${e.etq} · cerrado` } : e)), op.inicio, 'inicio'))}
       ${fila('Horario', `<div class="rt-horario">
           <label class="rt-campo">Empiezo a las
             <input type="time" id="rtDesde" min="09:00" max="16:00" step="900" value="${hhmm(desde).padStart(5, '0')}"></label>
@@ -1194,7 +1228,7 @@ export function pintaRuta(cont, doc, pano, sol, normaliza, op) {
         ? '<span class="mu-natur mu-natur--sim">Simulado</span> Así sería con nieve'
         : '<span class="mu-natur mu-natur--est">Estimado</span> Propuesta COTA'}</p>
       <h2 class="mu-cap__tit">${calculando ? 'Calculando el plan…' : esc(ruta?.titular || 'Sin plan para este día')}</h2>
-      ${simulado ? `<p class="pv-nota rt-simulado">${esc(`${suelo.estado === 'poca' ? 'Poca nieve para esquiar' : 'No hay nieve para esquiar'}. Este recorrido es una simulación con el tiempo previsto de ese día, como si la estación estuviera innivada y abierta: no es una recomendación para ir.`)}</p>` : ''}
+      ${simulado ? `<p class="pv-nota rt-simulado">${esc(`${cerrada ? `La estación no tiene ningún remonte abierto según ${pt.demo ? 'el parte de demostración' : `su parte de las ${pt.hora}`}` : suelo.estado === 'poca' ? 'Poca nieve para esquiar' : 'No hay nieve para esquiar'}. Este recorrido es una simulación con el tiempo previsto de ese día, como si la estación estuviera innivada y abierta: no es una recomendación para ir.`)}</p>` : ''}
     </header></div>`;
 
   // Las dos alternativas, con objetivos distintos.
@@ -1234,7 +1268,7 @@ export function pintaRuta(cont, doc, pano, sol, normaliza, op) {
         <div><h3 class="rt-sub">Cambios previstos durante la jornada</h3>
           <p class="rt-nota-c">${cambios.length ? esc(cambios.join(' · ')) : 'Sin cambios de la valoración en la estación durante el plan.'}</p></div>
       </div>
-      <p class="rt-aviso">Sin parte oficial: supone abiertas todas las pistas y remontes. No es un itinerario operativo confirmado.</p>
+      <p class="rt-aviso">${esc(avisoParte(op.parte, pt))}</p>
     </section>`;
   // Los límites y el criterio, juntos al final, después del recorrido.
   const saber = `
@@ -1242,7 +1276,7 @@ export function pintaRuta(cont, doc, pano, sol, normaliza, op) {
       <ul class="rt-limites">
         <li>Recorrido sobre la red de pistas, remontes y enlaces de OpenStreetMap: verificable, pero no oficial.</li>
         <li>Horas, subidas y bajadas estimadas; colas ${op.afluencia ? 'medidas' : 'estimadas, sin datos de afluencia'}; estado de la nieve estimado, sin validar.</li>
-        <li>No usa tu ubicación: para rehacerlo desde otro sitio u otra hora, cámbialos arriba. Se rehace solo cuando llega una previsión nueva (cada 6 h); los cierres de remontes no, porque COTA no tiene el parte.</li>
+        <li>No usa tu ubicación: para rehacerlo desde otro sitio u otra hora, cámbialos arriba. Se rehace solo cuando llega una previsión nueva (cada 6 h)${op.parte ? ' o un parte nuevo de la estación' : '; los cierres de remontes no, porque COTA no tiene el parte'}.</li>
       </ul>`;
 
   const controles = () => {
