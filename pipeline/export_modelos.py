@@ -44,11 +44,11 @@ HORIZONTE_H = 72
 # Lo que la app enseña de cada modelo. Resolución y celda son de la rejilla
 # que se descarga, no del modelo en general.
 MODELOS = {
-    "gfs_0p25": {"nombre": "GFS", "organismo": "NOAA · EE. UU.",
+    "gfs_0p25": {"nombre": "GFS", "organismo": "NOAA (EE. UU.)",
                  "resolucion_km": 28, "rejilla": "0,25°"},
-    "ifs_oper_0p25": {"nombre": "IFS", "organismo": "ECMWF · Europa",
+    "ifs_oper_0p25": {"nombre": "IFS", "organismo": "ECMWF (Europa)",
                       "resolucion_km": 28, "rejilla": "0,25°"},
-    "icon_eu": {"nombre": "ICON-EU", "organismo": "DWD · Alemania",
+    "icon_eu": {"nombre": "ICON-EU", "organismo": "DWD (Alemania)",
                 "resolucion_km": 7, "rejilla": "0,0625°"},
 }
 PROVEEDOR = {"gfs_0p25": "noaa", "ifs_oper_0p25": "ecmwf", "icon_eu": "dwd"}

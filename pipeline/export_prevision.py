@@ -480,7 +480,8 @@ def main(estacion: str = PILOTO) -> None:
         "horas": [t.strftime("%Y-%m-%dT%H:%M") for t in locales[:n]],
         "horas_utc": [_iso(t) for t in instantes[:n]],
         "pasadas": {MODELOS[m]["nombre"]: r for m, r in pasadas.items()},
-        "atribucion": "Motor COTA · " + " · ".join(citas),
+        # Se muestra tal cual en el pie de la portada: sin «·» (docs/GUIA_EDITORIAL.md).
+        "atribucion": "Motor COTA con datos de " + "; ".join(c.replace(" · ", ", ") for c in citas),
         "metodo": ("Consenso COTA: cada modelo se baja a la cota real con su perfil "
                    "vertical y se combinan por mediana. GFS cada hora; IFS e ICON-EU "
                    "cada 3 h, interpolados en el tiempo entre pasos publicados."),

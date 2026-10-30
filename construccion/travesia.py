@@ -547,7 +547,7 @@ def main():
         "fuentes": ["Relieve: IGN MDT05 (CC BY 4.0)",
                     "Cimas e itinerarios: OpenStreetMap (ODbL)",
                     "Cimas sin pico en OSM y reseñas: camptocamp.org (CC BY-SA)",
-                    "Itinerarios: camptocamp.org (CC BY-SA) — lo derivado de ellos, con la misma licencia",
+                    "Itinerarios: camptocamp.org (CC BY-SA); lo derivado de ellos, con la misma licencia",
                     "Zonas y boletín de aludes: ICGC (consulta en directo; licencia de la capa por confirmar)"],
         "cimas": cimas,
         "itinerarios": itinerarios,

@@ -29,6 +29,32 @@ async function json(ruta) {
   return r.json();
 }
 
+/* ---------------------------------------------------- rótulos de los datos */
+
+// Los ficheros de datos nombran puntos y fuentes con «·» entre las partes
+// («TQ Baciver · llegada», «ECMWF · IFS (CC BY 4.0)»). En pantalla no se usa
+// ese separador (docs/GUIA_EDITORIAL.md): se da formato al cargar y los
+// ficheros se quedan como están.
+const PUNTO = /\s+·\s+/;
+export const sinPunto = (s, sep = ', ') => (s == null ? s : String(s).split(PUNTO).join(sep));
+/** «TQ Baciver · llegada» → «TQ Baciver (llegada)». */
+export function refPunto(s) {
+  if (s == null) return s;
+  const p = String(s).split(PUNTO);
+  return p.length < 2 ? p[0] : `${p.slice(0, -1).join(', ')} (${p.at(-1)})`;
+}
+/** Los rótulos de un panorama o de una previsión, ya sin «·». */
+function rotulos(doc) {
+  if (!doc) return doc;
+  if (doc.atribucion) doc.atribucion = sinPunto(doc.atribucion);
+  if (doc.fuentes?.relieve) doc.fuentes.relieve = sinPunto(doc.fuentes.relieve);
+  for (const s of Object.values(doc.sectores || {})) {
+    if (s.nombre) s.nombre = sinPunto(s.nombre, ' y ');
+    for (const c of Object.values(s.cotas || {})) if (c?.ref) c.ref = refPunto(c.ref);
+  }
+  return doc;
+}
+
 /* ------------------------------------------------------------ estaciones */
 
 /** Las estaciones de la web. Baqueira es la piloto: sin elegir otra, todo se
@@ -46,7 +72,7 @@ export const ESTACIONES = {
     zonas: {
       baqueira: {
         nombre: 'Baqueira Beret', datos: '../datos/', lat: 42.70, lon: 0.96,
-        region: "Val d'Aran · Lleida", alias: ['Baqueira', "Val d'Aran", 'Naut Aran'],
+        region: "Val d'Aran, Lleida", alias: ['Baqueira', "Val d'Aran", 'Naut Aran'],
         sectores: { beret: 'Beret', baciver: 'Baciver', baqueira: 'Baqueira', bonaigua: 'Bonaigua' },
       },
     },
@@ -56,12 +82,12 @@ export const ESTACIONES = {
     zonas: {
       formigal: {
         nombre: 'Formigal', datos: '../datos/formigal-panticosa/formigal/', lat: 42.775, lon: -0.405,
-        region: 'Valle de Tena · Huesca', alias: ['Formigal-Panticosa', 'Aramón', 'Sallent de Gállego'],
-        sectores: { sextas: 'Sextas · Tres Hombres', izas: 'Izas-Sarrios', anayet: 'Anayet', portalet: 'Portalet' },
+        region: 'Valle de Tena, Huesca', alias: ['Formigal-Panticosa', 'Aramón', 'Sallent de Gállego'],
+        sectores: { sextas: 'Sextas y Tres Hombres', izas: 'Izas-Sarrios', anayet: 'Anayet', portalet: 'Portalet' },
       },
       panticosa: {
         nombre: 'Panticosa', datos: '../datos/formigal-panticosa/panticosa/', lat: 42.706, lon: -0.270,
-        region: 'Valle de Tena · Huesca', alias: ['Formigal-Panticosa', 'Aramón'],
+        region: 'Valle de Tena, Huesca', alias: ['Formigal-Panticosa', 'Aramón'],
         sectores: { panticosa: 'Panticosa' },
       },
     },
@@ -97,7 +123,7 @@ export const rutaZona = fichero => `${estacionActual().dirZona}${fichero}`;
 export async function recargaPrevision(forzada = null) {
   const est = estacionActual(forzada);
   const [prevision, nieve] = await Promise.all([
-    json(`${est.datos}prevision.json`),
+    json(`${est.datos}prevision.json`).then(rotulos),
     est.completa ? json(`${est.datos}nieve_zonas.json`).catch(() => null) : null,
   ]);
   return { prevision, nieve };
@@ -108,11 +134,11 @@ export async function recargaPrevision(forzada = null) {
  *  no hay datos, nunca se sustituye en silencio por demo. */
 export async function cargar(forzada = null) {
   const est = estacionActual(forzada);
-  const panorama = await json(`${est.dirZona}panorama.json`);
+  const panorama = rotulos(await json(`${est.dirZona}panorama.json`));
   const resultado = { panorama, prevision: null, nieve: null, laminas: null, errorMeteo: null };
   try {
     // La previsión sale del motor COTA (export_prevision.py), no de terceros.
-    resultado.prevision = await json(`${est.datos}prevision.json`);
+    resultado.prevision = rotulos(await json(`${est.datos}prevision.json`));
   } catch (e) {
     resultado.errorMeteo = e.message;
   }
@@ -375,7 +401,7 @@ export const PRESETS = [
                       tipo: 'lluvia', viento: 26, niebla: 0.3, baseNube: 1800 }) },
 
   { id: 'nevada', titulo: 'Nevada', hora: 11,
-    descripcion: 'Nieva en Baciver mientras Beret aguanta despejado. Comprueba que la precipitación no se derrama sobre toda la estación.',
+    descripcion: 'Nieva en Baciver y Beret sigue despejado: la precipitación no pasa al resto de la estación.',
     sectores: { beret: { cielo: 'despejado', tBase: -5 },
                 baciver: { cielo: 'cubierto', tBase: -7, precip: 0.8, tipo: 'nieve', viento: 28, baseNube: 1900 },
                 baqueira: { cielo: 'intervalos', tBase: -4 },
@@ -452,8 +478,8 @@ export function documentoDemo(panorama, hora, porSector, meta = {}) {
     generado_en: new Date().toISOString(),
     origen: 'demo',
     horas: [marca],
-    atribucion: 'Escenario de demostración · valores inventados',
-    metodo: 'Datos SIMULADOS para probar el motor visual. La geografía y las cotas sí son reales.',
+    atribucion: 'Escenario de demostración con valores inventados',
+    metodo: 'Datos simulados para probar el motor visual. La geografía y las cotas son reales.',
     sectores,
     ...meta,
   };
@@ -483,7 +509,7 @@ export function operativaDemo(panorama, semilla = 1) {
       espesorCm: Math.round(55 + r() * 70),
       estadoNieve: estados[Math.floor(r() * estados.length)],
       origen: 'demo',
-      nota: 'Apertura y espesor SIMULADOS.',
+      nota: 'Apertura y espesor simulados.',
     };
   }
   return salida;

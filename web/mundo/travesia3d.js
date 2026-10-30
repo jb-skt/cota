@@ -120,7 +120,7 @@ export class Vista3D {
     });
     this.mapa.addControl(new ml.NavigationControl({ visualizePitch: true }), 'top-right');
     this.mapa.addControl(new ml.AttributionControl({ compact: true,
-      customAttribution: 'Relieve IGN MDT05 · Itinerarios camptocamp (CC BY-SA) y OSM (ODbL)' }), 'bottom-right');
+      customAttribution: 'Relieve: MDT05 del IGN. Itinerarios: camptocamp (CC BY-SA) y OSM (ODbL)' }), 'bottom-right');
 
     // Pueblos y cimas: marcadores HTML, con la tipografía de la marca (sin
     // servidor de fuentes). Los pueblos, para ubicarse; las cimas, se tocan.
@@ -136,7 +136,7 @@ export class Vista3D {
       el.type = 'button';
       el.className = 'tr3-cima';
       const nombre = cima.alias ? `${cima.nombre} (${cima.alias})` : cima.nombre;
-      el.title = `${nombre} · ${cima.z.toLocaleString('es-ES')} m`;
+      el.title = `${nombre}, ${cima.z.toLocaleString('es-ES')} m`;
       el.innerHTML = `<span>${nombre} <small>${cima.z.toLocaleString('es-ES')}</small></span><i></i>`;
       el.addEventListener('click', e => { e.stopPropagation(); this.alElegirCima(cima.nombre); });
       this.marcas.set(cima.nombre, el);
@@ -206,7 +206,7 @@ export class Vista3D {
       el.type = 'button';
       el.className = `tr3-refugio tr3-refugio--${r.tipo}`;
       const nombre = r.nombre || 'Refugio sin nombre';
-      el.title = `${nombre}${r.ele ? ` · ${r.ele.toLocaleString('es-ES')} m` : ''}`;
+      el.title = `${nombre}${r.ele ? `, ${r.ele.toLocaleString('es-ES')} m` : ''}`;
       el.setAttribute('aria-label', `Refugio: ${el.title}`);
       el.innerHTML = `<svg viewBox="-7 -8 14 14" aria-hidden="true"><path d="M-5.5 5V-1L0-6.5 5.5-1V5Z"/></svg><span>${nombre.replace(/[&<>"]/g, '')}</span>`;
       el.addEventListener('click', e => { e.stopPropagation(); alElegir(r.id); });

@@ -165,7 +165,7 @@ const ModelosPantalla = (() => {
       return {titulo: 'Seco', detalle: `${ven.length} de ${n} modelos ven algo, pero el consenso no llega a mojar`};
     }
     const f = FASE[c.fase] || 'Precipitación';
-    return {titulo: `${f} ${intensidad(mm)}`, detalle: `${num(mm, 1)} mm/h · la ven ${ven.length} de ${n} modelos`};
+    return {titulo: `${f} ${intensidad(mm)}`, detalle: `${num(mm, 1)} mm/h; la ven ${ven.length} de ${n} modelos`};
   }
 
   function resumenVentana(p) {
@@ -280,7 +280,7 @@ const ModelosPantalla = (() => {
     const y0 = m.t, y1 = alto - m.b;
 
     let s = `<svg viewBox="0 0 ${W} ${alto}" width="${W}" height="${alto}" role="img" aria-labelledby="mo-graf-tit mo-graf-desc" class="mo-svg">`;
-    s += `<title id="mo-graf-tit">${VARS[v].titulo} prevista en ${esc(p.nombre)}, ${metros(p.altitud_m)}</title>`;
+    s += `<title id="mo-graf-tit">${VARS[v].titulo} prevista en ${esc(sinPunto(p.nombre))}, ${metros(p.altitud_m)}</title>`;
     s += `<desc id="mo-graf-desc">${esc(resumenVentana(p).texto.replace(/<[^>]+>/g, ''))}</desc>`;
     s += `<defs><pattern id="mo-raya" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="5" height="5" fill="#fff"/><line x1="0" y1="0" x2="0" y2="5" stroke="#1B6EF3" stroke-width="2.2"/></pattern>` +
          `<pattern id="mo-raya-g" width="4" height="4" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="4" height="4" fill="#fff"/><line x1="0" y1="0" x2="0" y2="4" stroke="#587083" stroke-width="1.6"/></pattern></defs>`;
@@ -456,13 +456,13 @@ const ModelosPantalla = (() => {
         <td>${pv == null ? '—' : num(pv, 1)}</td><td>${wv == null ? '—' : ent(wv)}</td></tr>`;
     }).join('');
     return `<div class="mo-ver" aria-live="polite">
-      <div class="mo-ver__cuando"><span class="mo-tag">PREVISTO</span>${dia(H[i])}, ${hora(H[i])} · ${esc(nombreCorto(p))} · ${metros(p.altitud_m)}</div>
+      <div class="mo-ver__cuando"><span class="mo-tag">PREVISTO</span>${dia(H[i])}, ${hora(H[i])}. ${esc(nombreCorto(p))}, ${metros(p.altitud_m)}</div>
       <div class="mo-ver__fila">
         <div class="mo-ver__cota">
           <div class="mo-ver__lbl">COTA dice</div>
           <div class="mo-ver__num">${t == null ? '—' : num(t, 0)}<span class="mo-ver__u">°C</span>${u == null ? '' : `<span class="mo-ver__pm">± ${num(u, 0)}</span>`}</div>
-          <div class="mo-ver__frase"><b>${esc(fr.titulo)}</b> · ${esc(fr.detalle)}</div>
-          <div class="mo-ver__frase">Viento ${ent(c.viento[i])} km/h${c.racha[i] != null ? `, rachas de ${ent(c.racha[i])}` : ''} · nubes ${c.nubosidad[i] == null ? '—' : ent(c.nubosidad[i]) + ' %'}</div>
+          <div class="mo-ver__frase"><b>${esc(fr.titulo)}</b>. ${esc(fr.detalle)}</div>
+          <div class="mo-ver__frase">Viento ${ent(c.viento[i])} km/h${c.racha[i] != null ? `, rachas de ${ent(c.racha[i])}` : ''}. Nubes: ${c.nubosidad[i] == null ? '—' : ent(c.nubosidad[i]) + ' %'}</div>
           <div class="mo-acuerdo mo-acuerdo--${a}">${chipAcuerdo(a)}<span>${esc(c.texto_acuerdo[i] || ACUERDO[a].texto)}</span></div>
         </div>
         <table class="mo-ver__tab"><caption class="mo-oculto">Qué dice cada modelo a esta hora</caption>
@@ -484,16 +484,19 @@ const ModelosPantalla = (() => {
     return `<svg viewBox="0 0 30 12" width="30" height="12" aria-hidden="true"><line x1="1" x2="21" y1="6" y2="6" stroke="${e.color}" stroke-width="1.8" stroke-dasharray="${e.dash}" stroke-linecap="${e.cap}"/>${marcador(e.forma, 25, 6, 3.2, e.color)}</svg>`;
   }
   const nombreCorto = p => `${p.nombre.split('·')[0].trim()} ${({alta: 'alta', media: 'media', base: 'base'})[p.exposicion]}`;
+  // modelos.json separa las partes de nombres y citas con «·»; en pantalla, comas
+  // (docs/GUIA_EDITORIAL.md).
+  const sinPunto = s => String(s ?? '').split(/\s+·\s+/).join(', ');
 
   function tarjetasModelos(p) {
     return modelos().map(k => {
       const md = st.doc.modelos[k], oro = p.orografia_modelo_m[k], dz = oro == null ? null : p.altitud_m - oro;
       const g = p.gradiente_c_km[k];
       return `<article class="mo-mod">
-        <header><span class="mo-sw">${muestra(k)}</span><h4 translate="no">${esc(md.nombre)}</h4><span class="mo-mod__org">${esc(md.organismo)}</span></header>
+        <header><span class="mo-sw">${muestra(k)}</span><h4 translate="no">${esc(md.nombre)}</h4><span class="mo-mod__org">${esc(sinPunto(md.organismo))}</span></header>
         <dl>
-          <div><dt>Rejilla</dt><dd>${esc(md.rejilla)} · ${md.resolucion_km} km</dd></div>
-          <div><dt>Pasada</dt><dd>${pasadaUTC(md.pasada)} · ${haceCuantoCorto(md.pasada)}</dd></div>
+          <div><dt>Rejilla</dt><dd>${esc(md.rejilla)}, ${md.resolucion_km} km</dd></div>
+          <div><dt>Pasada</dt><dd>${pasadaUTC(md.pasada)} (${haceCuantoCorto(md.pasada)})</dd></div>
           <div><dt>Ve este punto a</dt><dd>${oro == null ? '—' : metros(oro)}</dd></div>
           <div><dt>Está en realidad a</dt><dd>${metros(p.altitud_m)}</dd></div>
           <div class="mo-mod__dz"><dt>COTA ${dz == null ? 'lo corrige' : dz >= 0 ? 'lo sube' : 'lo baja'}</dt><dd>${dz == null ? '—' : metros(Math.abs(dz))}</dd></div>
@@ -505,16 +508,16 @@ const ModelosPantalla = (() => {
   function porQue() {
     const v = st.doc.validacion || {}, d = v.descenso, o = v.frente_a_open_meteo;
     const datos = [];
-    if (d) datos.push(`<div class="mo-dato"><b>−${d.mejora_pct} %</b><span>de error al bajar cada modelo a la cota real</span><small>${ent(d.casos)} comparaciones con ${d.estaciones} estaciones de la red XEMA · error medio de ${num(d.mae_crudo_c, 2)} a ${num(d.mae_cota_c, 2)} °C</small></div>`);
+    if (d) datos.push(`<div class="mo-dato"><b>−${d.mejora_pct} %</b><span>de error al bajar cada modelo a la cota real</span><small>${ent(d.casos)} comparaciones con ${d.estaciones} estaciones de la red XEMA; error medio de ${num(d.mae_crudo_c, 2)} a ${num(d.mae_cota_c, 2)} °C</small></div>`);
     if (o) datos.push(`<div class="mo-dato"><b>${o.gana_cota} de ${o.casos}</b><span>veces acierta más que Open-Meteo partiendo del mismo modelo</span><small>Mismo GFS, misma hora y mismo termómetro: ${num(o.mae_cota_c, 2)} °C de error medio frente a ${num(o.mae_open_meteo_mismo_modelo_c, 2)}</small></div>`);
-    if (d) datos.push(`<div class="mo-dato"><b>${ent(d.cobertura_banda_pct)} %</b><span>de las veces el dato real cae dentro de la banda</span><small>La banda no es decorativa: está medida para que contenga la observación unas dos de cada tres veces</small></div>`);
+    if (d) datos.push(`<div class="mo-dato"><b>${ent(d.cobertura_banda_pct)} %</b><span>de las veces el dato real cae dentro de la banda</span><small>Está medida para que contenga la observación unas dos de cada tres veces</small></div>`);
     return `<section class="mo-porque" aria-labelledby="mo-porque-t">
       <div class="mo-kick">MODELO COTA</div>
       <h3 id="mo-porque-t">Tres pasos que hace COTA y no hace un modelo solo</h3>
       <ol class="mo-pasos">
         <li><b>Baja cada modelo a la cota real.</b> Un modelo global ve Baqueira como una sola celda de 28 km con la montaña a unos 1.900 m. COTA usa el perfil vertical de cada modelo para llevar la temperatura a la altura de cada remonte y, en las cimas que sobresalen del relieve del modelo, la del aire libre a esa altura: el modelo ve el ciclo de un valle, no el de una cima.</li>
         <li><b>Contrasta los modelos.</b> Toma la mediana, no la media: está medido que la media deja que el modelo que falla arrastre al que acierta.</li>
-        <li><b>Te dice cuánto se fía.</b> Si los modelos discrepan, lo verás aquí. Esconder el desacuerdo sería dar más seguridad de la que hay.</li>
+        <li><b>Muestra el desacuerdo.</b> Si los modelos discrepan, se ve en la franja de acuerdo de cada gráfico: ocultarlo daría más seguridad de la que hay.</li>
       </ol>
       <div class="mo-datos">${datos.join('')}</div>
       ${seguimiento()}
@@ -542,16 +545,16 @@ const ModelosPantalla = (() => {
     const llovio = pr.con_precipitacion + pr.fallos;
     const datoPrecip = llovio === 0
       ? `<div class="mo-dato"><b>—</b><span>Precipitación: aún sin medir</span><small>En ${ent(pr.n)} tramos de 3 h no ha llovido ni nevado${pr.falsas_alarmas ? `, y COTA anunció precipitación en ${ent(pr.falsas_alarmas)} (falsas alarmas)` : ' y COTA tampoco lo anunció'}. Acertar «seco» no demuestra nada: falta un episodio con precipitación.</small></div>`
-      : `<div class="mo-dato"><b>${pct(pr.acierto_pct)}</b><span>de los tramos de 3 h acierta si precipita o no</span><small>Detectó ${ent(pr.con_precipitacion)} de ${ent(llovio)} tramos con precipitación (${pct(pr.deteccion_pct)}) · ${ent(pr.falsas_alarmas)} falsas alarmas</small></div>`;
+      : `<div class="mo-dato"><b>${pct(pr.acierto_pct)}</b><span>de los tramos de 3 h acierta si precipita o no</span><small>Detectó ${ent(pr.con_precipitacion)} de ${ent(llovio)} tramos con precipitación (${pct(pr.deteccion_pct)}); ${ent(pr.falsas_alarmas)} falsas alarmas</small></div>`;
     const dias = (a.por_dia || []).slice(-7).reverse().map(d => `<tr><th scope="row">${dia(d.dia + 'T12:00:00Z')}</th>
-      <td>${pct(d.temperatura_2c_pct)}</td><td>${pct(d.viento_pct)}</td><td>${d.hubo_precipitacion ? pct(d.precipitacion_pct) : d.falsas_alarmas ? `seco · ${ent(d.falsas_alarmas)} falsa${d.falsas_alarmas === 1 ? '' : 's'} alarma${d.falsas_alarmas === 1 ? '' : 's'}` : 'seco'}</td><td>${ent(d.n)}</td></tr>`).join('');
+      <td>${pct(d.temperatura_2c_pct)}</td><td>${pct(d.viento_pct)}</td><td>${d.hubo_precipitacion ? pct(d.precipitacion_pct) : d.falsas_alarmas ? `seco, ${ent(d.falsas_alarmas)} falsa${d.falsas_alarmas === 1 ? '' : 's'} alarma${d.falsas_alarmas === 1 ? '' : 's'}` : 'seco'}</td><td>${ent(d.n)}</td></tr>`).join('');
     return `<section class="mo-acierto" aria-labelledby="mo-acierto-t">
-      <div class="mo-kick">Seguimiento · ${ent(a.dias)} ${a.dias === 1 ? 'día' : 'días'} de ${ent(a.dias_para_decidir)}</div>
+      <div class="mo-kick">Seguimiento: ${ent(a.dias)} ${a.dias === 1 ? 'día' : 'días'} de ${ent(a.dias_para_decidir)}</div>
       ${cab}
       <p class="mo-sub">${a.suficiente_para_decidir ? '' : `<b>Es una señal, no un resultado:</b> con menos de ${ent(a.dias_para_decidir)} días un solo episodio decide el promedio. `}${ent(a.casos)} comparaciones en ${ent(a.estaciones)} estaciones de la XEMA, ${a.desde === a.hasta ? `el ${fDiaMes.format(new Date(a.desde + 'T12:00:00Z'))}` : `del ${fDiaMes.format(new Date(a.desde + 'T12:00:00Z'))} al ${fDiaMes.format(new Date(a.hasta + 'T12:00:00Z'))}`}.</p>
       <div class="mo-datos">
-        <div class="mo-dato"><b>${pct(t.acierto_2c_pct)}</b><span>de las veces la temperatura cae a 2 °C o menos de la real</span><small>A 1 °C o menos: ${pct(t.acierto_1c_pct)} · error medio ${num(t.mae_c, 1)} °C. El mejor modelo solo (${esc(nombreMod(mejor.modelo))}): ${pct(mejor.acierto_2c_pct)}</small></div>
-        <div class="mo-dato"><b>${pct(v.acierto_categoria_pct)}</b><span>acierta el viento «en cristiano» (calma, flojo, notable…)</span><small>A una categoría o menos: ${pct(v.a_una_categoria_pct)} · «¿se puede esquiar?»: ${pct(v.acierto_esquiable_pct)}${obsViento ? `. Medido: ${esc(obsViento)}` : ''}</small></div>
+        <div class="mo-dato"><b>${pct(t.acierto_2c_pct)}</b><span>de las veces la temperatura cae a 2 °C o menos de la real</span><small>A 1 °C o menos: ${pct(t.acierto_1c_pct)}; error medio ${num(t.mae_c, 1)} °C. El mejor modelo solo (${esc(nombreMod(mejor.modelo))}): ${pct(mejor.acierto_2c_pct)}</small></div>
+        <div class="mo-dato"><b>${pct(v.acierto_categoria_pct)}</b><span>acierta el viento «en cristiano» (calma, flojo, notable…)</span><small>A una categoría o menos: ${pct(v.a_una_categoria_pct)}; «¿se puede esquiar?»: ${pct(v.acierto_esquiable_pct)}${obsViento ? `. Medido: ${esc(obsViento)}` : ''}</small></div>
         ${datoPrecip}
       </div>
       <div class="mo-tabla-env"><table class="mo-tabla"><caption>Acierto de COTA por día${(a.por_dia || []).length > 7 ? ' (últimos 7)' : ''}</caption>
@@ -571,7 +574,7 @@ const ModelosPantalla = (() => {
     if (!m) return '';
     const lugar = `${esc(m.punto.nombre)}, ${metros(m.punto.altitud_m)}`;
     const aviso = txt => `<section class="mo-acierto mo-meteocat" aria-labelledby="mo-meteocat-t">
-      <div class="mo-kick">Servicio oficial · Meteocat</div>${cab}<p class="mo-sub">${txt}</p></section>`;
+      <div class="mo-kick">Servicio oficial de Meteocat</div>${cab}<p class="mo-sub">${txt}</p></section>`;
     if (m.estado === 'pendiente_comunicar_smc') {
       return aviso(`Todavía no se publica: las condiciones de Meteocat piden informarle antes de enseñar su predicción.`);
     }
@@ -585,12 +588,12 @@ const ModelosPantalla = (() => {
       <td>${num(m.meteocat.viento[i])}</td><td class="mo-tc">${num(v(c.viento, i))}</td>
       <td>${num(m.meteocat.precipitacion[i])}</td><td class="mo-tc">${num(v(c.precipitacion, i))}</td></tr>`).join('');
     return `<section class="mo-acierto mo-meteocat" aria-labelledby="mo-meteocat-t">
-      <div class="mo-kick">Servicio oficial · Meteocat</div>${cab}
+      <div class="mo-kick">Servicio oficial de Meteocat</div>${cab}
       <p class="mo-sub">Meteocat publica su predicción para el municipio de Naut Aran en un solo punto: ${lugar}. COTA calcula ese mismo punto con su motor. No es la misma cuenta: la de Meteocat es una predicción elaborada y no entra en la mediana de COTA.</p>
       <div class="mo-tabla-env"><table class="mo-tabla"><caption>Meteocat y COTA en ${lugar}, cada 3 horas</caption>
         <thead><tr><th scope="col">Hora</th><th scope="col">Temp. Meteocat °C</th><th scope="col">Temp. COTA °C</th><th scope="col">Viento Meteocat km/h</th><th scope="col">Viento COTA km/h</th><th scope="col">Precip. Meteocat mm/h</th><th scope="col">Precip. COTA mm/h</th></tr></thead>
         <tbody>${filas}</tbody></table></div>
-      <p class="mo-pie">${esc(m.fuente)}. Consultada ${haceCuanto(m.consultado_en)}; Meteocat no indica la hora de emisión. ${esc(m.aviso)}</p>
+      <p class="mo-pie">${esc(sinPunto(m.fuente))}. Consultada ${haceCuanto(m.consultado_en)}; Meteocat no indica la hora de emisión. ${esc(m.aviso)}</p>
     </section>`;
   }
   const VIENTO_CAT = {calma: 'calma', flojo: 'flojo', moderado: 'notable', fuerte: 'fuerte',
@@ -620,7 +623,7 @@ const ModelosPantalla = (() => {
     const acuerdo = pr
       ? `<li class="mo-leyenda__acuerdo"><span class="mo-leyenda__t">Bajo cada barra: cuántos modelos ven precipitación (p. ej. 2/3).</span></li>`
       : st.variable !== 'temperatura' ? ''
-      : `<li class="mo-leyenda__acuerdo"><span class="mo-leyenda__t">Franja inferior · acuerdo entre modelos:</span>
+      : `<li class="mo-leyenda__acuerdo"><span class="mo-leyenda__t">Franja inferior, acuerdo entre modelos:</span>
       <span>${chipAcuerdo('coinciden')}coinciden</span><span>${chipAcuerdo('discrepan_algo')}algo</span>
       <span>${chipAcuerdo('discrepan')}discrepan</span><span>${chipAcuerdo('un_modelo')}un solo modelo</span></li>`;
     return `<ul class="mo-leyenda">${cota}${items}${extra}${traza}${acuerdo}</ul>`;
@@ -667,13 +670,13 @@ const ModelosPantalla = (() => {
         <div class="mo-mods">${tarjetasModelos(p)}</div>
       </section>
       ${porQue()}
-      <footer class="mo-pie"><b>Fuentes:</b> ${modelos().map(k => esc(st.doc.modelos[k].atribucion)).join(' · ')}. ${esc(st.doc.aviso_modificacion || '')} Previsión generada ${haceCuanto(st.doc.generado_en)}.</footer>
+      <footer class="mo-pie"><b>Fuentes:</b> ${modelos().map(k => esc(sinPunto(st.doc.modelos[k].atribucion))).join('; ')}. ${esc(st.doc.aviso_modificacion || '')} Previsión generada ${haceCuanto(st.doc.generado_en)}.</footer>
     </div>`;
   }
   function cabecera() {
-    return `<header class="mo-cab"><div class="mo-kick">MODELO COTA / COMPARATIVA</div>
-      <h2 class="mo-titulo">Distintas previsiones.<br>Una decisión informada</h2>
-      <p class="mo-entrada">Compara los modelos meteorológicos y sus diferencias</p></header>`;
+    return `<header class="mo-cab"><div class="mo-kick">Modelo COTA</div>
+      <h2 class="mo-titulo">Qué prevé cada modelo en cada cota</h2>
+      <p class="mo-entrada">GFS, IFS e ICON-EU frente al modelo COTA, y cuánto acierta COTA frente a lo medido</p></header>`;
   }
 
   /* ---------------------------------------------------------- interacción */

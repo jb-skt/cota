@@ -841,8 +841,8 @@ const cap = s => s[0].toUpperCase() + s.slice(1);
 
 function porQue(b, reg, anterior) {
   if (anterior && anterior.sector === b.sector) {
-    return `Después de comer, ${NOMBRE_SECTOR[b.sector]} sigue siendo lo mejor: otros remontes y otras bajadas.` +
-      (b.tiempo.nivel > 0 && b.tiempo.motivo ? ` Ojo: ${b.tiempo.motivo}.` : '');
+    return `Después de comer, sigues en ${NOMBRE_SECTOR[b.sector]} con otros remontes y otras bajadas.` +
+      (b.tiempo.nivel > 0 && b.tiempo.motivo ? ` Atención: ${b.tiempo.motivo}.` : '');
   }
   const sol = b.alSol >= 0.5;
   const c = `la cara ${b.cara}`;
@@ -867,7 +867,7 @@ function porQue(b, reg, anterior) {
       t = 'La nieve nueva al sol ya se apelmaza; aquí es donde mejor aguanta a esta hora.';
       break;
     case 'fria':
-      t = sol ? `Nieve fría y ${c} al sol: buena luz y se está a gusto.` : `Nieve fría con buen agarre en ${c}.`;
+      t = sol ? `Nieve fría en ${c}, al sol y con buena luz.` : `Nieve fría con buen agarre en ${c}.`;
       break;
     case 'punto':
       t = b.n === 0 ? `${cap(c)} es de las primeras en recibir sol: su nieve es la que antes se ablanda.`
@@ -882,7 +882,7 @@ function porQue(b, reg, anterior) {
     default:
       t = `La nieve está blanda en ${c}.`;
   }
-  if (b.tiempo.nivel > 0 && b.tiempo.motivo) t += ` Ojo: ${b.tiempo.motivo}.`;
+  if (b.tiempo.nivel > 0 && b.tiempo.motivo) t += ` Atención: ${b.tiempo.motivo}.`;
   return t;
 }
 
@@ -893,7 +893,7 @@ function titular(bloques, reg, subidas, distintas) {
   if (reg.id === 'nueva' && vientos.length >= 2) {
     const de = circular(vientos.map(v => v.de));
     const racha = Math.max(...vientos.map(v => v.racha));
-    regTxt = `Ha nevado (unos ${reg.cm} cm), pero el viento del ${rumbo(de)}, con rachas de ${Math.round(racha)} km/h, la ha barrido de las caras expuestas: el polvo bueno está a sotavento, en la cara ${cara((de + 180) % 360)}, y en el bosque.`;
+    regTxt = `Ha nevado (unos ${reg.cm} cm), pero el viento del ${rumbo(de)}, con rachas de ${Math.round(racha)} km/h, la ha barrido de las caras expuestas: el polvo queda a sotavento, en la cara ${cara((de + 180) % 360)}, y en el bosque.`;
   } else {
     regTxt = reg.id === 'nueva' ? `Ha nevado (unos ${reg.cm} cm arriba): busca las caras que la guardan.`
       : reg.id === 'primavera' ? 'Día de nieve primavera: sigue al sol.'
@@ -918,7 +918,7 @@ const sinEnlaces = l => (l.some(x => x.nombre !== 'enlace') ? l.filter(x => x.no
 function textoPasos(pasos) {
   return pasos.map(p => (p.tipo === 'sube' ? `sube en <b>${esc(p.r.nombre)}</b>`
     : p.tipo === 'bajaEn' ? `baja en <b>${esc(p.r.nombre)}</b>`
-    : `baja por ${sinEnlaces(p.pistas).map(pistaHtml).join(' → ')}`)).join(' · ');
+    : `baja por ${sinEnlaces(p.pistas).map(pistaHtml).join(' → ')}`)).join(', ');
 }
 
 const colaTxt = c => (c.min ? ` + cola ~${c.min} min${c.medida ? '' : ' (estimada)'}` : '');
@@ -927,7 +927,7 @@ const colaTxt = c => (c.min ? ` + cola ~${c.min} min${c.medida ? '' : ' (estimad
 function vueltaHtml(v) {
   const s = v.sube, b = v.baja;
   return `<li><span class="rt-hora">${hhmm(s.t)}</span>
-    <span>sube en <b>${esc(s.r.nombre)}</b> <small>${minutos(s.min)}${colaTxt(s.cola)}</small>${b ? ` ·
+    <span>sube en <b>${esc(s.r.nombre)}</b> <small>${minutos(s.min)}${colaTxt(s.cola)}</small>${b ? `,
       baja por ${sinEnlaces(b.pistas).map(pistaHtml).join(' → ')} <small>${minutos(b.min)}</small>` : ''}</span></li>`;
 }
 
@@ -994,7 +994,7 @@ function filasHtml(e) {
       return `<li class="rt-fila--paso"><span class="rt-hora">${hhmm(x.t)}</span><span>a pie hasta <b>${esc(x.r.nombre)}</b> <small>${minutos(x.min)}</small></span></li>`;
     }
     if (x.traslado) {
-      return x.vueltas.map(v => `<li class="rt-fila--paso"><span class="rt-hora">${hhmm(v.sube.t)}</span><span>traslado: sube en <b>${esc(v.sube.r.nombre)}</b> <small>${minutos(v.sube.min)}${colaTxt(v.sube.cola)}</small>${v.baja?.pistas.length ? ` · ${sinEnlaces(v.baja.pistas).map(pistaHtml).join(' → ')} <small>${minutos(v.baja.min)}</small>` : ''}</span></li>`).join('');
+      return x.vueltas.map(v => `<li class="rt-fila--paso"><span class="rt-hora">${hhmm(v.sube.t)}</span><span>traslado: sube en <b>${esc(v.sube.r.nombre)}</b> <small>${minutos(v.sube.min)}${colaTxt(v.sube.cola)}</small>${v.baja?.pistas.length ? `, baja por ${sinEnlaces(v.baja.pistas).map(pistaHtml).join(' → ')} <small>${minutos(v.baja.min)}</small>` : ''}</span></li>`).join('');
     }
     return x.vueltas.map(vueltaHtml).join('');
   }).join('');
@@ -1006,13 +1006,13 @@ function itemHtml(x, sel) {
   }
   if (x.tipo === 'inicio') {
     return `<li class="rt-nota-linea rt-nota-linea--p"><span class="rt-hora">${x.hora}</span>
-      <span><b>Aparca en ${esc(x.entrada.etq)}</b> · el primer remonte es <b>${esc(x.parking.nombre)}</b></span></li>`;
+      <span><b>Aparca en ${esc(x.entrada.etq)}</b>. Primer remonte: <b>${esc(x.parking.nombre)}</b></span></li>`;
   }
   if (x.tipo === 'fin') {
     const bajada = x.aprox ? `baja hasta ${esc(x.entrada.etq)} (enlace sin detalle en OpenStreetMap)`
       : x.pasos.length ? textoPasos(x.pasos.filter(p => p.tipo !== 'anda')) : 'ya estás al lado';
     return `<li class="rt-nota-linea rt-nota-linea--p"><span class="rt-hora">${x.hora}</span>
-      <span><b>Vuelta a ${esc(x.entrada.etq)}</b> · ${bajada}${x.min ? ` <small>~${minutos(x.min)}</small>` : ''}</span></li>`;
+      <span><b>Vuelta a ${esc(x.entrada.etq)}</b>: ${bajada}${x.min ? ` <small>~${minutos(x.min)}</small>` : ''}</span></li>`;
   }
   const e = x;
   if (e.traslado) return `<li class="rt-traslado"><ul class="rt-vueltas">${filasHtml(e)}</ul></li>`;
@@ -1021,14 +1021,14 @@ function itemHtml(x, sel) {
   const pistas = e.pistas.map(p => `<li>
       <i class="mu-dif__p mu-dif__t--${DIF[p.dificultad] || 'sin'}" aria-hidden="true"></i>
       <span class="rt-pista__n">${esc(p.nombre)}</span>
-      <span class="rt-pista__d">${esc(DIF_TXT[p.dificultad] || '')} · ${p.z_alta}→${p.z_baja} m · cara ${cara(p.orientacion)}${p.bosque >= 0.3 ? ' · bosque' : ''}</span>
+      <span class="rt-pista__d">${esc(DIF_TXT[p.dificultad] || '')}, ${p.z_alta}→${p.z_baja} m, cara ${cara(p.orientacion)}${p.bosque >= 0.3 ? ', bosque' : ''}</span>
       <span class="rt-pista__s" title="Horas de sol directo en la salida de la pista con cielo despejado">☀ ${hhmm(p.horasSol.entra)}–${hhmm(p.horasSol.sale)}</span>
     </li>`).join('');
   return `<li class="rt-bloque${e.n === sel ? ' is-sel' : ''}">
     <button type="button" class="rt-bloque__cab" data-k="${e.n}" aria-expanded="${e.n === sel}">
       <span class="rt-num" aria-hidden="true">${e.n + 1}</span>
       <span class="rt-hora">${hhmm(e.desde)}–${hhmm(e.hasta)}</span>
-      <span class="rt-donde">${esc(NOMBRE_SECTOR[e.sector] || '')} <small>${e.subidas} ${e.subidas === 1 ? 'subida' : 'subidas'} · ${esc(e.remontes.map(r => r.nombre).join(', '))}</small></span>
+      <span class="rt-donde">${esc(NOMBRE_SECTOR[e.sector] || '')} <small>${e.subidas} ${e.subidas === 1 ? 'subida' : 'subidas'}: ${esc(e.remontes.map(r => r.nombre).join(', '))}</small></span>
       <span class="rt-estado rt-estado--${est.clase}"><i aria-hidden="true">${simbolo}</i>${esc(est.etq)}</span>
     </button>
     <div class="rt-bloque__cuerpo">
@@ -1296,7 +1296,7 @@ export function pintaRuta(cont, doc, pano, sol, normaliza, op) {
     <section class="rt-config rt-controles" aria-label="Elige tu día">
       ${fila('Día', pestanasDia('ruta', dias, fecha))}
       ${fila('Nivel', seg('Nivel', NIVELES_ESQUI, op.nivel, 'nivel'), MOVILIDAD[op.nivel] || '')}
-      ${fila('Salgo de', seg('Punto de partida', ENTRADAS.map(e => (pt?.entradasCerradas.includes(e.id) ? { ...e, etq: `${e.etq} · cerrado` } : e)), op.inicio, 'inicio'))}
+      ${fila('Salgo de', seg('Punto de partida', ENTRADAS.map(e => (pt?.entradasCerradas.includes(e.id) ? { ...e, etq: `${e.etq} (cerrado)` } : e)), op.inicio, 'inicio'))}
       ${fila('Horario', `<div class="rt-horario">
           <label class="rt-campo">Empiezo a las
             <input type="time" id="rtDesde" min="09:00" max="16:00" step="900" value="${hhmm(desde).padStart(5, '0')}"></label>
@@ -1322,14 +1322,14 @@ export function pintaRuta(cont, doc, pano, sol, normaliza, op) {
     </header></div>`;
 
   // Las dos alternativas, con objetivos distintos.
-  const ALT = { A: 'Plan A · el más aprovechado según las condiciones', B: 'Plan B · más kilómetros y variedad',
-                C: 'Plan C · con itinerarios' };
+  const ALT = { A: 'Plan A: según nieve y tiempo', B: 'Plan B: más kilómetros y sectores',
+                C: 'Plan C: con itinerarios' };
   const resumenAlt = (rr, id) => {
     if (!rr?.resumen) return rr ? 'sin plan' : 'calculando…';
     const it = rr.itinerarios;
     if (id === 'C' && it && !it.aptos) return `Hoy no: ${it.motivo}.`;
-    if (id === 'C' && it && !it.usados.length) return 'Itinerarios bien, pero no compensan frente a las pistas.';
-    return `${id === 'C' && it ? `${it.usados.join(', ')} · ` : ''}${rr.resumen.orden.map(nombre).join(' → ') || '—'} · ${dec1(rr.resumen.km)} km · ${rr.resumen.subidas} subidas`;
+    if (id === 'C' && it && !it.usados.length) return 'Itinerarios en condiciones, pero no mejoran el plan por pistas.';
+    return `${id === 'C' && it ? `${it.usados.join(', ')}. ` : ''}${rr.resumen.orden.map(nombre).join(' → ') || '—'}. ${dec1(rr.resumen.km)} km, ${rr.resumen.subidas} subidas`;
   };
   const alternativas = `<div class="rt-alt${altIds.length > 2 ? ' rt-alt--3' : ''}" role="group" aria-label="Alternativa">${altIds.map(id => {
     const rr = id === x.objetivo ? ruta : otras[id];
@@ -1339,10 +1339,10 @@ export function pintaRuta(cont, doc, pano, sol, normaliza, op) {
   // Con itinerarios en el plan, lo que hay que saber antes de meterse.
   const it = x.objetivo === 'C' ? ruta?.itinerarios : null;
   const avisoIt = !it ? '' : `<p class="rt-aviso"><b>Itinerarios.</b> ${it.aptos
-    ? `Condiciones COTA buenas ${it.horas.length ? `de ${it.horas[0]} a ${it.horas.at(-1) + 1} h` : ''}: nieve nueva suelta (unos ${ruta.regimen.cm} cm) y buen tiempo.`
+    ? `En condiciones según COTA ${it.horas.length ? `de ${it.horas[0]} a ${it.horas.at(-1) + 1} h` : ''}: nieve nueva suelta (unos ${ruta.regimen.cm} cm) y sin condicionantes de tiempo.`
     : `Hoy no entran en el plan: ${esc(it.motivo)}.`}
     No se pisan ni se garantizan: sólo se bajan si la estación los abre ese día (míralo en el parte) y con el boletín de aludes
-    (<a href="https://lauegi.report/" target="_blank" rel="noopener">Lauegi</a> · <a href="https://bpa.icgc.cat/" target="_blank" rel="noopener">ICGC</a>).</p>`;
+    (<a href="https://lauegi.report/" target="_blank" rel="noopener">Lauegi</a> o <a href="https://bpa.icgc.cat/" target="_blank" rel="noopener">ICGC</a>).</p>`;
 
   // Cambios del tiempo en la estación dentro de las horas del plan.
   const cambios = [];
@@ -1362,14 +1362,14 @@ export function pintaRuta(cont, doc, pano, sol, normaliza, op) {
       <p class="rt-tarjeta__orden">${r.orden.map(id => `<b>${esc(nombre(id))}</b>`).join('<span aria-hidden="true"> → </span>')}</p>
       <dl class="rt-tarjeta__datos">
         <div><dt>Horario (aprox.)</dt><dd>${hhmm(r.desde)}–${hhmm(Math.min(r.hasta, CIERRA))}</dd></div>
-        <div><dt>Bajando</dt><dd>${dec1(r.km)} km · ${r.minEsqui} min</dd></div>
+        <div><dt>Bajando</dt><dd>${dec1(r.km)} km en ${r.minEsqui} min</dd></div>
         <div><dt>Subidas</dt><dd>${r.subidas}</dd></div>
         <div><dt>Pistas distintas</dt><dd>${r.distintas}</dd></div>
       </dl>
       <div class="rt-tarjeta__porque">
         ${porques ? `<div><h3 class="rt-sub">Por qué este orden</h3><ul class="rt-porque">${porques}</ul></div>` : ''}
         <div><h3 class="rt-sub">Cambios previstos durante la jornada</h3>
-          <p class="rt-nota-c">${cambios.length ? esc(cambios.join(' · ')) : 'Sin cambios de la valoración en la estación durante el plan.'}</p></div>
+          <p class="rt-nota-c">${cambios.length ? esc(cambios.join('; ')) : 'Sin cambios de la valoración en la estación durante el plan.'}</p></div>
       </div>
       <p class="rt-aviso">${esc(avisoParte(op.parte, pt))}</p>
       ${avisoIt}

@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <meta name="theme-color" content="#10243A">
 <meta name="color-scheme" content="light">
-<title>COTA · Baqueira Beret ahora</title>
-<meta name="description" content="Consulta el tiempo por sector y cota, descubre dónde se esquía mejor y planifica tu día en la montaña.">
+<title>COTA: Baqueira Beret ahora</title>
+<meta name="description" content="Previsión del tiempo por sector y cota en Baqueira Beret, nieve acumulada y plan del día por pistas y remontes.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@300;400;600&family=Instrument+Sans:wght@400;500;600;700&display=swap">
@@ -61,18 +61,18 @@
      se cierra (main.js → bienvenida). En el teléfono, sin el subtítulo. -->
 <section class="mu-bienvenida" id="bienvenida" hidden aria-labelledby="bvTit">
   <p class="mu-bienvenida__tit" id="bvTit">El tiempo cambia. Tu plan también</p>
-  <p class="mu-bienvenida__sub">Consulta el tiempo por sector y cota, descubre dónde se esquía mejor y planifica tu día en la montaña</p>
+  <p class="mu-bienvenida__sub">Tiempo por sector y cota, y un plan del día con pistas y remontes</p>
   <p class="mu-bienvenida__cta">
     <a href="#hoy" class="mu-bienvenida__b" data-bv="hoy">Ver condiciones de hoy</a>
-    <a href="#prevision" class="mu-bienvenida__b2" data-bv="prevision">Explorar la previsión</a>
+    <a href="#prevision" class="mu-bienvenida__b2" data-bv="prevision">Ver la previsión</a>
   </p>
   <button type="button" class="mu-cerrar mu-bienvenida__x" data-bv="cerrar" aria-label="Cerrar">×</button>
 </section>
 
 <div class="mu-ajustes-panel" id="panelAjustes" hidden>
-  <label><input type="checkbox" id="optAnim" checked> Animación atmosférica</label>
+  <label><input type="checkbox" id="optAnim" checked> Animación del cielo</label>
   <label><input type="checkbox" id="optCurvas" checked> Curvas de nivel</label>
-  <label><input type="checkbox" id="optPistas"> Capa «Pistas»: color por dificultad</label>
+  <label><input type="checkbox" id="optPistas"> Pistas por dificultad</label>
 </div>
 
 <main>
@@ -100,7 +100,7 @@
       <div class="mu-hero__txt">
         <p class="mu-eyebrow">El tiempo cambia con la cota</p>
         <h1><span id="nombreEstacion">Baqueira Beret</span> <em id="cuandoTit">ahora</em></h1>
-        <p class="mu-hero__sub">Viento, visibilidad y nieve en cada zona de la estación</p>
+        <p class="mu-hero__sub">Viento, visibilidad y nieve por sector</p>
       </div>
       <div class="mu-estado" id="estadoDatos"></div>
       <div class="mu-resumenes" id="resumenes"></div>
@@ -180,7 +180,7 @@
       <label>Nivel de congelación <output id="edCongV"></output>
         <input id="edCong" type="range" min="900" max="3400" step="50"></label>
     </div>
-    <button class="mu-seg__solo" id="edReset" type="button">Volver al preset</button>
+    <button class="mu-seg__solo" id="edReset" type="button">Restablecer</button>
   </div>
 
   <!-- Orden de lectura de quien va a esquiar: qué tal está el día y cuándo
@@ -189,7 +189,7 @@
   <section class="mu-dia" id="hoy" aria-label="Condiciones de hoy"></section>
   <!-- Una sola previsión con dos vistas, «Por tramos» (semana.js) y «Hora a
        hora» (prevision.js), y el mismo sector y cota que el resto de la página. -->
-  <section class="mu-prev" id="prevision" aria-label="Anticípate a lo que viene"></section>
+  <section class="mu-prev" id="prevision" aria-label="Previsión"></section>
 
   <!-- «Sector a sector» repetía los resúmenes del hero: el detalle de cada
        sector (sus tres cotas, la nieve, pistas y remontes) está en su panel,

@@ -269,7 +269,7 @@ export function pintaSemana(cont, doc, pano, normaliza, op) {
   }
   const diaTxt = f => {
     const d = nombreDia(f, hoy), p = partes(`${f}T00:00`);
-    return ['Hoy', 'Mañana'].includes(d.corto) ? `${d.corto} · ${p.corto} ${p.dia}` : `${p.largo} ${p.dia}`;
+    return ['Hoy', 'Mañana'].includes(d.corto) ? `${d.corto}, ${p.corto} ${p.dia}` : `${p.largo} ${p.dia}`;
   };
   const corte = cols.map((c, k) => k > 0 && c.fecha !== cols[k - 1].fecha);
   const td = (k, html, extra = '') => `<td class="${corte[k] ? 'pv-corte' : ''}${cols[k].bloque ? ' se-bloque' : ''}${extra}">${html}</td>`;
@@ -294,11 +294,11 @@ export function pintaSemana(cont, doc, pano, normaliza, op) {
         : `<span class="pv-cn${c.cotaNieve <= m ? ' is-debajo' : ''}">${miles(c.cotaNieve)}</span>`)),
       tend.map((t, k) => { const cn = cotaNieve(t.D.congelacion[t.k]);
         return tdT(k, cn == null ? '—' : `<span class="pv-cn${cn <= m ? ' is-debajo' : ''}">${miles(cn)}</span>`); })],
-    ['Temperatura <small>°C · máx. de día, mín. de noche</small>', cols.map((c, k) => td(k, `<span class="pv-t">${grados(c.temperatura)}</span>`)),
+    ['Temperatura <small>°C, máx. de día y mín. de noche</small>', cols.map((c, k) => td(k, `<span class="pv-t">${grados(c.temperatura)}</span>`)),
       tend.map((t, k) => tdT(k, `<span class="pv-t">${grados(t.D.tMax[t.k])}</span><small>${grados(t.D.tMin[t.k])}</small>`))],
-    ['Sensación <small>°C · la más fría</small>', cols.map((c, k) => td(k, sensHTML(c.sensacion, c.temperatura))),
+    ['Sensación <small>°C, la más fría</small>', cols.map((c, k) => td(k, sensHTML(c.sensacion, c.temperatura))),
       tend.map((t, k) => tdT(k, sinValor('La sensación térmica no se resume por día')))],
-    ['Viento <small>km/h · el más fuerte</small>', cols.map((c, k) => td(k,
+    ['Viento <small>km/h, el más fuerte</small>', cols.map((c, k) => td(k,
         `<span class="pv-viento pv-viento--${c.viento.viento_cat.id}" title="${esc(c.viento.viento_cat.texto)}">${flecha(c.viento.direccion)}${Math.round(c.viento.viento ?? 0)}</span><small>${rumbo(c.viento.direccion)}</small>`)),
       tend.map((t, k) => tdT(k, `${Math.round(t.D.viento[t.k] ?? 0)}<small>máx.</small>`))],
     ['Rachas <small>km/h</small>', cols.map((c, k) => td(k,
@@ -322,7 +322,7 @@ export function pintaSemana(cont, doc, pano, normaliza, op) {
         <colgroup><col class="pv-col-etq">${cols.map(() => '<col>').join('')}${tend.map(() => '<col class="pv-col-tend">').join('')}</colgroup>
         <thead>
           <tr class="pv-tramos-fila"><th scope="col"><span class="mu-oculto">Detalle</span></th>
-            <th scope="colgroup" colspan="${cols.length}"><span>Por tramos · días 1 a ${numDia(cols.at(-1).fecha)}</span></th>
+            <th scope="colgroup" colspan="${cols.length}"><span>Por tramos, días 1 a ${numDia(cols.at(-1).fecha)}</span></th>
             ${tend.length ? `<th scope="colgroup" colspan="${tend.length}" class="pv-tend pv-corte"><span>Tendencia</span></th>` : ''}</tr>
           <tr class="pv-dias-fila"><th scope="col"><span class="mu-oculto">Día</span></th>
             ${dias.map(d => `<th scope="colgroup" colspan="${d.n}" data-fecha="${d.fecha}"><span>${esc(diaTxt(d.fecha))}</span></th>`).join('')}

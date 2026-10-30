@@ -147,15 +147,15 @@ function principal(r) {
   const precip = r.precip30 == null ? SD
     : r.precip30 >= 0.1 ? `${dec(r.precip30)} mm` : 'No';
   const precipPie = r.precip30 == null ? 'El pluviómetro no ha dado lectura'
-    : r.fase ? `En la última media hora · ${r.fase === 'nieve' ? 'probablemente nieve' : r.fase === 'aguanieve' ? 'nieve o lluvia' : 'probablemente lluvia'} (por la temperatura)`
-    : r.precip3h >= 0.1 ? `Nada en la última media hora · ${dec(r.precip3h)} mm en 3 h`
+    : r.fase ? `En la última media hora, ${r.fase === 'nieve' ? 'probablemente nieve' : r.fase === 'aguanieve' ? 'nieve o lluvia' : 'probablemente lluvia'} (por la temperatura)`
+    : r.precip3h >= 0.1 ? `Nada en la última media hora; ${dec(r.precip3h)} mm en 3 h`
     : 'Nada en la última media hora ni en las 3 h anteriores';
   return `
     <div class="pv-resumen ah-datos">
       ${dato('Temperatura', `${dec(r.temp)} °C`, r.humedad != null ? `Humedad ${Math.round(r.humedad)} %` : 'Humedad sin dato')}
       ${dato('Viento', r.viento == null ? SD : `${Math.round(r.viento)} km/h${r.dir == null ? '' : ` del ${rumbo(r.dir)}`}`,
         r.viento == null ? 'El anemómetro no ha dado lectura'
-          : `${esc(r.vientoCat.texto)} · rachas de ${Math.round(r.racha ?? r.viento)} km/h`)}
+          : `${esc(r.vientoCat.texto)}, rachas de ${Math.round(r.racha ?? r.viento)} km/h`)}
       ${dato('Precipita', precip, precipPie)}
       ${dato('Cielo', r.cielo ? esc(r.cielo.texto) : SD,
         r.cielo && !['noche', 'bajo'].includes(r.cielo.id) ? 'Deducido de la radiación solar medida' : 'Sin radiación que medir')}
@@ -174,9 +174,9 @@ function otras(rs) {
   return `<div class="ah-otras" role="list" aria-label="Otras estaciones de la XEMA">${rs.map(r => {
     const e = r.est, m = miles(e.m);
     if (r.estado === 'sin_datos') return `<div class="ah-otra" role="listitem"><b>${esc(e.nombre)}</b> <small>${m} m</small><span>${SD}</span></div>`;
-    const vieja = r.estado === 'vieja' ? ` · <span class="ah-vieja">sin lecturas desde entonces</span>` : '';
-    return `<div class="ah-otra" role="listitem"><b>${esc(e.nombre)}</b> <small>${m} m · lectura de las ${fHora.format(r.t)}${vieja}</small>
-      <span>${dec(r.temp)} °C · ${r.viento == null ? 'viento sin dato' : `${Math.round(r.viento)} km/h`} · ${r.nieve == null ? 'nieve sin dato' : `${r.nieve} cm de nieve`}</span></div>`;
+    const vieja = r.estado === 'vieja' ? `, <span class="ah-vieja">sin lecturas desde entonces</span>` : '';
+    return `<div class="ah-otra" role="listitem"><b>${esc(e.nombre)}</b> <small>${m} m, lectura de las ${fHora.format(r.t)}${vieja}</small>
+      <span>${dec(r.temp)} °C, ${r.viento == null ? 'viento sin dato' : `${Math.round(r.viento)} km/h`}, ${r.nieve == null ? 'nieve sin dato' : `${r.nieve} cm de nieve`}</span></div>`;
   }).join('')}</div>`;
 }
 
@@ -201,7 +201,7 @@ export function pinta(cont, estado) {
       <h3 class="ah-h3">Otras estaciones de la XEMA cerca</h3>
       ${otras(resto)}
     </details>
-    <p class="pv-nota">Fuente: Meteocat · XEMA (dades obertes de la Generalitat de Catalunya). Medida tal cual,
+    <p class="pv-nota">Fuente: red XEMA de Meteocat (dades obertes de la Generalitat de Catalunya). Medida tal cual,
       sin pasar por el modelo COTA; se actualiza sola cada 10 minutos mientras la página está abierta.</p>`;
 }
 

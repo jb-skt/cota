@@ -270,6 +270,6 @@ export function parteDemo(pano, sol = null, ahora = new Date()) {
     } };
   }
   const hace = new Date(ahora.getTime() - 12 * 60000).toISOString().replace(/\.\d+Z$/, 'Z');
-  return { estado: 'demo', consultado_en: hace, actualizado_fuente: hace, cita: 'Demostración · parte inventado',
+  return { estado: 'demo', consultado_en: hace, actualizado_fuente: hace, cita: 'Demostración con parte inventado',
            resumen: { km: { abiertos: 128, total: 175 } }, sectores, elementos };
 }

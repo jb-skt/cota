@@ -13,7 +13,7 @@ trabajo, el código, los comentarios y los textos de la app van en español).
 Documentación: `README.md` (qué es y cómo se ejecuta), `docs/ROADMAP.md`
 (siguientes pasos y decisiones pendientes), `docs/MOTOR.md` (motor
 meteorológico), `docs/PARTE.md` (el parte de Baqueira, preparado y sin conectar), `docs/COTA_MOUNTAIN_MODEL.md` (validaciones y su evidencia),
-`docs/PANORAMA.md` (el mini mundo), `docs/TRAVESIA.md` (piloto, público), `datos_internos/LEEME.md`.
+`docs/PANORAMA.md` (el mini mundo), `docs/TRAVESIA.md` (piloto, público), `datos_internos/LEEME.md`, `docs/GUIA_EDITORIAL.md` (cómo se escriben los textos de la app: voz, terminología, sin separadores «·»).
 
 ---
 
@@ -68,6 +68,14 @@ meteorológico), `docs/PARTE.md` (el parte de Baqueira, preparado y sin conectar
   sector en la cabecera (`web/mundo/estacion.js`, `?estacion=…&zona=…`;
   Javier lo prefirió al selector segmentado). Fuera de Baqueira no hay Plan, Modelos, Travesía,
   observación ni nieve por zona; el SAIH Ebro está pendiente (D-19).
+- **Revisión editorial (2026-10-30)** con Humanizer (`.agents/skills/humanizer`,
+  instalada con `npx skills add blader/humanizer`) y la guía nueva
+  `docs/GUIA_EDITORIAL.md`: fuera los «·» de separación en todos los textos
+  visibles (124 cambios) y la redacción promocional o de chatbot (lemas,
+  «descubre dónde se esquía mejor», «Anticípate a lo que viene», «Ojo:»).
+  Los nombres con «·» que traen los datos se formatean al cargar
+  (`datos.js → sinPunto, refPunto`; `modelos.js → sinPunto`). Registro
+  completo y lo que queda por validar en `docs/REVISION_TEXTOS_2026-10-30.md`.
 - **«Dónde y cuándo hay pegas» (2026-10-30)** sustituye a la rejilla «Cómo
   cambiará el tiempo» de «El día» (`prevision.js → pegasDelDia, frasePegas,
   seccionPegas, marcaHoraPegas`). Un día sin pegas eran 36 guiones que repetían

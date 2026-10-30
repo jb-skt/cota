@@ -266,10 +266,10 @@ function pintaTodo() {
   // El titular dice de qué momento es la montaña: «ahora» sólo si lo es.
   $('cuandoTit').textContent = esc ? 'simulada' : app.offset === 0 ? 'ahora' : etiquetaHora(doc, i);
   ui.pintaEstado($('estadoDatos'), doc,
-    esc ? 'Datos del tiempo inventados' : `${hora} · modelo ${haceCuanto(doc.generado_en)}`);
+    esc ? 'Datos del tiempo inventados' : `${hora}, modelo de ${haceCuanto(doc.generado_en)}`);
   $('subtitulo').innerHTML = esc
-    ? `${ui.sello('demo')} · <b>${esc.titulo}</b>. ${esc.descripcion}`
-    : `${ui.sello('prevision')} · Modelo COTA: GFS, IFS e ICON-EU bajados a la altitud real de ${Object.values(doc.sectores).reduce((n, s) => n + Object.keys(s.cotas).length, 0)} puntos de la estación. No es observación.`;
+    ? `${ui.sello('demo')} <b>${esc.titulo}</b>. ${esc.descripcion}`
+    : `${ui.sello('prevision')} Modelo COTA: GFS, IFS e ICON-EU bajados a la altitud real de ${Object.values(doc.sectores).reduce((n, s) => n + Object.keys(s.cotas).length, 0)} puntos de la estación. No es observación.`;
 
   // Sin parte oficial por remonte, los vehículos están quietos (libro §15).
   $('notaVida').textContent = vig.apertura
@@ -279,9 +279,9 @@ function pintaTodo() {
     ? 'Escenario simulado sobre el relieve real. Los valores del tiempo son inventados.' : '';
 
   $('credito').innerHTML =
-    `Relieve: <b>IGN · MDT05 (5 m)</b>, en proyección oblicua paralela con la altura exagerada ` +
+    `Relieve: <b>MDT05 del IGN (5 m)</b>, en proyección oblicua paralela con la altura exagerada ` +
     `${String(app.pano.proyeccion.exageracion_vertical).replace('.', ',')}×. Pistas y remontes: <b>OpenStreetMap</b> (ODbL). ` +
-    `Meteorología: <b>${app.prevision ? 'motor COTA (GFS · IFS · ICON-EU)' : 'no disponible'}</b>. ` +
+    `Meteorología: <b>${app.prevision ? 'motor COTA (GFS, IFS e ICON-EU)' : 'no disponible'}</b>. ` +
     `Apertura: <b>${vig.apertura ? (vig.demo ? 'parte de demostración, inventado' : `parte oficial de Baqueira Beret (${vig.hora})`) : 'sin parte oficial'}</b>. ` +
     `Sol y luna calculados para ${est.lat.toFixed(2).replace('.', ',')}° N ` +
     `${Math.abs(est.lon).toFixed(2).replace('.', ',')}° ${est.lon < 0 ? 'O' : 'E'}. ` +
@@ -573,7 +573,7 @@ function cierraPanel() {
  *  cabecera (estacion.js). */
 function pintaEstacion(est) {
   const nombre = est.zonas[est.zona].nombre;
-  document.title = `COTA · ${nombre} ahora`;
+  document.title = `COTA: ${nombre} ahora`;
   // Con un index.html viejo en la caché del navegador no existe.
   if ($('nombreEstacion')) $('nombreEstacion').textContent = nombre;
   if (!est.completa) {
@@ -735,8 +735,8 @@ async function inicia() {
   });
 
   $('fuentes').innerHTML =
-    'Relieve: Instituto Geográfico Nacional, MDT05 (5 m), CC BY 4.0. · ' +
-    'Pistas y remontes: OpenStreetMap, ODbL. · ' +
+    'Relieve: Instituto Geográfico Nacional, MDT05 (5 m), CC BY 4.0. ' +
+    'Pistas y remontes: OpenStreetMap, ODbL. ' +
     (app.prevision ? `Meteorología: ${app.prevision.atribucion}. ${app.prevision.metodo}` : '');
 
   // refresco de la hora real cada 10 min
