@@ -20,6 +20,7 @@ import { cargar, recargaPrevision, indiceDeHora, instanteDe, escenarios, operati
 import { normaliza, luzDe } from './meteo.js';
 import { construyeSVG, construyeZonas, Superficie } from './panorama.js';
 import { Mundo } from './cielo.js';
+import { activaZoom } from './zoom.js';
 import * as ui from './ui.js';
 import { pintaDia, pintaPrevision, partes } from './prevision.js';
 import { pintaSemana } from './semana.js';
@@ -695,14 +696,26 @@ async function inicia() {
     $('escena').dataset.pistas = e.target.checked ? 'color' : 'gris';
   });
 
-  // En pantalla estrecha la estación no cabe legible: se recorre en
-  // horizontal, que es mejor que encogerla hasta no leerse.
+  // En pantalla estrecha la estación no cabe legible: se recorre con el dedo
+  // y se amplía con dos (zoom.js), que es mejor que encogerla hasta no leerse.
+  const zoom = activaZoom($('escenaWrap'), $('escena'), $('muZoom'), () => {
+    // Al fijar un zoom cambia el tamaño de la escena: los lienzos del cielo
+    // se rehacen a la medida nueva (las láminas y el SVG escalan solos).
+    app.mundo._redimensiona();
+    app.mundo._pinta(performance.now());
+  });
   const ajustaModo = () => {
     const estrecho = innerWidth < 1000;
-    $('escenaWrap').dataset.modo = estrecho ? 'recorrer' : 'ajustar';
-    if (estrecho) {
-      // arranca centrado en Baqueira, que es el corazón de la estación
-      const w = $('escenaWrap');
+    const w = $('escenaWrap');
+    const antes = w.dataset.modo;
+    w.dataset.modo = estrecho ? 'recorrer' : 'ajustar';
+    if (!estrecho) zoom.reinicia();
+    // Arranca centrado en Baqueira, el corazón de la estación (o en el sector
+    // central si la estación es otra), sólo al entrar en este modo. Antes se
+    // recentraba en cada «resize», y el teléfono lanza uno cada vez que
+    // esconde la barra del navegador al desplazar la página: devolvía la
+    // montaña al centro mientras se recorría.
+    if (estrecho && antes !== 'recorrer') {
       const bq = app.pano.sectores.find(s => s.id === 'baqueira')
         ?? app.pano.sectores[Math.floor(app.pano.sectores.length / 2)];
       if (bq) w.scrollLeft = (bq.cx / app.pano.ancho) * w.scrollWidth - w.clientWidth / 2;
