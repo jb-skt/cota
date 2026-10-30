@@ -1,0 +1,231 @@
+# Planifica tu travesía · plan
+
+Plan de una sección nueva, **«Planifica tu travesía»**, aprobada por Javier
+el 2026-10-30 a partir de la maqueta del lienzo «COTA: Planifica tu travesía»
+(escritorio, flujo y cuatro pantallas de móvil). Inspiración: la página de
+esquí de montaña desde el Balneario de Panticosa de meteopirineo.es (una
+salida, rutas que parten de ella, refugios como nudos y perfil de cada ruta).
+
+Es una **página aparte** (`web/planifica.html`), con su entrada en el menú
+junto a Travesía. **Travesía se queda como está** (elegir cima y cara,
+`docs/TRAVESIA.md`); las dos se enlazan entre sí. Planifica tu travesía
+piensa la salida en el orden en que la decide quien sale:
+
+1. **Salgo de** un sitio al que se llega (aparcamiento, final de carretera o
+   un refugio donde se ha dormido).
+2. **Paso por** paradas encadenadas: refugio, collado, lago o cima. Sólo las
+   que tienen un itinerario reseñado desde la parada anterior.
+3. **Llego a**: vuelta al coche, otra salida o noche en un refugio.
+4. **Y mañana**: el refugio pasa a ser la salida del día 2 (hasta el día 3,
+   lo que alcanza la previsión hora a hora).
+
+En cada parada y en cada tramo, el tiempo de la hora a la que se pasa:
+temperatura a esa altitud, viento, visibilidad, sol o sombra en esa ladera,
+nieve nueva e indicio de placas, y el boletín de aludes de la zona. Al final,
+qué día de los tres próximos tiene menos pegas para esa ruta.
+
+**Lo que vale igual que en Travesía**: COTA no evalúa el peligro de aludes
+ni traza rutas. Las paradas y los tramos salen de reseñas de camptocamp
+(CC BY-SA) y de OpenStreetMap, rotuladas como tales. La página nueva lleva
+el mismo aviso reforzado, el boletín del ICGC en directo, la ortofoto, las
+zonas de aludes cartografiadas, las pendientes y el 3D, con el mismo código.
+
+## Lo que ya se sabe (comprobado el 2026-10-30)
+
+- **camptocamp ya da el grafo.** Cada itinerario de su API trae sus
+  `waypoints` asociados con tipo, altitud y posición: `access` (aparcamiento
+  o punto de salida), `hut` (refugio), `pass` (collado), `lake`, `summit`.
+  Ejemplos: la ruta 50215 asocia `access` Pònt deth Ressèc (1.380 m) y `hut`
+  Refugi dera Restanca (2.010 m); la 48436 (Montardo por la Restanca), el
+  acceso, el refugio, el Coret de Oelhacrestada (2.475), el Coth de Montardo
+  (2.720), la cima y un segundo acceso (Pontet de Rius, 1.660). Traen también
+  `height_diff_up`, `height_diff_down` y `calculated_duration`.
+  `construccion/travesia_c2c.py → _cumbres` hoy sólo guarda las `summit`.
+- **Lo que ya existe se reaprovecha**: el perfil y los puntos de sol de cada
+  trazado (`construccion/travesia.py → perfil_ruta`), el tiempo llevado a una
+  altitud (`web/mundo/travesia.js → aAltitud`, `filasTiempo`), el indicio de
+  placas (`indicioViento`), el sol con el horizonte real (`solDelDia`) y el
+  boletín (`pideBoletin`, zona por `zonesnivoclima`). `travesia.js` arranca
+  la página al cargarse y guarda su estado en el módulo: para usar esas
+  funciones desde la página nueva hay que sacarlas a un módulo propio (fase 2).
+- Agrupando por dónde empiezan los 75 trazados con perfil de
+  `web/datos/travesia.json` salen pocas salidas con muchas rutas: Port de la
+  Bonaigua y su aparcamiento bajo (11), Pla de Beret (7), Pònt deth Ressèc
+  (5), Sant Maurici (4), Restanca (3, ya desde el refugio). Es una
+  agrupación por distancia: los nombres saldrán de los `access` de
+  camptocamp.
+- **Límites que hay que decir**: el tiempo es el del punto COTA más cercano
+  llevado a la altitud (ESTIMADO, `punto_cota_cercano`); el horario de paso
+  será una convención; nadie da hoy si la carretera de acceso está abierta ni
+  si el refugio tiene sitio; el estado de la nieve fuera de las zonas de la
+  estación no se calcula (y dentro es estimación sin validar, r ≈ 0,39).
+- `ver_mundo.js` no prueba Travesía y `tests/test_travesia.py` sólo prueba
+  la elección de cimas (5 pruebas).
+
+## Decisiones antes de empezar
+
+| # | Decisión | Propuesta |
+|---|---|---|
+| D-20 | Horario de paso | 350 m/h de subida y 4 km/h en llano (se toma el mayor y se suma la mitad del menor, como las reglas de horario de montaña), bajada a 3× la subida; ritmo tranquilo 300 m/h y rápido 450. Rotulado «convención COTA». La `calculated_duration` de camptocamp se enseña al lado, como contraste |
+| D-21 | ¿Puntos del motor en refugios y salidas? | Sí, en una segunda vuelta (fase 4): Restanca, Colomèrs, Saboredo, Amitges y las tres salidas grandes, con el mismo descenso por perfil vertical. Hasta entonces, el tiempo es el del punto de Baqueira más cercano, rotulado ESTIMADO, con la distancia a ese punto |
+| D-22 | ¿Cómo se enlazan Travesía y Planifica tu travesía? | Travesía no cambia salvo un enlace en la ficha de cada cima, «Planificar una travesía hasta aquí», que abre la página nueva con esa cima como destino. En la página nueva, una parada que sea cima lleva «Ver sus caras en Travesía» (`travesia.html?cima=…`) |
+| D-23 | ¿Se recorre un itinerario al revés? | Sí para bajar por donde se ha subido (es lo normal). Para encadenar en sentido contrario al de la reseña, sí pero rotulado «al revés de la reseña» |
+| — | Pictogramas de cima, refugio y salida | No están en el libro de marca (como la luna). Hasta que lo estén, trazo 1,65 y `currentColor` como los del libro, y se dice |
+
+## Fases
+
+### Fase 1 · Salidas y grafo de paradas (construcción, sin tocar la web)
+
+1. `construccion/travesia_c2c.py`: guardar **todos** los waypoints asociados
+   (tipo, nombre, altitud, posición, id) y `height_diff_up/down` y
+   `calculated_duration`. Volver a bajar los 261 itinerarios (una petición
+   por segundo, ~5 min) y versionar `datos_internos/travesia_c2c.json`.
+   `travesia.json` sale igual (lo nuevo sólo lo lee el grafo): comprobarlo.
+2. `construccion/travesia_grafo.py` (nuevo) → `web/datos/travesia_grafo.json`:
+   - **Nudos**: los waypoints de camptocamp, fundidos cuando son el mismo
+     sitio (mismo id, o mismo tipo a menos de 150 m). Los refugios se cruzan
+     con `travesia_refugios.json` de OSM para traer plazas, web y teléfono.
+     Las cimas se cruzan con las de `travesia.json` para poder enlazar sus
+     caras en Travesía. Una **salida** es un `access`, o un refugio (sólo
+     como salida del día 2).
+   - **Tramos**: cada trazado con GPS se parte por los nudos que pasan a
+     menos de 150 m de él, en el orden en que aparecen a lo largo del
+     trazado. Cada tramo lleva km, metros de subida y de bajada, porcentaje
+     por encima de 30° y 35°, orientación dominante, puntos de sol (8 por
+     tramo, como `perfil_ruta`), dificultad, enlace y licencia.
+   - Los itinerarios **sin trazado** dan tramos sin geometría: se ofrecen en
+     la lista (con su desnivel de camptocamp) pero no se dibujan ni tienen
+     perfil.
+3. Pruebas (`tests/test_travesia_grafo.py`): fusión de accesos cercanos,
+   orden de los nudos sobre el trazado, tramo sin trazado, ida y vuelta.
+4. **Hecho cuando**: el Pònt deth Ressèc sale con sus itinerarios, la
+   Restanca enlaza con Montardo, Tumèneja, Tuc des Monges y el Lac de Mar, y
+   los recuentos (salidas, refugios, tramos con y sin trazado) quedan
+   apuntados en este documento.
+
+**Hecho el 2026-10-30.** `travesia_c2c.py` guarda ahora, por itinerario,
+`puntos` (todos los waypoints con su tipo), `bajada` y `duracion_h`, y la
+descarga entera en `cache/c2c/crudo.json` (no versionada). Vuelta a bajar:
+los mismos 261 itinerarios, 105 con trazado, y nada de lo que lee
+`travesia.py` ha cambiado (comparado campo a campo), así que `travesia.json`
+no se rehace. Waypoints: 272 `access`, 254 `summit`, 145 `hut`, 71 `pass`,
+15 `lake`, 14 `shelter`; 241 itinerarios traen su salida. Sólo 42 traen
+`calculated_duration`: no sirve de contraste general (D-20).
+
+`construccion/travesia_grafo.py` (27 s en el Mac de 2017, resultado idéntico
+entre ejecuciones): **270 nudos** (52 salidas, 42 refugios, 122 cimas, 37
+collados, 3 lagos y 14 extremos sin nombre), **190 tramos con trazado** y
+**156 itinerarios sin trazado**. 24 salidas tienen algún tramo con trazado;
+las demás, sólo itinerarios sin GPS. 23 refugios traen plazas, web y
+teléfono de OSM; 56 cimas enlazan con sus caras en Travesía. Pesa 612 KB
+(`travesia.json`, 2,4 MB).
+
+- Pònt deth Ressèc (1.380 m): 8 tramos y 9 itinerarios sin trazado. Por el
+  valle se pasa por la Cabana de Rius (refugio libre de OSM, 1.650 m), que
+  queda a 150 m de los trazados y a su altitud.
+- Refugi dera Restanca (2.010 m, 80 plazas): 10 tramos, hacia Tossau de Mar,
+  Tuc des Monges (couloir NW, S4), Tuc dera Canau de Rius (bucle del Lac de
+  Mar), la Breixa de Tumeneia (la antecima N de la Tumèneja no es waypoint
+  de camptocamp: el trazado acaba a menos de 500 m de la brecha) y el Coret
+  de Oelhacrestada, que sigue al Coth de Montardo y a la cima.
+- Port de la Bonaigua es un **collado** en camptocamp (10 tramos), no una
+  salida, aunque se llega en coche. En la fase 3, un nudo en el que empiezan
+  trazados se podrá ofrecer como salida, con el acceso «sin datos».
+
+Ajustes medidos con los datos reales: los GPS suelen arrancar en el
+aparcamiento de verdad, a unos cientos de metros del punto de la reseña. Por
+eso los extremos se pegan a un nudo a menos de 500 m y ±60 m de altitud, y
+un extremo sin nombre a menos de 600 m de una parada se recorta (antes salían
+tramos de ~500 m del Pònt deth Ressèc a ninguna parte). Los extremos sin
+nombre sólo unen finales de trazado: nunca son paradas intermedias.
+
+**Lo que cambia D-23**: el sentido del trazado GPS no es el de la reseña
+(cada cual graba como quiere), así que no se puede saber desde el trazado
+si se va «al revés». Cada tramo se recorre en los dos sentidos y la ficha
+enlaza su reseña.
+
+`travesia_grafo.json` no se publica todavía: el test de artefactos exige que
+todo lo de `web/datos/` lo pida el navegador, y eso llega en la fase 3. Hasta
+entonces se genera fuera (`python -m construccion.travesia_grafo <destino>`).
+
+### Fase 2 · Tiempo por parada y por tramo (lógica, probada en Node)
+
+1. `web/mundo/travesia_tiempo.js` (nuevo): `aAltitud`, `solDelDia`,
+   `horizonteEn`, `indicioViento` y la consulta del boletín salen de
+   `travesia.js` tal cual, recibiendo la previsión como argumento en vez de
+   leer el estado del módulo. `travesia.js` los importa y se comporta igual:
+   se comprueba con capturas de Travesía antes y después. Es el único cambio
+   en el código de Travesía y es necesario para no copiar las funciones.
+2. `web/mundo/travesia_ruta.js` (nuevo), sin DOM:
+   - **Horario** (D-20): hora de paso por cada nudo y por cada punto del
+     perfil, con una pausa en los refugios.
+   - **Tiempo** en cada parada y en cada punto del tramo a su hora y su
+     altitud: temperatura, viento y rachas (las categorías de siempre, en
+     palabras), visibilidad y nubosidad, precipitación y su fase.
+   - **Sol o sombra** de cada tramo a la hora de paso, con sus puntos de sol.
+   - **Indicio de placas** por tramo con su orientación.
+   - **Pegas de la ruta**: los mismos umbrales que «Dónde y cuándo hay
+     pegas» (`prevision.js → factor`), por tramo y hora, y una frase del día.
+   - **¿Qué día?**: la peor pega de la ruta a la hora elegida en cada uno de
+     los días 1–3.
+3. Probar con la `prevision.json` publicada en una carpeta temporal (como
+   dice `CLAUDE.md`): la ruta de la maqueta da horas, tiempos y pegas
+   coherentes; sin datos de una variable, «sin datos», nunca cero.
+4. Nieve: sólo **nieve nueva** prevista en el tramo e indicio de placas. El
+   estado de la nieve (dura, polvo, transformada) que enseñaba la maqueta
+   **no se pinta** fuera de la estación: exigiría llevar el modelo de nieve a
+   cada tramo y está sin validar. Queda apuntado como posible fase aparte.
+
+### Fase 3 · La página
+
+1. `web/planifica.html` + `web/mundo/planifica.js` (+ su CSS), con la
+   estructura de la maqueta: lo que se elige (día, hora de salida, ritmo),
+   la ruta por paradas, el mapa, el perfil con las franjas de tiempo,
+   «¿Qué día?», aludes y pendientes, y «Lo que esta ruta no sabe». En el
+   teléfono, los tres pasos de la maqueta en el mismo orden.
+2. **Menú**: «Planifica tu travesía» detrás de «Travesía» en las cinco
+   páginas (portada, Plan, Modelos, Travesía y la nueva). Fuera de Baqueira
+   se oculta, como Travesía. Título de la página: `COTA: Planifica tu
+   travesía`.
+3. Mapa (2D y 3D): salidas, refugios y cimas como nudos; la ruta elegida en
+   azul señal; desde la última parada, las siguientes posibles en
+   discontinuo. El 3D reutiliza `travesia3d.js` y las teselas del relieve.
+4. Estado en la URL para poder compartir una ruta
+   (`?salida=…&paradas=…&dia=…&hora=…&ritmo=…`; `?destino=<cima>` cuando se
+   llega desde Travesía) y la última ruta en `localStorage`.
+5. En Travesía, el enlace de D-22 en la ficha de cada cima.
+6. Textos según `docs/GUIA_EDITORIAL.md`: sin «·» de separador (la maqueta
+   los usa y hay que quitarlos), sin lema, cada dato con su píldora
+   (Previsión o Estimado) y los avisos de seguridad enteros.
+7. Movimiento con los tokens de `mundo.css` (sólo `transform` y `opacity`).
+
+### Fase 4 · Puntos del motor en la travesía (si se aprueba D-21)
+
+1. Añadir a `cota/estaciones.py` un catálogo «travesía» con los refugios y
+   las salidas grandes; altitud del MDT05. La ingesta ya baja todo el
+   catálogo.
+2. Medir el coste como con Formigal (fase 1 del paso 7 del ROADMAP).
+3. Verificación: la XEMA de Lac Redon (VS, 2.245 m) queda a unos 6 km de la
+   Restanca. Archivar lo que dice el motor allí para medir si los puntos
+   nuevos aciertan más que llevar el de Baqueira a esa altitud.
+
+### Fase 5 · Comprobar y publicar
+
+1. Tests de Python y prueba en Node de `travesia_ruta.js`.
+2. Un apartado nuevo en `ver_mundo.js` para Planifica tu travesía: elegir
+   salida, añadir dos paradas, cambiar de día, pasar al día 2, la URL
+   compartida, el teléfono y el enlace de ida y vuelta con Travesía. Otro
+   apartado mínimo para Travesía (que hoy no se prueba), para cazar
+   cualquier cambio al sacar las funciones de la fase 2.
+3. Capturas en el navegador (escritorio y teléfono), la búsqueda de «·» de
+   la guía editorial, y commit en español explicando el porqué. Push a
+   `main` cuando esté verificado.
+
+## Fuera de este plan
+
+- Si la carretera de acceso está abierta en invierno: no hay fuente. Se
+  enseña «Acceso en invierno: sin datos».
+- Reservas de refugio: sólo el enlace a su web.
+- Formigal-Panticosa: el grafo no depende de Baqueira, pero allí no hay
+  Travesía ni Planifica (falta el relieve ampliado, camptocamp de esa caja y
+  el boletín: el ICGC no cubre Aragón).

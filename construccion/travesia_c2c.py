@@ -29,6 +29,7 @@ from cota.escritura import escribe_json
 
 RAIZ = Path(__file__).resolve().parent.parent
 DESTINO = RAIZ / "datos_internos" / "travesia_c2c.json"
+CRUDO = RAIZ / "cache" / "c2c" / "crudo.json"      # no versionado
 API = "https://api.camptocamp.org"
 # lon/lat, la del piloto con margen. Desde el 2026-10-22 llega al oeste de
 # Vielha (0,66): los picos de alrededor de Vielha, como la Tuca de Betren.
@@ -125,10 +126,16 @@ def _titulo(d):
 def _cumbres(d):
     """Las cimas (waypoint «summit») asociadas al itinerario, con su posición:
     dicen hasta dónde llega aunque no haya trazado GPS."""
+    return [{k: v for k, v in w.items() if k != "tipo"} for w in _puntos(d) if w["tipo"] == "summit"]
+
+
+def _puntos(d):
+    """Todos los waypoints asociados al itinerario con su tipo: `access`
+    (salida), `hut` (refugio), `pass` (collado), `lake`, `summit`… Son los
+    nudos con los que Planifica tu travesía encadena itinerarios
+    (construccion/travesia_grafo.py)."""
     fuera = []
     for w in (d.get("associations") or {}).get("waypoints") or []:
-        if w.get("waypoint_type") != "summit":
-            continue
         geom = (w.get("geometry") or {}).get("geom")
         if not geom:
             continue
@@ -137,8 +144,8 @@ def _cumbres(d):
         loc = {l["lang"]: l for l in w.get("locales", [])}
         nombre = next((loc[k].get("title") for k in ("es", "ca", "fr", "en") if k in loc), None) \
             or (w["locales"][0].get("title") if w.get("locales") else None)
-        fuera.append({"id": w["document_id"], "nombre": nombre, "z": w.get("elevation"),
-                      "lat": round(lat, 6), "lon": round(lon, 6)})
+        fuera.append({"id": w["document_id"], "tipo": w.get("waypoint_type"), "nombre": nombre,
+                      "z": w.get("elevation"), "lat": round(lat, 6), "lon": round(lon, 6)})
     return fuera
 
 
@@ -162,16 +169,24 @@ def convierte(crudo):
             "exposicion": d.get("ski_exposition"),
             "orientaciones": d.get("orientations") or [],
             "z_max": d.get("elevation_max"), "z_min": d.get("elevation_min"),
-            "desnivel": d.get("height_diff_up"), "calidad": d.get("quality"),
+            "desnivel": d.get("height_diff_up"), "bajada": d.get("height_diff_down"),
+            "duracion_h": d.get("calculated_duration"), "calidad": d.get("quality"),
             "lineas": lineas,
             "cumbres": _cumbres(d),
+            "puntos": _puntos(d),
         })
     rutas.sort(key=lambda r: (r["cima"], r["titulo"]))
     return rutas
 
 
 def main():
-    crudo = json.loads(Path(sys.argv[1]).read_text()) if len(sys.argv) > 1 else descarga()
+    if len(sys.argv) > 1:
+        crudo = json.loads(Path(sys.argv[1]).read_text())
+    else:
+        crudo = descarga()
+        # La descarga entera, para poder convertir otra vez sin pedir nada.
+        CRUDO.parent.mkdir(parents=True, exist_ok=True)
+        escribe_json(CRUDO, crudo, marca=False)
     rutas = convierte(crudo)
     con = sum(1 for r in rutas if r["lineas"])
     escribe_json(DESTINO, {

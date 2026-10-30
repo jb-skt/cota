@@ -13,7 +13,7 @@ trabajo, el código, los comentarios y los textos de la app van en español).
 Documentación: `README.md` (qué es y cómo se ejecuta), `docs/ROADMAP.md`
 (siguientes pasos y decisiones pendientes), `docs/MOTOR.md` (motor
 meteorológico), `docs/PARTE.md` (el parte de Baqueira, preparado y sin conectar), `docs/COTA_MOUNTAIN_MODEL.md` (validaciones y su evidencia),
-`docs/PANORAMA.md` (el mini mundo), `docs/TRAVESIA.md` (piloto, público), `datos_internos/LEEME.md`, `docs/GUIA_EDITORIAL.md` (cómo se escriben los textos de la app: voz, terminología, sin separadores «·»).
+`docs/PANORAMA.md` (el mini mundo), `docs/TRAVESIA.md` (piloto, público), `docs/TRAVESIA_RUTAS.md` (plan de «Planifica tu travesía», página aparte), `datos_internos/LEEME.md`, `docs/GUIA_EDITORIAL.md` (cómo se escriben los textos de la app: voz, terminología, sin separadores «·»).
 
 ---
 

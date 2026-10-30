@@ -33,6 +33,9 @@ boletín oficial: Centre de Lauegi d'Aran (https://lauegi.report/) e ICGC
   Molassi (Tuca de Betren)», la cima de la antigua estación de La Tuca.
 - **Reseñas de la cima**: los itinerarios de camptocamp que acaban en ella,
   con enlace y si tienen o no trazado GPS (`resenas_de`).
+  Desde el 2026-10-30 `travesia_c2c.py` guarda también todos los waypoints
+  asociados (salidas, refugios, collados, lagos) para el grafo de
+  «Planifica tu travesía» (`docs/TRAVESIA_RUTAS.md`); `travesia.py` no los usa.
 - **Pueblos** (40 dentro del relieve): OSM `place=town|village|hamlet`, sólo
   para ubicarse, rotulados en 2D y 3D más discretos que las cimas.
 - **Montaña** de una cima: el macizo unido a ella a menos de 250 m por debajo,

@@ -221,6 +221,24 @@ sigue, por orden, y lo que espera una decisión.
 10. **Ideas de Javier aún sin empezar**: reportes de usuarios por zona (tipo
     Waze), sombras/estado de nieve por zona con más detalle, alertas
     personales con avisos reales.
+11. **Planifica tu travesía** (maqueta aprobada por Javier el 2026-10-30;
+    plan en `docs/TRAVESIA_RUTAS.md`). Página aparte (`web/planifica.html`)
+    con su entrada en el menú; Travesía se queda como está y las dos se
+    enlazan. Se elige la salida
+    (aparcamiento o refugio), se encadenan paradas (refugio, collado, cima)
+    con itinerarios reseñados y, si se duerme en un refugio, el día 2 sale de
+    allí; en cada parada y tramo, el tiempo de la hora a la que se pasa y qué
+    día de los tres próximos tiene menos pegas. El grafo sale de los
+    waypoints que camptocamp asocia a cada itinerario (`access`, `hut`,
+    `pass`, `summit`). Cinco fases: grafo, tiempo por tramo, página, puntos
+    del motor en refugios (D-21) y verificación. D-20 a D-23 aprobadas por
+    Javier el 2026-10-30 como se proponían (horario 350 m/h y 4 km/h en
+    llano; puntos del motor en refugios en la fase 4; Travesía intacta con
+    enlaces cruzados; tramos en los dos sentidos, sin rótulo «al revés»
+    porque el GPS no dice el sentido de la reseña).
+    **Fase 1 hecha (2026-10-30)**: `construccion/travesia_grafo.py`, 270
+    nudos (52 salidas, 42 refugios), 190 tramos con trazado y 156
+    itinerarios sin trazado; el fichero se publica en la fase 3.
 
 ## Decisiones pendientes (de Javier)
 
