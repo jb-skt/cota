@@ -22,7 +22,7 @@ import { construyeSVG, construyeZonas, Superficie } from './panorama.js';
 import { Mundo } from './cielo.js';
 import { activaZoom } from './zoom.js';
 import * as ui from './ui.js';
-import { pintaDia, pintaPrevision, partes } from './prevision.js';
+import { pintaDia, pintaPrevision, partes, marcaHoraPegas } from './prevision.js';
 import { pintaSemana } from './semana.js';
 import { Vida, cedeAlTiempo } from './vida.js';
 import { vigencia, porSector, remontesAbiertos, resumenEstacion, cargaParte, PARTE_DIRECTO } from './parte.js';
@@ -325,13 +325,13 @@ function contextoBloques() {
 }
 
 // «El día» sólo depende del día elegido y de la hora actual; la hora mirada
-// sólo cambia el resaltado de la rejilla. Rehacerlo en cada cambio de
+// sólo cambia la hora marcada en «Dónde y cuándo hay pegas». Rehacerlo en cada cambio de
 // «Momento» costaba maquetarlo entero.
 const firmaHoy = ({ iAhora }) => JSON.stringify([app.dia, iAhora, app.parte?.actualizado_fuente ?? null, vigencia(app.parte).apertura]);
 
 function pintaHoy({ doc, iAhora, iSel }) {
   if (igualQueLoPintado('hoy', doc, firmaHoy({ iAhora }))) {
-    for (const b of $('hoy').querySelectorAll('.pv-celda')) b.classList.toggle('is-sel', Number(b.dataset.i) === iSel);
+    marcaHoraPegas($('hoy'), iSel);
     return;
   }
   pintado.hoy = { doc, firma: firmaHoy({ iAhora }) };

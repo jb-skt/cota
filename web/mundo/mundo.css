@@ -587,31 +587,60 @@ input, select, textarea { font-size: 16px; }
 .pv-sim--mala { background: #EF4444; color: #fff; border-radius: 4px; }
 .pv-franja__val .pv-sim { width: 26px; height: 26px; font-size: 12px; }
 
-.pv-mapa { margin-top: 22px; max-width: 1240px; }
-.pv-mapa__cab { display: flex; align-items: baseline; gap: 6px 18px; flex-wrap: wrap; margin-bottom: 8px; }
-.pv-mapa__cab h3 { margin: 0; font-size: 11px; letter-spacing: 1.8px; text-transform: uppercase; font-weight: 800; color: var(--acero); }
 .pv-leyenda { margin: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; font-size: 12px; color: var(--piedra); }
 .pv-leyenda > span { display: inline-flex; align-items: center; gap: 6px; }
 .pv-leyenda .pv-sim { width: 16px; height: 16px; font-size: 8px; }
 .pv-leyenda__nota { color: var(--acero); font-size: 11.5px; }
-.pv-mapa__scroll { overflow-x: auto; overscroll-behavior-x: contain; position: relative; }
-.pv-rejilla { border-collapse: separate; border-spacing: 3px; width: 100%; min-width: 520px; table-layout: fixed; }
-.pv-rejilla thead th { font-size: 11px; font-weight: 700; color: var(--acero); padding: 0 0 2px; }
-.pv-rejilla thead th:first-child, .pv-rejilla tbody th { width: 92px; }
-.pv-rejilla tbody th { text-align: left; font-size: 12.5px; font-weight: 700; color: var(--marino); padding-right: 6px; }
-.pv-rejilla td { padding: 0; }
-.pv-celda {
-  width: 100%; height: 36px; border: 0; border-radius: 6px; display: grid; place-items: center;
-  transition: transform var(--dur-pulsa) var(--ease-out), box-shadow var(--dur-corta) ease;
+
+/* Dónde y cuándo hay pegas: frase, selector de hora y una pista por sector
+   con una barra por pega. Las barras son neutras (icono y palabra, sin
+   semáforo); la más fuerte, un tono más oscuro. «Sin datos» lleva trama y su
+   nombre: no se confunde con «sin pegas», que es el blanco. */
+.pv-pegas { margin-top: 22px; max-width: 1240px; }
+.pv-pegas h3 { margin: 0; font-size: 11px; letter-spacing: 1.8px; text-transform: uppercase; font-weight: 800; color: var(--acero); }
+.pv-pegas__frase { margin: 6px 0 14px; font-size: 17px; font-weight: 600; letter-spacing: -.2px; line-height: 1.35; color: var(--marino); max-width: 70ch; }
+.pv-pegas__crono { display: grid; grid-template-columns: 92px minmax(0, 1fr); gap: 6px 12px; align-items: center; }
+.pv-pegas__etq { font-size: 12px; font-weight: 700; line-height: 1.25; color: var(--piedra); }
+.pv-pegas__sec { font-size: 12.5px; font-weight: 700; color: var(--marino); }
+/* Selector temporal del libro (§12, 01): fondo hielo, la hora elegida en marino */
+.pv-horas { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: 3px; padding: 3px; background: #EEF3F7; border-radius: 8px; }
+.pv-horas button {
+  border: 0; background: transparent; border-radius: 6px; padding: 9px 0; font: 600 12px var(--fuente-datos); color: var(--acero); cursor: pointer;
+  transition: transform var(--dur-pulsa) var(--ease-out), background-color var(--dur-corta) ease, color var(--dur-corta) ease;
 }
-.pv-celda--buena { background: #DFF3E6; }
-.pv-celda--regular { background: #FCEBCB; }
-.pv-celda--mala { background: #F9D9D9; }
-.pv-celda .pv-sim { width: 15px; height: 15px; font-size: 7.5px; }
-.pv-celda.is-sel { box-shadow: 0 0 0 2px var(--senal); }
-.pv-celda:active { transform: scale(.94); }
-@media (hover: hover) and (pointer: fine) { .pv-celda:hover { box-shadow: 0 0 0 2px #9FBCE9; } .pv-celda.is-sel:hover { box-shadow: 0 0 0 2px var(--senal); } }
-.pv-mapa__pista { margin: 8px 0 0; font-size: 11.5px; color: var(--acero); }
+.pv-horas button[aria-pressed="true"] { background: var(--marino); color: #fff; }
+.pv-horas button:active { transform: scale(.97); }
+@media (hover: hover) and (pointer: fine) { .pv-horas button:not([aria-pressed="true"]):hover { background: #E2EAF0; color: var(--marino); } }
+@media (pointer: coarse) { .pv-horas button { min-height: 44px; } }
+.pv-pegas__pista { position: relative; isolation: isolate; display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: 3px; height: 40px; padding: 0 3px; }
+.pv-pegas__pista::after { content: ''; position: absolute; left: 3px; right: 3px; top: 50%; height: 1px; background: var(--linea); z-index: -1; }
+.pv-pegas__sel { display: none; grid-row: 1; grid-column: var(--sel); justify-self: center; align-self: stretch; width: 2px; margin: -3px 0; background: var(--senal); opacity: .55; pointer-events: none; }
+.pv-pegas[data-sel] .pv-pegas__sel { display: block; }
+.pv-pega {
+  grid-row: 1; align-self: center; z-index: 1; display: flex; align-items: center; gap: 7px; min-width: 0; height: 30px; padding: 0 10px;
+  border-radius: 6px; background: var(--hielo); border: 1px solid #C9D8E3; color: var(--piedra);
+  font: 600 12px var(--fuente-datos); white-space: nowrap; overflow: hidden; cursor: pointer; text-align: left;
+  transition: transform var(--dur-pulsa) var(--ease-out), border-color var(--dur-corta) ease;
+}
+.pv-pega .pv-fac { color: var(--marino); }
+.pv-pega span { overflow: hidden; text-overflow: ellipsis; }
+.pv-pega small { font-size: 11.5px; font-weight: 500; color: var(--acero); }
+.pv-pega--fuerte { background: #E2EAF1; border-color: #A9BFD0; color: var(--marino); }
+.pv-pega--sd { background: repeating-linear-gradient(135deg, #F3F6F8 0 6px, #E4EAEF 6px 12px); border: 1px dashed var(--sindatos); color: var(--acero); }
+.pv-pega:active { transform: scale(.97); }
+@media (hover: hover) and (pointer: fine) { .pv-pega:hover { border-color: var(--senal); } }
+.pv-pegas__pie { margin: 10px 0 0; font-size: 11.5px; color: var(--acero); }
+@media (max-width: 640px) {
+  .pv-pegas__crono { grid-template-columns: 64px minmax(0, 1fr); gap: 6px 8px; }
+  .pv-pegas__etq { font-size: 11px; }
+  .pv-pegas__sec { font-size: 11.5px; }
+  .pv-pega { padding: 0 6px; font-size: 11px; }
+  .pv-pega small { display: none; }
+  /* En una o dos horas no cabe el nombre: sólo el icono (el nombre va en title y aria-label) */
+  .pv-pega--corta { justify-content: center; padding: 0; }
+  .pv-pega--corta span { display: none; }
+  .pv-horas button { font-size: 11px; }
+}
 
 /* ====================================================== previsión */
 .pv-controles { display: flex; flex-wrap: wrap; gap: 8px 10px; margin-top: 6px; }
@@ -1048,8 +1077,6 @@ input, select, textarea { font-size: 16px; }
    se presenta el condicionante, no un veredicto). */
 .pv-fac { display: inline-grid; place-items: center; width: 18px; height: 18px; flex: none; font-style: normal; color: var(--piedra); font-weight: 700; }
 .pv-fac svg { width: 16px; height: 16px; }
-.pv-celda--buena, .pv-celda--regular, .pv-celda--mala { background: var(--papel); }
-.pv-celda .pv-fac svg { width: 15px; height: 15px; }
 .pv-franja--buena, .pv-franja--regular, .pv-franja--mala { background: var(--carta); border-color: var(--linea); }
 .pv-chip--fac { background: none; display: inline-flex; align-items: center; }
 .se-dia__esq { display: flex; align-items: center; gap: 4px; font-size: 12px; }

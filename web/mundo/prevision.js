@@ -368,8 +368,8 @@ function estacionHoy(e) {
 }
 
 /**
- * Bloque «El día en Baqueira»: frase, mejor franja, cuatro datos y la
- * valoración hora a hora por sector.
+ * Bloque «El día en Baqueira»: frase, mejor franja, cuatro datos y dónde y
+ * cuándo hay pegas, sector a sector.
  *
  * opciones: { fecha, iAhora, iSel, alElegirDia(fecha), alElegirHora(i, sector) }
  */
@@ -423,14 +423,7 @@ export function pintaDia(cont, doc, pano, normaliza, op) {
 
   const sectores = pano.sectores.map(s => s.id);
   const nombre = Object.fromEntries(pano.sectores.map(s => [s.id, s.nombre]));
-  const cab = r.horas.map(h => `<th scope="col"><span>${h.hora}</span></th>`).join('');
-  const fila = id => `<tr><th scope="row">${esc(nombre[id])}</th>${r.horas.map(h => {
-    const sec = h.estado.sectores[id];
-    const v = seEsquia(valoraSector(sec), suelo);
-    const etq = `${nombre[id]}, ${h.hora} h: ${factor(v).texto.toLowerCase()}`;
-    return `<td><button type="button" class="pv-celda pv-celda--${NIVELES[v.nivel].id}${h.i === op.iSel ? ' is-sel' : ''}"
-      data-i="${h.i}" data-sector="${id}" title="${esc(etq)}" aria-label="${esc(etq)}">${marcaFactor(v)}</button></td>`;
-  }).join('')}</tr>`;
+  const pegas = pegasDelDia(r, sectores, suelo);
 
   cont.innerHTML = `
     <header class="mu-cap">
@@ -454,32 +447,132 @@ export function pintaDia(cont, doc, pano, normaliza, op) {
       ${dato(IC.ojo, 'Visibilidad', visVal, visPie)}
     </div>
     ${est && est.vig.fecha === fecha ? estacionHoy(est) : ''}
-    <div class="pv-mapa">
-      <div class="pv-mapa__cab">
-        <h3>Cómo cambiará el tiempo</h3>
-        <p class="pv-leyenda"><span class="pv-leyenda__nota">Consulta las condiciones previstas para las próximas horas: el condicionante de cada sector en cotas media y alta.</span>
-          ${[['viento', 'Viento'], ['ojo', 'Niebla'], ['nieve', 'Nieve'], ['gota', 'Lluvia'], ['termo', 'Frío']].map(([k, t]) => `<span><i class="pv-fac" aria-hidden="true">${IC[k]}</i>${t}</span>`).join('')}
-          <span><i class="pv-fac" aria-hidden="true">–</i>Sin condicionantes</span>
-          <span class="pv-leyenda__nota">Previsión del motor COTA, no el parte de la estación.</span></p>
-      </div>
-      <div class="pv-mapa__scroll">
-        <table class="pv-rejilla">
-          <thead><tr><th scope="col"><span class="mu-oculto">Sector</span></th>${cab}</tr></thead>
-          <tbody>${sectores.map(fila).join('')}</tbody>
-        </table>
-      </div>
-      <p class="pv-mapa__pista">Elige una hora para ver la montaña en ese momento.</p>
-    </div>
+    ${seccionPegas(pegas, r, sectores, nombre, op.iSel)}
     </div>`;
 
   cont.querySelector('.pv-dias').onclick = e => {
     const b = e.target.closest('button[data-fecha]');
     if (b) op.alElegirDia(b.dataset.fecha);
   };
-  cont.querySelector('.pv-rejilla').onclick = e => {
+  cont.querySelector('.pv-pegas').onclick = e => {
     const b = e.target.closest('button[data-i]');
     if (b) op.alElegirHora(Number(b.dataset.i), b.dataset.sector);
   };
+  marcaHoraPegas(cont, op.iSel);
+}
+
+/* ------------------------------------------------ dónde y cuándo hay pegas */
+
+// La rejilla de antes ponía un icono o un guion en cada hora y sector: un día
+// sin pegas eran 36 guiones que repetían la primera tarjeta, y el guion valía
+// igual para «sin condicionantes» que para «sin datos». Ahora cada pega es
+// una barra con su nombre y su horario; lo que queda en blanco no tiene
+// pegas, y si todos los sectores dicen lo mismo basta la frase.
+
+// El nombre corto de cada motivo para la frase («viento en Beret…»).
+const NOMBRE_PEGA = { 'viento fuerte': 'viento', 'viento muy fuerte': 'viento', niebla: 'niebla', 'niebla densa': 'niebla',
+  nevando: 'nieve', 'nevando fuerte': 'nieve', lluvia: 'lluvia', llovizna: 'lluvia', aguanieve: 'aguanieve',
+  'frío intenso': 'frío', 'sin datos': 'sin datos' };
+const CUANTOS = { 2: 'Los dos sectores', 3: 'Los tres sectores', 4: 'Los cuatro sectores', 5: 'Los cinco sectores' };
+const yLista = l => (l.length < 2 ? l[0] : `${l.slice(0, -1).join(', ')} y ${l.at(-1)}`);
+
+/** Las pegas de cada sector en tramos de horas seguidas con el mismo motivo.
+ *  `libres` cuenta las horas de sector sin pega (la prueba lo usa). */
+function pegasDelDia(r, ids, suelo) {
+  const tramos = {};
+  let libres = 0;
+  for (const id of ids) {
+    const lista = tramos[id] = [];
+    r.horas.forEach((h, k) => {
+      const sec = h.estado.sectores[id];
+      const v = sec ? seEsquia(valoraSector(sec), suelo) : null;
+      const motivo = v ? v.motivo : 'sin datos';
+      if (!motivo) { libres++; return; }
+      const ult = lista.at(-1);
+      if (ult && ult.motivo === motivo && ult.fin === k - 1) {
+        Object.assign(ult, { fin: k, hasta: h.hora, nivel: Math.max(ult.nivel, v.nivel) });
+        return;
+      }
+      lista.push({ motivo, v, nivel: v?.nivel ?? 0, ini: k, fin: k, desde: h.hora, hasta: h.hora, i: h.i });
+    });
+  }
+  const firma = id => tramos[id].map(t => `${t.motivo}:${t.ini}-${t.fin}`).join('|');
+  return { tramos, libres, uniforme: ids.every(id => firma(id) === firma(ids[0])) };
+}
+
+/** Una frase con lo que hay que saber del día: «Niebla en Baciver hasta las
+ *  11 h y viento en Beret de 13 a 16 h». Con más de tres pegas, sólo cuáles
+ *  y dónde: el detalle está en las barras. */
+function frasePegas(p, ids, nombre, r) {
+  const prim = r.horas[0].hora, ult = r.horas.at(-1).hora;
+  const todo = prim === DIA_ESQUI.desde ? 'todo el día' : 'el resto del día';
+  const cuando = (a, b) => a === prim && b === ult ? todo : a === b ? `a las ${a} h`
+    : a === prim ? `hasta las ${b} h` : b === ult ? `desde las ${a} h` : `de ${a} a ${b} h`;
+  const frases = [];
+  for (const id of ids) {
+    const cortos = [];
+    for (const t of p.tramos[id]) {
+      const n = NOMBRE_PEGA[t.motivo] || t.motivo;
+      const u = cortos.at(-1);
+      if (u && u.n === n && u.fin === t.ini - 1) Object.assign(u, { fin: t.fin, b: t.hasta });
+      else cortos.push({ n, ini: t.ini, fin: t.fin, a: t.desde, b: t.hasta });
+    }
+    for (const c of cortos) {
+      const igual = frases.find(f => f.n === c.n && f.a === c.a && f.b === c.b);
+      if (igual) igual.sec.push(nombre[id]); else frases.push({ ...c, sec: [nombre[id]] });
+    }
+  }
+  const total = CUANTOS[ids.length] || 'Todos los sectores';
+  if (!frases.length) return `${total}, sin pegas ${prim === ult ? `a las ${prim} h` : `de ${prim} a ${ult} h`}.`;
+  const donde = sec => (sec.length === ids.length ? 'toda la estación' : yLista(sec));
+  let txt;
+  if (frases.length <= 3) txt = yLista(frases.map(f => `${f.n} en ${donde(f.sec)} ${cuando(f.a, f.b)}`));
+  else {
+    // Cada pega con todos los sectores donde sale: «lluvia en toda la
+    // estación y niebla en Beret», nunca una pega en un sector que no la tiene.
+    const porPega = new Map();
+    for (const f of frases) porPega.set(f.n, [...new Set([...(porPega.get(f.n) || []), ...f.sec])]);
+    txt = yLista([...porPega].map(([n, sec]) => `${n} en ${donde(sec)}${n === 'sin datos' ? ' a ratos' : ''}`));
+  }
+  return `${txt[0].toUpperCase()}${txt.slice(1)}.`;
+}
+
+/** La sección: frase, selector de hora (el «selector temporal» del libro,
+ *  §12) y, si los sectores no dicen lo mismo, una pista por sector con sus
+ *  barras. La hora elegida mueve la montaña; la marca marcaHoraPegas. */
+function seccionPegas(p, r, ids, nombre, iSel) {
+  const barra = (id, t) => {
+    const k = t.fin - t.ini + 1, sd = t.motivo === 'sin datos';
+    const txt = sd ? 'Sin datos' : factor(t.v).texto;
+    const etq = `${nombre[id]}: ${txt.toLowerCase()} ${k === 1 ? `a las ${t.desde} h` : `de ${t.desde} a ${t.hasta} h`}`;
+    return `<button type="button" class="pv-pega${sd ? ' pv-pega--sd' : t.nivel === 2 ? ' pv-pega--fuerte' : ''}${k <= 2 ? ' pv-pega--corta' : ''}"
+      style="grid-column:${t.ini + 1} / ${t.fin + 2}" data-i="${t.i}" data-sector="${id}" title="${esc(etq)}" aria-label="${esc(etq)}">${
+      sd ? '' : marcaFactor(t.v)}${k > 1 || sd ? `<span>${esc(txt)}${k > 2 ? ` <small>${t.desde}–${t.hasta} h</small>` : ''}</span>` : ''}</button>`;
+  };
+  return `<section class="pv-pegas" aria-labelledby="pegas-tit" data-libres="${p.libres}" style="--n:${r.horas.length}">
+      <h3 id="pegas-tit">Dónde y cuándo hay pegas</h3>
+      <p class="pv-pegas__frase">${esc(frasePegas(p, ids, nombre, r))}</p>
+      <div class="pv-pegas__crono">
+        <span class="pv-pegas__etq" id="pegas-ver">Ver la montaña a las</span>
+        <div class="pv-horas" role="group" aria-labelledby="pegas-ver">${r.horas.map(h =>
+          `<button type="button" data-i="${h.i}" aria-pressed="${h.i === iSel}" aria-label="${h.hora} h">${h.hora}</button>`).join('')}</div>
+        ${p.uniforme ? '' : ids.map(id => `<span class="pv-pegas__sec">${esc(nombre[id])}</span>
+        <div class="pv-pegas__pista"><i class="pv-pegas__sel" aria-hidden="true"></i>${p.tramos[id].map(t => barra(id, t)).join('')}</div>`).join('')}
+      </div>
+      <p class="pv-pegas__pie">${p.uniforme ? '' : 'En blanco, sin pegas. '}Cota media y alta de cada sector, según la previsión del motor COTA; no es el parte de la estación.</p>
+    </section>`;
+}
+
+/** Marca la hora que se está mirando: el botón pulsado y la línea que cruza
+ *  los sectores. main.js la llama sin repintar cuando sólo cambia la hora. */
+export function marcaHoraPegas(cont, iSel) {
+  const s = cont.querySelector('.pv-pegas');
+  if (!s) return;
+  const bs = [...s.querySelectorAll('.pv-horas button')];
+  const k = bs.findIndex(b => Number(b.dataset.i) === iSel);
+  bs.forEach((b, j) => b.setAttribute('aria-pressed', String(j === k)));
+  if (k < 0) delete s.dataset.sel;
+  else { s.dataset.sel = ''; s.style.setProperty('--sel', k + 1); }
 }
 
 /* ------------------------------------------------------ previsión horaria */

@@ -68,6 +68,15 @@ meteorológico), `docs/PARTE.md` (el parte de Baqueira, preparado y sin conectar
   sector en la cabecera (`web/mundo/estacion.js`, `?estacion=…&zona=…`;
   Javier lo prefirió al selector segmentado). Fuera de Baqueira no hay Plan, Modelos, Travesía,
   observación ni nieve por zona; el SAIH Ebro está pendiente (D-19).
+- **«Dónde y cuándo hay pegas» (2026-10-30)** sustituye a la rejilla «Cómo
+  cambiará el tiempo» de «El día» (`prevision.js → pegasDelDia, frasePegas,
+  seccionPegas, marcaHoraPegas`). Un día sin pegas eran 36 guiones que repetían
+  la primera tarjeta, y el guion valía igual para «sin condicionantes» que
+  para «sin datos». Ahora: una frase del día, el selector temporal del libro
+  (§12) para mover la montaña y, sólo si los sectores no dicen lo mismo, una
+  pista por sector con una barra por pega (icono, nombre y horario; la de
+  nivel 2, un tono más oscuro; «Sin datos» con trama). Pulsar una barra elige
+  su sector y su primera hora. Maqueta aprobada por Javier antes de hacerlo.
 - **2026-10-27: rediseños de UX descartados.** Javier rechazó los rediseños
   del día (map-first, tres vistas, «la montaña»): la portada es la de la
   mañana (`3ad5b5d`). Del día se conservan sólo **Travesía** (ortofoto

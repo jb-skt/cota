@@ -385,7 +385,7 @@ async function estado(pagina) {
   const unica = await pagina.evaluate(async () => {
     const doc = await fetch('datos/prevision.json').then(r => r.json());
     const filas = [...document.querySelectorAll('main tbody th[scope="row"]')].map(t => t.textContent.trim());
-    const celdas = [...document.querySelectorAll('#hoy .pv-celda')];
+    const pegas = document.querySelector('#hoy .pv-pegas');
     const textos = [...document.querySelectorAll('main .pv-dato__etq, main .pv-franja .pv-dato__etq')]
       .map(e => e.textContent.trim());
     return {
@@ -393,15 +393,16 @@ async function estado(pagina) {
       seEsquia: filas.filter(f => f.startsWith('Condicionante')).length,
       viejo: document.querySelector('main').textContent.includes('¿Se esquía?'),
       sinNieve: doc.nieve_suelo?.estado === 'sin_nieve',
-      celdas: celdas.length, celdasMalas: celdas.filter(c => c.classList.contains('pv-celda--mala')).length,
+      pegas: !!pegas, libres: pegas ? Number(pegas.dataset.libres) : null,
       nieveAcumulada: textos.filter(t => /nieve acumulada/i.test(t)).length,
     };
   });
   if (!unica.paraEsquiar && !unica.viejo && unica.seEsquia >= 1) ok(`«Condicionante» en ${unica.seEsquia === 1 ? 'la tabla' : `${unica.seEsquia} tablas`}, ningún «¿Se esquía?» ni «Para esquiar»`);
   else mal(`valoraciones con nombres distintos: ${unica.paraEsquiar} «Para esquiar», ${unica.seEsquia} «Condicionante», «¿Se esquía?» ${unica.viejo ? 'sigue' : 'no está'}`);
-  if (!unica.sinNieve) ok('hay nieve acumulada: la rejilla del día valora el tiempo');
-  else if (unica.celdas && unica.celdas === unica.celdasMalas) ok('sin nieve acumulada, la rejilla del día no dice «Buena»');
-  else mal(`sin nieve acumulada, ${unica.celdas - unica.celdasMalas} de ${unica.celdas} horas de la rejilla no son ✕`);
+  if (!unica.pegas) mal('falta «Dónde y cuándo hay pegas» en «El día»');
+  else if (!unica.sinNieve) ok('hay nieve acumulada: «Dónde y cuándo hay pegas» valora el tiempo');
+  else if (unica.libres === 0) ok('sin nieve acumulada, ninguna hora sale «sin pegas»');
+  else mal(`sin nieve acumulada, ${unica.libres} horas de sector salen sin pegas`);
   if (unica.nieveAcumulada === 1) ok('la nieve acumulada sale una sola vez en la página');
   else mal(`la nieve acumulada sale ${unica.nieveAcumulada} veces`);
 
