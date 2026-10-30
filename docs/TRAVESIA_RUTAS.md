@@ -176,6 +176,48 @@ entonces se genera fuera (`python -m construccion.travesia_grafo <destino>`).
    **no se pinta** fuera de la estación: exigiría llevar el modelo de nieve a
    cada tramo y está sin validar. Queda apuntado como posible fase aparte.
 
+**Hecho el 2026-10-30.**
+
+- `web/mundo/travesia_tiempo.js`: `aAltitud`, `solDelDia`, `tramoSol`,
+  `horizonteEn`, `indicioViento`, `puntoCercano` y `pideBoletin`, copiados
+  tal cual de `travesia.js`; reciben la previsión como argumento.
+  `indicioViento` admite además una hora tope (la de paso por el tramo: la
+  nieve con viento que cae después no cuenta). **Travesía no cambia**:
+  huella (SHA-256) del panel en 57 estados (tres cimas, sus cuatro caras,
+  los tres días y la primera ruta de cada cara) idéntica antes y después,
+  con el módulo nuevo cargado de verdad (ojo: el navegador guarda
+  `travesia.js` en caché; hay que forzar la recarga) y sin errores.
+- `meteo.js → derivaCota` pasa a exportarse (antes sólo la usaba
+  `normaliza`): una parada se describe con las mismas derivadas que una cota
+  de la estación (viento en palabras, visibilidad, si está en la nube, tipo
+  de precipitación) y se valora con `prevision.js → valoraCota`, la de «Dónde
+  y cuándo hay pegas».
+- `web/mundo/travesia_ruta.js`: `calculaRuta(grafo, prev, ruta)` con la ruta
+  como salida + tramos con su sentido + día, hora y ritmo. Devuelve cada
+  parada con su hora de llegada y de salida (15 min de pausa en un refugio
+  intermedio), cada tramo con tiempo cada ~300 m, sol en sus puntos de sol a
+  la hora de paso, indicio de placas y pegas, la peor pega y una frase.
+  `queDia` repite la ruta en cada día con previsión hora a hora (tres).
+  `siguientes(grafo, nudo)` da los tramos que salen de un nudo en los dos
+  sentidos. Pegas: las de `valoraCota` (viento, niebla, lluvia, nieve…),
+  «indicio de placas», «de noche» y «sin datos» (fuera de la previsión hora
+  a hora: nunca se da por bueno).
+- Cómo se lleva el tiempo a un punto: temperatura, punto de rocío, viento y
+  rachas con `aAltitud`; nubosidad, visibilidad y nieve de la cota del
+  sector más próxima en altitud; precipitación, dirección e isocero de la
+  cota alta; fase, nieve por encima de la cota de nieve (como
+  `travesia.js → filasTiempo`).
+- Pruebas: `tests/travesia_ruta.test.mjs` (9, con `node --test`): la regla
+  de horario, los dos sentidos, la hora de llegada, la pausa, una ventisca a
+  la hora de paso, el indicio de placas en la cara a sotavento y no en la
+  otra, «sin datos» fuera de la previsión, la noche y qué día.
+- Con la previsión publicada (generada el 30-oct a las 17:51 UTC) y la ruta
+  de la maqueta, saliendo el 31-oct a las 8:00: Pònt deth Ressèc 8:00,
+  Cabana de Rius 9:10, Restanca 10:32, Breixa de Tumeneia 12:56 y Restanca
+  13:57; sin pegas los tres días. Saliendo a las 16:00 sale «de noche»; un
+  día sin previsión, «Sin previsión hora a hora…». El punto COTA más cercano
+  es la base de TC Baqueira I, a 7–11 km: lo que justifica D-21.
+
 ### Fase 3 · La página
 
 1. `web/planifica.html` + `web/mundo/planifica.js` (+ su CSS), con la

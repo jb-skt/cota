@@ -1,0 +1,135 @@
+// web/mundo/travesia_ruta.js: horario, tiempo por tramo, pegas y qué día.
+//
+// Sin red ni navegador: un grafo de dos nudos (una salida a 1.500 m y una
+// cima a 2.100 m, cara norte) y una previsión de mentira de un sector con
+// sus tres cotas. Se ejecuta con `node --test tests/travesia_ruta.test.mjs`.
+//
+// Los módulos de web/mundo son ES modules, pero el package.json del repo es
+// CommonJS: se copian a una carpeta temporal con {"type": "module"}, como
+// dice CLAUDE.md para probar la lógica del navegador en Node.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { cpSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+
+const tmp = mkdtempSync(join(tmpdir(), 'cota-ruta-'));
+cpSync(new URL('../web/mundo/', import.meta.url), join(tmp, 'mundo'), { recursive: true });
+writeFileSync(join(tmp, 'package.json'), '{"type":"module"}');
+const { calculaRuta, minutos, queDia, siguientes, PAUSA_REFUGIO_MIN } = await import(join(tmp, 'mundo', 'travesia_ruta.js'));
+
+const DIAS = ['2026-12-10', '2026-12-11', '2026-12-12'];
+const HORAS = DIAS.flatMap(d => Array.from({ length: 24 }, (_, h) => `${d}T${String(h).padStart(2, '0')}:00`));
+
+/** Previsión de un sector: tranquila salvo lo que cambie `toca(serie, i, cota)`. */
+function prevision(toca = () => {}) {
+  const cota = (m, nivel) => {
+    const s = {
+      temperatura: HORAS.map(() => 5 - (m - 1500) * 0.006), rocio: HORAS.map(() => -10),
+      viento: HORAS.map(() => 5), rachas: HORAS.map(() => 10), direccion: HORAS.map(() => 180),
+      precipitacion: HORAS.map(() => 0), fase: HORAS.map(() => null), nieve: HORAS.map(() => 0),
+      nubosidad: HORAS.map(() => 0), nubosidadBaja: HORAS.map(() => 0), nubosidadMedia: HORAS.map(() => 0),
+      nubosidadAlta: HORAS.map(() => 0), visibilidad: HORAS.map(() => 30000), congelacion: HORAS.map(() => 2800),
+    };
+    HORAS.forEach((_, i) => toca(s, i, nivel));
+    return { m, ref: `punto ${nivel}`, lat: 42.70, lon: 0.90, series: s };
+  };
+  return { horas: HORAS, sectores: { s1: { nombre: 'S1', cotas: { baja: cota(1500, 'baja'), media: cota(1800, 'media'), alta: cota(2100, 'alta') } } } };
+}
+
+// 2 km hacia el sur subiendo 600 m: la ladera mira al norte.
+const perfil = Array.from({ length: 21 }, (_, k) => [k * 100, 1500 + k * 30, 17]);
+const sol = [0, 1000, 2000].map(m => ({ lat: 42.70 - m / 111320, lon: 0.90, z: 1500 + m * 0.3, pend: 17, ori: 0, m,
+                                       horizonte: Array(36).fill(5) }));
+const GRAFO = {
+  nudos: [
+    { id: 'a', tipo: 'salida', nombre: 'Aparcamiento', z: 1500, lat: 42.70, lon: 0.90 },
+    { id: 'b', tipo: 'refugio', nombre: 'Refugio', z: 2100, lat: 42.70 - 2000 / 111320, lon: 0.90 },
+  ],
+  tramos: [{ id: 't1', ruta: 1, desde: 'a', hasta: 'b', perfil, sol, largo_m: 2000, sube_m: 600, baja_m: 0,
+             orientacion: 0, linea: [] }],
+};
+const IDA = { salida: 'a', pasos: [{ tramo: 't1', sentido: 1 }], dia: DIAS[0], hora: '09:00', ritmo: 'normal' };
+const IDA_Y_VUELTA = { ...IDA, pasos: [{ tramo: 't1', sentido: 1 }, { tramo: 't1', sentido: -1 }] };
+
+test('horario: 350 m/h de subida, 4 km/h en llano, el mayor más la mitad del menor', () => {
+  assert.equal(Math.round(minutos(350, 0, 0)), 60);
+  assert.equal(Math.round(minutos(0, 0, 4000)), 60);
+  assert.equal(Math.round(minutos(350, 0, 4000)), 90);
+  assert.equal(Math.round(minutos(0, 1050, 0)), 60);           // se baja a tres veces el ritmo
+  assert.equal(Math.round(minutos(300, 0, 0, 300)), 60);
+});
+
+test('los tramos se recorren en los dos sentidos', () => {
+  assert.deepEqual(siguientes(GRAFO, 'a').map(s => [s.hasta, s.sentido]), [['b', 1]]);
+  assert.deepEqual(siguientes(GRAFO, 'b').map(s => [s.hasta, s.sentido]), [['a', -1]]);
+});
+
+test('sin pegas con tiempo tranquilo, y la hora de cada parada', () => {
+  const r = calculaRuta(GRAFO, prevision(), IDA);
+  assert.deepEqual(r.pegas, []);
+  assert.equal(r.frase, 'Sin pegas en la ruta a esas horas.');
+  assert.equal(r.paradas[0].llegada, 9 * 60);
+  // 600 m (1 h 43) y 2 km (30 min): 1 h 43 + 15 min = ~1 h 58
+  assert.ok(Math.abs(r.paradas[1].llegada - (9 * 60 + 118)) <= 1, `llega a las ${r.paradas[1].llegada}`);
+  assert.ok(Math.abs(r.paradas[1].tiempo.c.temperatura - 1.4) < 0.2);   // 5 − 600 × 0,006
+});
+
+test('la vuelta sube lo que el tramo baja y la pausa sólo va en un refugio intermedio', () => {
+  const r = calculaRuta(GRAFO, prevision(), IDA_Y_VUELTA);
+  assert.equal(r.tramos[1].sube, 0);
+  assert.equal(r.tramos[1].baja, 600);
+  assert.equal(r.paradas[1].sale - r.paradas[1].llegada, PAUSA_REFUGIO_MIN);
+  assert.equal(r.paradas[2].sale, r.paradas[2].llegada);
+});
+
+test('el viento arriba a la hora de paso es una pega con su horario', () => {
+  // ventisca en la cota alta de 10 a 11 h: se llega arriba hacia las 10:50
+  const prev = prevision((s, i, nivel) => {
+    const h = Number(HORAS[i].slice(11, 13));
+    if (nivel === 'alta' && HORAS[i].startsWith(DIAS[0]) && h >= 10 && h <= 11) { s.viento[i] = 70; s.rachas[i] = 100; }
+  });
+  const r = calculaRuta(GRAFO, prev, IDA);
+  assert.equal(r.peor.motivo, 'viento muy fuerte');
+  assert.equal(r.peor.nivel, 2);
+  assert.match(r.frase, /^Viento muy fuerte entre Aparcamiento y Refugio/);
+});
+
+test('nieve con viento del sur antes de pasar: indicio de placas en la cara norte', () => {
+  const prev = prevision((s, i) => {
+    if (HORAS[i].startsWith(DIAS[0]) && Number(HORAS[i].slice(11, 13)) <= 6) {
+      s.precipitacion[i] = 1; s.fase[i] = 'nieve'; s.viento[i] = 45; s.direccion[i] = 180;
+    }
+  });
+  const r = calculaRuta(GRAFO, prev, IDA);
+  assert.ok(r.pegas.some(p => p.motivo === 'indicio de placas'));
+  // el mismo viento del norte deja a sotavento la cara sur: aquí no hay indicio
+  const norte = prevision((s, i) => {
+    if (HORAS[i].startsWith(DIAS[0]) && Number(HORAS[i].slice(11, 13)) <= 6) {
+      s.precipitacion[i] = 1; s.fase[i] = 'nieve'; s.viento[i] = 45; s.direccion[i] = 0;
+    }
+  });
+  assert.ok(!calculaRuta(GRAFO, norte, IDA).pegas.some(p => p.motivo === 'indicio de placas'));
+});
+
+test('fuera de la previsión hora a hora es «sin datos», nunca «sin pegas»', () => {
+  const r = calculaRuta(GRAFO, prevision(), { ...IDA, dia: '2026-12-20' });
+  assert.equal(r.peor.motivo, 'sin datos');
+  assert.equal(r.paradas[0].tiempo.c, null);
+});
+
+test('de noche cuenta como pega', () => {
+  const r = calculaRuta(GRAFO, prevision(), { ...IDA, hora: '17:30' });
+  assert.ok(r.pegas.some(p => p.motivo === 'de noche'));
+});
+
+test('qué día: la peor pega de la misma ruta en cada día', () => {
+  const prev = prevision((s, i, nivel) => {
+    if (nivel === 'alta' && HORAS[i].startsWith(DIAS[1])) { s.visibilidad[i] = 100; }
+  });
+  const dias = queDia(GRAFO, prev, IDA);
+  assert.deepEqual(dias.map(d => d.dia), DIAS);
+  assert.equal(dias[0].peor, null);
+  assert.equal(dias[1].peor.motivo, 'niebla densa');
+  assert.equal(dias[2].peor, null);
+});

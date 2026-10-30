@@ -141,7 +141,7 @@ export function sensacionTermica(t, vientoKmh) {
   return Math.min(t, 13.12 + 0.6215 * t - 11.37 * v + 0.3965 * t * v);
 }
 
-function derivaCota(bruto, altitudM, cotaNieveM) {
+export function derivaCota(bruto, altitudM, cotaNieveM) {
   const t = bruto.temperatura;
   const base = baseNube(t, bruto.rocio, altitudM);
   const vis = categoriaVisibilidad(bruto.visibilidad);

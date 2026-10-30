@@ -239,6 +239,10 @@ sigue, por orden, y lo que espera una decisión.
     **Fase 1 hecha (2026-10-30)**: `construccion/travesia_grafo.py`, 270
     nudos (52 salidas, 42 refugios), 190 tramos con trazado y 156
     itinerarios sin trazado; el fichero se publica en la fase 3.
+    **Fase 2 hecha (2026-10-30)**: `web/mundo/travesia_tiempo.js` (lo
+    compartido con Travesía, que sigue igual) y `web/mundo/travesia_ruta.js`
+    (horario, tiempo por parada y tramo, sol, placas, pegas y qué día), con
+    9 pruebas en `tests/travesia_ruta.test.mjs`.
 
 ## Decisiones pendientes (de Javier)
 

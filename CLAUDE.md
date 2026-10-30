@@ -280,6 +280,7 @@ actualiza.sh         ingesta + exportación + comprobación (lo que corre el wor
 cd ~/Downloads/meteo-esqui
 python3 -m http.server 8420 --directory web        # servir la web → http://localhost:8420/
 .venv/bin/python -m unittest discover -s tests -t . # tests
+node --test tests/travesia_ruta.test.mjs              # lógica de Planifica tu travesía
 node ver_mundo.js                                    # prueba visual (con el servidor arriba)
 ./actualiza.sh                                       # previsión fresca en local
 gh workflow run prevision.yml --repo jb-skt/cota     # actualizar y publicar ya

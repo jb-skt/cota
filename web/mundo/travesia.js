@@ -13,9 +13,11 @@
  * Datos: datos/travesia.json (construccion/travesia.py) y datos/prevision.json.
  */
 
-import { posicionSolar, cotaNieve } from './meteo.js';
-import { instanteDe, sinPunto, refPunto } from './datos.js';
+import { cotaNieve } from './meteo.js';
+import { sinPunto, refPunto } from './datos.js';
 import { Vista3D, hayWebGL } from './travesia3d.js';
+import { solDelDia, tramoSol, aAltitud, indicioViento, puntoCercano,
+         pideBoletin as pideBoletinICGC } from './travesia_tiempo.js';
 
 const $ = id => document.getElementById(id);
 const NS = 'http://www.w3.org/2000/svg';
@@ -25,7 +27,6 @@ const RUMBOS = ['N', 'NE', 'E', 'SE', 'S', 'SO', 'O', 'NO'];
 const rumbo = g => RUMBOS[Math.round(((g % 360) + 360) % 360 / 45) % 8];
 const miles = n => Math.round(n).toLocaleString('es-ES');
 const hhmm = m => `${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')}`;
-const SOL_DESDE = 6 * 60, SOL_HASTA = 21 * 60, SOL_PASO = 15;
 
 const st = { tr: null, prev: null, cima: null, cara: null, dia: null, ruta: null, bpa: null, v3d: null,
              refugios: [], refugiosDatos: null, refugio: null,
@@ -389,52 +390,7 @@ function eligeCima(nombre, cara) {
 
 /* ------------------------------------------------------------------- sol */
 
-function horizonteEn(h, az) {
-  const n = h.length, p = az / 360 * n;
-  const i0 = Math.floor(p) % n, i1 = (i0 + 1) % n, f = p - Math.floor(p);
-  return h[i0] * (1 - f) + h[i1] * f;
-}
-
-/** Sol, sombra o noche en un punto de la cara, cada 15 min. */
-function solDelDia(m, dia) {
-  const out = [];
-  const R = Math.PI / 180;
-  for (let t = SOL_DESDE; t < SOL_HASTA; t += SOL_PASO) {
-    const f = instanteDe(`${dia}T${hhmm(t).padStart(5, '0')}`);
-    const { altitud: alt, azimut: az } = posicionSolar(f, m.lat, m.lon);
-    if (alt <= 0) { out.push('noche'); continue; }
-    const ci = Math.sin(alt * R) * Math.cos(m.pend * R) +
-               Math.cos(alt * R) * Math.sin(m.pend * R) * Math.cos((az - m.ori) * R);
-    out.push(alt > horizonteEn(m.horizonte, az) && ci > 0 ? 'sol' : 'sombra');
-  }
-  return out;
-}
-
-/** Primera y última hora de sol de una serie. */
-function tramoSol(serie) {
-  const i0 = serie.indexOf('sol'), i1 = serie.lastIndexOf('sol');
-  return i0 < 0 ? null : [SOL_DESDE + i0 * SOL_PASO, SOL_DESDE + (i1 + 1) * SOL_PASO];
-}
-
 /* ---------------------------------------------------------------- tiempo */
-
-/** Valor de una variable a una altitud, con las tres cotas del sector del
- *  punto más cercano: interpola entre ellas y, fuera, prolonga el gradiente
- *  de las dos más próximas (acotado a ±1,2 °C/100 m). ESTIMADO. */
-function aAltitud(sector, variable, i, z, { prolonga = true } = {}) {
-  const cotas = ['baja', 'media', 'alta'].map(k => sector.cotas[k]).filter(c => c.series[variable]?.[i] != null);
-  if (!cotas.length) return null;
-  cotas.sort((a, b) => a.m - b.m);
-  const v = c => c.series[variable][i];
-  if (cotas.length === 1) return v(cotas[0]);
-  let a = cotas[0], b = cotas[1];
-  if (z >= cotas.at(-1).m) { a = cotas.at(-2); b = cotas.at(-1); if (!prolonga) return v(b); }
-  else if (z > cotas[1].m && cotas.length > 2) { a = cotas[1]; b = cotas[2]; }
-  else if (z <= cotas[0].m && !prolonga) return v(cotas[0]);
-  let g = (v(b) - v(a)) / (b.m - a.m);
-  if (variable === 'temperatura') g = Math.max(-0.012, Math.min(0.012, g));
-  return v(a) + g * (z - a.m);
-}
 
 function filasTiempo(dia, z, sector) {
   const p = st.prev;
@@ -457,25 +413,6 @@ function filasTiempo(dia, z, sector) {
   return filas;
 }
 
-/** Indicio de placas: nieve con viento fuerte en las horas previstas hasta el
- *  final del día elegido, y la cara a sotavento de ese viento. */
-function indicioViento(cara, sector, dia) {
-  const p = st.prev;
-  const fin = p.horas.findLastIndex(h => h.startsWith(dia));
-  let peor = null;
-  for (let i = 0; i <= fin; i++) {
-    const s = sector.cotas.alta.series;
-    const pr = s.precipitacion?.[i] ?? 0, fase = s.fase?.[i], v = Math.max(s.viento?.[i] ?? 0, (s.rachas?.[i] ?? 0) * 0.7);
-    if (pr > 0.1 && fase === 'nieve' && v >= 30 && s.direccion?.[i] != null) {
-      if (!peor || v > peor.v) peor = { v, dir: s.direccion[i], i };
-    }
-  }
-  if (!peor) return null;
-  const sotavento = (peor.dir + 180) % 360;
-  const dif = Math.abs(((cara.orientacion - sotavento + 540) % 360) - 180);
-  return dif <= 67 ? peor : null;
-}
-
 /* ------------------------------------------------- boletín oficial (ICGC) */
 
 // Escala europea de peligro de aludes (EAWS), con sus colores oficiales: no
@@ -484,13 +421,7 @@ const GRADOS = { 1: ['Débil', '#CCFF66'], 2: ['Limitado', '#FFFF00'], 3: ['Nota
                  4: ['Fuerte', '#FF0000'], 5: ['Muy fuerte', '#A50000'] };
 
 async function pideBoletin() {
-  const hoy = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Madrid' }).format(new Date());
-  try {
-    const r = await fetch(`https://bpa.icgc.cat/api/apiext/butlletiglobal?values=${hoy};1`);
-    st.bpa = { zonas: await r.json(), pedido: hoy };
-  } catch {
-    st.bpa = { error: true };
-  }
+  st.bpa = await pideBoletinICGC();
   if (st.cima) pintaPanel();
 }
 
@@ -517,18 +448,6 @@ function boletinHtml(zona) {
 /* ----------------------------------------------------------------- panel */
 
 const PEND = ['#F59E0B', '#EF4444', '#7C3AED'];
-
-/** El punto del motor COTA más cercano (para una ruta; las cimas lo traen). */
-function puntoCercano(lat, lon) {
-  let mejor = null;
-  for (const [sid, s] of Object.entries(st.prev?.sectores || {})) {
-    for (const c of Object.values(s.cotas)) {
-      const km = Math.hypot((c.lat - lat) * 111.32, (c.lon - lon) * 111.32 * Math.cos(lat * Math.PI / 180));
-      if (!mejor || km < mejor.km) mejor = { sector: sid, ref: c.ref, km: Math.round(km * 10) / 10 };
-    }
-  }
-  return mejor;
-}
 
 function diasHtml() {
   if (!st.dias.length) return '';
@@ -569,7 +488,7 @@ function tiempoHtml(zArriba, zAbajo, ref, orientacion) {
       <td>${r.nub != null ? `${Math.round(r.nub)} %` : '—'}</td></tr>`).join('')}
     </tbody></table>
     <p class="tr-nota">Columna del punto COTA más cercano (${esc(refPunto(ref.ref))}, a ${String(ref.km).replace('.', ',')} km), llevada a cada altitud con el gradiente de sus tres cotas. Viento en km/h, rachas entre paréntesis. Fase: nieve por encima de isocero − 200 m (convención). No es una previsión hecha para este lugar.</p>`;
-  const ind = orientacion != null ? indicioViento({ orientacion }, sector, st.dia) : null;
+  const ind = orientacion != null ? indicioViento(st.prev, orientacion, sector, st.dia) : null;
   if (ind) {
     html += `<p class="tr-indicio"><b>Indicio:</b> nieve con viento de ${rumbo(ind.dir)} de hasta ${Math.round(ind.v)} km/h antes del día elegido, y esta ladera queda a sotavento: posible acumulación de placas de viento. Es un indicio de los datos, no una evaluación de aludes: manda el boletín oficial.</p>`;
   }
@@ -648,7 +567,7 @@ function perfilSvg(it) {
 function pintaRuta() {
   const it = st.ruta;
   const conPerfil = Array.isArray(it.perfil);
-  const ref = conPerfil ? puntoCercano(it.sol.at(-1).lat, it.sol.at(-1).lon) : null;
+  const ref = conPerfil ? puntoCercano(st.prev, it.sol.at(-1).lat, it.sol.at(-1).lon) : null;
   let html = `<button type="button" class="tr-volver" data-volver>← ${st.cara ? `${esc(st.cima.nombre)}, cara ${esc(st.cara.cara)}` : 'Volver'}</button>
     <p class="mu-eyebrow">Itinerario ${it.fuente === 'camptocamp' ? 'de camptocamp' : 'de OpenStreetMap'}</p>
     <h2>${esc(it.titulo || sinPunto(it.nombre) || 'Sin nombre')}</h2>
