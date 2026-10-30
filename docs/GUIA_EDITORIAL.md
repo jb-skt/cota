@@ -35,6 +35,9 @@ meteorológico: frases cortas, sustantivos concretos y verbos directos.
 | Exclamación, emoji | «¡Nieve fresca! ❄️» | «15 cm de nieve nueva» |
 | Guion largo de estilo | «Arriba — al sol — se esquía» | Coma, punto o paréntesis |
 
+El lema «El tiempo cambia. Tu plan también» es la excepción: es el lema de
+la marca, decidido por Javier, y se mantiene.
+
 Los avisos de seguridad se quedan aunque sean largos: aludes, «no sustituye
 al parte oficial», «COTA no sabe si el refugio está abierto».
 

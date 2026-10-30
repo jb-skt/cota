@@ -172,9 +172,12 @@ Registro de los cambios de la revisión editorial que fijó `docs/GUIA_EDITORIAL
 | Modelos, gráfico (lector de pantalla) | `web/modelos.js` | `prevista en ${esc(p.nombre)}, ${metros(p.altitud_m)}</title>` | `prevista en ${esc(sinPunto(p.nombre))}, ${metros(p.altitud_m)}</title>` | Nombre con «·» de los datos |
 | Modelos, Meteocat | `web/modelos.js` | `<p class="mo-pie">${esc(m.fuente)}. Consultada` | `<p class="mo-pie">${esc(sinPunto(m.fuente))}. Consultada` | Cita con «·» de los datos |
 
+## Decidido
+
+- **Lema «El tiempo cambia. Tu plan también».** Se mantiene (Javier, 2026-10-30): es el lema de la marca, no un texto de producto.
+
 ## Pendiente de validar
 
-- **Lema «El tiempo cambia. Tu plan también».** Se mantiene porque lo eligió Javier el 2026-10-27, pero tiene la forma de lema de dos golpes que la guía desaconseja y comparte «El tiempo cambia» con el antetítulo de la montaña.
 - **Modelos: «Distintas previsiones. Una decisión informada»** (también del 2026-10-27) pasa a «Qué prevé cada modelo en cada cota».
 - **Banda de incertidumbre de Modelos.** La nota del gráfico dice «unas siete veces de cada diez» y la tarjeta de validación, «unas dos de cada tres». Hay que confirmar la cifra con `datos_cota/` y dejar una sola.
 - **Plan del día.** «Plan A: según nieve y tiempo» y «Plan B: más kilómetros y sectores» describen lo que optimiza `calculaRuta` (nota de nieve y tiempo frente a distancia y cambio de sector). Las frases de «Por qué este orden» («en su punto», «aguanta mejor») salen del modelo de nieve de COTA, sin validar.
