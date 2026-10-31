@@ -114,8 +114,9 @@ meteorológico), `docs/PARTE.md` (el parte de Baqueira, preparado y sin conectar
   real con el tiempo dibujado encima), «Ahora», «El día en la estación», «Tu plan del
   día» y «Previsión». Cada sector, en su panel (tres cotas, nieve, pistas y
   remontes), que se abre desde los resúmenes del hero, la montaña o, en el
-  teléfono, la rejilla de debajo. Mismo menú en las tres páginas: Estación ·
-  Ahora · El día · Plan · Previsión · Modelos · Travesía.
+  teléfono, la rejilla de debajo. Mismo menú en todas las páginas: Estación ·
+  Ahora · El día · Plan · Previsión · Modelos · Travesía · Planifica tu
+  travesía (`web/planifica.html`, desde el 2026-10-30; `docs/TRAVESIA_RUTAS.md`).
   **«Modelos» en su propia página** (`web/modelos.html`) desde el 2026-10-26.
   Fase 1 de la auditoría de experiencia (2026-10-26): los escenarios de
   demostración sólo salen con `?demo`; **una sola valoración «¿Se esquía?»**

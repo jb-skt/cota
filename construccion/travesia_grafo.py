@@ -260,6 +260,7 @@ def construye(rutas, refugios_osm, cimas_travesia, t, zonas):
     nudos, por_c2c = nudos_de(rutas, refugios_osm, cimas_travesia)
     extremos = []                        # nudos sin nombre en los extremos de los trazados
     tramos, sin_trazado, vistos = [], [], set()
+    inicios = {}                         # en cuántos trazados empieza o acaba cada nudo
 
     for r in rutas:
         propios = [por_c2c[p["id"]] for p in r.get("puntos") or [] if p["id"] in por_c2c]
@@ -296,6 +297,8 @@ def construye(rutas, refugios_osm, cimas_travesia, t, zonas):
                              "lat": round(lat, 6), "lon": round(lon, 6), "c2c": []}
                         extremos.append(n)
                     paradas[j] = (i, n)
+            for _, n in (paradas[0], paradas[-1]):
+                inicios[n["id"]] = inicios.get(n["id"], 0) + 1
             for (i, a), (j, b) in zip(paradas, paradas[1:]):
                 if a is b and densos[j][2] - densos[i][2] < 3 * SEPARACION_M:
                     continue
@@ -314,6 +317,10 @@ def construye(rutas, refugios_osm, cimas_travesia, t, zonas):
     todos = [n for n in nudos + extremos if n["id"] in usados]
     for n in todos:
         n["tramos"] = sum(1 for tr in tramos if n["id"] in (tr["desde"], tr["hasta"]))
+        # Un collado de carretera (Port de la Bonaigua) es donde empiezan los
+        # trazados aunque camptocamp no lo llame acceso: la página lo ofrece
+        # como salida si empiezan o acaban en él dos o más.
+        n["extremo_de"] = inicios.get(n["id"], 0)
         if n.get("z") is not None:
             n["z"] = round(n["z"])
     return todos, tramos, sin_trazado
@@ -323,7 +330,8 @@ def main():
     destino = Path(sys.argv[1]) if len(sys.argv) > 1 else DESTINO
     c2c = json.loads(C2C.read_text())
     refugios = json.loads(REFUGIOS.read_text())["refugios"]
-    cimas = json.loads(TRAVESIA.read_text())["cimas"]
+    travesia = json.loads(TRAVESIA.read_text())
+    cimas = travesia["cimas"]
     nudos, tramos, sin_trazado = construye(c2c["rutas"], refugios, cimas, Terreno(MOSAICO), zonas_bpa())
     escribe_json(destino, {
         "fuente": "Itinerarios de camptocamp.org (CC BY-SA) y refugios de OpenStreetMap (ODbL); "
@@ -333,6 +341,8 @@ def main():
                    "mismo_sitio_m": MISMO_SITIO_M,
                    "nota": "Los tramos son trozos de itinerarios reseñados entre dos nudos. COTA no traza "
                            "rutas ni evalúa el peligro de aludes."},
+        # El mismo relieve en planta que Travesía, para no cargar travesia.json.
+        "mapa": {"caja": travesia["caja"], **{k: travesia["mapa"][k] for k in ("ancho", "alto", "relieve", "pendientes")}},
         "nudos": nudos, "tramos": tramos, "sin_trazado": sin_trazado,
     }, separators=(",", ":"))
     por_tipo = {}

@@ -1,5 +1,9 @@
 # Travesía · piloto
 
+Enlaces con «Planifica tu travesía» (`docs/TRAVESIA_RUTAS.md`): cada cima
+lleva «Planificar una travesía hasta aquí», y `travesia.html?cima=<nombre>`
+abre esa cima.
+
 Página pública (`web/travesia.html`, enlazada desde el menú como «Travesía»;
 antes de 2026-10-15 era oculta, con `noindex`). Elige cima y cara; para cada cara, relieve, sol,
 tiempo estimado e itinerario de OSM si lo hay.

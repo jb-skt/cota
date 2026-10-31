@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#10243A">
+<meta name="color-scheme" content="light">
+<title>COTA: Planifica tu travesía</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@300;400;600&family=Instrument+Sans:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="mundo/mundo.css">
+<link rel="stylesheet" href="mundo/travesia.css">
+<link rel="stylesheet" href="mundo/planifica.css">
+</head>
+<body>
+
+<header class="mu-cabecera">
+  <a class="mu-marca" href="./" aria-label="COTA, volver a la estación">
+    <svg viewBox="0 0 40 32" aria-hidden="true">
+      <g fill="none" stroke="currentColor" stroke-width="2.1"
+         stroke-linecap="round" stroke-linejoin="round">
+        <path d="M1.6 28.5 L13.5 6.5 L24.5 22.5 L30.5 13 L38.4 28.5"/>
+        <path d="M6.8 28.5 L13.5 13.6 L20.2 23.4"/>
+        <path d="M10.4 28.5 L13.5 20.2 L16.8 25.4"/>
+        <path d="M26.2 28.5 L30.5 20.6 L34.6 28.5"/>
+        <path d="M29 28.5 L30.5 25.4 L32.2 28.5"/>
+      </g>
+    </svg>
+    <span>COTA</span>
+    <small>Planifica tu travesía</small>
+  </a>
+
+  <nav class="mu-nav" aria-label="Secciones">
+    <!-- El mismo menú que la portada (index.html). -->
+    <a href="./#hero">Estación</a>
+    <a href="./#hoy">El día</a>
+    <a href="plan.html">Plan</a>
+    <a href="./#prevision">Previsión</a>
+    <a href="modelos.html">Modelos</a>
+    <a href="travesia.html">Travesía</a>
+    <a href="planifica.html" aria-current="page">Planifica tu travesía</a>
+  </nav>
+
+  <div class="mu-cabecera__dcha">
+    <!-- Esta página sólo existe para Baqueira; el buscador lleva a la
+         portada de la estación que se elija (mundo/estacion.js). -->
+    <form class="mu-buscador" role="search" id="buscador">
+      <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="4.6" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M10.4 10.4 L14 14" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+      <input id="campoBuscador" type="search" placeholder="Buscar estación…" aria-label="Buscar estación"
+             autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="buscaLista">
+      <ul class="mu-buscador__lista" id="buscaLista" role="listbox" aria-label="Estaciones" hidden></ul>
+    </form>
+  </div>
+</header>
+
+<main class="tr pl">
+  <section class="tr-cab">
+    <p class="mu-eyebrow">Esquí de travesía (piloto)</p>
+    <h1>Planifica tu travesía</h1>
+    <p class="tr-sub">Elige desde dónde sales y por dónde quieres pasar. Para cada parada, el tiempo previsto a la hora a la que llegas.
+      ¿Buscas una cima y sus caras? Están en <a href="travesia.html">Travesía</a>.</p>
+  </section>
+
+  <aside class="tr-aviso" role="note">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2 20h20L12 3Z M12 10v4 M12 17.2v.1" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    <div>
+      <b>COTA no evalúa el peligro de aludes ni garantiza la seguridad de una ruta.</b> Las paradas y los tramos son reseñas de camptocamp sin revisar por COTA: encadenarlos no los hace seguros ni recomendables hoy.
+      Antes de salir, el boletín oficial de peligro de aludes:
+      <a href="https://lauegi.report/" target="_blank" rel="noopener">Centre de Lauegi d’Aran</a> (Arán) y
+      <a href="https://bpa.icgc.cat/" target="_blank" rel="noopener">ICGC</a> (Pirineo catalán).
+    </div>
+  </aside>
+
+  <!-- Lo que se elige: una fila por pregunta, como en el plan del día. -->
+  <section class="pl-elige" aria-label="Día, hora y ritmo">
+    <div class="pl-fila"><span class="pl-etq" id="etqDia">Día</span><div class="pl-botones" id="dias" role="group" aria-labelledby="etqDia"></div></div>
+    <div class="pl-fila"><label class="pl-etq" for="hora">Salgo a las</label><input type="time" id="hora" value="08:00" step="900"></div>
+    <div class="pl-fila"><span class="pl-etq" id="etqRitmo">Ritmo de subida</span><div class="pl-botones" id="ritmos" role="group" aria-labelledby="etqRitmo"></div></div>
+  </section>
+
+  <div class="pl-cuerpo">
+    <section class="pl-ruta" id="ruta" aria-live="polite" aria-label="Tu ruta"></section>
+
+    <div class="pl-lado">
+      <section class="pl-mapa-caja" aria-label="Mapa">
+        <div class="tr-mapa pl-mapa" id="mapa">
+          <div class="tr-lienzo" id="lienzo">
+            <img id="imgRelieve" alt="" draggable="false">
+            <img id="imgPendientes" alt="" draggable="false">
+            <svg id="capaSVG"></svg>
+          </div>
+          <div class="tr-zoom">
+            <button type="button" id="zMas" aria-label="Acercar">+</button>
+            <button type="button" id="zMenos" aria-label="Alejar">−</button>
+            <button type="button" id="zTodo" aria-label="Encuadrar la ruta">⤢</button>
+          </div>
+        </div>
+        <div class="tr-leyenda" role="group" aria-label="Capas">
+          <label><input type="checkbox" id="optPendientes" checked> Pendientes</label>
+          <span><i style="background:#F59E0B"></i>30–35°</span>
+          <span><i style="background:#EF4444"></i>35–40°</span>
+          <span><i style="background:#7C3AED"></i>≥ 40°</span>
+          <span><i class="pl-ley-ruta"></i>Tu ruta</span>
+          <span><i class="pl-ley-sig"></i>Desde la última parada</span>
+        </div>
+      </section>
+
+      <section class="pl-bloque" id="tiempo" aria-label="Lo que te vas a encontrar" hidden></section>
+      <div class="pl-dos">
+        <section class="pl-bloque" id="queDia" aria-label="Qué día" hidden></section>
+        <section class="pl-bloque" id="aludes" aria-label="Aludes y pendientes" hidden></section>
+      </div>
+      <details class="pl-bloque pl-nosabe" id="noSabe">
+        <summary>Lo que esta ruta no sabe</summary>
+        <ul>
+          <li>Si se llega en coche a la salida: COTA no tiene el estado de las carreteras. «Acceso en invierno: sin datos».</li>
+          <li>Si el refugio está abierto y tiene sitio: COTA no sabe si el refugio está abierto. Su web y su teléfono, si OpenStreetMap los tiene.</li>
+          <li>Cómo está la nieve: aquí sólo sale la nieve nueva prevista y el indicio de placas; el estado de la nieve no se calcula fuera de la estación.</li>
+          <li>El tiempo de cada punto es el del punto COTA más cercano llevado a su altitud (estimado), no una previsión hecha para ese sitio.</li>
+          <li>La hora de paso es una convención: 350 m/h de subida (300 o 450 según el ritmo) y 4 km/h en llano; se suma el mayor y la mitad del menor, y se baja al triple. 15 min de pausa en cada refugio intermedio.</li>
+          <li>Los tramos son trozos de reseñas de camptocamp sin revisar por COTA. El sentido del GPS no dice por dónde sube la reseña: léela antes de salir.</li>
+        </ul>
+      </details>
+    </div>
+  </div>
+
+  <footer class="tr-pie" id="pie">
+    Itinerarios: <a href="https://www.camptocamp.org" target="_blank" rel="noopener">camptocamp.org</a> (CC BY-SA, cada tramo enlaza su reseña).
+    Refugios: © colaboradores de OpenStreetMap (ODbL). Relieve, perfil, pendientes y sol: MDT05 del IGN (CC BY 4.0).
+    Tiempo: previsión del motor COTA, llevada a la altitud de cada punto. Boletín de aludes: ICGC, en directo.
+  </footer>
+</main>
+
+<script type="module" src="mundo/planifica.js"></script>
+<script type="module" src="mundo/estacion.js"></script>
+</body>
+</html>

@@ -241,6 +241,55 @@ entonces se genera fuera (`python -m construccion.travesia_grafo <destino>`).
    (Previsión o Estimado) y los avisos de seguridad enteros.
 7. Movimiento con los tokens de `mundo.css` (sólo `transform` y `opacity`).
 
+**Hecho el 2026-10-30 (salvo el 3D).**
+
+- `web/planifica.html`, `web/mundo/planifica.js` y `planifica.css`. Sin
+  ruta, «¿Desde dónde sales?»: las salidas con algún tramo con trazado (las
+  ocho con más tramos y «Ver las N salidas»), cada una con el tiempo a la
+  hora elegida y «Acceso en invierno: sin datos», y los refugios como salida
+  de quien ha dormido en ellos. Con ruta: las paradas con su hora de llegada
+  y de salida, el tiempo de cada una, el tramo (km, desnivel, duración,
+  dificultad, % por encima de 35°, pegas y la reseña de camptocamp) y, desde
+  la última, los destinos posibles **agrupados por destino** (a la Cabana de
+  Rius llegan tres reseñas: un destino con sus tres variantes), cada uno con
+  la hora de llegada, el tiempo y su peor pega. Los itinerarios sin GPS
+  quedan en un desplegable para leerlos. «Duermo en … y sigo mañana» abre el
+  día 2 (hasta el 3) con el refugio como salida, en pestañas.
+- A la derecha (debajo en el teléfono): el mapa 2D (relieve y pendientes de
+  Travesía, todos los tramos apenas marcados, la ruta en azul señal, los
+  siguientes en discontinuo y pulsables; sin ruta, las salidas pulsables),
+  «Lo que te vas a encontrar» (perfil con las paradas y su hora, y franjas
+  de sol en la ladera, viento, «¿Se ve?» y precipitación a lo largo de la
+  ruta), «¿Qué día te conviene?», «Aludes y pendientes» (boletín del ICGC
+  de las zonas de la ruta y pendientes de cada tramo) y «Lo que esta ruta no
+  sabe».
+- **Salidas que no son acceso**: el grafo cuenta en cuántos trazados empieza
+  o acaba cada nudo (`extremo_de`). Un collado o un lago con dos o más se
+  ofrece como salida («Collado donde empiezan 8 trazados»): así sale el Port
+  de la Bonaigua, que encabeza la lista.
+- Estado en la URL (`?ruta=<salida>|<tramo>~<sentido>,…;<salida del día 2>|…`,
+  `dia`, `hora`, `ritmo`; `?destino=<cima>` desde Travesía) y la última ruta
+  en `localStorage` (`cota.planifica`). Los días son los de la previsión
+  desde hoy, con `prevision.js → nombreDia`.
+- D-22: en Travesía, cada cima lleva «Planificar una travesía hasta aquí»
+  (`planifica.html?destino=…`, que filtra las salidas desde las que se llega
+  en hasta cuatro tramos), y `travesia.html?cima=…` abre esa cima; en
+  Planifica, una parada que es cima de Travesía lleva «Ver sus caras en
+  Travesía». Menú: «Planifica tu travesía» detrás de Travesía en las cinco
+  páginas, oculto fuera de Baqueira (`main.js → pintaEstacion`).
+- `travesia_grafo.json` ya se publica (612 KB) con el encuadre del mapa
+  (`mapa`: caja, tamaño e imágenes de Travesía) para no cargar los 2,4 MB
+  de `travesia.json`.
+- Comprobado en el navegador con la previsión publicada (en una copia, sin
+  tocar la del repo): la ruta de la maqueta y su día 2 desde la Restanca, el
+  filtro por destino desde Travesía (Tuc de Marimanha → Plan de Beret,
+  l'Orri), el menú en la portada y oculto en Formigal, escritorio a 1.440 px
+  y teléfono a 375 px sin desbordes, sin errores en la consola.
+- **Pendiente**: la vista 3D. `travesia3d.js` está hecho para cimas y caras;
+  usarlo aquí exige generalizarlo (tramos y paradas). Y la previsión
+  publicada no trae visibilidad en las cotas bajas: sale «Visibilidad: sin
+  datos», no «buena».
+
 ### Fase 4 · Puntos del motor en la travesía (si se aprueba D-21)
 
 1. Añadir a `cota/estaciones.py` un catálogo «travesía» con los refugios y

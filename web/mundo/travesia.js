@@ -59,7 +59,9 @@ async function inicia() {
   pintaPie();
   $('vista').onclick = e => { const b = e.target.closest('button'); if (b) ponVista(b.dataset.vista); };
   ponVista(hayWebGL() ? '3d' : '2d');
-  eligeCima('Montardo');
+  // ?cima=… abre esa cima (lo usa «Ver sus caras en Travesía» de planifica.html).
+  const pedida = new URLSearchParams(location.search).get('cima');
+  eligeCima(st.tr.cimas.some(c => c.nombre === pedida) ? pedida : 'Montardo');
 }
 
 /** 3D (MapLibre, si hay WebGL) o el mapa 2D de siempre. */
@@ -509,6 +511,7 @@ function pintaPanel() {
 
   let html = `<p class="mu-eyebrow">${esc(nombreCompleto(c))}, ${miles(c.z)} m</p>
     <h2>Cara ${esc(f.cara)}</h2>
+    <a class="tr-planifica" href="planifica.html?destino=${encodeURIComponent(c.nombre)}">Planificar una travesía hasta aquí</a>
     ${boletinHtml(c.zona_aludes)}
     <div class="tr-caras" role="group" aria-label="Caras">${c.caras.map(x =>
       `<button type="button" data-cara="${x.cara}" aria-pressed="${x === f}">${x.cara[0].toUpperCase() + x.cara.slice(1)}</button>`).join('')}</div>

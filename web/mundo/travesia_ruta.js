@@ -59,7 +59,7 @@ export function siguientes(grafo, nudo) {
 }
 
 /** El perfil en el sentido de la marcha: [[m, z, pendiente]] desde 0. */
-function perfilEnSentido(t, sentido) {
+export function perfilEnSentido(t, sentido) {
   if (sentido > 0) return t.perfil;
   const largo = t.perfil.at(-1)[0];
   return [...t.perfil].reverse().map(([m, z, p]) => [largo - m, z, p]);

@@ -243,6 +243,8 @@ sigue, por orden, y lo que espera una decisión.
     compartido con Travesía, que sigue igual) y `web/mundo/travesia_ruta.js`
     (horario, tiempo por parada y tramo, sol, placas, pegas y qué día), con
     9 pruebas en `tests/travesia_ruta.test.mjs`.
+    **Fase 3 hecha (2026-10-30), sin el 3D**: `web/planifica.html`, en el
+    menú detrás de Travesía y enlazada con ella en los dos sentidos.
 
 ## Decisiones pendientes (de Javier)
 
