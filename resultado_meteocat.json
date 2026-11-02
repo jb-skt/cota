@@ -1,52 +1,52 @@
 {
- "casos": 417,
- "dias": 8,
+ "casos": 427,
+ "dias": 9,
  "desde": "2026-10-22",
- "hasta": "2026-11-01",
+ "hasta": "2026-11-02",
  "suficiente_para_decidir": false,
  "global": {
   "meteocat": {
-   "n": 417,
-   "sesgo": 1.25,
-   "mae": 1.56,
-   "rmse": 1.93
+   "n": 427,
+   "sesgo": 1.31,
+   "mae": 1.61,
+   "rmse": 1.99
   },
   "cota": {
-   "n": 417,
-   "sesgo": 0.65,
-   "mae": 1.51,
-   "rmse": 1.88
+   "n": 427,
+   "sesgo": 0.72,
+   "mae": 1.56,
+   "rmse": 1.95
   },
   "media": {
-   "n": 417,
-   "sesgo": 0.95,
-   "mae": 1.48,
-   "rmse": 1.82
+   "n": 427,
+   "sesgo": 1.01,
+   "mae": 1.53,
+   "rmse": 1.9
   },
-  "gana_meteocat": 194,
-  "gana_cota": 219
+  "gana_meteocat": 200,
+  "gana_cota": 223
  },
  "noche": {
   "meteocat": {
-   "n": 185,
-   "sesgo": 1.27,
-   "mae": 1.57,
-   "rmse": 1.91
+   "n": 195,
+   "sesgo": 1.41,
+   "mae": 1.68,
+   "rmse": 2.05
   },
   "cota": {
-   "n": 185,
-   "sesgo": 0.54,
-   "mae": 1.54,
-   "rmse": 1.91
+   "n": 195,
+   "sesgo": 0.71,
+   "mae": 1.66,
+   "rmse": 2.06
   },
   "media": {
-   "n": 185,
-   "sesgo": 0.91,
-   "mae": 1.5,
-   "rmse": 1.81
+   "n": 195,
+   "sesgo": 1.06,
+   "mae": 1.62,
+   "rmse": 1.97
   },
-  "gana_meteocat": 81,
-  "gana_cota": 104
+  "gana_meteocat": 87,
+  "gana_cota": 108
  },
  "dia": {
   "meteocat": {
@@ -73,47 +73,47 @@
  "por_plazo": {
   "0-24 h": {
    "meteocat": {
-    "n": 196,
-    "sesgo": 1.18,
-    "mae": 1.52,
-    "rmse": 1.92
-   },
-   "cota": {
-    "n": 196,
-    "sesgo": 0.56,
-    "mae": 1.49,
-    "rmse": 1.88
-   },
-   "media": {
-    "n": 196,
-    "sesgo": 0.87,
-    "mae": 1.45,
-    "rmse": 1.82
-   },
-   "gana_meteocat": 86,
-   "gana_cota": 106
-  },
-  "24-48 h": {
-   "meteocat": {
-    "n": 175,
-    "sesgo": 1.36,
-    "mae": 1.59,
+    "n": 198,
+    "sesgo": 1.21,
+    "mae": 1.54,
     "rmse": 1.95
    },
    "cota": {
-    "n": 175,
-    "sesgo": 0.81,
-    "mae": 1.53,
-    "rmse": 1.85
+    "n": 198,
+    "sesgo": 0.59,
+    "mae": 1.51,
+    "rmse": 1.91
    },
    "media": {
-    "n": 175,
-    "sesgo": 1.08,
-    "mae": 1.5,
-    "rmse": 1.83
+    "n": 198,
+    "sesgo": 0.9,
+    "mae": 1.47,
+    "rmse": 1.85
    },
-   "gana_meteocat": 86,
-   "gana_cota": 89
+   "gana_meteocat": 87,
+   "gana_cota": 107
+  },
+  "24-48 h": {
+   "meteocat": {
+    "n": 183,
+    "sesgo": 1.46,
+    "mae": 1.69,
+    "rmse": 2.06
+   },
+   "cota": {
+    "n": 183,
+    "sesgo": 0.94,
+    "mae": 1.63,
+    "rmse": 1.99
+   },
+   "media": {
+    "n": 183,
+    "sesgo": 1.2,
+    "mae": 1.61,
+    "rmse": 1.96
+   },
+   "gana_meteocat": 91,
+   "gana_cota": 92
   },
   "48-72 h": {
    "meteocat": {
@@ -138,7 +138,7 @@
    "gana_cota": 24
   }
  },
- "generado_en": "2026-11-01T23:40:24Z",
+ "generado_en": "2026-11-02T06:03:53Z",
  "municipio": "252430",
  "estacion": "YN",
  "nota": "Temperatura de Meteocat sin alterar; COTA, la mediana bajada a la cota de YN. Datos de Meteocat: sólo uso interno, no se publican desde aquí."
