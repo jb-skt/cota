@@ -1283,3 +1283,15 @@ input, select, textarea { font-size: 16px; }
 /* Entra con un fundido corto; sin desplazamiento propio, que ya baja la página. */
 @starting-style { .mu-sector.mu-panel { opacity: 0; transform: none; } }
 #chipsSector { scroll-margin-top: 104px; }
+
+/* Huecos de publicidad (mundo/publicidad.js). El libro no tiene componente de
+   publicidad: tokens del libro y la etiqueta «Publicidad» siempre a la vista,
+   para que el anuncio no se confunda con un dato de COTA. Alto mínimo
+   reservado para que la página no salte cuando llega el anuncio. */
+.mu-publi { padding: 18px var(--gutter) 22px; border-top: 1px solid var(--linea); background: var(--papel); }
+.mu-publi__etq { margin: 0 auto 6px; max-width: 970px; font-size: var(--tipo-label); letter-spacing: 1.2px;
+  text-transform: uppercase; font-weight: 700; color: var(--acero); }
+.mu-publi__caja { max-width: 970px; min-height: 100px; margin: 0 auto; }
+@media (min-width: 760px) { .mu-publi__caja { min-height: 90px; } }
+.mu-publi__caja--prueba { display: grid; place-items: center; padding: 12px; border: 1px dashed var(--niebla);
+  border-radius: 8px; background: var(--carta); font-size: 12px; color: var(--acero); text-align: center; }

@@ -214,6 +214,12 @@ meteorológico), `docs/PARTE.md` (el parte de Baqueira, preparado y sin conectar
   archiva en la rama `verificacion`; `medicion/verificacion_meteoaran.py`
   mide las dos cotas de nieve. Medido: COTA la pone ~340 m más alta; la XEMA
   no decide quién acierta.
+- **Publicidad preparada** (2026-11-14, `docs/PUBLICIDAD.md`): cuatro huecos
+  (portada en medio y al final, plan, modelos; nunca en hero, sector,
+  Travesía ni Planifica) que `web/mundo/publicidad.js` deja ocultos y sin
+  pedir nada a Google mientras `CLIENTE` sea null. `?publi=prueba` los
+  enseña. Falta la cuenta de AdSense, que exige dominio propio, política de
+  privacidad y aviso de consentimiento.
 - **Sector como sección de la página** (2026-11-14, lo pidió Javier): pulsar
   una tarjeta de sector ya no abre una ventana flotante ni ilumina la montaña;
   marca la tarjeta y la página baja con un movimiento suave

@@ -212,6 +212,9 @@
        subir; las próximas horas en su cota; sector a sector; qué dicen los
        modelos; y el inventario de pistas al final. -->
   <section class="mu-dia" id="hoy" aria-label="Condiciones de hoy"></section>
+  <!-- Huecos de publicidad (mundo/publicidad.js, docs/PUBLICIDAD.md): ocultos
+       hasta que haya cuenta de AdSense. Nunca en el hero ni en el sector. -->
+  <aside class="mu-publi" data-publi="portada-medio" hidden aria-label="Publicidad"></aside>
   <!-- Una sola previsión con dos vistas, «Por tramos» (semana.js) y «Hora a
        hora» (prevision.js), y el mismo sector y cota que el resto de la página. -->
   <section class="mu-prev" id="prevision" aria-label="Previsión"></section>
@@ -225,6 +228,7 @@
        su propia página, modelos.html: es transparencia, no lo que se mira
        antes de subir. -->
   <p class="mu-credito" id="credito"></p>
+  <aside class="mu-publi" data-publi="portada-final" hidden aria-label="Publicidad"></aside>
 </main>
 
 <footer class="mu-pie">
@@ -235,5 +239,6 @@
 
 <script type="module" src="mundo/main.js"></script>
 <script type="module" src="mundo/estacion.js"></script>
+<script type="module" src="mundo/publicidad.js"></script>
 </body>
 </html>
