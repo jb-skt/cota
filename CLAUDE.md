@@ -191,6 +191,14 @@ meteorológico), `docs/PARTE.md` (el parte de Baqueira, preparado y sin conectar
   previsión del 29-oct: el avanzado pasa del 51 % de metros en azules al 30 %
   (con nevada simulada, del 71 % al 17 %); el intermedio, en rojas, del 28 %
   al 30 % (del 18 % al 61 % con la nevada). Convención COTA, sin validar.
+- **Parte como lo enseña la estación** (2026-11-14, `docs/PARTE.md` → «Visto el
+  14 de noviembre»): la web de Baqueira ya publica por sector «Parte de viento»
+  y «Parte de nieve» (escalas de cinco puntos, relieve), cada pista con su
+  pisado y dos sensores en Baqueira (1800 y 2500). COTA lo replica en el panel
+  (`ui.js → parteSector`, columnas Pisada y Estado en `inventarioParte`) y en
+  «La estación hoy» (km pisados). Sus JSON dan 200 a un navegador y 403 a
+  cualquier otro `User-Agent`, sin CORS: no se finge un navegador; el candado
+  D-05 sigue. Ver con `?demo=parte`.
 - **Parte de Baqueira preparado y sin conectar** (2026-10-28, `docs/PARTE.md`):
   `cota/parte.py` (normaliza, cruza con OSM, filtra sensores),
   `pipeline/parte.py` (en `actualiza.sh`; `--archiva` en el workflow) y

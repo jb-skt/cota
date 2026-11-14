@@ -7,6 +7,42 @@ llegue la autorización se activa con los pasos de «El día de la autorización
 Para verlo antes: **`/?demo=parte`** y **`/plan.html?demo=parte`**. Es un parte
 inventado sobre el inventario real de OSM, rotulado «Demo» en todas partes.
 
+## Visto el 14 de noviembre de 2026
+
+La web de la estación ya enseña el parte de pretemporada («Estado de la
+estación», actualizado el 05/11/2026 16:06): por sector, temperatura,
+**Parte de viento** (viento en cinco puntos y palabra, dirección,
+visibilidad en cinco puntos) y **Parte de nieve** (tipo, espesor, nieve
+nueva y **relieve** en cinco puntos: cómo se distingue el terreno), y debajo
+cada pista con dos columnas, **Estado** y **Pisada**. Baqueira tiene dos
+sensores, «1800» y «2500» (`meteo/sensor/ca2f6b00-db4e-11ec-8ebf-854f0aeacadc`,
+que su web carga al pulsar «2500»).
+
+COTA lo replica desde ese día: `cota/parte.py → sensores` devuelve una lista
+por sector (`sensores`, el primero en `sensor`), con `relieve`, y cuenta las
+pistas `pisadas` entre las abiertas; `ui.js → parteSector` pinta «Según la
+estación» con la misma división (viento y nieve en dos columnas, puntos
+junto a la palabra, un bloque por sensor) y `inventarioParte` lleva las
+columnas Pisada y Estado; «La estación hoy» añade los kilómetros pisados.
+Se ve con `?demo=parte`.
+
+Comprobado desde este Mac el mismo día:
+
+- Los JSON responden **200 a un navegador** y **403 a cualquier otro
+  `User-Agent`** (el de COTA, `python-urllib`, vacío). Es un filtro de
+  robots, no un bloqueo por IP: el 403 del 27 de octubre era esto. COTA no se
+  hace pasar por un navegador para saltárselo.
+- Sin cabeceras CORS: el navegador tampoco puede leerlos desde el dominio de
+  COTA (`PARTE_DIRECTO` sigue en null).
+- Los cinco sensores dan la misma `last_update` (1793891160, 05/11 16:06) y
+  Bonaigua sigue con −6.388,8 °C y 255 % de humedad en el aparato.
+- Lo único que ha enseñado la estación en visibilidad y relieve es «TOTAL»;
+  los demás escalones de `_GRADO` (buena, media, escasa, nula) son
+  suposiciones y hay que confirmarlos con ella.
+
+El candado (`cota/registro.py → baqueira_parte`, PENDIENTE) no cambia: sigue
+faltando la autorización y una vía de acceso que no sea fingir un navegador.
+
 ## Por qué no está conectado
 
 - El aviso legal de baqueira.es (§5) dice que el acceso gratuito no da
@@ -78,10 +114,9 @@ lo compruebe en el plano de la estación.
 | Sitio | Sin parte (hoy) | Con parte vigente |
 |---|---|---|
 | Resúmenes del hero y rejilla del teléfono | Como siempre | Estado del sector (símbolo + palabra) y remontes/pistas abiertos |
-| Panel de sector · nieve | Estado estimado o «sin dato» | Espesor, base, nueva y tipo del sensor del sector, rotulado «Parte» y con la hora |
-| Panel de sector · tiempo | — | «Según la estación»: temperatura, viento, visibilidad y riesgo de aludes del parte, aparte de la previsión |
-| Panel de sector · pistas y remontes | Inventario de OSM, «Apertura: sin datos» | Inventario de la estación con el estado de cada elemento, dificultad oficial, pisado, cadenas |
-| «El día» | — | «La estación hoy»: km, remontes, pistas, accesos (cadenas), aparcamientos y hora del parte |
+| Panel de sector · «Según la estación» | Fila «Nieve» con estado estimado o «sin dato» | Un bloque por sensor (Baqueira: 1800 y 2500) con temperatura, «Parte de viento» (viento, dirección, visibilidad) y «Parte de nieve» (tipo, nieve acumulada, nieve nueva, relieve), escalas de cinco puntos junto a la palabra, riesgo de aludes, rotulado «Parte» y con la hora |
+| Panel de sector · pistas y remontes | Inventario de OSM, «Apertura: sin datos» | Inventario de la estación en columnas Pisada y Estado, dificultad oficial, cadenas; cifras de remontes, pistas y pisadas |
+| «El día» | — | «La estación hoy»: km esquiables y pisados, remontes, pistas, accesos (cadenas), aparcamientos y hora del parte |
 | «El día» · nieve | Sensor de Bonaigua (XEMA) | Si la estación tiene pistas abiertas, no se dice «sin nieve» aunque el sensor natural marque poca |
 | Mini mundo | Vehículos quietos | Se mueven los de los remontes abiertos (libro §15) |
 | Plan del día (su día) | Supone todo abierto | Sin remontes ni tramos cerrados o en espera; aparcamiento cerrado rotulado; estación cerrada → «Simulado» |

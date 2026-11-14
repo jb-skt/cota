@@ -5,7 +5,7 @@
  */
 
 import { CATEGORIAS } from './datos.js';
-import { pastilla, iconoEstado, ETQ } from './parte.js';
+import { pastilla, iconoEstado, ETQ, puntos } from './parte.js';
 
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c =>
   ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -170,6 +170,11 @@ const LINEAL = {
   nieve: '<path d="M12 2v20M4 7l16 10M4 17 20 7M9 4l3 3 3-3M9 20l3-3 3 3M3.7 10 8 9l-1-4M20.3 14 16 15l1 4M3.7 14 8 15l-1 4M20.3 10 16 9l1-4"/>',
   lluvia: '<path d="M5 15h14a4 4 0 0 0 .2-8 5.8 5.8 0 0 0-11-1A4.5 4.5 0 0 0 5 15Z"/><path d="m8 18-1 3m6-3-1 3m6-3-1 3"/>',
   aguanieve: '<path d="M5 14h14a3.5 3.5 0 0 0 0-7A6 6 0 0 0 8 7a4 4 0 0 0-3 7Z"/><path d="m7 17-1 3m6-3v4m-2-2h4m5-2-1 3"/>',
+  // Para el parte de la estación (§05: wind, snow, visibility, avalanche, contour).
+  viento: '<path d="M3 8h12a3 3 0 1 0-3-3M2 12h18a3 3 0 1 1-3 3M4 17h9a3 3 0 1 1-3 3"/>',
+  visibilidad: '<path d="M2 12s4-6 10-6 10 6 10 6-4 6-10 6S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/>',
+  aludes: '<path d="m2 21 8-16 5 9 3-5 4 12Z"/><path d="m10 11 2 2-1 2 3 2"/><path d="m8 20 2-2 2 2"/>',
+  relieve: '<path d="M2 19c5 0 6-9 10-9s5 9 10 9M2 15c5 0 6-9 10-9s5 9 10 9M2 11c5 0 6-9 10-9s5 9 10 9"/>',
 };
 LINEAL.intervalos = LINEAL.poco;
 
@@ -304,18 +309,18 @@ export function pintaPanel(panel, sec, pano, operativa, luz) {
       <button class="mu-cerrar" type="button" id="cerrarPanel" aria-label="Cerrar">×</button>
     </div>
     ${fila('alta', 'Alta')}${fila('media', 'Media')}${fila('baja', 'Base')}
-    <div class="mu-cota">
+    ${op.parte?.sensores?.length ? '' : `<div class="mu-cota">
       <div><div class="mu-cota__n">Nieve</div></div>
       <div class="mu-cota__d">${
-        // El espesor por sector lo da el parte (o un escenario de
-        // demostración); la nieve acumulada medida sale en «El día».
-        op.parte?.sensor?.nieve?.espesor_cm != null ? nieveParte(op.parte)
-          : op.espesorCm != null ? `<b>${op.espesorCm} cm</b>${op.estadoNieve ? `, ${esc(op.estadoNieve)}` : ''} <span class="mu-natur mu-natur--sim">Simulado</span>`
+        // Con parte, la nieve acumulada del sector va en el bloque del parte
+        // (parteSector). Sin él: escenario de demostración, observación o
+        // estimación; la nieve acumulada medida sale en «El día».
+        op.espesorCm != null ? `<b>${op.espesorCm} cm</b>${op.estadoNieve ? `, ${esc(op.estadoNieve)}` : ''} <span class="mu-natur mu-natur--sim">Simulado</span>`
           : op.estadoNieveOrigen === 'observado' ? `<b>${esc(mayus(op.estadoNieve))}</b> <span class="mu-natur mu-natur--obs">Observado</span>`
           : op.estadoNieve ? `<b>${esc(mayus(op.estadoNieve))}</b> <span class="mu-natur mu-natur--est">Estimado</span>`
           : '<span class="mu-sindato">Sin dato</span>'}</div>
       <div></div>
-    </div>
+    </div>`}
     <div class="mu-cota" style="grid-template-columns:1fr">
       <div class="mu-cota__d">
         ${sec.inversion ? '<b>Inversión térmica:</b> hace más frío abajo que arriba. ' : ''}
@@ -323,7 +328,7 @@ export function pintaPanel(panel, sec, pano, operativa, luz) {
         ${sec.cotaNieve != null ? `Cota de nieve estimada en <b>${miles(sec.cotaNieve)} m</b> (isocero a ${miles(sec.congelacion)} m).` : ''}
       </div>
     </div>
-    ${op.parte?.sensor ? tiempoParte(op.parte) : ''}
+    ${op.parte?.sensores?.length ? parteSector(op.parte) : ''}
     ${op.parte ? inventarioParte(s, op.parte) : inventarioSector(s, pano, op)}`;
   panel.hidden = false;
 }
@@ -335,29 +340,54 @@ const natParte = ps => ps.vig.demo
   : '<span class="mu-natur mu-natur--obs">Parte</span>';
 const deCuando = ps => (ps.vig.demo ? 'demostración' : `${esc(ps.sensor?.sensor || 'parte')}, ${esc(ps.vig.hora)}`);
 
-/** Espesor, base, nueva y tipo de nieve del sensor del sector. */
-function nieveParte(ps) {
-  const n = ps.sensor.nieve;
-  const cm = v => (v == null ? '—' : `${Math.round(v)} cm`);
-  return `<b>${cm(n.espesor_cm)}</b>${n.tipo ? `, ${esc(n.tipo)}` : ''} ${natParte(ps)}
-    <div class="mu-cota__ref">Base ${cm(n.base_cm)}, nieve nueva ${cm(n.nueva_cm)} (${deCuando(ps)})</div>`;
-}
-
 const RIESGO = ['', 'débil', 'limitado', 'notable', 'fuerte', 'muy fuerte'];
 
-/** Lo que la estación dice del tiempo en el sector. Va aparte de la
- *  previsión de arriba: es otra fuente y su origen está por confirmar. */
-function tiempoParte(ps) {
-  const s = ps.sensor;
-  const t = [s.temperatura != null ? `${Math.round(s.temperatura)}°`.replace('-', '−') : null,
-             s.viento ? `viento ${esc(s.viento)}${s.viento_dir ? ` del ${esc(s.viento_dir)}` : ''}` : null,
-             s.visibilidad ? `visibilidad ${esc(s.visibilidad)}` : null].filter(Boolean);
-  if (!t.length && !s.riesgo_aludes) return '';
-  return `<div class="mu-cota" style="grid-template-columns:1fr">
-    <div class="mu-cota__d">${natParte(ps)} <b>Según la estación:</b> ${t.join(', ')}.
-      ${s.riesgo_aludes ? `Riesgo de aludes según el parte: <b>${s.riesgo_aludes} (${RIESGO[s.riesgo_aludes]})</b>.` : ''}
-      <div class="mu-cota__ref">${deCuando(ps)}${s.avisos?.length ? `. Aviso: ${esc(s.avisos.join('; '))}` : ''}</div></div>
-  </div>`;
+/** Lo que la estación dice de cada sector, con la misma división que su
+ *  web, que se lee de un vistazo: «Parte de viento» (viento, dirección,
+ *  visibilidad) y «Parte de nieve» (tipo, nieve acumulada, nieve nueva,
+ *  relieve). Las escalas de cinco puntos acompañan a la palabra. Va aparte
+ *  de la previsión de arriba: es otra fuente, con su hora. Baqueira tiene
+ *  dos sensores (1800 y 2500): un bloque por sensor. */
+function parteSector(ps) {
+  const cm = v => (v == null ? '—' : `${Math.round(v)} cm`);
+  const grado = v => (v ? `${puntos(v, 'grado')}${esc(v)}` : '—');
+  const fila = (etq, valor) => `<div><dt>${etq}</dt><dd>${valor}</dd></div>`;
+  const bloque = (sen, conNombre) => {
+    const n = sen.nieve || {};
+    const temp = sen.temperatura == null ? '' : `<b class="mu-parte__t">${`${Math.round(sen.temperatura)}°`.replace('-', '−')}</b>`;
+    return `<div class="mu-parte__sensor">
+      ${conNombre || temp ? `<div class="mu-parte__quien"><span>${conNombre ? esc(sen.sensor) : ''}</span>${temp}</div>` : ''}
+      <div class="mu-parte__cols">
+        <div class="mu-parte__col">
+          <h4>${iconoLineal('viento', 15)}Parte de viento</h4>
+          <dl>
+            ${fila('Viento', sen.viento ? `${puntos(sen.viento, 'viento')}${esc(sen.viento)}` : '—')}
+            ${fila('Dirección', sen.viento_dir ? esc(sen.viento_dir) : '—')}
+            ${fila('Visibilidad', grado(sen.visibilidad))}
+          </dl>
+        </div>
+        <div class="mu-parte__col">
+          <h4>${iconoLineal('nieve', 15)}Parte de nieve</h4>
+          <dl>
+            ${fila('Tipo', sen.nieve?.tipo ? esc(sen.nieve.tipo) : '—')}
+            ${fila('Nieve acumulada', cm(n.espesor_cm))}
+            ${fila('Nieve nueva', cm(n.nueva_cm))}
+            ${fila('Relieve', grado(sen.relieve))}
+          </dl>
+        </div>
+      </div>
+      ${sen.riesgo_aludes ? `<div class="mu-parte__aludes">${iconoLineal('aludes', 15)}Riesgo de aludes <b>${sen.riesgo_aludes}</b> (${RIESGO[sen.riesgo_aludes]}), según el parte</div>` : ''}
+    </div>`;
+  };
+  const lista = ps.sensores;
+  const avisos = lista.flatMap(x => x.avisos || []);
+  const quien = ps.vig.demo ? 'Demostración, valores inventados' : `${lista.map(x => esc(x.sensor)).join(' y ')}, ${esc(ps.vig.hora)}`;
+  return `<section class="mu-parte" aria-label="Parte de la estación">
+    <div class="mu-parte__cab"><h3>Según la estación</h3>${natParte(ps)}</div>
+    ${lista.map(x => bloque(x, lista.length > 1)).join('')}
+    <p class="mu-cota__ref">${quien}. Relieve: cómo se distingue el terreno (con luz plana, poco).${
+      avisos.length ? ` Aviso: ${esc(avisos.join('; '))}.` : ''}</p>
+  </section>`;
 }
 
 const ORDEN_TIPO = { remonte: 0, pista: 1, acceso: 2, aparcamiento: 3 };
@@ -367,31 +397,46 @@ const TITULO_TIPO = { remonte: 'Remontes', pista: 'Pistas', acceso: 'Accesos', a
  *  la estación. La dificultad (color) y el estado (símbolo + palabra) van en
  *  componentes distintos: una pista roja cerrada sigue siendo roja (libro,
  *  cap. 9). */
+/** Pisada o no, como lo da la estación: símbolo y palabra, en el color del
+ *  texto (no es un estado operativo: una pista sin pisar puede estar abierta). */
+const PISADA = { pisada: ['<path d="m6 12 4 4 8-8"/>', 'Pisada'], 'sin pisar': ['<path d="m7 7 10 10M17 7 7 17"/>', 'Sin pisar'],
+                 'pisada en parte': ['<path d="M5 12h14"/>', 'En parte'] };
+function pisada(e) {
+  if (e.tipo !== 'pista') return '<span class="mu-pisada mu-pisada--na"></span>';
+  const [f, etq] = PISADA[e.pisado] || ['<path d="M10 9a2.5 2.5 0 1 1 4 2c-2 1-2 2-2 3m0 3v.1"/>', 'Sin dato'];
+  return `<span class="mu-pisada${e.pisado === 'pisada' ? ' mu-pisada--si' : ''}"><svg class="ico" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+    stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${f}</svg>${etq}</span>`;
+}
+
 function inventarioParte(s, ps) {
   const el = [...ps.elementos].sort((a, b) => ORDEN_TIPO[a.tipo] - ORDEN_TIPO[b.tipo] || a.nombre.localeCompare(b.nombre, 'es'));
-  const fila = e => `<li><span${e.tipo === 'pista' ? '' : ' class="mu-lista__sinmarca"'}>${e.tipo === 'pista'
-      ? `<i class="mu-dif__p mu-dif__t--${COLOR_DIF[e.dificultad] || 'sin'}" aria-hidden="true"></i>` : ''}${esc(e.nombre)}</span>
-    <span class="mu-cota__ref">${esc([e.tipo === 'pista' ? DIF[e.dificultad] || e.dificultad_fuente : e.clase,
-      e.pisado, e.cadenas ? 'cadenas obligatorias' : null,
-      (e.tipo === 'pista' || e.tipo === 'remonte') && !(e.osm || []).length ? 'sin trazado en el mapa' : null]
-      .filter(Boolean).join(', '))}</span>
+  const detalle = e => [e.tipo === 'pista' ? DIF[e.dificultad] || e.dificultad_fuente : e.clase,
+    e.cadenas ? 'cadenas obligatorias' : null,
+    (e.tipo === 'pista' || e.tipo === 'remonte') && !(e.osm || []).length ? 'sin trazado en el mapa' : null]
+    .filter(Boolean).join(', ');
+  const fila = e => `<li>
+    <span class="mu-lista__nom${e.tipo === 'pista' ? '' : ' mu-lista__sinmarca'}">${e.tipo === 'pista'
+      ? `<i class="mu-dif__p mu-dif__t--${COLOR_DIF[e.dificultad] || 'sin'}" aria-hidden="true"></i>` : ''}<span>${esc(e.nombre)}<small class="mu-cota__ref">${esc(detalle(e))}</small></span></span>
+    ${e.tipo === 'pista' ? pisada(e) : ''}
     ${pastilla(e.estado)}</li>`;
   const grupos = ['remonte', 'pista', 'acceso', 'aparcamiento'].map(tipo => [tipo, el.filter(e => e.tipo === tipo)]).filter(([, l]) => l.length);
   const cifra = c => `${c.abiertos}<small>/${c.total}</small>`;
+  const cabecera = tipo => `<div class="mu-lista__cols" aria-hidden="true"><span>${TITULO_TIPO[tipo]}</span>${
+    tipo === 'pista' ? '<span>Pisada</span>' : ''}<span>Estado</span></div>`;
   return `<section class="mu-lista mu-lista--panel" aria-label="Pistas y remontes">
     <div class="mu-lista__cab">
       <h3>Pistas y remontes</h3>
-      <span class="mu-lista__ap">${pastilla(ps.estado)}</span>
+      <span class="mu-lista__ap">${pastilla(ps.estado)}${ps.vig.apertura && !ps.vig.demo ? `<span>${esc(ps.vig.hora)}</span>` : ''}</span>
     </div>
     <dl class="mu-lista__cifras">
       <div><dt>Remontes abiertos</dt><dd>${ps.vig.apertura ? cifra(ps.remontes) : `—<small>/${ps.remontes.total}</small>`}</dd></div>
       <div><dt>Pistas abiertas</dt><dd>${ps.vig.apertura ? cifra(ps.pistas) : `—<small>/${ps.pistas.total}</small>`}</dd></div>
-      <div><dt>Actualizado</dt><dd>${ps.vig.demo ? 'Demo' : esc(ps.vig.hora || '—')}</dd></div>
+      <div><dt>Pisadas</dt><dd>${ps.vig.apertura ? `${ps.pistas.pisadas ?? 0}<small>/${ps.pistas.abiertos}</small>` : '—'}</dd></div>
     </dl>
     <details class="mu-lista__mas">
       <summary>Ver el estado de cada remonte y pista</summary>
-      ${grupos.map(([tipo, l]) => `<div class="mu-dato__etq" style="margin-top:12px">${TITULO_TIPO[tipo]}</div>
-        <ul class="mu-lista__estados">${l.map(fila).join('')}</ul>`).join('')}
+      ${grupos.map(([tipo, l]) => `${cabecera(tipo)}
+        <ul class="mu-lista__estados mu-lista__estados--${tipo}">${l.map(fila).join('')}</ul>`).join('')}
     </details>
     <p class="mu-cota__ref">${esc(ps.vig.texto)} Nombres, dificultad y estado son los de la estación${
       ps.sinTrazado ? `; ${ps.sinTrazado} sin trazado en OpenStreetMap, que no se dibujan ni entran en el plan` : ''}.</p>

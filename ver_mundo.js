@@ -498,7 +498,7 @@ async function estado(pagina) {
   else mal(`la página desborda: ${m.anchoDoc} px en una ventana de ${m.ventana}`);
   if (!m.sectores) ok('sin «Sector a sector»: el detalle de cada sector, en su panel');
   else mal('sigue la sección «Sector a sector»');
-  if (m.menu === 'Estación · El día · Plan · Previsión · Modelos · Travesía') ok(`menú: ${m.menu}`);
+  if (m.menu === 'Estación · El día · Plan · Previsión · Modelos · Travesía · Planifica tu travesía') ok(`menú: ${m.menu}`);
   else mal(`menú inesperado: ${m.menu}`);
   if (!m.demo) ok('sin escenarios de demostración en la portada');
   else mal('los escenarios de demostración siguen en la portada');

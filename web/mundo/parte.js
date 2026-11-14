@@ -85,13 +85,20 @@ export async function enDirecto(parte, base, ahora = new Date()) {
 const TRADUCE = { open: 'abierto', opened: 'abierto', close: 'cerrado', closed: 'cerrado', standby: 'espera',
                   'stand-by': 'espera', waiting: 'espera', wait: 'espera', delayed: 'espera', forecast: 'espera',
                   scheduled: 'espera', pending: 'espera' };
+const PISADO = { groomed: 'pisada', 'not-groomed': 'sin pisar', 'partially-groomed': 'pisada en parte' };
 
 export function superpone(parte, respuestas, ahora = new Date()) {
   const porId = new Map();
   for (const z of respuestas) for (const g of Object.values(z?.groups || {})) {
-    for (const it of g.items || []) porId.set(it.id, TRADUCE[String(it.status || '').toLowerCase()] || 'sin_datos');
+    for (const it of g.items || []) {
+      porId.set(it.id, { estado: TRADUCE[String(it.status || '').toLowerCase()] || 'sin_datos',
+                         pisado: PISADO[it.tread] });
+    }
   }
-  const elementos = parte.elementos.map(e => (porId.has(e.id) ? { ...e, estado: porId.get(e.id) } : e));
+  const elementos = parte.elementos.map(e => {
+    const v = porId.get(e.id);
+    return v ? { ...e, estado: v.estado, ...(e.tipo === 'pista' && v.pisado ? { pisado: v.pisado } : {}) } : e;
+  });
   const iso = ahora.toISOString().replace(/\.\d+Z$/, 'Z');
   return { ...parte, elementos, directo: true, consultado_en: iso, actualizado_fuente: iso };
 }
@@ -124,6 +131,23 @@ export function vigencia(parte, ahora = new Date()) {
   };
 }
 
+/* ------------------------------------------------- escalas */
+
+/** Las escalas de cinco puntos con que la estación enseña el viento, la
+ *  visibilidad y el relieve (cómo se distingue el terreno). Los puntos
+ *  acompañan a la palabra, nunca la sustituyen. La estación sólo ha enseñado
+ *  «total» hasta ahora (2026-11-14): los escalones intermedios son los que
+ *  traduce cota/parte.py y, si llega otra palabra, sale sin puntos. */
+export const ESCALA = {
+  viento: { calma: 1, flojo: 2, moderado: 3, fuerte: 4, 'muy fuerte': 5 },
+  grado: { nula: 1, escasa: 2, media: 3, buena: 4, total: 5 },
+};
+export function puntos(valor, escala) {
+  const n = ESCALA[escala]?.[String(valor || '').toLowerCase()];
+  if (!n) return '';
+  return `<span class="mu-puntos" aria-hidden="true">${[1, 2, 3, 4, 5].map(i => `<i${i <= n ? ' class="on"' : ''}></i>`).join('')}</span>`;
+}
+
 /* ------------------------------------------------ por sector */
 
 const clave = (nombre, sector) => `${nombre}|${sector}`;
@@ -154,7 +178,10 @@ function agregado(elementos) {
 
 const cuenta = (l, tipo) => {
   const x = l.filter(e => e.tipo === tipo);
-  return { abiertos: x.filter(e => e.estado === 'abierto').length, total: x.length };
+  const c = { abiertos: x.filter(e => e.estado === 'abierto').length, total: x.length };
+  // Pisadas entre las abiertas: lo que se esquía acondicionado.
+  if (tipo === 'pista') c.pisadas = x.filter(e => e.estado === 'abierto' && e.pisado === 'pisada').length;
+  return c;
 };
 
 /** Lo que cada sector pinta del parte. null si no hay parte que enseñar. */
@@ -165,7 +192,10 @@ export function porSector(pano, parte, vig) {
     const el = parte.elementos.filter(e => e.sector === s.id);
     // Sin vigencia, el inventario se enseña y cada estado pasa a «sin datos».
     const vistos = vig.apertura ? el : el.map(e => ({ ...e, estado: 'sin_datos' }));
-    const sensor = parte.sectores?.[s.id]?.sensor || null;
+    const sec = parte.sectores?.[s.id] || {};
+    const sensor = sec.sensor || null;
+    // Baqueira tiene dos sensores (1800 y 2500); los demás, uno.
+    const sensores = sec.sensores?.length ? sec.sensores : sensor ? [sensor] : [];
     salida[s.id] = {
       estado: vig.apertura ? agregado(el) : 'sin_datos',
       pistas: cuenta(vistos, 'pista'), remontes: cuenta(vistos, 'remonte'),
@@ -173,6 +203,7 @@ export function porSector(pano, parte, vig) {
       elementos: vistos,
       sinTrazado: el.filter(e => (e.tipo === 'pista' || e.tipo === 'remonte') && !(e.osm || []).length).length,
       sensor: vig.nieve ? sensor : null,
+      sensores: vig.nieve ? sensores : [],
       vig,
     };
   }
@@ -191,7 +222,7 @@ export function resumenEstacion(parte, vig) {
   const r = parte.resumen || {};
   const de = tipo => r[tipo] || cuenta(parte.elementos, tipo === 'aparcamientos' ? 'aparcamiento' : tipo.slice(0, -1));
   return {
-    km: r.km, pistas: de('pistas'), remontes: de('remontes'), accesos: de('accesos'), aparcamientos: de('aparcamientos'),
+    km: r.km, kmPisados: r.km_pisados, pistas: de('pistas'), remontes: de('remontes'), accesos: de('accesos'), aparcamientos: de('aparcamientos'),
     cadenas: parte.elementos.filter(e => e.tipo === 'acceso' && e.cadenas).map(e => e.nombre),
     vig,
   };
@@ -259,17 +290,23 @@ export function parteDemo(pano, sol = null, ahora = new Date()) {
   elementos.push({ id: id++, tipo: 'acceso', nombre: 'Bonaigua desde Baqueira', sector: 'bonaigua', estado: 'abierto', cadenas: true });
   elementos.push({ id: id++, tipo: 'acceso', nombre: "Baqueira desde Val d'Aran", sector: 'baqueira', estado: 'abierto', cadenas: false });
   const sectores = {};
+  const sensorDemo = (nombre, cota, t) => ({
+    sensor: nombre, cota, temperatura: t, humedad: Math.round(60 + r() * 35),
+    viento: ['calma', 'flojo', 'moderado', 'fuerte'][Math.floor(r() * 4)], viento_dir: ['N', 'NW', 'W'][Math.floor(r() * 3)],
+    visibilidad: ['total', 'buena', 'media'][Math.floor(r() * 3)], relieve: ['total', 'buena', 'escasa'][Math.floor(r() * 3)],
+    riesgo_aludes: 2,
+    nieve: { espesor_cm: Math.round(70 + r() * 90), base_cm: Math.round(50 + r() * 40), nueva_cm: Math.round(r() * 20), tipo: ['polvo', 'dura', 'compactada'][Math.floor(r() * 3)] },
+    avisos: [], apto_verificacion: false,
+  });
   for (const s of pano.sectores) {
     const t = Math.round(-9 + r() * 6);
-    sectores[s.id] = { sensor: {
-      sensor: s.nombre, temperatura: t, humedad: Math.round(60 + r() * 35),
-      viento: ['calma', 'flojo', 'moderado'][Math.floor(r() * 3)], viento_dir: ['N', 'NW', 'W'][Math.floor(r() * 3)],
-      visibilidad: 'total', riesgo_aludes: 2,
-      nieve: { espesor_cm: Math.round(70 + r() * 90), base_cm: Math.round(50 + r() * 40), nueva_cm: Math.round(r() * 20), tipo: ['polvo', 'dura', 'compactada'][Math.floor(r() * 3)] },
-      avisos: [], apto_verificacion: false,
-    } };
+    // Baqueira tiene dos sensores en la estación real: 1800 (base) y 2500 (alta).
+    const lista = s.id === 'baqueira'
+      ? [sensorDemo('Baqueira 1800', 'base', t + 4), sensorDemo('Baqueira 2500', 'alta', t)]
+      : [sensorDemo(s.nombre, null, t)];
+    sectores[s.id] = { sensor: lista[0], sensores: lista };
   }
   const hace = new Date(ahora.getTime() - 12 * 60000).toISOString().replace(/\.\d+Z$/, 'Z');
   return { estado: 'demo', consultado_en: hace, actualizado_fuente: hace, cita: 'Demostración con parte inventado',
-           resumen: { km: { abiertos: 128, total: 175 } }, sectores, elementos };
+           resumen: { km: { abiertos: 128, total: 175 }, km_pisados: { abiertos: 96, total: 110 } }, sectores, elementos };
 }

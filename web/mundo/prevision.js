@@ -357,6 +357,7 @@ function estacionHoy(e) {
       <span class="mu-natur ${e.vig.demo ? 'mu-natur--sim">Demo' : 'mu-natur--obs">Parte oficial'}</span></div>
     <div class="pv-parte__rej">
       ${fila('Kilómetros esquiables', e.km)}
+      ${fila('Kilómetros pisados', e.kmPisados)}
       ${fila('Remontes', e.remontes)}
       ${fila('Pistas', e.pistas)}
       ${fila('Accesos', e.accesos, e.cadenas.length ? ` <small>(cadenas: ${esc(e.cadenas.join(', '))})</small>` : '')}

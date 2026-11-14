@@ -45,14 +45,14 @@ def zona(nombre, pistas=(), remontes=(), accesos=(), parkings=()):
 
 def sensor(**valores):
     base = {"temperature": "-3", "humidity": "80", "lux": "900", "rain": "0", "wind_dir": "270",
-            "wind_speed": "12", "rssi": "-70", "wind_intensity": "moderate", "visibility": "TOTAL",
+            "wind_speed": "12", "rssi": "-70", "wind_intensity": "moderate", "visibility": "TOTAL", "relief": "TOTAL",
             "snowType": "powder", "snowThickness": "85", "snowBaseThickness": "60", "snowNew": "12",
             "avalancheRisk": "3", "spotlio_temperature": "-4", "spotlio_wind_dir": "NW",
             "spotlio_humidity": "82", "last_update": "1793140540"}
     return {"sensor": {**base, **valores}}
 
 
-U = list(P.SENSORES)            # 1800, Beret, Baciver, Bonaigua
+U = list(P.SENSORES)            # 1800, 2500, Beret, Baciver, Bonaigua
 CRUDO = {
     "summary": {"totals": {"kilometros": {"open": 40, "total": 175},
                            "pistas": {"open": 3, "total": 7}, "remontes": {"open": 2, "total": 4}}},
@@ -73,9 +73,11 @@ CRUDO = {
     },
     "sensores": {
         U[0]: sensor(temperature="10", lux="51", rain="2000", wind_dir="164", rssi="-87"),
-        U[1]: sensor(temperature="10", lux="51", rain="2000", wind_dir="164", rssi="-87"),  # gemelo
-        U[2]: sensor(avalancheRisk="0"),
-        U[3]: sensor(temperature="-6388.8", humidity="255", spotlio_temperature="4"),
+        U[1]: sensor(temperature="-1", spotlio_temperature="-7", relief="poor", visibility="medium",
+                     wind_intensity="strong"),                                               # Baqueira 2500
+        U[2]: sensor(temperature="10", lux="51", rain="2000", wind_dir="164", rssi="-87"),  # gemelo del 1800
+        U[3]: sensor(avalancheRisk="0"),
+        U[4]: sensor(temperature="-6388.8", humidity="255", spotlio_temperature="4"),
     },
 }
 
@@ -146,6 +148,9 @@ class Estados(unittest.TestCase):
     def test_cuentas_por_sector_y_resumen(self):
         b = self.p["sectores"]["bonaigua"]
         self.assertEqual(b["remontes"], {"abiertos": 1, "total": 3})
+        # Pisadas: sólo entre las abiertas (Lebre abierta y pisada; Muntanyó 2 abierta, pisada en parte).
+        self.assertEqual(self.p["sectores"]["baqueira"]["pistas"], {"abiertos": 1, "total": 4, "pisadas": 1})
+        self.assertEqual(b["pistas"]["pisadas"], 0)
         self.assertEqual(self.p["resumen"]["km"], {"abiertos": 40, "total": 175})
         self.assertIsNone(self.p["resumen"]["aparcamientos"])      # la estación no lo dio
 
@@ -168,6 +173,22 @@ class Sensores(unittest.TestCase):
         self.assertEqual(bon["viento"], "moderado")
         self.assertEqual(bon["nieve"], {"espesor_cm": 85.0, "base_cm": 60.0, "nueva_cm": 12.0, "tipo": "polvo"})
         self.assertEqual(bon["actualizado"], "2026-10-27T22:35:40Z")
+        self.assertEqual(bon["visibilidad"], "total")
+        self.assertEqual(bon["relieve"], "total")
+
+    def test_baqueira_tiene_dos_sensores_y_el_principal_es_el_1800(self):
+        lista = self.s["baqueira"]["sensores"]
+        self.assertEqual([x["sensor"] for x in lista], ["Baqueira 1800", "Baqueira 2500"])
+        self.assertEqual([x["cota"] for x in lista], ["base", "alta"])
+        self.assertEqual(self.s["baqueira"]["sensor"]["sensor"], "Baqueira 1800")
+        alto = lista[1]
+        self.assertEqual(alto["temperatura"], -7.0)
+        self.assertEqual(alto["viento"], "fuerte")
+        # Escalones que la estación aún no ha enseñado: se traducen si se reconocen.
+        self.assertEqual(alto["visibilidad"], "media")
+        self.assertEqual(alto["relieve"], "escasa")
+        self.assertEqual(len(self.s["beret"]["sensores"]), 1)
+        self.assertIsNone(self.s["beret"]["sensor"]["cota"])
 
     def test_riesgo_de_aludes_cero_es_sin_dato(self):
         self.assertIsNone(self.s["baciver"]["sensor"]["riesgo_aludes"])

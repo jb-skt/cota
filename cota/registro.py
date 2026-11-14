@@ -417,12 +417,14 @@ FUENTES: dict[str, Fuente] = {
         redistribucion=("Prohibida sin autorización expresa: el aviso legal "
                         "dice que el acceso gratuito no da licencia para "
                         "reproducir ni distribuir, y protege sus bases de datos."),
-        autenticacion=("Ninguna desde su web; fuera de ella responde 403 "
-                       "(comprobado el 2026-10-27). La autorización tiene que "
+        autenticacion=("Ninguna desde su web. Fuera de ella responde 200 a un "
+                       "navegador y 403 a cualquier otro User-Agent (comprobado "
+                       "el 2026-11-14; el 403 del 2026-10-27 era esto), sin CORS. "
+                       "COTA no finge ser un navegador: la autorización tiene que "
                        "traer una vía de acceso."),
-        formato="JSON (Spotlio): resumen, cuatro zonas y un sensor por zona",
+        formato="JSON (Spotlio): resumen, cuatro zonas y cinco sensores (Baqueira tiene 1800 y 2500)",
         actualizacion="Continua en temporada; la estación da la hora de su última sincronización",
-        verificado_en="2026-10-27",
+        verificado_en="2026-11-14",
         evidencia=("Aviso legal de baqueira.es (§5), leído el 2026-10-22. "
                    "Pendiente de pedir autorización (D-05)."),
         notas=("Conector, cruce con OSM, filtro de sensores y pintado de la "

@@ -462,11 +462,45 @@ input, select, textarea { font-size: 16px; }
 .mu-chip-sec__parte { display: inline-flex; align-items: center; gap: 4px; font-size: 10.5px; font-weight: 700; }
 .mu-chip-sec__parte .ico { flex: none; }
 
-/* Inventario con estados (ui.js → inventarioParte) */
-.mu-lista__estados li { flex-wrap: wrap; row-gap: 2px; }
-.mu-lista__estados li > span:first-of-type { display: inline-flex; align-items: center; gap: 7px; min-width: 9em; }
-.mu-lista__estados li > .mu-cota__ref { flex: 1 1 8em; }
+/* «Según la estación» en el panel (ui.js → parteSector): la división de la
+   web de la estación, «Parte de viento» y «Parte de nieve», en dos columnas
+   con etiqueta y valor, y sus escalas de cinco puntos junto a la palabra.
+   Colores del libro: marino para el valor y los puntos, acero para la
+   etiqueta; nada de color de estado, que esto no es apertura. */
+.mu-parte { border-top: 1px solid var(--linea); padding: 10px 0 2px; }
+.mu-parte__cab { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 6px; }
+.mu-parte__cab h3 { margin: 0; font-size: 9.5px; letter-spacing: 1.2px; font-weight: 800; color: var(--acero); text-transform: uppercase; }
+.mu-parte__sensor + .mu-parte__sensor { border-top: 1px dashed var(--linea); margin-top: 8px; padding-top: 8px; }
+.mu-parte__quien { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; font-size: 12px; font-weight: 700; color: var(--marino); margin-bottom: 2px; }
+.mu-parte__t { font-size: 19px; font-weight: 820; }
+.mu-parte__cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 6px 18px; }
+.mu-parte__col h4 { margin: 4px 0 4px; display: flex; align-items: center; gap: 6px; font-size: 10.5px; letter-spacing: 1px; text-transform: uppercase; font-weight: 800; color: var(--marino); }
+.mu-parte__col h4 .ico { color: var(--senal); flex: none; }
+.mu-parte__col dl { margin: 0; display: grid; gap: 3px; }
+.mu-parte__col dl > div { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 11.5px; line-height: 1.4; }
+.mu-parte__col dt { color: var(--acero); }
+.mu-parte__col dd { margin: 0; display: inline-flex; align-items: center; gap: 5px; font-weight: 700; color: var(--marino); white-space: nowrap; }
+.mu-puntos { display: inline-flex; gap: 2px; }
+.mu-puntos i { width: 6px; height: 6px; border-radius: 50%; background: var(--niebla); }
+.mu-puntos i.on { background: var(--marino); }
+.mu-parte__aludes { display: flex; align-items: center; gap: 6px; margin-top: 7px; font-size: 11.5px; color: #2C4458; }
+.mu-parte__aludes .ico { color: var(--alerta); flex: none; }
+.mu-parte > .mu-cota__ref { margin-top: 8px; }
+
+/* Inventario con estados (ui.js → inventarioParte): nombre, pisada y estado,
+   en columnas, como la lista de la estación. */
+.mu-lista__cols { display: flex; justify-content: flex-end; gap: 10px; margin-top: 12px; font-size: 9px; letter-spacing: 1.1px; font-weight: 800; color: var(--acero); text-transform: uppercase; }
+.mu-lista__cols span:first-child { margin-right: auto; }
+.mu-lista__cols span:not(:first-child) { width: 5.6em; text-align: left; }
+.mu-lista__estados li { align-items: center; gap: 10px; }
+.mu-lista__estados .mu-lista__nom { flex: 1; min-width: 0; display: inline-flex; align-items: center; gap: 7px; }
+.mu-lista__estados .mu-lista__nom > span { display: grid; min-width: 0; }
+.mu-lista__estados .mu-lista__nom small { display: block; margin-top: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mu-lista__estados .mu-pastilla { width: 5.6em; justify-content: flex-start; padding-left: 0; padding-right: 0; background: none; }
+.mu-pisada { width: 5.6em; flex: none; display: inline-flex; align-items: center; gap: 4px; font-size: 10.5px; font-weight: 600; color: var(--acero); white-space: nowrap; }
+.mu-pisada--si { color: var(--marino); }
 .mu-lista__cifras dd small { font-size: 12px; font-weight: 600; color: var(--acero); }
+.mu-lista__ap > span:last-child:not(.mu-pastilla) { font-weight: 600; }
 
 /* «La estación hoy» (prevision.js → estacionHoy): métrica compacta del
    libro, cap. 9 «Información de referencia». */

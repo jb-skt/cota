@@ -15,9 +15,13 @@ Qué publica la estación (leído en su web el 2026-10-27, como visitante):
                                                   acceso y aparcamiento con su estado
   /bb-content/headless/meteo/sensor/<uuid>        un sensor por zona
 
-Fuera de su web responde 403: hace falta que la autorización incluya una vía
-de acceso (clave, IP permitida o el fichero que nos pasen). No se intenta
-saltar ese bloqueo.
+Fuera de su web responde 200 a un navegador y 403 a cualquier otro
+User-Agent (comprobado el 2026-11-14), sin CORS: un filtro de robots. No se
+finge ser un navegador para saltárselo; hace falta que la autorización
+incluya una vía de acceso (clave, IP permitida o el fichero que nos pasen).
+Desde el 2026-11-14 su web enseña por sector «Parte de viento» (viento,
+dirección, visibilidad) y «Parte de nieve» (tipo, espesor, nieve nueva,
+relieve), y cada pista con su pisado; Baqueira tiene dos sensores (1800 y 2500).
 
 Aquí sólo hay funciones puras: del JSON crudo de la estación al parte
 normalizado que lee la web (`web/datos/parte.json`), con cada elemento
@@ -38,11 +42,14 @@ ZONAS = {"Baqueira": "baqueira", "Beret": "beret", "Baciver": "baciver", "Bonaig
 # Un sensor por zona, con el uuid que pide su web. El nombre es el que da la
 # estación. La ALTITUD y la posición no las publica (sólo «Baqueira 1800» lo
 # sugiere): hay que pedírselas para poder verificar el modelo contra ellos.
+# Baqueira tiene dos, «1800» y «2500» (el segundo lo carga su web al pulsar
+# «2500», visto el 2026-11-14): el primero de cada sector es el principal.
 SENSORES = {
-    "240d9920-da4d-11eb-b19b-6d4a576cf746": {"nombre": "Baqueira 1800", "sector": "baqueira"},
-    "a7a77350-722c-11ed-a14f-db76d78fe0ec": {"nombre": "Beret", "sector": "beret"},
-    "4bcafe10-722e-11ed-a14f-db76d78fe0ec": {"nombre": "Baciver", "sector": "baciver"},
-    "93737320-7dcc-11ec-8c26-dd3a7df2addb": {"nombre": "Bonaigua", "sector": "bonaigua"},
+    "240d9920-da4d-11eb-b19b-6d4a576cf746": {"nombre": "Baqueira 1800", "sector": "baqueira", "cota": "base"},
+    "ca2f6b00-db4e-11ec-8ebf-854f0aeacadc": {"nombre": "Baqueira 2500", "sector": "baqueira", "cota": "alta"},
+    "a7a77350-722c-11ed-a14f-db76d78fe0ec": {"nombre": "Beret", "sector": "beret", "cota": None},
+    "4bcafe10-722e-11ed-a14f-db76d78fe0ec": {"nombre": "Baciver", "sector": "baciver", "cota": None},
+    "93737320-7dcc-11ec-8c26-dd3a7df2addb": {"nombre": "Bonaigua", "sector": "bonaigua", "cota": None},
 }
 
 GRUPOS = {"pistas": "pista", "remontes": "remonte", "accesos": "acceso", "parkings": "aparcamiento"}
@@ -82,6 +89,12 @@ _TIPO_NIEVE = {"powder": "polvo", "fresh": "reciente", "hard": "dura", "packed":
                "icy": "helada", "ice": "helada", "artificial": "producida"}
 _VIENTO = {"calm": "calma", "light": "flojo", "moderate": "moderado", "strong": "fuerte",
            "very_strong": "muy fuerte", "very strong": "muy fuerte"}
+# Visibilidad y relieve (cómo se distingue el terreno: luz plana o contraste).
+# La estación sólo ha enseñado «TOTAL» hasta ahora (2026-11-14); los demás
+# escalones son suposiciones y se publican tal cual si no están aquí.
+_GRADO = {"total": "total", "good": "buena", "buena": "buena", "medium": "media", "media": "media",
+          "regular": "media", "poor": "escasa", "low": "escasa", "escasa": "escasa", "reducida": "escasa",
+          "none": "nula", "nula": "nula", "null": "nula"}
 
 # Rangos físicos: fuera de ellos la lectura es un código de error del sensor
 # (el 27-10-2026 Bonaigua daba −6.388,8 °C y 255 % de humedad).
@@ -223,6 +236,7 @@ def cruza_grupo(elementos: list[dict], tipo: str, osm: list[dict], manual: dict)
 # --------------------------------------------------------------- sensores
 def sensores(crudos: dict[str, dict]) -> dict[str, dict]:
     """Lo que se puede publicar de cada sensor, por sector, con sus avisos.
+    Devuelve {sector: [sensor, …]}: Baqueira tiene dos (1800 y 2500).
 
     Se publican los campos que la estación enseña en su web (los
     `spotlio_*`, el viento en palabras, la visibilidad y la nieve). Las
@@ -253,17 +267,21 @@ def sensores(crudos: dict[str, dict]) -> dict[str, dict]:
             avisos.append(f"lecturas del aparato idénticas a las de {', '.join(gemelos)}")
         tipo = str(s.get("snowType") or "").strip().lower()
         viento = str(s.get("wind_intensity") or "").strip().lower()
+        grado = lambda k: (_GRADO.get(str(s.get(k)).strip().lower(), str(s.get(k)).strip().lower())
+                           if s.get(k) else None)
         riesgo = _num(s.get("avalancheRisk"))
         cuando = _num(s.get("last_update"))
-        salida[meta["sector"]] = {
+        salida.setdefault(meta["sector"], []).append({
             "sensor": meta["nombre"],
+            "cota": meta.get("cota"),
             "actualizado": _iso(cuando) if cuando else None,
             # Lo que enseña la web de la estación (origen por confirmar).
             "temperatura": _en_rango(_num(s.get("spotlio_temperature")), "temperatura"),
             "humedad": _en_rango(_num(s.get("spotlio_humidity")), "humedad"),
             "viento": _VIENTO.get(viento),
             "viento_dir": (s.get("spotlio_wind_dir") or None),
-            "visibilidad": (str(s.get("visibility")).lower() if s.get("visibility") else None),
+            "visibilidad": grado("visibility"),
+            "relieve": grado("relief"),
             "nieve": {
                 "espesor_cm": _en_rango(_num(s.get("snowThickness")), "cm"),
                 "base_cm": _en_rango(_num(s.get("snowBaseThickness")), "cm"),
@@ -275,7 +293,11 @@ def sensores(crudos: dict[str, dict]) -> dict[str, dict]:
             "avisos": avisos,
             # Con fallos en el aparato, sus cifras no sirven para verificar.
             "apto_verificacion": not avisos,
-        }
+        })
+    # Por sector, en el orden de SENSORES: el primero es el principal.
+    orden = {u: i for i, u in enumerate(SENSORES)}
+    for lista in salida.values():
+        lista.sort(key=lambda x: orden[next(u for u, m in SENSORES.items() if m["nombre"] == x["sensor"])])
     return salida
 
 
@@ -303,6 +325,10 @@ def normaliza(crudo: dict, inventario: dict, manual: dict, consultado_en: str) -
             items = (grupos.get(grupo) or {}).get("items") or []
             est = [estado(it.get("status")) for it in items]
             cuenta[grupo] = {"abiertos": est.count(ABIERTO), "total": len(items)}
+            if grupo == "pistas":
+                # Pisadas entre las abiertas: lo que de verdad se esquía acondicionado.
+                cuenta[grupo]["pisadas"] = sum(1 for it, e in zip(items, est)
+                                               if e == ABIERTO and it.get("tread") == "groomed")
             for it, e in zip(items, est):
                 el = {"id": it.get("id"), "tipo": tipo, "nombre": it.get("name") or "",
                       "sector": sector, "estado": e}
@@ -343,9 +369,11 @@ def normaliza(crudo: dict, inventario: dict, manual: dict, consultado_en: str) -
     par = lambda k: ({"abiertos": _num(tot[k].get("open")), "total": _num(tot[k].get("total"))}
                      if isinstance(tot.get(k), dict) else None)
     sens = sensores(crudo.get("sensores") or {})
-    for sector, s in sens.items():
-        sectores.setdefault(sector, {})["sensor"] = s
-    actualizados = sorted(s["actualizado"] for s in sens.values() if s["actualizado"])
+    for sector, lista in sens.items():
+        # `sensor`: el principal (compatibilidad); `sensores`: todos los del sector.
+        sectores.setdefault(sector, {})["sensor"] = lista[0]
+        sectores[sector]["sensores"] = lista
+    actualizados = sorted(s["actualizado"] for lista in sens.values() for s in lista if s["actualizado"])
     return {
         "estado": "ok",
         "consultado_en": consultado_en,
