@@ -211,6 +211,15 @@ meteorológico), `docs/PARTE.md` (el parte de Baqueira, preparado y sin conectar
   los derechos reservados»): en el registro como PENDIENTE y sólo enlazada en
   Modelos; `tests/test_meteoaran.py` impide leerla sin permiso. Lo que
   aportaría: la cota de nieve, que COTA no puede medir.
+- **Arreglos previos al lanzamiento** (2026-11-14,
+  `docs/REVISION_USABILIDAD_2026-11-14.md`): los enlaces a `#hoy` y
+  `#prevision` desde otra página vuelven al ancla tras pintar
+  (`main.js → vuelveAlAncla`); la estación elegida vale sólo en la visita
+  (`sessionStorage`), la portada abre en Baqueira; favicon, iconos, miniatura
+  para compartir y manifest (`construccion/iconos.js`, libro cap. 16; las
+  `og:` llevan el dominio de Vercel); en el teléfono el buscador es una lupa,
+  el menú se desvanece por la derecha y el titular del hero cabe en una
+  línea; el selector de «pegas» se quita cuando nada cambia en el día.
 - **Parte como lo enseña la estación** (2026-11-14, `docs/PARTE.md` → «Visto el
   14 de noviembre»): la web de Baqueira ya publica por sector «Parte de viento»
   y «Parte de nieve» (escalas de cinco puntos, relieve), cada pista con su

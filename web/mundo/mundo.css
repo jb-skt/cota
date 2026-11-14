@@ -360,6 +360,21 @@ input, select, textarea { font-size: 16px; }
   /* el campo está a la izquierda de la hora: la lista crece hacia la derecha */
   .mu-buscador__lista { left: 0; right: auto; max-width: calc(100vw - 2 * var(--gutter, 16px)); }
 }
+/* En el teléfono el buscador es sólo la lupa, para que marca, lupa y hora
+   quepan en una fila (antes eran dos). Al tocarla, el campo ocupa la fila
+   entera encima de la marca. Letra de 16 px: con menos, iOS amplía la página. */
+@media (max-width: 560px) {
+  .mu-buscador { width: 40px; height: 40px; padding: 0; justify-content: center; }
+  .mu-buscador svg { width: 16px; height: 16px; pointer-events: none; }
+  .mu-buscador input { position: absolute; inset: 0; width: 100%; opacity: 0; cursor: pointer; font-size: 16px; }
+  .mu-buscador:focus-within {
+    position: absolute; z-index: 61; left: var(--gutter); right: var(--gutter);
+    top: calc(7px + env(safe-area-inset-top, 0px)); width: auto; padding: 0 12px;
+    justify-content: flex-start; background: var(--marino);
+  }
+  .mu-buscador:focus-within input { position: static; opacity: 1; flex: 1; width: auto; cursor: text; }
+  .mu-buscador__lista { left: 0; right: 0; max-width: none; min-width: 0; }
+}
 
 /* --------------------------------------------------------------- editor */
 .mu-seg__solo {
@@ -1046,6 +1061,10 @@ input, select, textarea { font-size: 16px; }
   }
   .mu-nav::-webkit-scrollbar { display: none; }
   .mu-nav a { padding: 11px 9px; font-size: 13px; }
+  /* Si el menú sigue a la derecha, el borde se desvanece: se ve que hay más
+     (estacion.js → bordeMenu pone data-fin al llegar al final). */
+  .mu-nav:not([data-fin]) { -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 56px), transparent);
+                            mask-image: linear-gradient(90deg, #000 calc(100% - 56px), transparent); }
   .mu-dia, .mu-ruta, .mu-prev, #modelos { scroll-margin-top: 104px; }
   /* En el teléfono cada columna de hora cuenta: la de etiquetas, más estrecha */
   .pv-tabla col.pv-col-etq { width: 86px; }
@@ -1228,3 +1247,15 @@ input, select, textarea { font-size: 16px; }
 .pl-cab h1 { margin: 0; font-family: var(--fuente-titulo); font-weight: 300; font-size: clamp(26px, 4vw, 38px); color: var(--marino); letter-spacing: -.4px; line-height: 1.1; }
 .pl-cab p { margin: 6px 0 0; font-size: 15px; color: var(--piedra); }
 .pl .mu-ruta { border-top: 0; background: none; padding-top: 12px; }
+
+/* Titular del hero en el teléfono (revisión del 2026-11-14): «Baqueira Beret»
+   y «ahora» se partían en dos líneas por el hueco de la píldora de estado, y
+   «ahora» suelto parecía un enlace. La píldora sube a la fila del rótulo
+   (que se quita) y el titular ocupa todo el ancho. */
+@media (max-width: 560px) {
+  .mu-hero__txt { padding-right: 0; top: 52px; }
+  .mu-hero__txt .mu-eyebrow { display: none; }
+  .mu-hero__txt h1 { font-size: clamp(26px, 8vw, 32px); letter-spacing: -1px; }
+  .mu-estado { max-width: none; padding: 5px 9px; }
+  .mu-estado__t { white-space: nowrap; font-size: 11px; }
+}

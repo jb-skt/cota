@@ -8,13 +8,16 @@
  * todas las estaciones, para que se sepa cuáles hay.
  *
  * Elegir lleva a la portada de esa estación (y abre el sector, si se buscó
- * un sector) y se recuerda en el navegador.
+ * un sector) y se recuerda mientras dura la visita.
  */
 
 import { ESTACIONES, PILOTO } from './datos.js';
 
+// Sólo mientras dura la visita (sessionStorage): desde el 2026-11-14 la
+// portada abre siempre en Baqueira, la estación piloto, y quien eligió otra
+// la conserva al pasar de una página a otra, no al volver otro día.
 function guarda(clave, valor) {
-  try { localStorage.setItem(clave, valor); } catch { /* modo privado: sin memoria */ }
+  try { sessionStorage.setItem(clave, valor); } catch { /* modo privado: sin memoria */ }
 }
 
 /** Dirección de la portada de una estación, zona y sector. */
@@ -112,4 +115,25 @@ export function iniciaBuscador(form = document.getElementById('buscador')) {
   campo.addEventListener('blur', cierra);
 }
 
+/** Menú de la cabecera en el teléfono: es una tira que se recorre de lado.
+ *  Mientras quede menú a la derecha, el borde se desvanece (CSS, data-fin);
+ *  y la sección de la página en la que se está, se lleva a la vista. */
+function bordeMenu(nav = document.querySelector('.mu-nav')) {
+  if (!nav) return;
+  const mira = () => {
+    const fin = nav.scrollLeft + nav.clientWidth >= nav.scrollWidth - 4;
+    nav.toggleAttribute('data-fin', fin);
+  };
+  const actual = nav.querySelector('[aria-current="page"]');
+  if (actual && nav.scrollWidth > nav.clientWidth) {
+    nav.scrollLeft = Math.max(0, actual.offsetLeft - nav.clientWidth / 2 + actual.offsetWidth / 2);
+  }
+  nav.addEventListener('scroll', mira, { passive: true });
+  addEventListener('resize', mira, { passive: true });
+  // Fuera de Baqueira la portada esconde entradas del menú (main.js).
+  new MutationObserver(mira).observe(nav, { subtree: true, attributes: true, attributeFilter: ['hidden'] });
+  mira();
+}
+
 iniciaBuscador();
+bordeMenu();

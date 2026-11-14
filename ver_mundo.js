@@ -531,7 +531,7 @@ async function estado(pagina) {
   await pm.screenshot({ path: path.join(SALIDA, 'modelos.png'), fullPage: false });
 
   console.log('\n8c. Segunda estación: Formigal y Panticosa (buscador de la cabecera)');
-  // Contexto aparte: elegir estación se recuerda en el navegador y no debe
+  // Contexto aparte: elegir estación se recuerda en la visita y no debe
   // tocar lo que se ha comprobado de Baqueira.
   const ctxF = await navegador.newContext({ viewport: { width: 1440, height: 900 } });
   const pf = await ctxF.newPage();

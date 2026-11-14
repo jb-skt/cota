@@ -553,16 +553,21 @@ function seccionPegas(p, r, ids, nombre, iSel) {
       style="grid-column:${t.ini + 1} / ${t.fin + 2}" data-i="${t.i}" data-sector="${id}" title="${esc(etq)}" aria-label="${esc(etq)}">${
       sd ? '' : marcaFactor(t.v)}${k > 1 || sd ? `<span>${esc(txt)}${k > 2 ? ` <small>${t.desde}–${t.hasta} h</small>` : ''}</span>` : ''}</button>`;
   };
+  // Si en todo el día no cambia nada en ningún sector (sin pegas, o la misma
+  // de la primera a la última hora, como «sin nieve»), mover la montaña de
+  // hora en hora no enseña nada: basta la frase (revisión del 2026-11-14).
+  const t0 = p.tramos[ids[0]] || [];
+  const quieto = p.uniforme && (!t0.length || (t0.length === 1 && t0[0].ini === 0 && t0[0].fin === r.horas.length - 1));
   return `<section class="pv-pegas" aria-labelledby="pegas-tit" data-libres="${p.libres}" style="--n:${r.horas.length}">
       <h3 id="pegas-tit">Dónde y cuándo hay pegas</h3>
       <p class="pv-pegas__frase">${esc(frasePegas(p, ids, nombre, r))}</p>
-      <div class="pv-pegas__crono">
+      ${quieto ? '' : `<div class="pv-pegas__crono">
         <span class="pv-pegas__etq" id="pegas-ver">Ver la montaña a las</span>
         <div class="pv-horas" role="group" aria-labelledby="pegas-ver">${r.horas.map(h =>
           `<button type="button" data-i="${h.i}" aria-pressed="${h.i === iSel}" aria-label="${h.hora} h">${h.hora}</button>`).join('')}</div>
         ${p.uniforme ? '' : ids.map(id => `<span class="pv-pegas__sec">${esc(nombre[id])}</span>
         <div class="pv-pegas__pista"><i class="pv-pegas__sel" aria-hidden="true"></i>${p.tramos[id].map(t => barra(id, t)).join('')}</div>`).join('')}
-      </div>
+      </div>`}
       <p class="pv-pegas__pie">${p.uniforme ? '' : 'En blanco, sin pegas. '}Cota media y alta de cada sector, según la previsión del motor COTA; no es el parte de la estación.</p>
     </section>`;
 }

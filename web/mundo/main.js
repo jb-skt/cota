@@ -583,6 +583,25 @@ function pintaEstacion(est) {
 
 /* --------------------------------------------------------------- arranque */
 
+/** Un enlace a una sección desde otra página (`/#hoy`, `/#prevision`): el
+ *  navegador salta al ancla antes de que se pinte nada, y luego el relieve y
+ *  las secciones la empujan hasta el final de la página. Se vuelve a ella
+ *  cuando la página ya tiene su altura, salvo que la persona ya se haya
+ *  movido por su cuenta. */
+function vuelveAlAncla() {
+  const id = decodeURIComponent(location.hash.slice(1));
+  const el = id && id !== 'hero' ? document.getElementById(id) : null;
+  if (!el) return;
+  let movido = false;
+  const quieto = () => { movido = true; };
+  for (const ev of ['wheel', 'touchstart', 'keydown']) addEventListener(ev, quieto, { once: true, passive: true });
+  const ir = () => { if (!movido) el.scrollIntoView({ block: 'start', behavior: 'instant' }); };
+  requestAnimationFrame(() => requestAnimationFrame(ir));
+  if (document.readyState !== 'complete') addEventListener('load', ir, { once: true });
+  // Las láminas del relieve llegan después del «load» en conexiones lentas.
+  setTimeout(ir, 1200);
+}
+
 async function inicia() {
   reloj();
   let paquete;
@@ -650,6 +669,7 @@ async function inicia() {
   pintaControles();
   repinta();
   app.mundo.arranca();
+  vuelveAlAncla();
 
   // Interacción de los resúmenes y el panel
   for (const id of ['resumenes', 'chipsSector']) {

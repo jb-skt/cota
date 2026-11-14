@@ -8,6 +8,9 @@ lanzamiento; cada punto dice qué se vio y qué cambiar.
 
 ## Lo que hay que hacer antes del lanzamiento
 
+Hechos el mismo 14 de noviembre los puntos 2 a 7 (Javier: «Sí, arréglalos»).
+Queda el 1, que no es de código. Cómo quedó cada uno va en cursiva.
+
 1. **Dominio propio.** La web vive en `web-six-tan-25.vercel.app`. Para
    compartirla y para que la recuerden hace falta un dominio (ROADMAP, paso 9).
    Es lo único de esta lista que no depende del código.
@@ -18,6 +21,9 @@ lanzamiento; cada punto dice qué se vio y qué cambiar.
    después el contenido las empuja. Pulsado desde la propia portada funciona.
    Arreglo: tras el primer pintado, si hay `location.hash`, volver a hacer
    `scrollIntoView` del ancla (y lo mismo para `#prevision`).
+   *Hecho: `main.js → vuelveAlAncla`, tras el primer pintado, al cargar y a
+   los 1,2 s, salvo que la persona ya se haya movido. Medido en el teléfono:
+   `#hoy` y `#prevision` quedan justo bajo la cabecera.*
 3. **La estación recordada.** La portada abre en la última estación elegida
    (`localStorage → cota.estacion`). Quien un día buscó Formigal vuelve a
    Formigal siempre, y Formigal no tiene plan, modelos ni observación: parece
@@ -25,28 +31,49 @@ lanzamiento; cada punto dice qué se vio y qué cambiar.
    no recordar la estación entre visitas (o recordarla sólo en la sesión), y
    enseñar siempre en la cabecera qué estación se está viendo con un camino
    claro para volver a Baqueira.
+   *Hecho: la estación elegida vale sólo mientras dura la visita
+   (`sessionStorage`) y lo que quedó guardado de antes se borra al cargar.
+   El titular del hero ya dice qué estación se ve, y el buscador lleva de
+   vuelta a Baqueira.*
 4. **Icono, miniatura al compartir y nombre en el teléfono.** No hay
    `favicon`, ni `og:title`/`og:image`, ni `manifest`. Al enviar el enlace por
    WhatsApp o Telegram sale sin imagen y sin nombre; al añadirla a la pantalla
    de inicio, sin icono. Iconos y una imagen del panorama con la marca, del
    libro (§02 y §16).
+   *Hecho: `construccion/iconos.js` genera el favicon (`icono.svg`, símbolo
+   blanco sobre marino con las líneas reforzadas, como pide el libro para
+   tamaños pequeños), los PNG del teléfono, `compartir.jpg` (1200×630, con
+   una lámina real del relieve) y `manifest.webmanifest`. Las cinco páginas
+   llevan las etiquetas `og:` y el icono. `og:url` y `og:image` apuntan al
+   dominio de Vercel: cambiarlos con el dominio propio.*
 5. **Cabecera en el teléfono.** Antes del primer dato hay tres filas de
    cabecera (marca; buscador y reloj; menú de siete entradas que se recorre de
    lado y se corta en «Tra…») y debajo el aviso del lema con su botón: unos
    400 px de los 812 de pantalla. Propuesta: marca y reloj en una fila, el
    buscador como icono que despliega el campo, y que el menú indique que
-   sigue (sombra o flecha) o pase a dos filas. El aviso del lema con los dos
-   botones se cierra con la «×» pero reaparece en cada carga: recordar el
-   cierre.
+   sigue (sombra o flecha) o pase a dos filas. (El aviso del lema sí se
+   recuerda al cerrarlo: en la revisión salía porque se había borrado el
+   almacenamiento del navegador.)
+   *Hecho: por debajo de 560 px el buscador es una lupa que, al tocarla,
+   abre el campo sobre la fila de la marca (letra de 16 px, sin zoom en iOS).
+   Marca, lupa y hora caben en una fila: la cabecera pasa de unos 150 px a
+   93. El menú se desvanece por la derecha mientras queda menú
+   (`estacion.js → bordeMenu`) y lleva a la vista la página en la que se está.*
 6. **El título del hero en el teléfono.** «Baqueira Beret» y «ahora» se
    parten en dos líneas y «ahora», en azul claro sobre el cielo, parece un
    enlace roto. En móvil, «ahora» en la misma línea o como rótulo pequeño.
    La pastilla «Previsión de modelo» tapa el final del título.
+   *Hecho: en el teléfono la pastilla sube a la fila del rótulo («El tiempo
+   cambia con la cota», que se quita ahí) y el titular cabe en una línea.*
 7. **«Dónde y cuándo hay pegas» sin pegas.** Fuera de temporada dice «Sin
    nieve acumulada en toda la estación» y debajo queda el selector de horas
    (12 a 17) sin ninguna fila: un control sin nada que controlar. Cuando no
    hay filas, no enseñar el selector (o enseñarlo con la montaña, pero con
    un texto que diga para qué sirve).
+   *Hecho: el selector desaparece sólo cuando en todo el día no cambia nada
+   en ningún sector (sin pegas, o la misma de la primera a la última hora).
+   Si la pega empieza o acaba durante el día, sigue, porque mover la montaña
+   a esa hora enseña algo.*
 
 ## Lo que mejora el producto en las primeras semanas
 

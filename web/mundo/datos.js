@@ -96,11 +96,16 @@ export const ESTACIONES = {
 export const PILOTO = 'baqueira-beret';
 
 function leeGuardado(clave) {
-  try { return localStorage.getItem(clave); } catch { return null; }
+  try { return sessionStorage.getItem(clave); } catch { return null; }
 }
+// Hasta el 2026-11-14 la estación se guardaba para siempre: quien buscó
+// Formigal una vez volvía siempre a Formigal. Se borra lo que quedó.
+try {
+  for (const k of Object.keys(localStorage)) if (k === 'cota.estacion' || k.startsWith('cota.zona.')) localStorage.removeItem(k);
+} catch { /* sin almacenamiento */ }
 
 /** Estación y zona de esta visita: la de la URL (`?estacion=…&zona=…`) o, si
- *  no hay, la última elegida en este navegador. Sin ninguna, Baqueira. Las
+ *  no hay, la elegida en esta visita. Sin ninguna, Baqueira. Las
  *  páginas que sólo existen para Baqueira (el plan) la piden con `forzada`. */
 export function estacionActual(forzada = null) {
   const q = new URLSearchParams(location.search);
