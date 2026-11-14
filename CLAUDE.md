@@ -207,10 +207,13 @@ meteorológico), `docs/PARTE.md` (el parte de Baqueira, preparado y sin conectar
   (con nevada simulada, del 71 % al 17 %); el intermedio, en rojas, del 28 %
   al 30 % (del 18 % al 61 % con la nevada). Convención COTA, sin validar.
 - **MeteoAran** (2026-11-14, `docs/METEOARAN.md`, D-24): previsión escrita
-  desde Vielha que la gente del valle pide usar. Sin licencia ni API («todos
-  los derechos reservados»): en el registro como PENDIENTE y sólo enlazada en
-  Modelos; `tests/test_meteoaran.py` impide leerla sin permiso. Lo que
-  aportaría: la cota de nieve, que COTA no puede medir.
+  desde Vielha que la gente del valle pidió usar. **Autorizada** (falta
+  archivar el texto de la autorización en el registro). `cota/meteoaran.py`
+  lee su página; `pipeline/meteoaran.py` publica `web/datos/meteoaran.json`
+  (Modelos: su texto tal cual y su cota de nieve frente a la de COTA) y la
+  archiva en la rama `verificacion`; `medicion/verificacion_meteoaran.py`
+  mide las dos cotas de nieve. Medido: COTA la pone ~340 m más alta; la XEMA
+  no decide quién acierta.
 - **Arreglos previos al lanzamiento** (2026-11-14,
   `docs/REVISION_USABILIDAD_2026-11-14.md`): los enlaces a `#hoy` y
   `#prevision` desde otra página vuelven al ancla tras pintar

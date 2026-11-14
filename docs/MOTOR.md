@@ -220,6 +220,16 @@ como punto de comparación (`cota/estaciones.py → puntos_comparacion`).
 - Sin usar todavía: XEMA por la API (750/mes; la observación sigue llegando
   sin clave por el portal abierto) y rayos de la XDDE (250/mes).
 
+## MeteoAran: la previsión local al lado de COTA (`pipeline/meteoaran.py`)
+
+Previsión escrita desde Vielha (D-24, `docs/METEOARAN.md`), autorizada el
+2026-11-14. Se lee su página una vez por actualización (`cota/meteoaran.py`
+la convierte en datos), se publica en `web/datos/meteoaran.json` con la cota
+de nieve de COTA al lado y se archiva en `verificacion/meteoaran/`. No entra
+en el consenso. `medicion/verificacion_meteoaran.py` compara las dos cotas de
+nieve (COTA_MOUNTAIN_MODEL §5.13). Si su web falla, la previsión de COTA sale
+igual.
+
 ## Costes de una actualización
 
 Medido en GitHub Actions el 2026-10-15 con el horizonte de 14 días (los tres

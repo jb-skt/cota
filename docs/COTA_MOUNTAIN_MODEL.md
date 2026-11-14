@@ -1077,6 +1077,23 @@ que se dispara no arrastre a los otros.
 exigir los tres modelos baja las falsas alarmas a costa de detectar menos; la
 mejor alternativa (media ≥ 0,5 mm) da 0,54. No compensa cambiarla.
 
+## 5.13 La cota de nieve frente a un predictor local (MeteoAran, 2026-11-14)
+
+MeteoAran, la previsión escrita desde Vielha (D-24, `docs/METEOARAN.md`), da
+la cota de nieve en metros cuando hay precipitación. Con su histórico desde el
+16 de octubre y el archivo de COTA de la misma mañana
+(`medicion/verificacion_meteoaran.py`): en 21 casos de 11 días, **la cota de
+nieve de COTA (isocero − 200 m en Bonaigua) va de media 340 m más alta** que
+la suya, y es más alta en el 95 % de los casos.
+
+Contra lo medido no se puede decidir: con la XEMA sólo se acota la cota entre
+la estación más alta que llovió (≥ +2 °C con precipitación) y la más baja que
+nevó (≤ 0 °C), y sin estaciones entre 1.029 y 1.691 m ni entre 1.691 y 2.226 m
+la horquilla es ancha. En los 15 casos con fase clara, la de MeteoAran cabe en
+el 80 % y la de COTA en el 87 %. La bibliografía sitúa la cota de nieve entre
+200 y 400 m bajo el isocero según la intensidad: la diferencia con MeteoAran
+cae en ese margen. Se revisa con el invierno.
+
 ## 6. Lo que NO hace, deliberadamente
 
 - **No descende precipitación ni nubosidad.** Un gradiente térmico está

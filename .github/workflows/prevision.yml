@@ -99,6 +99,13 @@ jobs:
           python -m medicion.verificacion_consenso --salida verificacion/resultado.json \
             --web web/datos/acierto.json \
             || echo "::warning::La verificación contra la XEMA ha fallado; el archivo se guarda igual."
+          # MeteoAran: su previsión del día al archivo y su cota de nieve frente a
+          # la de COTA (pipeline/meteoaran.py, medicion/verificacion_meteoaran.py).
+          python -m pipeline.meteoaran --archiva \
+            || echo "::warning::No se ha podido archivar MeteoAran."
+          python -m medicion.verificacion_meteoaran --salida verificacion/resultado_meteoaran.json \
+            --web web/datos/meteoaran.json \
+            || echo "::warning::La medición de MeteoAran frente a COTA ha fallado."
           python -m medicion.verificacion_meteocat --salida verificacion/resultado_meteocat.json \
             || echo "::warning::La medición de Meteocat frente a COTA ha fallado."
           git -C verificacion add -A

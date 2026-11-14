@@ -56,6 +56,9 @@ find datos_cota/cache_http -type f -mtime +2 -delete 2>/dev/null || true
 # El parte de Baqueira (pipeline/parte.py). Mientras la estación no lo
 # autorice no pide nada y escribe «pendiente»; si falla, la previsión sale igual.
 "$PY" -m pipeline.parte || echo "::warning::El parte de Baqueira no se ha podido actualizar."
+# MeteoAran (pipeline/meteoaran.py, D-24): su previsión escrita, al lado de
+# la de COTA en Modelos. Si su web no responde, la previsión sale igual.
+"$PY" -m pipeline.meteoaran || echo "::warning::MeteoAran no se ha podido actualizar."
 "$PY" -m pipeline.comprueba_publicacion
 
 # Segunda estación (Formigal-Panticosa): misma ingesta, otra exportación.

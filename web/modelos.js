@@ -55,7 +55,11 @@ const ModelosPantalla = (() => {
   const num = (v, d = 1) => v == null ? '—'
     : v.toLocaleString('es-ES', {minimumFractionDigits: d, maximumFractionDigits: d}).replace('-', '−');
   const ent = v => v == null ? '—' : Math.round(v).toLocaleString('es-ES').replace('-', '−');
-  const metros = v => `${Math.round(v).toLocaleString('es-ES')} m`;
+  // Altitudes con punto de miles desde cuatro cifras (docs/GUIA_EDITORIAL.md):
+  // el formato español por defecto no agrupa las de cuatro («2200»).
+  const miles = v => Math.round(v).toLocaleString('es-ES', {useGrouping: 'always'});
+  const metros = v => `${miles(v)} m`;
+  const grados = v => `${String(v).replace('-', '−')} °C`;
   const esc = s => String(s).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
 
   const fHora = new Intl.DateTimeFormat('es-ES', {timeZone: TZ, hour: '2-digit', minute: '2-digit', hour12: false});
@@ -128,6 +132,13 @@ const ModelosPantalla = (() => {
         st.meteocat = m.ok ? await m.json() : null;
       } catch (e) {
         st.meteocat = null;
+      }
+      // MeteoAran, igual (pipeline/meteoaran.py).
+      try {
+        const m = await fetch('datos/meteoaran.json', {cache: 'no-cache'});
+        st.meteoaran = m.ok ? await m.json() : null;
+      } catch (e) {
+        st.meteoaran = null;
       }
     } catch (e) {
       st.error = e.message;
@@ -597,16 +608,45 @@ const ModelosPantalla = (() => {
       <p class="mo-pie">${esc(sinPunto(m.fuente))}. Consultada ${haceCuanto(m.consultado_en)}; Meteocat no indica la hora de emisión. ${esc(m.aviso)}</p>
     </section>`;
   }
-  /* MeteoAran: la previsión escrita desde Vielha (cota/registro.py →
-     meteoaran, D-24). Sin licencia publicada: aquí sólo va el enlace, sin
-     copiar nada suyo, hasta que la autoricen (docs/METEOARAN.md). */
+  /* MeteoAran: la previsión escrita desde Vielha (pipeline/meteoaran.py,
+     D-24, docs/METEOARAN.md). Autorizada: su texto va tal cual, citado y
+     enlazado, con la cota de nieve de COTA al lado. No entra en el consenso. */
   function meteoaran() {
-    return `<section class="mo-acierto mo-meteocat" aria-labelledby="mo-meteoaran-t">
-      <div class="mo-kick">Previsión local</div>
-      <h4 class="mo-h4" id="mo-meteoaran-t">MeteoAran</h4>
-      <p class="mo-sub">Un predictor de la Val d'Aran escribe cada día la previsión de hoy y mañana: cielo, precipitación, cota de nieve y viento. COTA todavía no la enseña ni la compara con su motor: falta el permiso de MeteoAran.</p>
-      <p class="mo-pie"><a href="https://www.meteoaran.com/es/forecast" target="_blank" rel="noopener">Ver la previsión de MeteoAran</a></p>
-    </section>`;
+    const m = st.meteoaran;
+    const enlace = `<a href="${esc(m?.enlace || 'https://www.meteoaran.com/es/forecast')}" target="_blank" rel="noopener">Ver la previsión en MeteoAran</a>`;
+    const cab = `<div class="mo-kick">Previsión local</div><h4 class="mo-h4" id="mo-meteoaran-t">MeteoAran</h4>`;
+    const envuelve = cuerpo => `<section class="mo-acierto mo-meteocat" aria-labelledby="mo-meteoaran-t">${cab}${cuerpo}</section>`;
+    if (!m || m.estado !== 'ok') {
+      const motivo = !m ? 'Sin datos de MeteoAran ahora mismo.'
+        : m.estado === 'pendiente_autorizacion' ? 'Pendiente del permiso de MeteoAran para enseñarla aquí.'
+        : 'Sin datos de MeteoAran ahora mismo: la última consulta ha fallado.';
+      return envuelve(`<p class="mo-sub">${motivo}</p><p class="mo-pie">${enlace}</p>`);
+    }
+    const p = m.prevision;
+    const fecha = new Date(`${p.emitida}T12:00:00Z`).toLocaleDateString('es-ES', {day: 'numeric', month: 'long'});
+    const rango = (a, b) => a === b ? metros(a) : `${miles(Math.min(a, b))} a ${metros(Math.max(a, b))}`;
+    const filas = p.dias.map(d => {
+      const ma = d.cota_nieve.length
+        ? rango(Math.min(...d.cota_nieve.map(c => c.min)), Math.max(...d.cota_nieve.map(c => c.max)))
+        : 'no la da';
+      const c = m.cota?.[d.fecha];
+      const co = c ? `${rango(c.min, c.max)} (mediana ${metros(c.mediana)})` : 'sin previsión ese día';
+      return `<tr><th scope="row">${esc(d.encabezado || d.fecha)}</th><td>${ma}</td><td class="mo-tc">${co}</td></tr>`;
+    }).join('');
+    const dias = p.dias.map(d => `<div class="mo-ma-dia"><b>${esc(d.encabezado || d.fecha)}</b>
+      ${d.texto.split('\n').map(t => `<p>${esc(t)}</p>`).join('')}
+      ${d.temperaturas.length ? `<p>${d.temperaturas.map(t => `${esc(t.lugar)}: mínima ${grados(t.min)}, máxima ${grados(t.max)}`).join('. ')}.</p>` : ''}</div>`).join('');
+    const a = m.acuerdo;
+    const acuerdo = a?.global?.n
+      ? ` Desde el ${new Date(`${a.desde}T12:00:00Z`).toLocaleDateString('es-ES', {day: 'numeric', month: 'long'})}, en ${a.global.dias} días con cota de nieve, la de COTA va de media ${metros(Math.abs(a.global.diferencia_media_m))} ${a.global.diferencia_media_m >= 0 ? 'más alta' : 'más baja'} que la de MeteoAran. Ninguna de las dos se puede medir directamente.`
+      : '';
+    return envuelve(`<p class="mo-sub">Previsión escrita por un predictor de la Val d'Aran, emitida el ${fecha}. Se reproduce tal cual, con permiso de MeteoAran, y no entra en el consenso de COTA.</p>
+      <p class="mo-ma-titular">${esc(p.titular || '')}</p>
+      ${dias}
+      <div class="mo-tabla-env"><table class="mo-tabla"><caption>Cota de nieve: MeteoAran y COTA</caption>
+        <thead><tr><th scope="col">Día</th><th scope="col">MeteoAran</th><th scope="col">COTA, de 8 a 20 h</th></tr></thead>
+        <tbody>${filas}</tbody></table></div>
+      <p class="mo-pie">Previsión de MeteoAran, consultada ${haceCuanto(m.consultado_en)}. La cota de nieve de COTA es su isocero menos 200 m: una convención sin validar.${acuerdo} ${enlace}</p>`);
   }
   const VIENTO_CAT = {calma: 'calma', flojo: 'flojo', moderado: 'notable', fuerte: 'fuerte',
                       muyfuerte: 'ventisca', temporal: 'temporal'};

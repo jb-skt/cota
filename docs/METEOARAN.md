@@ -37,16 +37,49 @@ qué es, qué aportaría, por qué todavía no se lee y qué hay que pedirles.
    estaciones que miden: hoy no hay ninguna abierta entre 1.029 y 1.691 m
    (D-09), que es donde COTA se equivoca más (inversión de valle).
 
-## Lo que hay ahora en COTA
+## Lo que hay ahora en COTA (autorizada el 2026-11-14)
 
-- `cota/registro.py → meteoaran`, en estado PENDIENTE, con todo lo anterior.
-- En Modelos, un bloque «Previsión local» que explica qué es y **enlaza** a su
-  previsión. No se copia nada suyo.
-- `tests/test_meteoaran.py` impide que el pipeline o la web le pidan datos
-  mientras esté PENDIENTE.
+MeteoAran autorizó el uso el 2026-11-14 (lo comunicó Javier). **Falta
+archivar el texto de su respuesta y sus condiciones** en
+`cota/registro.py → meteoaran` (`evidencia`, `atribucion_requerida`,
+`redistribucion`). Mientras, se aplica lo que pedía el correo de abajo: su
+previsión tal cual, citada y enlazada, y guardada para medir.
 
-No se ha escrito un lector de su web. Sin permiso no se puede usar, y cómo
-leerla (API, fichero, histórico) depende de lo que autoricen.
+- **Lectura**: `cota/meteoaran.py` convierte su página en datos (fecha de
+  emisión, titular y, por día, el texto, la cota de nieve cuando la da en
+  metros y las temperaturas de los pueblos, que cambian cada semana). Corta
+  cada día por su encabezado en negrita: las previsiones de octubre van en
+  `<div>` y las nuevas en `<p>`.
+- **Conector**: `pipeline/meteoaran.py`, en `actualiza.sh` detrás de la
+  previsión. Lee `/es/forecast` una vez por actualización (cuatro al día;
+  `robots.txt` lo permite todo), le pone al lado la cota de nieve de COTA y
+  escribe `web/datos/meteoaran.json`. Si su web falla, lo dice y la previsión
+  de COTA sale igual.
+- **Archivo**: `--archiva` en el workflow guarda cada previsión en
+  `verificacion/meteoaran/AAAA/MM/AAAA-MM-DD.json.gz`. El histórico desde el
+  16-oct-2026 se rellenó con `--historico 3`.
+- **Medición**: `medicion/verificacion_meteoaran.py` en el workflow →
+  `verificacion/resultado_meteoaran.json`, y el resumen en
+  `web/datos/meteoaran.json → acuerdo`.
+- **Web**: Modelos enseña su previsión entera, la tabla de la cota de nieve
+  de MeteoAran y la de COTA, y cuánto se apartan de media.
+
+### Lo medido (16-oct a 14-nov de 2026, `datos_cota/verificacion_meteoaran.json`)
+
+| | |
+|---|---|
+| días con cota de nieve en su texto y COTA archivada | 11 días, 21 casos |
+| diferencia media (COTA − MeteoAran) | **+340 m** (mediana +295) |
+| COTA más alta | en el 95 % de los casos |
+| compatibles con la XEMA (15 casos con fase clara) | MeteoAran 80 %, COTA 87 % |
+
+**La convención de COTA (isocero − 200 m) pone la cota de nieve unos 300 m
+más arriba que el predictor local**, casi siempre. Contra lo medido no hay
+ganador: la XEMA sólo acota la cota entre estaciones que precipitaron con
+fase clara (≤ 0 °C nieve, ≥ +2 °C lluvia) y entre 1.029 y 2.226 m casi no hay
+estaciones, así que las horquillas son anchas. COTA dijo lluvia donde nevaba
+dos veces; MeteoAran, ninguna, pero puso nieve donde llovía tres. No se toca la
+convención: con el invierno habrá episodios suficientes para decidirlo.
 
 ## Qué pedirles
 
@@ -79,7 +112,7 @@ Lo manda Javier (COTA no escribe en su nombre). Borrador:
 > Gracias,
 > Javier
 
-## El día de la autorización
+## El día de la autorización (hecho el 2026-11-14, salvo el punto 1)
 
 1. `cota/registro.py → meteoaran`: `estado` a APROBADA; en `evidencia`, el
    texto de la autorización; sus condiciones en `atribucion_requerida` y
