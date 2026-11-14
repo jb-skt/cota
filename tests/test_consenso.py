@@ -1,8 +1,9 @@
 """Pruebas del modelo COTA (cota/consenso.py) y de la precipitación.
 
 Lo que fijan, con su porqué:
-- que el consenso use la MEDIANA: está medido que la media deja que el modelo
-  que falla arrastre al que acierta (docs/COTA_MOUNTAIN_MODEL.md §5.5);
+- que el consenso sea la media corregida de sesgo y la mediana cuando los
+  modelos discrepan: medido fuera de muestra con 31 días
+  (docs/COTA_MOUNTAIN_MODEL.md §5.12);
 - que el desacuerdo se publique, con umbrales atados al error medido;
 - que la fase de la precipitación respete el umbral MEDIDO de +1,5 °C;
 - que la intensidad sea de verdad mm/h y no mm por intervalo, que es el error
@@ -17,13 +18,27 @@ from cota.conectores.base import intensidad_horaria
 
 
 class Consenso(unittest.TestCase):
-    def test_la_mediana_no_se_deja_arrastrar_por_el_que_se_aparta(self):
+    def test_si_discrepan_manda_la_mediana(self):
+        """Un modelo que se dispara no arrastra a los otros dos."""
         r = C.consenso({"a": {"temperatura": 3.0}, "b": {"temperatura": 4.0},
                         "c": {"temperatura": 9.0}})
         self.assertEqual(r["temperatura"], 4.0)        # la media daría 5,3
-        self.assertEqual(r["metodo"], "mediana de los modelos")
+        self.assertIn("mediana", r["metodo"])
 
-    def test_con_dos_modelos_es_la_media_y_lo_dice(self):
+    def test_si_coinciden_es_la_media_corregida_de_sesgo(self):
+        r = C.consenso({"gfs_0p25": {"temperatura": 3.0}, "ifs_oper_0p25": {"temperatura": 4.0},
+                        "icon_eu": {"temperatura": 4.6}})
+        esperada = (3.0 + 0.43 + 4.0 - 0.26 + 4.6 - 0.62) / 3
+        self.assertAlmostEqual(r["temperatura"], round(esperada, 1))
+        self.assertIn("sesgo", r["metodo"])
+
+    def test_los_sesgos_son_los_medidos_y_pequenos(self):
+        """Si alguien mete un sesgo sin medir de varios grados, se frena."""
+        for m, s in C.SESGO_MEDIDO.items():
+            self.assertLess(abs(s), 1.5, m)
+        self.assertLess(C.SESGO_MEDIDO["gfs_0p25"], 0)    # el GFS va frío (D-07)
+
+    def test_modelo_sin_sesgo_medido_no_se_corrige(self):
         r = C.consenso({"a": {"temperatura": 3.0}, "b": {"temperatura": 5.0}})
         self.assertEqual(r["temperatura"], 4.0)
         self.assertIn("media de los dos", r["metodo"])

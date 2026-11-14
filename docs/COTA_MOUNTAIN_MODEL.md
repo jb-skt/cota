@@ -876,6 +876,207 @@ mide es el resultado, no la elegancia del perfil.
 - La verificación diaria mide desde hoy la variante `cota_sin_aire_libre` al
   lado del consenso publicado: si la mezcla deja de ganar, se verá.
 
+## 5.10 El sol en la ladera: un azimut al revés, la transparencia y las nubes (2026-11-14)
+
+Lo que la nieve recibe del sol es la entrada principal de su transformación,
+así que se revisó entero contra los piranómetros de la XEMA
+(`medicion/radiacion.py` → `datos_cota/validacion_radiacion.json`).
+
+### El azimut del sol estaba reflejado de norte a sur
+
+`construccion/solar.py → posicion_solar` convertía mal el ángulo de la fórmula
+de la NOAA, que se mide desde el sur. A mediodía devolvía 355° en vez de 185°.
+El resultado: **las laderas sur salían en sombra y las norte al sol** en la
+nieve por zona (`nieve_zonas.json`) y en las horas de sol de
+`solar_zonas.json`. Con el sol de noviembre a mediodía, una cara sur de 22°
+recibía un coseno de incidencia de 0,13 y una norte de 13°, de 0,66.
+
+No lo detectó la validación de febrero porque el piranómetro de Bonaigua está
+en plano: en plano el azimut no cuenta. Lo destapó la comparación entre zonas.
+
+- El plan del día no estaba afectado: usa la posición del sol del navegador
+  (`web/mundo/meteo.js`), que está bien. El sombreado del panorama tampoco
+  (`construccion/relieve_render.py`, otra implementación, correcta).
+- Corregido, con pruebas que comparan las dos implementaciones de Python y
+  exigen que en invierno una cara sur reciba más que el plano y el plano más
+  que una cara norte (`tests/test_solar.py`).
+
+### Cielo despejado: 0,76 → 0,75
+
+La transparencia de Meinel salía de Bonaigua en febrero de 2026. Medida en
+los días despejados de cinco estaciones y cinco meses:
+
+| mes | días·estación | transparencia | sesgo con 0,76 |
+|---|---|---|---|
+| enero 2026 | 4 | 0,760 | −7 W/m² |
+| febrero 2026 | 6 | 0,760 | −8 W/m² |
+| marzo 2026 | 12 | 0,752 | −1 W/m² |
+| octubre 2026 | 9 | 0,713 | +27 W/m² |
+| noviembre 2026 | 4 | 0,750 | +3 W/m² |
+
+Se fija 0,75. Octubre sale más turbio (aerosoles de final de verano); en
+temporada, 0,75–0,76. El plan del día usaba 0,76 sin corregir la masa de aire
+por la altitud: ahora hace lo mismo que `solar.py`.
+
+### Las nubes: lo que más pesaba y no se medía
+
+Hasta hoy la nieve por zona usaba radiación **de cielo despejado siempre**, y
+el plan del día una fórmula sin medir (`1 − N^1,3`). Se emparejaron las
+previsiones archivadas de los tres modelos (rama `verificacion`) con la
+irradiancia medida a esa hora en los siete termómetros: **3.999 horas de 27
+días**, plazo ≤ 48 h, sol a ≥ 12°. Se ajusta la fracción que llega,
+k = medida / despejada, en función de la nubosidad prevista, y se valida
+fuera de muestra (ajustar en los días impares y medir en los pares, y al
+revés):
+
+| radiación prevista | sesgo | error medio | r |
+|---|---|---|---|
+| cielo despejado (la nieve por zona) | +176 W/m² | 188 W/m² | 0,63 |
+| `1 − N^1,3` (el plan del día) | −85 W/m² | 138 W/m² | 0,58 |
+| Kasten y Czeplak (bibliografía) | +3 W/m² | 111 W/m² | 0,66 |
+| `1 − 0,52·N^0,5` (total, ajustada) | +16 W/m² | 106 W/m² | 0,73 |
+| **por niveles, ajustada** | +21 W/m² | **87 W/m²** | **0,81** |
+
+**k = 1 − (0,615·baja + 0,072·media + 0,171·alta)**, con la nubosidad en
+fracción. Manda la nube baja; la media y la alta apenas restan. En energía
+del día con el sol alto, el cielo despejado daba +1,56 kWh/m² sobre una media
+medida de 2,36 (un **66 % de más**); por niveles, error de 0,51 kWh/m².
+
+Lo que no resuelve: la previsión de nubes misma. Con menos del 20 % previsto,
+el 18 % de las horas llegó menos de la mitad de la luz; con más del 80 %, el
+21 % llegó más del 70 %. Ningún modelo prevé las nubes claramente mejor que
+otro (106, 104 y 107 W/m²; la mediana, 103).
+
+Medido en plano horizontal: el reparto entre directa y difusa sobre una ladera
+no se puede medir con esta red, y aplicar la misma k a las dos es
+aproximación. En `solar.py → transmitancia_nubes` y `web/mundo/balance.js`.
+
+## 5.11 La transformación de la nieve: del índice de temperatura al balance de energía
+
+### Lo que había, medido
+
+`pipeline/nieve.py` estimaba la fusión con un índice de temperatura con
+radiación (§5.7). Medido sobre el invierno 2026 de seis estaciones
+(`medicion/transformacion_nieve.py` → `datos_cota/validacion_transformacion.json`):
+
+- **El sol ponía el 8 % de la fusión.** El resto era temperatura del aire. La
+  orientación de la ladera casi no movía el estado de la nieve, y descontar
+  las nubes cambiaba la fusión un 2 %. Para un producto cuyo centro es cómo el
+  sol transforma la nieve, era el fallo de fondo.
+- Además se calculaba sólo con las 24 h siguientes a la ejecución, con «6
+  días desde la última nevada» fijo, y sin mirar la noche.
+
+### El balance de energía
+
+`cota/balance_nieve.py` (y su copia del navegador, `web/mundo/balance.js`,
+comparada caso a caso en `tests/balance.test.mjs`) calcula hora a hora:
+
+    Q = SW·(1 − albedo) + LW_cielo − LW_nieve + H + LE + manto
+
+con el sol de la ladera real ya descontadas las nubes (§5.10), el infrarrojo
+del cielo (Brutsaert para el despejado y Konzelmann para las nubes, pesando
+más la nube baja), el calor sensible y latente con el viento (coeficiente
+neutro 0,002 a 2 m) y el calor que sube del manto (1,5 W/m²/K). Si con la
+superficie a 0 °C sobra energía, funde; si falta, la superficie baja hasta
+donde se equilibra. En el balance **el sol neto es la fuente de la fusión**
+(192 % de la energía neta con que funde: el infrarrojo resta).
+
+Lo que ve y el índice no:
+
+- **Una noche despejada rehiela aunque el aire esté sobre cero**: la nieve
+  irradia más de lo que recibe y su superficie baja varios grados por debajo
+  del aire. Cubierta, no rehiela. Es lo que decide si mañana hay costra y,
+  con el sol, nieve primavera, o nieve pesada desde primera hora.
+- **El sol funde con el aire bajo cero**: una cara sur en marzo a −2 °C se
+  transforma; una norte, no.
+
+El estado sale del ciclo: polvo (nueva sin tocar), primavera (rehelada de
+noche y fundiendo, hasta 8 mm en el ciclo), blanda (funde sin haber rehelado,
+o ya pasada), dura (costra de rehielo con fusión en las 72 h anteriores) y
+transformada (vieja, sin fusión reciente). La nieve fría que no ha fundido ya
+no sale «dura»: no tiene costra. En el invierno 2026 de las seis estaciones,
+de las horas: enero 45 % polvo, 43 % transformada, 11 % dura; marzo 42 %
+dura, 11 % primavera, 10 % blanda.
+
+### Lo que NO se ha podido validar, y por qué
+
+La XEMA no mide la temperatura de la superficie ni el agua de la nieve. Lo
+único medible es el espesor, y §5.7 ya vio que lo gobierna el asentamiento.
+Se repitió con más variantes, dejando fuera una estación entera:
+
+| pérdida de espesor diaria explicada por | error medio | r |
+|---|---|---|
+| una constante | 1,13 cm | — |
+| asentamiento por temperatura, (h/100)·exp(0,08·T) | **1,02 cm** | 0,33 |
+| asentamiento + horas-grado | 1,05 cm | 0,32 |
+| asentamiento + índice de temperatura | 1,06 cm | 0,31 |
+| asentamiento + balance de energía | 1,05 cm | 0,29 |
+
+**Ninguna medida de fusión, tampoco el balance, explica el espesor mejor que
+el asentamiento por temperatura.** Tercera vez que se mide y sale lo mismo: el
+espesor no sirve para validar la fusión. El balance entra en producción por
+física (ve el sol, las nubes y la noche, que es lo que transforma la
+superficie), con coeficientes de bibliografía y umbrales de convención, y
+**declarado sin validar** en `nieve_zonas.json`. Validarlo exige observar la
+superficie: el parte de Baqueira (D-05), esquiadores, o un sensor de
+temperatura de superficie (infrarrojo).
+
+### En producción
+
+- `pipeline/nieve.py → exportar()` (v2): las 72 h de la previsión desde las
+  00 de hoy, por zona y hora, con temperatura, rocío, viento y nubes del motor;
+  días desde la nevada sacados de la previsión. Publica el estado de la hora
+  actual y la serie horaria (estado, temperatura de superficie, fusión,
+  radiación y transmitancia de nubes).
+- Plan del día (`web/mundo/ruta.js`): el mismo balance pista a pista desde
+  medianoche. Rehielo nocturno + fusión del día en mm sustituyen a los
+  umbrales de energía directa (0,4 y 1,8 kWh/m², ahora 1 y 8 mm). Con la
+  previsión del 15-nov-2026 (noche con poca nube baja) el plan pasa de
+  «blanda» toda la mañana a «dura» a las 9 y «en su punto» cuando entra el
+  sol; con la noche cubierta y templada, vuelve a «blanda».
+
+## 5.12 El consenso con un mes de archivo: media corregida de sesgo (D-07, D-11, D-12)
+
+Con 31 días (15-oct a 14-nov de 2026) y 24.738 casos de los tres modelos en
+siete termómetros, `medicion/mezcla_pesos.py` (→ `datos_cota/mezcla_pesos.json`)
+mide variantes del consenso **fuera de la muestra** con que se estiman sus
+parámetros: días pares ↔ impares, y primera quincena → segunda.
+
+| consenso (validación cruzada) | sesgo | error medio | ±2 °C | ±1 °C |
+|---|---|---|---|---|
+| mediana (v1.0) | +0,11 | 1,13 °C | 85,0 % | 54,4 % |
+| media simple | +0,15 | 1,10 | 86,1 % | 55,5 % |
+| media corregida de sesgo | 0,00 | 1,09 | 86,3 % | 55,9 % |
+| pesos 1/varianza (+ sesgo) | 0,00 | 1,09 | 86,2 % | 56,0 % |
+| **corregida, mediana si discrepan (v1.1)** | 0,00 | **1,09** | 86,2 % | 55,9 % |
+
+Día a día, la v1.1 gana a la mediana en 23 de 31 días (mejora 0,040 ± 0,008 °C).
+Es pequeña pero estable: de la primera quincena a la segunda gana igual
+(1,11 → 1,06). Los pesos no aportan (salen casi iguales, 0,34/0,33/0,33). Se
+conserva la mediana cuando los modelos discrepan más de 3,5 °C para que uno
+que se dispara no arrastre a los otros.
+
+- **D-07**: el GFS va frío, pero −0,43 °C, no −0,9 (aquel era octubre, sólo
+  GFS). El ICON-EU va cálido, +0,62 (+1,0 en Bonaigua). Corregidos.
+- **D-11/D-12**: ni pesos ni ICON-EU de principal: ICON-EU es el peor solo
+  (1,38 °C) y la mejora viene de quitar los sesgos y promediar.
+- La premisa de §5.5 (la media empeora) era de 28 casos y dos modelos con
+  errores correlacionados 0,76. Con tres, correlación 0,54–0,68: la media ya
+  no empeora.
+- El sesgo depende del sitio (ICON-EU: −0,03 en Espot, +1,01 en Bonaigua) y
+  de la hora (GFS −0,79 a las 18 UTC, −0,01 a las 9). Una corrección por
+  termómetro no se puede usar en las cotas de la estación, donde no hay
+  termómetro: se queda global.
+- Medido en otoño. La verificación diaria publica `cota_publicada` y sigue
+  midiendo `cota_mediana` al lado: si en invierno deja de ganar, se verá. Hasta
+  el 14-nov los sesgos se midieron con el mismo archivo; desde el 15, cada día
+  es fuera de muestra.
+
+**Precipitación**: la regla de la web (mediana ≥ 0,2 mm en 3 h) detecta el
+76 % y da un 37 % de falsas alarmas (índice de éxito 0,53). Subir el umbral o
+exigir los tres modelos baja las falsas alarmas a costa de detectar menos; la
+mejor alternativa (media ≥ 0,5 mm) da 0,54. No compensa cambiarla.
+
 ## 6. Lo que NO hace, deliberadamente
 
 - **No descende precipitación ni nubosidad.** Un gradiente térmico está
@@ -926,8 +1127,16 @@ mide es el resultado, no la elegancia del perfil.
 # modelo de nieve: calibración contra SEIS estaciones, dejando una fuera (§5.7)
 .venv/bin/python nieve.py --multiestacion
 
+# radiación prevista contra la medida: azimut, transparencia y nubes (§5.10)
+.venv/bin/python -m medicion.radiacion
+# transformación de la nieve: balance de energía contra el invierno (§5.11)
+.venv/bin/python -m medicion.transformacion_nieve
+# consenso fuera de muestra con el archivo de verificación (§5.12)
+.venv/bin/python -m medicion.mezcla_pesos
+
 # pruebas
 .venv/bin/python -m unittest discover -s tests
+node --test tests/balance.test.mjs
 ```
 
 ## 8. Lo que falta de esta fase

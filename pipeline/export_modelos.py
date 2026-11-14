@@ -275,7 +275,7 @@ def main() -> None:
             "pasos": [
                 "Cada modelo se baja a la cota real con su propio perfil vertical; "
                 "en las cimas que sobresalen de su relieve, con la temperatura del aire libre.",
-                "COTA toma la mediana de los modelos: el que más se aparta no arrastra la cifra.",
+                "COTA corrige a cada modelo su sesgo medido y promedia; si discrepan mucho, toma la mediana para que el que se aparta no arrastre la cifra.",
                 "La diferencia entre modelos se enseña, no se esconde.",
             ],
             "umbrales": {"coinciden_c": C.COINCIDEN_C, "discrepan_c": C.DISCREPAN_C,
@@ -288,11 +288,11 @@ def main() -> None:
         # ha modificado. COTA lo modifica: lo baja de cota y lo combina.
         "aviso_modificacion": ("Valores modificados por COTA: cada modelo se baja "
                                "a la cota real con su perfil vertical (en las cimas, "
-                               "mezclado con el aire libre) y se combinan por mediana."),
+                               "mezclado con el aire libre), se corrige de su sesgo medido y se combinan."),
         "avisos": [
-            "El consenso de los tres modelos aún no está validado como conjunto: "
-            "cada modelo descendido sí, la mediana de los tres todavía no, "
-            "porque el DWD no guarda histórico de ICON-EU y hay que acumular pasadas.",
+            "El consenso de los tres modelos se ha medido con 31 días de otoño "
+            "(15 de octubre a 14 de noviembre de 2026) en siete termómetros de la XEMA: "
+            "error medio de 1,1 °C. Falta medirlo en pleno invierno.",
             "El viento es el del modelo en su celda: no se ajusta por cota ni "
             "por exposición, porque no hay base medida para hacerlo.",
             "La fase de la precipitación sale de la temperatura en la cota. El "

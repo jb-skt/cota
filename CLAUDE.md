@@ -59,6 +59,20 @@ meteorológico), `docs/PARTE.md` (el parte de Baqueira, preparado y sin conectar
 
 ## Estado (2026-10-15)
 
+- **Modelo revisado con un mes de datos (2026-11-14)**, `docs/COTA_MOUNTAIN_MODEL.md`
+  §5.10–5.12. (1) La posición del sol de `construccion/solar.py` tenía el
+  azimut reflejado norte-sur: la nieve por zona veía las caras sur en sombra
+  (el plan del día y el panorama usan otra implementación, que estaba bien).
+  (2) Las nubes previstas se descuentan con la transmitancia medida en siete
+  piranómetros de la XEMA (`solar.py → transmitancia_nubes`, `web/mundo/balance.js`).
+  (3) El estado de la nieve sale de un **balance de energía en la superficie**
+  (`cota/balance_nieve.py`, copia en `web/mundo/balance.js`, comparadas en
+  `tests/balance.test.mjs`): sol, infrarrojo del cielo, aire, viento y manto;
+  ve el rehielo nocturno y que el sol funde con el aire bajo cero. Lo usan
+  `pipeline/nieve.py` (v2, 72 h por hora) y el plan del día (`ruta.js`,
+  umbrales en mm: 1 y 8). Sin validar: la XEMA no mide la superficie.
+  (4) Consenso v1.1: media corregida de sesgo, mediana si discrepan.
+
 - **Segunda estación, Formigal-Panticosa** (2026-10-27/28, rama
   `formigal-fase1`; ROADMAP, paso 7). Fase 1: 15 cotas reales (5 valles × 3,
   remontes de OSM + MDT05) en `cota/estaciones.py`; misma ingesta;
@@ -162,7 +176,8 @@ meteorológico), `docs/PARTE.md` (el parte de Baqueira, preparado y sin conectar
   IFS se toma sólo de 00/12Z (las de 06/18Z acaban en 144 h) y se baja de la
   réplica de Google Cloud (ver `docs/MOTOR.md` → «Horizonte» y «Costes»).
 - **Toda la meteorología sale del motor COTA** (`cota/`): GFS + IFS + ICON-EU,
-  bajados a la cota real con su perfil vertical, consenso por mediana. Ver
+  bajados a la cota real con su perfil vertical, consenso por media corregida
+  de sesgo (v1.1, 2026-11-14; mediana si discrepan más de 3,5 °C). Ver
   `docs/MOTOR.md`. Descenso v1.3 (2026-10-22): las cimas que sobresalen del
   relieve del modelo se mezclan con el aire libre (850–700 hPa).
   `docs/COTA_MOUNTAIN_MODEL.md` §5.9.
@@ -326,7 +341,10 @@ permisos rotos).
   mira sólo la altitud). La mezcla de 6 modelos de
   Open-Meteo da 1,30. La ventaja de COTA no es un grado escondido: es licencia,
   procedencia por dato e incertidumbre declarada.
-- La media simple GFS+ICON-EU empeora a ICON-EU solo (errores correlacionados 0,76).
+- Consenso con 31 días y tres modelos (§5.12): la media corregida de sesgo
+  gana a la mediana fuera de muestra, 1,13 → 1,09 °C y ±2 °C del 85,0 al
+  86,2 %. Sesgos: GFS −0,43, IFS +0,26, ICON-EU +0,62 °C (`consenso.SESGO_MEDIDO`).
+  Lo de §5.5 (la media de GFS+ICON-EU empeora) era de 28 casos y dos modelos.
 - Inversión térmica: frecuente en invierno (13,8 % de diciembre en valle).
 - Cota de nieve: la XEMA NO permite medirla (resultado negativo documentado).
   `cotaNieve = isocero − 200 m` sigue siendo convención.
@@ -334,7 +352,13 @@ permisos rotos).
   de 925/900/850/700 hPa sólo 700 queda por encima del terreno de los tres
   modelos. Haría falta ingerir 600/500 hPa.
 - Modelo de nieve (fusión): r ≈ 0,39 con cualquier juego de factores; el
-  estado de nieve es estimación sin validar.
+  espesor lo gobierna el asentamiento por temperatura y ningún modelo de
+  fusión, tampoco el balance, lo explica mejor (§5.11). El estado de nieve es
+  estimación sin validar. En el índice antiguo el sol ponía el 8 % de la
+  fusión; en el balance es la fuente principal.
+- Radiación (§5.10): transparencia 0,75 en cinco estaciones y cinco meses;
+  nubes por niveles, error 188 → 87 W/m² fuera de muestra; el cielo
+  despejado sobrestimaba la energía del día un 66 %.
 
 ## Ahorro de tokens (cómo trabajar aquí)
 

@@ -83,7 +83,10 @@ perfil vertical (925/900/850/700 hPa) y la orografía de cada modelo.
    se interpola (lineal; dirección por componentes; visibilidad en escala
    logarítmica). Precipitación y rachas valen para todo su intervalo. Nunca se
    rellena un hueco de más de 3 h.
-3. **Consenso COTA** por mediana (`cota/consenso.py`). Visibilidad: mediana en
+3. **Consenso COTA** (`cota/consenso.py`, v1.1 desde el 2026-11-14). La
+   temperatura es la media de los modelos corregidos de su sesgo medido
+   (GFS −0,43, IFS +0,26, ICON-EU +0,62 °C), o su mediana si discrepan más de
+   3,5 °C; el resto, por mediana (COTA_MOUNTAIN_MODEL §5.12). Visibilidad: mediana en
    escala logarítmica (200 m y 20 km dan 2 km, no 10). Fase de la
    precipitación con la temperatura EN LA COTA: lluvia ≥ +1,5 °C (medido),
    nieve ≤ +0,5 °C (convención). Nieve en cm: 10:1.
@@ -94,10 +97,10 @@ perfil vertical (925/900/850/700 hPa) y la orografía de cada modelo.
 5. **Días 4–14** (`largo`): bloques de 6 h que acaban a las 00/06/12/18 UTC,
    donde los tres modelos tienen paso publicado. Sin interpolar: lo
    instantáneo es el paso del modelo; precipitación y nieve, el total del
-   bloque; la racha, la máxima. Mismo descenso y misma mediana. Un bloque con
+   bloque; la racha, la máxima. Mismo descenso y mismo consenso. Un bloque con
    menos de 2 modelos no se publica. Cada dato lleva `miembros`, `modelos` y
-   el rango entre modelos (`tMinModelos`/`tMaxModelos`): desde 120 h la
-   mediana es la media de GFS e IFS, cuyos errores van juntos (§5.5 de
+   el rango entre modelos (`tMinModelos`/`tMaxModelos`): desde 120 h el
+   consenso es la media corregida de GFS e IFS, cuyos errores van juntos (§5.5 de
    COTA_MOUNTAIN_MODEL). `largo.dias` resume cada día (máx/mín de cuatro
    valores, totales, viento máximo); desde el día 8 la web lo rotula
    «Tendencia». Sin precisión medida todavía: ver «Verificación».
@@ -143,7 +146,8 @@ ICON-EU. Para poder medir el consenso hace falta guardar lo previsto, así que:
 - `medicion.verificacion_consenso` lee la observación de ese archivo y sólo
   pide al portal de la XEMA los días que faltan o están incompletos (si el
   portal falla, sigue con lo archivado), y compara
-  cada modelo, la mediana COTA y la media simple en los mismos casos, por
+  cada modelo, el consenso publicado (`cota_publicada`), la mediana de la
+  v1.0 (`cota_mediana`) y la media simple en los mismos casos, por
   plazo, por termómetro y por nivel de acuerdo entre modelos. Aparte
   (`largo` en el resultado), GFS, IFS y su mediana por plazo hasta 348 h: es
   lo que dirá cuánto vale la tendencia. Hasta tener 30 días, nada que afirmar.
@@ -179,7 +183,7 @@ válida hasta el 31-10-2027; `METEOCAT_API_KEY` en `.env` y en los secretos
 del repositorio). Se usa la **predicción municipal horaria de Naut Aran**
 (250254): 3 días, hora a hora, en UTC, para un solo punto (42,7067 N
 0,9012 E, junto a Salardú, 1.253 m en el MDT05). Es una predicción
-elaborada, sin perfil vertical: **no entra en la mediana**, se enseña en
+elaborada, sin perfil vertical: **no entra en el consenso**, se enseña en
 «Modelos» al lado de lo que COTA calcula en ese mismo punto, que se ingiere
 como punto de comparación (`cota/estaciones.py → puntos_comparacion`).
 

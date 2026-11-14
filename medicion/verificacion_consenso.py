@@ -11,7 +11,12 @@ descenso que la previsión publicada (`export_prevision.publicado`), y compara
 en los mismos casos:
 
   gfs_0p25, ifs_oper_0p25, icon_eu   · cada modelo solo
-  cota_mediana   · el consenso COTA tal como se publica (mediana)
+  cota_publicada · el consenso COTA tal como se publica desde la v1.1 de
+                   cota/consenso.py (media corregida de sesgo; mediana si
+                   discrepan). Ojo: los sesgos se midieron con este mismo
+                   archivo hasta el 14-nov-2026; desde ahí, cada día nuevo
+                   está fuera de la muestra que los fijó
+  cota_mediana   · el consenso de la v1.0 (mediana), para seguir comparando
   media_simple   · la media de los tres, sin pesos
   cota_sin_aire_libre · el consenso con el descenso de antes de la v1.3 (sin
                    mezclar con el aire libre en las cimas), para seguir
@@ -54,7 +59,7 @@ import time
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
-from cota.consenso import acuerdo_temperatura
+from cota.consenso import acuerdo_temperatura, temperatura_consenso
 from cota.descenso import gradiente_local, temperatura_en_cota
 from cota.escritura import escribe_json
 from medicion.acierto import (anade_observacion, informe_acierto, resume_acierto,
@@ -69,7 +74,7 @@ ARCHIVO = RAIZ / "verificacion" / "archivo"
 SALIDA = RAIZ / "datos_cota" / "verificacion_consenso.json"
 
 MODELOS = ("gfs_0p25", "ifs_oper_0p25", "icon_eu")
-VARIANTES = MODELOS + ("cota_mediana", "media_simple", "cota_sin_aire_libre")
+VARIANTES = MODELOS + ("cota_publicada", "cota_mediana", "media_simple", "cota_sin_aire_libre")
 PLAZOS = ((0, 24, "0-24 h"), (24, 48, "24-48 h"), (48, 79, "48-78 h"),
           (79, 121, "78-120 h"))
 
@@ -78,7 +83,7 @@ PLAZOS = ((0, 24, "0-24 h"), (24, 48, "24-48 h"), (48, 79, "48-78 h"),
 # mide aparte, en los casos que tienen esos dos, para saber cuánto vale la
 # «Tendencia» antes de afirmar nada de ella.
 MODELOS_LARGO = ("gfs_0p25", "ifs_oper_0p25")
-VARIANTES_LARGO = MODELOS_LARGO + ("cota_mediana",)
+VARIANTES_LARGO = MODELOS_LARGO + ("cota_publicada", "cota_mediana")
 PLAZOS_LARGO = ((0, 72, "0-72 h"), (72, 120, "72-120 h"), (120, 168, "120-168 h"),
                 (168, 240, "168-240 h"), (240, 349, "240-348 h"))
 
@@ -224,10 +229,11 @@ def con_observacion(cs: list[dict], obs: dict,
             continue
         temps = [c[m] for m in modelos]
         c = {**c, "observado_c": medido,
+             "cota_publicada": round(temperatura_consenso({m: c[m] for m in modelos}), 2),
              "cota_mediana": round(statistics.median(temps), 2),
              "media_simple": round(statistics.fmean(temps), 2),
              "acuerdo": acuerdo_temperatura(temps).nivel}
-        for v in modelos + ("cota_mediana", "media_simple", "cota_sin_aire_libre"):
+        for v in modelos + ("cota_publicada", "cota_mediana", "media_simple", "cota_sin_aire_libre"):
             if v in c:
                 c[f"error_{v}"] = round(c[v] - medido, 2)
         fuera.append(c)
@@ -279,7 +285,8 @@ def resume(cs: list[dict]) -> dict:
     mejor = min(MODELOS, key=lambda m: g[m]["mae"])
     r["lectura"] = {
         "mejor_modelo_solo": mejor,
-        "cota_frente_al_mejor_solo_c": round(g[mejor]["mae"] - g["cota_mediana"]["mae"], 2),
+        "cota_frente_al_mejor_solo_c": round(g[mejor]["mae"] - g["cota_publicada"]["mae"], 2),
+        "publicada_frente_a_mediana_c": round(g["cota_mediana"]["mae"] - g["cota_publicada"]["mae"], 2),
         "mediana_frente_a_media_c": round(g["media_simple"]["mae"] - g["cota_mediana"]["mae"], 2),
         "sesgo_gfs_c": g["gfs_0p25"]["sesgo"],
         "aire_libre_frente_a_descenso_solo_c": round(
@@ -328,7 +335,7 @@ def informe(r: dict) -> str:
         e = r["global"][v]
         L.append(f"  {v:13s} {e['sesgo']:7.2f} {e['mae']:6.2f} {e['rmse']:6.2f}")
     le = r["lectura"]
-    L.append(f"\n  COTA (mediana) frente al mejor modelo solo ({le['mejor_modelo_solo']}): "
+    L.append(f"\n  COTA (publicada) frente al mejor modelo solo ({le['mejor_modelo_solo']}): "
              f"{le['cota_frente_al_mejor_solo_c']:+.2f} °C "
              f"{'← COTA gana' if le['cota_frente_al_mejor_solo_c'] > 0 else '← COTA NO gana'}")
     L.append(f"  Mediana frente a media simple: {le['mediana_frente_a_media_c']:+.2f} °C")

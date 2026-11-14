@@ -516,7 +516,7 @@ const ModelosPantalla = (() => {
       <h3 id="mo-porque-t">Tres pasos que hace COTA y no hace un modelo solo</h3>
       <ol class="mo-pasos">
         <li><b>Baja cada modelo a la cota real.</b> Un modelo global ve Baqueira como una sola celda de 28 km con la montaña a unos 1.900 m. COTA usa el perfil vertical de cada modelo para llevar la temperatura a la altura de cada remonte y, en las cimas que sobresalen del relieve del modelo, la del aire libre a esa altura: el modelo ve el ciclo de un valle, no el de una cima.</li>
-        <li><b>Contrasta los modelos.</b> Toma la mediana, no la media: está medido que la media deja que el modelo que falla arrastre al que acierta.</li>
+        <li><b>Contrasta los modelos.</b> Corrige a cada uno el error medio que se le ha medido (el GFS sale frío; el ICON-EU, cálido) y los promedia. Si discrepan mucho, toma la mediana, para que el que falla no arrastre al que acierta.</li>
         <li><b>Muestra el desacuerdo.</b> Si los modelos discrepan, se ve en la franja de acuerdo de cada gráfico: ocultarlo daría más seguridad de la que hay.</li>
       </ol>
       <div class="mo-datos">${datos.join('')}</div>
@@ -589,7 +589,7 @@ const ModelosPantalla = (() => {
       <td>${num(m.meteocat.precipitacion[i])}</td><td class="mo-tc">${num(v(c.precipitacion, i))}</td></tr>`).join('');
     return `<section class="mo-acierto mo-meteocat" aria-labelledby="mo-meteocat-t">
       <div class="mo-kick">Servicio oficial de Meteocat</div>${cab}
-      <p class="mo-sub">Meteocat publica su predicción para el municipio de Naut Aran en un solo punto: ${lugar}. COTA calcula ese mismo punto con su motor. No es la misma cuenta: la de Meteocat es una predicción elaborada y no entra en la mediana de COTA.</p>
+      <p class="mo-sub">Meteocat publica su predicción para el municipio de Naut Aran en un solo punto: ${lugar}. COTA calcula ese mismo punto con su motor. No es la misma cuenta: la de Meteocat es una predicción elaborada y no entra en el consenso de COTA.</p>
       <div class="mo-tabla-env"><table class="mo-tabla"><caption>Meteocat y COTA en ${lugar}, cada 3 horas</caption>
         <thead><tr><th scope="col">Hora</th><th scope="col">Temp. Meteocat °C</th><th scope="col">Temp. COTA °C</th><th scope="col">Viento Meteocat km/h</th><th scope="col">Viento COTA km/h</th><th scope="col">Precip. Meteocat mm/h</th><th scope="col">Precip. COTA mm/h</th></tr></thead>
         <tbody>${filas}</tbody></table></div>

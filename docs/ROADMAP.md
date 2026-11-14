@@ -67,6 +67,13 @@ sigue, por orden, y lo que espera una decisión.
   apertura por sector irá en los resúmenes del hero y en la rejilla del
   teléfono, que es lo que se ve sin abrir nada.
 
+- **Modelo revisado con un mes de datos** (2026-11-14,
+  `docs/COTA_MOUNTAIN_MODEL.md` §5.10–5.12): azimut del sol de `solar.py`
+  corregido (estaba reflejado norte-sur), nubes descontadas con la
+  transmitancia medida, estado de la nieve por balance de energía en la
+  superficie (zonas y plan del día) y consenso v1.1 (media corregida de
+  sesgo). Decide D-07, D-11, D-12 y D-14.
+
 ## Siguientes pasos, por orden
 
 1. **Validar en temporada lo que hoy es convención.** El plan del día y el
@@ -74,6 +81,10 @@ sigue, por orden, y lo que espera una decisión.
    barre, «excepcional», velocidades de bajada, tiempos de remonte). En cuanto
    haya nieve: contrastar con observación (XEMA), con el parte y con lo que
    digan esquiadores. Ajustar en `web/mundo/ruta.js` (constantes arriba).
+   Desde el 2026-11-14 el estado de la nieve sale del balance de energía:
+   validar sobre todo el rehielo nocturno (¿hay costra a primera hora cuando
+   COTA la da?) y los umbrales de 1 y 8 mm (`ABLANDA_MM`, `PESADA_MM`);
+   la XEMA no mide la superficie, así que hace falta el parte o esquiadores.
    Desde el 2026-10-28 también `GUSTO` (qué dificultad apetece a cada nivel),
    `trazado()` (desnivel, pendiente, caminos llanos) y las condiciones del
    Plan C con itinerarios (`ITINERARIO_CM`, `ITINERARIO_ESTADOS`).
@@ -261,12 +272,12 @@ sigue, por orden, y lo que espera una decisión.
 | D-04 | ¿Contorno blanco en las pistas? | El libro pide gris de bajo contraste en el mini mundo; hoy el filete blanco sólo sale con la capa de dificultad |
 | D-05 | ¿Se pide a Baqueira autorización para leer su parte? | Lo publica en JSON, pero su aviso legal prohíbe reproducirlo sin autorización expresa. Todo preparado y sin conectar; qué pedirles y los pasos del día de la autorización en `docs/PARTE.md` |
 | D-18 | ¿Dificultad oficial del parte en el plan? | La de OSM sigue la escala europea (`easy` = azul, `intermediate` = roja, `advanced` = negra) y hasta el 2026-10-28 el plan la leía como la americana (`easy` = verde): corregido. Quedan casos sueltos incoherentes (Dera Reina 1 y 2, azules, salen `easy` e `intermediate`). Cambia los planes. `docs/PARTE.md` |
-| D-07 | ¿Se corrige el sesgo frío del GFS (−0,9 °C)? | Medido con 637 casos de octubre: hace falta una temporada para fijarlo |
+| ~~D-07~~ | ~~¿Se corrige el sesgo frío del GFS?~~ | **Hecho el 2026-11-14**: con 31 días es −0,43 °C (no −0,9) y se corrige junto al del IFS (+0,26) y el ICON-EU (+0,62), §5.12. Revisar con el invierno |
 | D-08 | ¿Se busca bajar de 1,26 °C de error? | Exige AROME u observación local, no más código |
 | D-09 | ¿Observación por debajo de 1.400 m? | No hay estación abierta entre 1.029 y 1.691 m: la inversión de valle no se puede medir |
-| D-11 / D-12 | ¿Pesos medidos en la mezcla? ¿ICON-EU como principal? | La media simple GFS+ICON empeora; ICON-EU solo fue mejor en 5 de 6 estaciones |
+| ~~D-11 / D-12~~ | ~~¿Pesos medidos? ¿ICON-EU principal?~~ | **Resuelto el 2026-11-14** (§5.12): ni pesos (salen casi iguales) ni ICON-EU, que es el peor solo. Media corregida de sesgo y mediana si discrepan: 1,13 → 1,09 °C fuera de muestra |
 | D-13 | ¿Sensor de tipo de precipitación? | La XEMA no permite medir la cota de nieve |
-| D-14 | Factores de fusión del modelo de nieve | r ≈ 0,39 con cualquiera: congelados en 0,150 / 0,00050 |
+| ~~D-14~~ | ~~Factores de fusión del modelo de nieve~~ | **Sustituido el 2026-11-14** por el balance de energía (§5.11): el índice daba al sol el 8 % de la fusión. Sigue sin validar: el espesor no sirve y la XEMA no mide la superficie |
 | D-15 | ¿Gradiente sólo con niveles por encima del terreno del modelo? | Hoy no se puede medir: de 925/900/850/700 hPa sólo 700 queda por encima del terreno de los tres modelos (1.760–2.306 m). Exige ingerir 600 o 500 hPa (~coste de dos campos más por paso) |
 | D-17 | Renovar la clave de Meteocat | Caduca el 31-10-2027: contestar al correo de renovación del SMC (la actualización avisa desde el 1-9-2027). Las fechas de temporada ya no hacen falta: desde el 2026-10-22 se consulta todo el año |
 | D-19 | ¿Se pide al SAIH Ebro permiso para leer sus telenivómetros? | Única observación abierta dentro de Formigal-Panticosa (Sarrios N014). El aviso legal de la CHE autoriza reproducir citando el origen, pero es genérico; su JSON no está documentado y la web sirve una cadena de certificados incompleta. Ver `cota/registro.py → saih_ebro` |

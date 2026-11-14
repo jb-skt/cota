@@ -1,0 +1,606 @@
+{
+ "cielo_despejado": {
+  "criterio": "día despejado: Σmedido/Σdespejado ≥ 0.92 y ≥ 85% de las medias horas con k entre 0,8 y 1,25; sol a ≥ 12°",
+  "por_estacion": {
+   "Z7": {
+    "nombre": "Espot",
+    "altitud_m": 2519.0,
+    "relieve": "horizonte plano (fuera del MDT)",
+    "dias_con_datos": 120,
+    "dias_despejados": [],
+    "n": 0
+   },
+   "Z5": {
+    "nombre": "Certascan",
+    "altitud_m": 2398.0,
+    "relieve": "horizonte plano (fuera del MDT)",
+    "dias_con_datos": 120,
+    "dias_despejados": [
+     "2026-01-04",
+     "2026-01-05",
+     "2026-01-11",
+     "2026-02-20",
+     "2026-02-21",
+     "2026-02-23",
+     "2026-02-24",
+     "2026-02-26",
+     "2026-03-02",
+     "2026-03-16",
+     "2026-03-17",
+     "2026-03-18",
+     "2026-03-21",
+     "2026-03-25",
+     "2026-03-27",
+     "2026-10-13",
+     "2026-10-14",
+     "2026-10-15",
+     "2026-10-25",
+     "2026-10-30",
+     "2026-10-31",
+     "2026-11-01",
+     "2026-11-02",
+     "2026-11-06"
+    ],
+    "n": 395,
+    "dias": 24,
+    "transparencia_actual": 0.75,
+    "sesgo_actual_wm2": 2.2,
+    "rmse_actual_wm2": 52.1,
+    "transparencia_ajustada": 0.75,
+    "sesgo_ajustado_wm2": 2.2,
+    "rmse_ajustado_wm2": 52.1,
+    "r": 0.964
+   },
+   "Z1": {
+    "nombre": "Bonaigua",
+    "altitud_m": 2262.0,
+    "relieve": "MDT05",
+    "dias_con_datos": 120,
+    "dias_despejados": [
+     "2026-02-07",
+     "2026-03-24",
+     "2026-10-31"
+    ],
+    "n": 50,
+    "dias": 3,
+    "transparencia_actual": 0.75,
+    "sesgo_actual_wm2": -3.3,
+    "rmse_actual_wm2": 58.7,
+    "transparencia_ajustada": 0.75,
+    "sesgo_ajustado_wm2": -3.3,
+    "rmse_ajustado_wm2": 58.7,
+    "r": 0.953
+   },
+   "VS": {
+    "nombre": "Lac Redon",
+    "altitud_m": 2245.0,
+    "relieve": "horizonte plano (fuera del MDT)",
+    "dias_con_datos": 120,
+    "dias_despejados": [
+     "2026-01-05",
+     "2026-10-13",
+     "2026-10-14",
+     "2026-11-02"
+    ],
+    "n": 61,
+    "dias": 4,
+    "transparencia_actual": 0.75,
+    "sesgo_actual_wm2": 10.7,
+    "rmse_actual_wm2": 60.4,
+    "transparencia_ajustada": 0.74,
+    "sesgo_ajustado_wm2": 3.1,
+    "rmse_ajustado_wm2": 59.7,
+    "r": 0.938
+   },
+   "Z6": {
+    "nombre": "Sasseuva",
+    "altitud_m": 2226.0,
+    "relieve": "horizonte plano (fuera del MDT)",
+    "dias_con_datos": 120,
+    "dias_despejados": [
+     "2026-03-01",
+     "2026-03-12",
+     "2026-03-20",
+     "2026-03-27"
+    ],
+    "n": 76,
+    "dias": 4,
+    "transparencia_actual": 0.75,
+    "sesgo_actual_wm2": 7.5,
+    "rmse_actual_wm2": 67.7,
+    "transparencia_ajustada": 0.74,
+    "sesgo_ajustado_wm2": -0.9,
+    "rmse_ajustado_wm2": 67.6,
+    "r": 0.959
+   },
+   "YT": {
+    "nombre": "Bonabé",
+    "altitud_m": 1691.0,
+    "relieve": "horizonte plano (fuera del MDT)",
+    "dias_con_datos": 102,
+    "dias_despejados": [],
+    "n": 0
+   },
+   "YN": {
+    "nombre": "Vielha - Elipòrt",
+    "altitud_m": 1029.0,
+    "relieve": "horizonte plano (fuera del MDT)",
+    "dias_con_datos": 120,
+    "dias_despejados": [],
+    "n": 0
+   }
+  },
+  "por_mes": {
+   "2026-01": {
+    "dias_despejados": 4,
+    "estaciones": 2,
+    "n": 36,
+    "transparencia_media_ponderada": 0.76,
+    "sesgo_actual_wm2": -7.0
+   },
+   "2026-02": {
+    "dias_despejados": 6,
+    "estaciones": 2,
+    "n": 85,
+    "transparencia_media_ponderada": 0.76,
+    "sesgo_actual_wm2": -8.1
+   },
+   "2026-03": {
+    "dias_despejados": 12,
+    "estaciones": 3,
+    "n": 233,
+    "transparencia_media_ponderada": 0.752,
+    "sesgo_actual_wm2": -0.5
+   },
+   "2026-10": {
+    "dias_despejados": 9,
+    "estaciones": 3,
+    "n": 126,
+    "transparencia_media_ponderada": 0.713,
+    "sesgo_actual_wm2": 26.5
+   },
+   "2026-11": {
+    "dias_despejados": 4,
+    "estaciones": 2,
+    "n": 45,
+    "transparencia_media_ponderada": 0.75,
+    "sesgo_actual_wm2": 2.6
+   }
+  }
+ },
+ "transmitancia": {
+  "casos": 3999,
+  "dias": 27,
+  "desde": "2026-10-15",
+  "hasta": "2026-11-13",
+  "estaciones": [
+   "VS",
+   "YN",
+   "YT",
+   "Z1",
+   "Z5",
+   "Z6",
+   "Z7"
+  ],
+  "criterio": "tres modelos en el mismo paso, plazo ≤ 48 h, sol ≥ 12°, nubosidad = mediana de los tres (lo que publica la web); k = medido/despejado en plano horizontal",
+  "k_por_tramo_de_nubosidad": [
+   {
+    "nubosidad": "0-10 %",
+    "n": 796,
+    "k_medio": 0.86,
+    "k_mediana": 0.97,
+    "k_desv": 0.344
+   },
+   {
+    "nubosidad": "10-20 %",
+    "n": 149,
+    "k_medio": 0.641,
+    "k_mediana": 0.755,
+    "k_desv": 0.333
+   },
+   {
+    "nubosidad": "20-30 %",
+    "n": 85,
+    "k_medio": 0.616,
+    "k_mediana": 0.739,
+    "k_desv": 0.342
+   },
+   {
+    "nubosidad": "30-40 %",
+    "n": 134,
+    "k_medio": 0.53,
+    "k_mediana": 0.43,
+    "k_desv": 0.347
+   },
+   {
+    "nubosidad": "40-50 %",
+    "n": 113,
+    "k_medio": 0.546,
+    "k_mediana": 0.469,
+    "k_desv": 0.335
+   },
+   {
+    "nubosidad": "50-60 %",
+    "n": 152,
+    "k_medio": 0.524,
+    "k_mediana": 0.45,
+    "k_desv": 0.314
+   },
+   {
+    "nubosidad": "60-70 %",
+    "n": 190,
+    "k_medio": 0.571,
+    "k_mediana": 0.548,
+    "k_desv": 0.331
+   },
+   {
+    "nubosidad": "70-80 %",
+    "n": 200,
+    "k_medio": 0.577,
+    "k_mediana": 0.573,
+    "k_desv": 0.303
+   },
+   {
+    "nubosidad": "80-90 %",
+    "n": 326,
+    "k_medio": 0.516,
+    "k_mediana": 0.459,
+    "k_desv": 0.285
+   },
+   {
+    "nubosidad": "90-100 %",
+    "n": 1854,
+    "k_medio": 0.433,
+    "k_mediana": 0.371,
+    "k_desv": 0.281
+   }
+  ],
+  "ajustes_cruzados": [
+   {
+    "potencia": [
+     0.58,
+     0.9
+    ],
+    "niveles": [
+     0.616,
+     0.035,
+     0.161
+    ],
+    "n_ajuste": 2012
+   },
+   {
+    "potencia": [
+     0.48,
+     0.4
+    ],
+    "niveles": [
+     0.637,
+     0.114,
+     0.162
+    ],
+    "n_ajuste": 1987
+   }
+  ],
+  "fuera_de_muestra": {
+   "despejado": {
+    "n": 3999,
+    "sesgo_wm2": 176.2,
+    "mae_wm2": 188.2,
+    "rmse_wm2": 232.0,
+    "r": 0.629
+   },
+   "ruta_js": {
+    "n": 3999,
+    "sesgo_wm2": -85.2,
+    "mae_wm2": 138.3,
+    "rmse_wm2": 190.7,
+    "r": 0.581
+   },
+   "kasten_czeplak": {
+    "n": 3999,
+    "sesgo_wm2": 3.1,
+    "mae_wm2": 111.2,
+    "rmse_wm2": 149.7,
+    "r": 0.658
+   },
+   "potencia": {
+    "n": 3999,
+    "sesgo_wm2": 15.5,
+    "mae_wm2": 105.8,
+    "rmse_wm2": 133.2,
+    "r": 0.727
+   },
+   "niveles": {
+    "n": 3999,
+    "sesgo_wm2": 21.2,
+    "mae_wm2": 87.1,
+    "rmse_wm2": 115.5,
+    "r": 0.806
+   }
+  },
+  "ajuste_final": {
+   "potencia": {
+    "a": 0.52,
+    "b": 0.5,
+    "formula": "k = 1 − a·N^b, N en fracción"
+   },
+   "niveles": {
+    "baja": 0.615,
+    "media": 0.072,
+    "alta": 0.171,
+    "formula": "k = 1 − (a·N_baja + b·N_media + c·N_alta)"
+   }
+  },
+  "en_muestra": {
+   "despejado": {
+    "n": 3999,
+    "sesgo_wm2": 176.2,
+    "mae_wm2": 188.2,
+    "rmse_wm2": 232.0,
+    "r": 0.629
+   },
+   "ruta_js": {
+    "n": 3999,
+    "sesgo_wm2": -85.2,
+    "mae_wm2": 138.3,
+    "rmse_wm2": 190.7,
+    "r": 0.581
+   },
+   "kasten_czeplak": {
+    "n": 3999,
+    "sesgo_wm2": 3.1,
+    "mae_wm2": 111.2,
+    "rmse_wm2": 149.7,
+    "r": 0.658
+   },
+   "potencia": {
+    "n": 3999,
+    "sesgo_wm2": 12.7,
+    "mae_wm2": 103.4,
+    "rmse_wm2": 129.0,
+    "r": 0.75
+   },
+   "niveles": {
+    "n": 3999,
+    "sesgo_wm2": 23.2,
+    "mae_wm2": 86.8,
+    "rmse_wm2": 113.9,
+    "r": 0.814
+   }
+  },
+  "energia_diaria": {
+   "despejado": {
+    "dias_estacion_prevision": 1019,
+    "sesgo_kwh": 1.56,
+    "mae_kwh": 1.57,
+    "obs_media_kwh": 2.36
+   },
+   "ruta_js": {
+    "dias_estacion_prevision": 1019,
+    "sesgo_kwh": -0.74,
+    "mae_kwh": 1.05,
+    "obs_media_kwh": 2.36
+   },
+   "kasten_czeplak": {
+    "dias_estacion_prevision": 1019,
+    "sesgo_kwh": 0.04,
+    "mae_kwh": 0.72,
+    "obs_media_kwh": 2.36
+   },
+   "potencia": {
+    "dias_estacion_prevision": 1019,
+    "sesgo_kwh": 0.12,
+    "mae_kwh": 0.65,
+    "obs_media_kwh": 2.36
+   },
+   "niveles": {
+    "dias_estacion_prevision": 1019,
+    "sesgo_kwh": 0.24,
+    "mae_kwh": 0.51,
+    "obs_media_kwh": 2.36
+   }
+  },
+  "por_modelo_de_nubes": {
+   "gfs_0p25": {
+    "n": 3999,
+    "sesgo_wm2": 17.0,
+    "mae_wm2": 106.0,
+    "rmse_wm2": 132.3,
+    "r": 0.732
+   },
+   "ifs_oper_0p25": {
+    "n": 3999,
+    "sesgo_wm2": 17.1,
+    "mae_wm2": 103.8,
+    "rmse_wm2": 128.7,
+    "r": 0.753
+   },
+   "icon_eu": {
+    "n": 3999,
+    "sesgo_wm2": 6.6,
+    "mae_wm2": 107.1,
+    "rmse_wm2": 132.8,
+    "r": 0.733
+   },
+   "cota_mediana": {
+    "n": 3999,
+    "sesgo_wm2": 12.7,
+    "mae_wm2": 103.4,
+    "rmse_wm2": 129.0,
+    "r": 0.75
+   }
+  },
+  "por_estacion": {
+   "Z7": {
+    "nombre": "Espot",
+    "n": 620,
+    "despejado": {
+     "n": 620,
+     "sesgo_wm2": 246.7,
+     "mae_wm2": 247.1,
+     "rmse_wm2": 283.2,
+     "r": 0.713
+    },
+    "potencia": {
+     "n": 620,
+     "sesgo_wm2": 82.2,
+     "mae_wm2": 128.9,
+     "rmse_wm2": 162.0,
+     "r": 0.714
+    }
+   },
+   "Z5": {
+    "nombre": "Certascan",
+    "n": 590,
+    "despejado": {
+     "n": 590,
+     "sesgo_wm2": 166.0,
+     "mae_wm2": 174.5,
+     "rmse_wm2": 226.4,
+     "r": 0.559
+    },
+    "potencia": {
+     "n": 590,
+     "sesgo_wm2": -4.8,
+     "mae_wm2": 91.7,
+     "rmse_wm2": 113.5,
+     "r": 0.77
+    }
+   },
+   "Z1": {
+    "nombre": "Bonaigua",
+    "n": 628,
+    "despejado": {
+     "n": 628,
+     "sesgo_wm2": 161.0,
+     "mae_wm2": 179.3,
+     "rmse_wm2": 223.7,
+     "r": 0.59
+    },
+    "potencia": {
+     "n": 628,
+     "sesgo_wm2": -4.1,
+     "mae_wm2": 95.8,
+     "rmse_wm2": 119.0,
+     "r": 0.785
+    }
+   },
+   "VS": {
+    "nombre": "Lac Redon",
+    "n": 623,
+    "despejado": {
+     "n": 623,
+     "sesgo_wm2": 157.7,
+     "mae_wm2": 178.0,
+     "rmse_wm2": 228.0,
+     "r": 0.564
+    },
+    "potencia": {
+     "n": 623,
+     "sesgo_wm2": -7.9,
+     "mae_wm2": 107.4,
+     "rmse_wm2": 133.1,
+     "r": 0.738
+    }
+   },
+   "Z6": {
+    "nombre": "Sasseuva",
+    "n": 630,
+    "despejado": {
+     "n": 630,
+     "sesgo_wm2": 161.3,
+     "mae_wm2": 170.3,
+     "rmse_wm2": 209.8,
+     "r": 0.687
+    },
+    "potencia": {
+     "n": 630,
+     "sesgo_wm2": -0.2,
+     "mae_wm2": 84.5,
+     "rmse_wm2": 109.1,
+     "r": 0.812
+    }
+   },
+   "YT": {
+    "nombre": "Bonabé",
+    "n": 278,
+    "despejado": {
+     "n": 278,
+     "sesgo_wm2": 156.6,
+     "mae_wm2": 166.1,
+     "rmse_wm2": 189.5,
+     "r": 0.845
+    },
+    "potencia": {
+     "n": 278,
+     "sesgo_wm2": -2.6,
+     "mae_wm2": 102.6,
+     "rmse_wm2": 126.5,
+     "r": 0.789
+    }
+   },
+   "YN": {
+    "nombre": "Vielha - Elipòrt",
+    "n": 630,
+    "despejado": {
+     "n": 630,
+     "sesgo_wm2": 173.6,
+     "mae_wm2": 189.8,
+     "rmse_wm2": 231.7,
+     "r": 0.624
+    },
+    "potencia": {
+     "n": 630,
+     "sesgo_wm2": 17.5,
+     "mae_wm2": 111.8,
+     "rmse_wm2": 131.2,
+     "r": 0.753
+    }
+   }
+  },
+  "por_plazo": {
+   "0-24 h": {
+    "n": 1998,
+    "despejado": {
+     "n": 1998,
+     "sesgo_wm2": 171.1,
+     "mae_wm2": 183.6,
+     "rmse_wm2": 227.5,
+     "r": 0.649
+    },
+    "potencia": {
+     "n": 1998,
+     "sesgo_wm2": 15.0,
+     "mae_wm2": 101.3,
+     "rmse_wm2": 126.5,
+     "r": 0.775
+    }
+   },
+   "24-48 h": {
+    "n": 2001,
+    "despejado": {
+     "n": 2001,
+     "sesgo_wm2": 181.3,
+     "mae_wm2": 192.9,
+     "rmse_wm2": 236.5,
+     "r": 0.609
+    },
+    "potencia": {
+     "n": 2001,
+     "sesgo_wm2": 10.4,
+     "mae_wm2": 105.4,
+     "rmse_wm2": 131.5,
+     "r": 0.721
+    }
+   }
+  },
+  "sorpresas": {
+   "previsto_despejado_n": 945,
+   "previsto_despejado_pero_k_menor_0_5_pct": 17.7,
+   "previsto_cubierto_n": 2180,
+   "previsto_cubierto_pero_k_mayor_0_7_pct": 21.3
+  }
+ },
+ "nota": "Validación en plano horizontal. El reparto directa/difusa sobre la ladera no se puede medir con esta red.",
+ "generado_en": "2026-11-14T18:08:13Z"
+}

@@ -1,0 +1,398 @@
+{
+ "evaluacion": {
+  "casos": 109,
+  "por_estacion": {
+   "Z7": 23,
+   "Z5": 11,
+   "Z1": 16,
+   "VS": 16,
+   "Z6": 21,
+   "YT": 22
+  },
+  "variantes": {
+   "grados_hora": {
+    "r": 0.385,
+    "r_parcial_sin_espesor": 0.333,
+    "x_medio": 36.43,
+    "cuartiles": [
+     {
+      "x_medio": 0.12,
+      "perdida_media_cm": 0.95,
+      "n": 28
+     },
+     {
+      "x_medio": 7.03,
+      "perdida_media_cm": 0.72,
+      "n": 27
+     },
+     {
+      "x_medio": 38.03,
+      "perdida_media_cm": 0.8,
+      "n": 27
+     },
+     {
+      "x_medio": 101.87,
+      "perdida_media_cm": 2.44,
+      "n": 27
+     }
+    ],
+    "formas": {
+     "constante": {
+      "coef": [
+       0.722,
+       0.0138
+      ],
+      "en_muestra": {
+       "r": 0.385,
+       "mae": 1.02,
+       "rmse": 1.4
+      },
+      "fuera_estacion": {
+       "n": 109,
+       "mae": 1.06,
+       "rmse": 1.46,
+       "sesgo": 0.01,
+       "r": 0.29
+      }
+     },
+     "proporcional": {
+      "coef": [
+       0.6348,
+       0.0126
+      ],
+      "en_muestra": {
+       "r": 0.427,
+       "mae": 0.98,
+       "rmse": 1.38
+      },
+      "fuera_estacion": {
+       "n": 109,
+       "mae": 1.05,
+       "rmse": 1.47,
+       "sesgo": -0.06,
+       "r": 0.317
+      }
+     }
+    }
+   },
+   "hock_despejado": {
+    "r": 0.382,
+    "r_parcial_sin_espesor": 0.329,
+    "x_medio": 6.13,
+    "cuartiles": [
+     {
+      "x_medio": 0.31,
+      "perdida_media_cm": 0.95,
+      "n": 28
+     },
+     {
+      "x_medio": 1.7,
+      "perdida_media_cm": 0.76,
+      "n": 27
+     },
+     {
+      "x_medio": 6.64,
+      "perdida_media_cm": 0.76,
+      "n": 27
+     },
+     {
+      "x_medio": 16.1,
+      "perdida_media_cm": 2.44,
+      "n": 27
+     }
+    ],
+    "formas": {
+     "constante": {
+      "coef": [
+       0.6766,
+       0.0894
+      ],
+      "en_muestra": {
+       "r": 0.382,
+       "mae": 1.02,
+       "rmse": 1.4
+      },
+      "fuera_estacion": {
+       "n": 109,
+       "mae": 1.06,
+       "rmse": 1.46,
+       "sesgo": 0.01,
+       "r": 0.287
+      }
+     },
+     "proporcional": {
+      "coef": [
+       0.6063,
+       0.0815
+      ],
+      "en_muestra": {
+       "r": 0.425,
+       "mae": 0.98,
+       "rmse": 1.38
+      },
+      "fuera_estacion": {
+       "n": 109,
+       "mae": 1.05,
+       "rmse": 1.48,
+       "sesgo": -0.05,
+       "r": 0.31
+      }
+     }
+    }
+   },
+   "hock_obs": {
+    "r": 0.383,
+    "r_parcial_sin_espesor": 0.328,
+    "x_medio": 6.03,
+    "cuartiles": [
+     {
+      "x_medio": 0.27,
+      "perdida_media_cm": 0.95,
+      "n": 28
+     },
+     {
+      "x_medio": 1.58,
+      "perdida_media_cm": 0.76,
+      "n": 27
+     },
+     {
+      "x_medio": 6.5,
+      "perdida_media_cm": 0.76,
+      "n": 27
+     },
+     {
+      "x_medio": 15.99,
+      "perdida_media_cm": 2.44,
+      "n": 27
+     }
+    ],
+    "formas": {
+     "constante": {
+      "coef": [
+       0.6836,
+       0.0897
+      ],
+      "en_muestra": {
+       "r": 0.383,
+       "mae": 1.02,
+       "rmse": 1.4
+      },
+      "fuera_estacion": {
+       "n": 109,
+       "mae": 1.06,
+       "rmse": 1.46,
+       "sesgo": 0.01,
+       "r": 0.286
+      }
+     },
+     "proporcional": {
+      "coef": [
+       0.6099,
+       0.0817
+      ],
+      "en_muestra": {
+       "r": 0.424,
+       "mae": 0.98,
+       "rmse": 1.38
+      },
+      "fuera_estacion": {
+       "n": 109,
+       "mae": 1.05,
+       "rmse": 1.48,
+       "sesgo": -0.06,
+       "r": 0.31
+      }
+     }
+    }
+   },
+   "seb": {
+    "r": 0.167,
+    "r_parcial_sin_espesor": 0.087,
+    "x_medio": 5.38,
+    "cuartiles": [
+     {
+      "x_medio": 0.2,
+      "perdida_media_cm": 0.88,
+      "n": 28
+     },
+     {
+      "x_medio": 3.02,
+      "perdida_media_cm": 1.22,
+      "n": 27
+     },
+     {
+      "x_medio": 7.35,
+      "perdida_media_cm": 1.13,
+      "n": 27
+     },
+     {
+      "x_medio": 11.15,
+      "perdida_media_cm": 1.69,
+      "n": 27
+     }
+    ],
+    "formas": {
+     "constante": {
+      "coef": [
+       0.9118,
+       0.0582
+      ],
+      "en_muestra": {
+       "r": 0.167,
+       "mae": 1.09,
+       "rmse": 1.5
+      },
+      "fuera_estacion": {
+       "n": 109,
+       "mae": 1.15,
+       "rmse": 1.58,
+       "sesgo": -0.0,
+       "r": -0.112
+      }
+     },
+     "proporcional": {
+      "coef": [
+       0.8089,
+       0.0467
+      ],
+      "en_muestra": {
+       "r": 0.299,
+       "mae": 1.01,
+       "rmse": 1.46
+      },
+      "fuera_estacion": {
+       "n": 109,
+       "mae": 1.11,
+       "rmse": 1.58,
+       "sesgo": -0.09,
+       "r": 0.137
+      }
+     }
+    }
+   }
+  },
+  "espesor_vs_perdida_r": 0.287,
+  "comparacion_fusion": {
+   "hock_despejado_sobre_hock_obs": 1.02,
+   "seb_sobre_hock_obs": 0.89,
+   "dias_funde_segun_hock_obs_(>2mm)": 64,
+   "dias_funde_segun_seb_(>2mm)": 75,
+   "dias_funde_segun_los_dos": 56,
+   "perdida_media_cuando_solo_hock": 0.5,
+   "perdida_media_cuando_solo_seb": 0.79,
+   "perdida_media_cuando_los_dos": 1.64,
+   "perdida_media_cuando_ninguno": 0.87
+  }
+ },
+ "peso_del_sol": {
+  "indice_parte_del_sol_pct": 8.3,
+  "balance_sol_neto_sobre_energia_neta_pct": 192,
+  "nota": "En el balance el sol neto pasa del 100 % de la energía con que funde porque el infrarrojo neto resta: sin sol, la nieve casi nunca funde."
+ },
+ "asentamiento_termico": {
+  "solo_constante": {
+   "mae": 1.13,
+   "r": -0.329
+  },
+  "asentamiento_termico": {
+   "mae": 1.02,
+   "r": 0.333
+  },
+  "mas_grados_hora": {
+   "mae": 1.05,
+   "r": 0.322
+  },
+  "mas_indice": {
+   "mae": 1.06,
+   "r": 0.314
+  },
+  "mas_balance": {
+   "mae": 1.05,
+   "r": 0.29
+  }
+ },
+ "descripcion": {
+  "por_estacion": {
+   "Z7": {
+    "dias": 90,
+    "noches_aire_sobre_0": 7,
+    "de_ellas_superficie_rehelada_(ts<=-0.5)": 7,
+    "noches_aire_bajo_-1": 80,
+    "de_ellas_superficie_NO_rehelada": 0,
+    "ts_min_medio": -12.1,
+    "t_min_medio": -5.3
+   },
+   "Z5": {
+    "dias": 90,
+    "noches_aire_sobre_0": 8,
+    "de_ellas_superficie_rehelada_(ts<=-0.5)": 8,
+    "noches_aire_bajo_-1": 77,
+    "de_ellas_superficie_NO_rehelada": 0,
+    "ts_min_medio": -13.3,
+    "t_min_medio": -5.3
+   },
+   "Z1": {
+    "dias": 90,
+    "noches_aire_sobre_0": 11,
+    "de_ellas_superficie_rehelada_(ts<=-0.5)": 11,
+    "noches_aire_bajo_-1": 77,
+    "de_ellas_superficie_NO_rehelada": 0,
+    "ts_min_medio": -11.8,
+    "t_min_medio": -5.2
+   },
+   "VS": {
+    "dias": 90,
+    "noches_aire_sobre_0": 2,
+    "de_ellas_superficie_rehelada_(ts<=-0.5)": 2,
+    "noches_aire_bajo_-1": 82,
+    "de_ellas_superficie_NO_rehelada": 0,
+    "ts_min_medio": -11.9,
+    "t_min_medio": -5.4
+   },
+   "Z6": {
+    "dias": 90,
+    "noches_aire_sobre_0": 12,
+    "de_ellas_superficie_rehelada_(ts<=-0.5)": 12,
+    "noches_aire_bajo_-1": 74,
+    "de_ellas_superficie_NO_rehelada": 0,
+    "ts_min_medio": -12.0,
+    "t_min_medio": -4.5
+   },
+   "YT": {
+    "dias": 89,
+    "noches_aire_sobre_0": 17,
+    "de_ellas_superficie_rehelada_(ts<=-0.5)": 14,
+    "noches_aire_bajo_-1": 63,
+    "de_ellas_superficie_NO_rehelada": 0,
+    "ts_min_medio": -7.5,
+    "t_min_medio": -2.4
+   }
+  },
+  "estados_por_mes": {
+   "2026-01": {
+    "blanda": 1.2,
+    "dura": 10.8,
+    "polvo": 44.7,
+    "primavera": 1.1,
+    "transformada": 42.2
+   },
+   "2026-02": {
+    "blanda": 4.2,
+    "dura": 28.6,
+    "polvo": 26.8,
+    "primavera": 6.7,
+    "transformada": 33.8
+   },
+   "2026-03": {
+    "blanda": 10.1,
+    "dura": 42.7,
+    "polvo": 24.8,
+    "primavera": 10.7,
+    "transformada": 11.6
+   }
+  }
+ },
+ "criterio": "días sin precipitación, manto ≥ 20 cm, sin nevada en 72 h (como §5.7); pérdida = mediana de las 8 primeras lecturas − mediana de las 8 últimas; X por variante en mm (o °C·h)",
+ "nota": "La XEMA no mide temperatura de superficie ni equivalente en agua: lo validable es la pérdida de espesor, que mezcla asentamiento y fusión. Nubosidad para el infrarrojo deducida de la claridad del día; Bonabé sin anemómetro (2 m/s).",
+ "generado_en": "2026-11-14T18:08:49Z"
+}

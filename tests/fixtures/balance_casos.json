@@ -1,0 +1,193 @@
+{
+ "generado_por": "cota/balance_nieve.py y construccion/solar.py",
+ "superficie": [
+  {
+   "entrada": [
+    5,
+    0,
+    3,
+    600,
+    0.65,
+    0.0,
+    2262,
+    -1
+   ],
+   "t_sup": 0.0,
+   "fusion": 1.7703361778218731
+  },
+  {
+   "entrada": [
+    -3,
+    -8,
+    1,
+    0,
+    0.65,
+    0.0,
+    2262,
+    -4
+   ],
+   "t_sup": -15.99376840845116,
+   "fusion": 0.0
+  },
+  {
+   "entrada": [
+    -3,
+    -8,
+    1,
+    0,
+    0.65,
+    1.0,
+    2262,
+    -4
+   ],
+   "t_sup": -4.708861231688843,
+   "fusion": 0.0
+  },
+  {
+   "entrada": [
+    1,
+    -1,
+    0.2,
+    0,
+    0.65,
+    0.1,
+    1800,
+    null
+   ],
+   "t_sup": -13.476292808022663,
+   "fusion": 0.0
+  },
+  {
+   "entrada": [
+    -2,
+    -6,
+    5,
+    750,
+    0.85,
+    0.2,
+    2500,
+    -6
+   ],
+   "t_sup": -2.187470052522258,
+   "fusion": 0.0
+  },
+  {
+   "entrada": [
+    0.5,
+    0.4,
+    8,
+    150,
+    0.6,
+    0.9,
+    1500,
+    -0.5
+   ],
+   "t_sup": 0.0,
+   "fusion": 0.5302193967936736
+  },
+  {
+   "entrada": [
+    -10,
+    -15,
+    12,
+    400,
+    0.85,
+    0.0,
+    2600,
+    -12
+   ],
+   "t_sup": -12.244563152435148,
+   "fusion": 0.0
+  },
+  {
+   "entrada": [
+    8,
+    2,
+    2,
+    850,
+    0.6,
+    0.0,
+    1900,
+    0
+   ],
+   "t_sup": 0.0,
+   "fusion": 3.4355757658452095
+  },
+  {
+   "entrada": [
+    2,
+    null,
+    4,
+    300,
+    0.65,
+    0.5,
+    2000,
+    -2
+   ],
+   "t_sup": 0.0,
+   "fusion": 0.6168562004264649
+  }
+ ],
+ "nubes": [
+  {
+   "entrada": {
+    "nubosidad": 0,
+    "nubosidadBaja": 0,
+    "nubosidadMedia": 0,
+    "nubosidadAlta": 0
+   },
+   "k": 1.0,
+   "n_ef": 0.0
+  },
+  {
+   "entrada": {
+    "nubosidad": 100,
+    "nubosidadBaja": 100,
+    "nubosidadMedia": 0,
+    "nubosidadAlta": 0
+   },
+   "k": 0.385,
+   "n_ef": 1.0
+  },
+  {
+   "entrada": {
+    "nubosidad": 80,
+    "nubosidadBaja": 20,
+    "nubosidadMedia": 50,
+    "nubosidadAlta": 60
+   },
+   "k": 0.7384,
+   "n_ef": 0.5735999999999999
+  },
+  {
+   "entrada": {
+    "nubosidad": 50,
+    "nubosidadBaja": null,
+    "nubosidadMedia": null,
+    "nubosidadAlta": null
+   },
+   "k": 0.6323044737829953,
+   "n_ef": 0.5
+  },
+  {
+   "entrada": {
+    "nubosidad": null,
+    "nubosidadBaja": null,
+    "nubosidadMedia": null,
+    "nubosidadAlta": null
+   },
+   "k": 1.0,
+   "n_ef": 0.0
+  },
+  {
+   "entrada": {
+    "nubosidad": 100,
+    "nubosidadBaja": 0,
+    "nubosidadMedia": 0,
+    "nubosidadAlta": 100
+   },
+   "k": 0.829,
+   "n_ef": 0.30000000000000004
+  }
+ ]
+}

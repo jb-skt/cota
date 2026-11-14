@@ -7,11 +7,16 @@ Tres pasos, y cada uno tiene detrás una medición o una regla declarada:
    el error baja un 41 %, y con el mismo GFS de partida gana al descenso de
    Open-Meteo en 421 casos de 637 (docs/COTA_MOUNTAIN_MODEL.md §5.1 y §5.4).
 
-2. **Consenso por mediana** de los modelos descendidos. No por media: está
-   medido que la media simple de GFS e ICON-EU es PEOR que ICON-EU solo,
-   porque sus errores correlacionan 0,76 y el malo arrastra al bueno (§5.5).
-   La mediana de tres descarta al que más se aparta. Con dos, coincide con la
-   media, y se dice.
+2. **Consenso por media corregida de sesgo** (v1.1, 2026-11-14). Cada
+   modelo descendido se corrige de su sesgo medio MEDIDO (`SESGO_MEDIDO`) y
+   se promedian. Si aun así discrepan más de `DISCREPAN_C`, manda la mediana
+   de los corregidos: así uno que se dispara no arrastra a los demás.
+   Por qué cambió: la v1.0 usaba la mediana porque en octubre, con 28 casos
+   y dos modelos, la media de GFS e ICON-EU empeoraba a ICON-EU solo (§5.5).
+   Con 31 días y 24.738 casos de tres modelos (`medicion/mezcla_pesos.py`,
+   §5.12) la media corregida gana a la mediana FUERA de la muestra que midió
+   los sesgos: MAE 1,13 → 1,09 °C, acierto a ±2 °C del 85,0 al 86,2 %, mejor
+   en 23 de 31 días. Los errores de los tres correlacionan 0,54–0,68, no 0,76.
 
 3. **La discrepancia entre modelos se publica**, no se esconde. Que los tres
    digan 4 °C o que uno diga 1 y otro 7 es información para quien decide, y
@@ -29,7 +34,7 @@ from __future__ import annotations
 import statistics
 from dataclasses import dataclass
 
-VERSION = "1.0"
+VERSION = "1.1"
 
 # ----------------------------------------------------------------- acuerdo
 # Dispersión de la temperatura entre modelos (máximo − mínimo, ya descendidos).
@@ -38,6 +43,14 @@ VERSION = "1.0"
 # del error de uno solo; por encima de 3,5 °C discrepan más que el doble.
 COINCIDEN_C = 1.5
 DISCREPAN_C = 3.5
+
+# ------------------------------------------------------- sesgo de cada modelo
+# Error medio (previsto − medido, °C) de cada modelo ya bajado a la cota, en
+# los 7 termómetros de la XEMA, del 15-oct al 14-nov de 2026 (31 días, 24.738
+# casos, plazos 0–120 h; verificacion/resultado.json). Medido en otoño: hay
+# que revisarlo con el invierno (la verificación diaria sigue midiendo la
+# mediana sin corregir al lado). Un modelo sin sesgo medido no se corrige.
+SESGO_MEDIDO = {"gfs_0p25": -0.43, "ifs_oper_0p25": 0.26, "icon_eu": 0.62}
 
 # ------------------------------------------------------------- precipitación
 # Un modelo «ve precipitación» por encima de esto. Por debajo es ruido
@@ -104,6 +117,17 @@ def fase(temp_c: float | None) -> str | None:
     return "lluvia"
 
 
+def temperatura_consenso(temps: dict[str, float]) -> float | None:
+    """Media de los modelos corregidos de su sesgo medido; si aun así
+    discrepan más de DISCREPAN_C, su mediana (§5.12)."""
+    corr = [t - SESGO_MEDIDO.get(m, 0.0) for m, t in temps.items() if t is not None]
+    if not corr:
+        return None
+    if len(corr) >= 3 and max(corr) - min(corr) > DISCREPAN_C:
+        return statistics.median(corr)
+    return statistics.fmean(corr)
+
+
 def consenso(por_modelo: dict[str, dict[str, float | None]]) -> dict:
     """Consenso COTA en un instante y un punto.
 
@@ -116,7 +140,9 @@ def consenso(por_modelo: dict[str, dict[str, float | None]]) -> dict:
                 if v.get(clave) is not None}
 
     temps = col("temperatura")
-    t = mediana(list(temps.values()))
+    t = temperatura_consenso(temps)
+    # El acuerdo se mide sobre lo que dice cada modelo, sin corregir: es lo
+    # que la verificación ha medido con sus umbrales.
     ac = acuerdo_temperatura(list(temps.values()))
     inc = mediana(list(col("incertidumbre").values()))
 
@@ -138,10 +164,13 @@ def consenso(por_modelo: dict[str, dict[str, float | None]]) -> dict:
         "racha": _r(mediana(list(col("racha").values()))),
         "nubosidad": _r(mediana(list(col("nubosidad").values())), 0),
         "miembros": sorted(temps),
-        "metodo": ("mediana de los modelos" if len(temps) >= 3 else
-                   "media de los dos modelos (con dos, la mediana es la media)"
+        "metodo": ("media de los modelos corregidos de su sesgo medido"
+                   + (" (mediana: discrepan)" if ac.nivel == "discrepan" else "")
+                   if len(temps) >= 3 else
+                   "media de los dos modelos corregidos de su sesgo medido"
                    if len(temps) == 2 else
-                   "un solo modelo, sin contraste" if temps else "sin datos"),
+                   "un solo modelo, corregido de su sesgo medido, sin contraste"
+                   if temps else "sin datos"),
     }
 
 

@@ -68,6 +68,12 @@ no de este fichero.
 Uso:
   .venv/bin/python -m pipeline.nieve              # calibración y validación
   .venv/bin/python -m pipeline.nieve --exportar   # web/datos/nieve_zonas.json
+
+DESDE EL 2026-11-14 (v2) la producción ya no usa el índice de temperatura:
+`exportar()` calcula el estado con el balance de energía en la superficie
+(cota/balance_nieve.py) y el sol de cada ladera con las nubes previstas
+descontadas. El índice y su calibración se quedan aquí para poder comparar
+(medicion/transformacion_nieve.py los mide uno al lado del otro).
 """
 import json
 import math
@@ -604,11 +610,29 @@ def calibrar_multiestacion(codigos=ESTACIONES_NIEVE, verbose=True):
 
 
 def exportar():
-    """Estado de nieve por zona, cruzando sol/sombra real con la previsión."""
+    """Estado de la nieve por zona y hora con el balance de energía en la
+    superficie (cota/balance_nieve.py), sobre la previsión del motor COTA y el
+    sol real de cada ladera con las nubes previstas descontadas.
+
+    v2 (2026-11-14). Lo que cambia frente a la v1 (índice de temperatura):
+    - el sol cuenta de verdad: en el índice aportaba el 8 % de la fusión
+      (medido en el invierno 2026, §5.11); en el balance es la fuente
+      principal, así que la orientación y la sombra mandan;
+    - las nubes previstas se descuentan con la transmitancia MEDIDA (§5.10);
+      antes la radiación era siempre de cielo despejado;
+    - la noche cuenta: con cielo despejado la superficie se enfría por debajo
+      del aire y rehiela aunque el aire esté a +1 °C; cubierta, no;
+    - se calcula hora a hora en las 72 h de la previsión, desde las 00 de hoy,
+      y no sólo en las 24 h siguientes a la ejecución; los días desde la
+      última nevada salen de la previsión, no de un 6 fijo.
+    """
+    from cota import balance_nieve as BAL
+    from cota.consenso import fase as fase_en
+    from construccion import solar as S
+
     solar = json.loads((RAIZ / "datos_internos" / "solar_zonas.json").read_text())
     # La previsión sale del motor COTA (export_prevision.py), la misma que
-    # pinta la app. Antes venía de una rejilla de Open-Meteo, de modo que la
-    # nieve de las fichas y el tiempo de la montaña salían de fuentes distintas.
+    # pinta la app.
     prev = json.loads((DIR_DATOS / "prevision.json").read_text())
     pano = json.loads((DIR_DATOS / "panorama.json").read_text())
     sector_de = {l["nombre"]: l["sector"] for l in pano.get("lugares", [])}
@@ -642,72 +666,98 @@ def exportar():
     def mas_cercana(cotas, altitud):
         return min(cotas, key=lambda c: abs(c["m"] - altitud))
 
-    salida = {"generado_en": datetime.now(timezone.utc).isoformat(timespec="seconds"),
-              "modelo": ("índice de temperatura con radiación (familia Hock). "
-                         "Factores NO VALIDADOS: ver `validacion`"),
-              "factores": {"temperatura": FACTOR_TEMPERATURA,
-                           "radiacion": FACTOR_RADIACION,
-                           "unidades": ["mm/°C/h", "mm·m²/W/h"],
-                           "validados": FACTORES_VALIDADOS},
-              "validacion": (
-                  "Los factores de fusión NO están validados, y no se pueden "
-                  "validar con esta red. Medido contra seis estaciones y 109 "
-                  "días útiles (nieve.calibrar_multiestacion): r = 0,39 con "
-                  "CUALQUIER juego de factores, porque los factores mueven el "
-                  "sesgo y no la correlación. Lo que domina el espesor es el "
-                  "asentamiento: con cero horas-grado positivas el manto ya "
-                  "pierde 0,98 cm/día, y el deshielo fuerte sólo añade ~0,9 "
-                  "encima. Además el agua de fusión recongela dentro del "
-                  "manto en vez de salir. El observable correcto es el "
-                  "equivalente en agua (SWE) y la XEMA no lo mide. "
-                  "La versión anterior declaraba estos factores «calibrados "
-                  "contra el espesor medido en Bonaigua» con r = 0,815: eran "
-                  "16 días de UNA estación, y los mismos factores sobre seis "
-                  "dan r = 0,387."),
-              "asentamiento_medido_cm_dia": ASENTAMIENTO_MEDIDO_CM_DIA,
-              "asentamiento_aplicado": ASENTAMIENTO_APLICADO,
-              "asentamiento_nota": (
-                  "0,98 cm/día medidos en los días sin horas-grado positivas. "
-                  "NO se aplica: los factores de fusión ya absorben esa "
-                  "pérdida. Sin asentamiento el sesgo sobre las seis "
-                  "estaciones es +0,49 cm/día; sumándolo sube a +1,49."),
-              "aviso": ("Estimación del estado de la nieve a partir de modelo y relieve. "
-                        "No evalúa riesgo de aludes ni sustituye al parte oficial."),
-              "zonas": []}
+    def serie(c, k, h):
+        v = c["series"].get(k)
+        return None if v is None else v[h]
 
     horas = prev["horas_utc"]
     ahora = datetime.now(timezone.utc)
-    inicio = next((i for i, t in enumerate(horas)
-                   if datetime.fromisoformat(t.replace("Z", "+00:00")) >= ahora - timedelta(minutes=30)), 0)
-    from cota.consenso import fase as fase_en
+    instantes = [datetime.fromisoformat(t.replace("Z", "+00:00")) for t in horas]
+    actual = next((i for i, t in enumerate(instantes) if t >= ahora - timedelta(minutes=30)),
+                  len(instantes) - 1)
+
+    salida = {"generado_en": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+              "version": "2",
+              "modelo": ("Estimación del estado de la superficie de la nieve: balance de energía "
+                         "con el sol de cada ladera y las nubes previstas, sin validar contra "
+                         "observación"),
+              "metodo": (
+                  "Balance de energía en la superficie, hora a hora: sol sobre la ladera "
+                  "real (horizonte del MDT05) con las nubes previstas descontadas según lo "
+                  "medido en siete piranómetros de la XEMA; infrarrojo del cielo (Brutsaert "
+                  "y Konzelmann, con la nube baja); calor sensible y latente con el viento; "
+                  "y el calor que sube del manto. Si sobra energía con la superficie a 0 °C, "
+                  "funde; si falta, la superficie se enfría y rehiela. El estado sale del "
+                  "ciclo: polvo (nueva sin tocar), primavera (rehelada de noche y fundiendo "
+                  "en su punto), blanda (funde sin haber rehelado o ya pasada), dura "
+                  "(costra de rehielo) y transformada (vieja, sin fusión reciente)."),
+              "validado": False,
+              "validacion": (
+                  "La entrada sí está medida: temperatura del motor (error medio 1,1 °C en "
+                  "31 días de otoño) y radiación con nubes (error 88 W/m² frente a 193 sin "
+                  "descontarlas). El estado de la superficie no se puede validar con la XEMA: "
+                  "no mide su temperatura ni el agua de la nieve, y el espesor lo gobierna el "
+                  "asentamiento, no la fusión (medido en seis estaciones y 109 días: ningún "
+                  "modelo de fusión, tampoco éste, explica la pérdida de espesor mejor que el "
+                  "asentamiento por temperatura). Coeficientes de bibliografía; umbrales del "
+                  "estado, convención de COTA. Docs: COTA_MOUNTAIN_MODEL.md §5.10–5.11."),
+              "aviso": ("Estimación del estado de la nieve a partir de modelo y relieve. "
+                        "No evalúa riesgo de aludes ni sustituye al parte oficial."),
+              "horas_utc": horas,
+              "hora_actual": horas[actual],
+              "zonas": []}
+
     for z in solar["zonas"]:
         cotas = cotas_de(z)
         cerca = mas_cercana(cotas, z["altitud_m"])
-        historial = []
-        for h in range(inicio, min(inicio + 24, len(horas))):
-            t = datetime.fromisoformat(horas[h].replace("Z", "+00:00"))
+        serie_h, previas, ultima_nevada = [], [], None
+        for h, t in enumerate(instantes):
             temp = temperatura_en(cotas, z["altitud_m"], h)
-            viento = cerca["series"]["viento"][h]
+            if temp is None:
+                temp = previas[-1] if previas else 0.0
+            t_c = serie(cerca, "temperatura", h)
+            rocio_c = serie(cerca, "rocio", h)
+            # misma diferencia temperatura–rocío que en la cota de referencia
+            rocio = None if (rocio_c is None or t_c is None) else temp - (t_c - rocio_c)
+            viento = (serie(cerca, "viento", h) or 0.0) / 3.6
+            baja, media, alta = (serie(cerca, k, h) for k in ("nubosidadBaja", "nubosidadMedia", "nubosidadAlta"))
+            total = serie(cerca, "nubosidad", h)
+            k_nubes = S.transmitancia_nubes(total, baja, media, alta)
             # La fase se decide con la temperatura de LA ZONA, no la de la
             # cota de referencia: la cima puede nevar cuando la base llueve.
-            p = cerca["series"]["precipitacion"][h] or 0.0
-            nevada = p if p >= 0.1 and fase_en(temp) == "nieve" else 0.0
-            # radiación: la del relieve, no la de un plano horizontal
-            historial.append({
-                "temp_c": temp if temp is not None else 0.0,
-                "radiacion_wm2": _radiacion_zona(z, t),
-                "viento_ms": (viento or 0) / 3.6,
-                "nevada_cm": nevada,
-                "dias_desde_nevada": 6,
-            })
-        est = estado_nieve(historial)
-        est.update({"nombre": z["nombre"], "altitud_m": z["altitud_m"],
-                    "orientacion": z["orientacion"], "pendiente": z["pendiente_grados"],
-                    "horas_sol_hoy": list(z["dias"].values())[0]["horas_sol"]})
+            p = serie(cerca, "precipitacion", h) or 0.0
+            nevada = p * 1.0 if p >= 0.1 and fase_en(temp) == "nieve" else 0.0
+            if nevada >= 0.5:
+                ultima_nevada = h
+            dias = None if ultima_nevada is None else (h - ultima_nevada) / 24.0
+            # radiación media de la hora (la marca es el comienzo de la hora)
+            rad = _radiacion_zona(z, t + timedelta(minutes=30)) * k_nubes
+            t_manto = sum(previas[-24:]) / len(previas[-24:]) if previas else temp
+            sup = BAL.superficie(temp, rocio, viento, rad, BAL.albedo(dias),
+                                 BAL.nubosidad_efectiva(total, baja, media, alta),
+                                 z["altitud_m"], t_manto)
+            previas.append(temp)
+            serie_h.append({**sup, "nevada_cm": nevada, "viento10_ms": viento,
+                            "radiacion": rad, "k_nubes": k_nubes, "temp": temp})
+        estados = BAL.clasifica(serie_h)
+        est = dict(estados[actual])
+        est.update({
+            "nombre": z["nombre"], "altitud_m": z["altitud_m"],
+            "orientacion": z["orientacion"], "pendiente": z["pendiente_grados"],
+            "horas_sol_hoy": list(z["dias"].values())[0]["horas_sol"],
+            "energia_sol_hoy_kwh": round(sum(x["radiacion"] for x in serie_h[:24]) / 1000, 2),
+            "serie": {
+                "estado": [e["estado"] for e in estados],
+                "t_superficie": [round(x["t_superficie"], 1) for x in serie_h],
+                "fusion_mm_h": [round(x["fusion_mm_h"], 2) for x in serie_h],
+                "radiacion_wm2": [round(x["radiacion"]) for x in serie_h],
+                "transmitancia_nubes": [round(x["k_nubes"], 2) for x in serie_h],
+            },
+        })
         salida["zonas"].append(est)
         print(f"  {z['nombre']:26s} {z['altitud_m']:4d} m  {z['orientacion']:2s}  "
-              f"{est['estado']:14s} sol {est['horas_sol_hoy']:4.1f} h  "
-              f"fusión {est['fusion_24h_mm']:5.1f} mm")
+              f"{est['estado']:13s} sup {est['t_superficie']:+5.1f} °C  "
+              f"fusión 24 h {est['fusion_24h_mm']:5.1f} mm  sol hoy {est['energia_sol_hoy_kwh']:.1f} kWh/m²")
 
     destino = DIR_DATOS / "nieve_zonas.json"
     escribe_json(destino, salida, separators=(",", ":"))
@@ -715,7 +765,8 @@ def exportar():
 
 
 def _radiacion_zona(z, cuando_utc):
-    """Radiación en la ladera de la zona a esa hora, con su horizonte real."""
+    """Radiación de cielo despejado en la ladera de la zona a esa hora, con su
+    horizonte real. Las nubes se descuentan fuera (transmitancia medida)."""
     from construccion import solar as S
     alt, az = S.posicion_solar(cuando_utc, z["lat"], z["lon"])
     h = S.Terreno.horizonte_en(z["horizonte_grados"], az)

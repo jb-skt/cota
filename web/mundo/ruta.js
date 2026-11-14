@@ -26,6 +26,7 @@ import { posicionSolar } from './meteo.js';
 import { instanteDe } from './datos.js';
 import { partes, valoraCota, valoraEstacion, diasDisponibles, sueloDelDia, NIVELES, DIA_ESQUI } from './prevision.js';
 import { espera } from './afluencia.js';
+import { superficie, transmitanciaNubes, nubosidadEfectiva, ALBEDO_NUEVA, ALBEDO_DESCONOCIDA, REHIELO_C } from './balance.js';
 import { pestanasDia } from './ui.js';
 
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c =>
@@ -116,13 +117,21 @@ const cara = ori => CARAS[Math.floor((((ori % 360) + 360 + 45) % 360) / 90)];
 const RUMBO = ['norte', 'nordeste', 'este', 'sudeste', 'sur', 'sudoeste', 'oeste', 'noroeste'];
 const rumbo = d => RUMBO[Math.round(d / 45) % 8];
 
-// Energía solar directa acumulada en la ladera desde que sale el sol, en
-// kWh/m². Una cara al sol recibe ~0,6–0,8 kWh/m² por hora en temporada.
-// Nieve primavera: hace falta un rato de sol para que la costra se ablande
-// (0,4 ≈ media hora larga) y a partir de unas dos horas y media seguidas,
-// con aire templado, se vuelve pesada. Convención COTA.
-const ABLANDA_KWH = 0.4;
-const PESADA_KWH = 1.8;
+// Lo que transforma la nieve de cada pista sale del balance de energía en su
+// superficie (balance.js, el mismo de la nieve por zona), hora a hora desde
+// las 0 h: el sol de su ladera con las nubes previstas descontadas, el
+// infrarrojo del cielo, el aire y el viento. Da la fusión (mm de agua) y si
+// la superficie rehiela de noche. Desde el 2026-11-14; antes se sumaba la
+// energía del sol directo y se cortaba en 0,4 y 1,8 kWh/m², que no veía la
+// noche ni restaba bien las nubes.
+// Umbrales, en mm de agua fundidos en el día (convención COTA, sin validar):
+// la costra de la noche se ablanda con ~1 mm (unos 0,4 kWh/m² de sol en una
+// cara al sur) y pasa a pesada hacia los 8 (unas dos horas y media de sol
+// fuerte). La nieve nueva se apelmaza con 1 mm.
+const ABLANDA_MM = 1;
+const PESADA_MM = 8;
+const APELMAZA_MM = 1;
+const REHIELO_HORAS = 2;             // horas seguidas con la superficie ≤ −0,5 °C
 
 // Viento que mueve la nieve recién caída. Con rachas de 50 km/h o viento
 // medio de 30 la nieve suelta se transporta: se la lleva de las caras que dan
@@ -158,18 +167,21 @@ function horizonte(hz, az) {
 }
 
 /** Sol directo sobre un punto de la pista (W/m²), con sombra de relieve
- *  y nubosidad. 0 si el sol está tapado o la ladera mira al otro lado. */
-function solDirecto(m, fecha, nubosidad) {
+ *  y las nubes previstas en la cota `c` (sin cota, cielo despejado). 0 si el
+ *  sol está tapado o la ladera mira al otro lado. */
+function solDirecto(m, fecha, c) {
   const s = posicionSolar(fecha, m.lat, m.lon);
   if (s.altitud <= 0 || s.altitud <= horizonte(m.hz, s.azimut)) return 0;
   const a = s.altitud * RAD, p = m.pend * RAD;
   const inc = Math.sin(a) * Math.cos(p) + Math.cos(a) * Math.sin(p) * Math.cos((s.azimut - m.ori) * RAD);
   if (inc <= 0) return 0;
-  // Meinel con la transparencia calibrada en Bonaigua (solar.py)
-  const masa = 1 / Math.max(0.05, Math.sin(a));
-  const claro = 1361 * Math.pow(0.76, Math.pow(masa, 0.678));
-  const nubes = 1 - Math.min(0.92, Math.pow((nubosidad ?? 0) / 100, 1.3));
-  return claro * inc * nubes;
+  // Meinel con la transparencia medida en cinco estaciones de la XEMA y la
+  // masa de aire reducida por la altitud, como construccion/solar.py.
+  const masa = Math.exp(-(m.z ?? 2000) / 8435) / Math.max(0.05, Math.sin(a));
+  const claro = 1361 * Math.pow(0.75, Math.pow(masa, 0.678));
+  // Nubes: transmitancia medida contra los piranómetros de la XEMA (§5.10).
+  // La fórmula anterior, 1 − N^1,3, quitaba de más: −85 W/m² de media.
+  return claro * inc * transmitanciaNubes(c);
 }
 
 /** Primera y última hora con sol en la parte alta de la pista, cada 10 min,
@@ -180,9 +192,28 @@ function horasDeSol(p, fecha) {
   let entra = null, sale = null;
   for (let min = 6 * 60; min <= 20 * 60; min += 10) {
     const t = new Date(seis + (min - 360) * 60000);
-    if (solDirecto(m, t, 0) > 50) { if (entra == null) entra = min; sale = min; }
+    if (solDirecto(m, t, null) > 50) { if (entra == null) entra = min; sale = min; }
   }
   return { entra, sale };
+}
+
+/** Cielo que ve la pista (0–1), del horizonte de sus muestras: controla la
+ *  luz difusa, como `factor_vista_cielo` de solar.py. */
+const CIELO = new WeakMap();
+function cieloVisible(p) {
+  let v = CIELO.get(p);
+  if (v == null) {
+    v = p.muestras.reduce((a, m) => a + m.hz.reduce((b, h) => b + Math.cos(h * RAD) ** 2, 0) / m.hz.length, 0)
+      / p.muestras.length;
+    CIELO.set(p, v);
+  }
+  return v;
+}
+
+/** Luz difusa sobre la pista (W/m²) con las nubes de la cota `c`. */
+function solDifuso(p, altSol, c) {
+  if (altSol <= 0) return 0;
+  return 0.13 * 1361 * Math.sin(altSol * RAD) * cieloVisible(p) * transmitanciaNubes(c);
 }
 
 const hhmm = min => {
@@ -262,29 +293,34 @@ function regimen(doc, fecha, normaliza) {
  *  detrás (sotavento). */
 const frente = (ori, de) => Math.abs(((ori - de + 540) % 360) - 180);
 
-function estadoNieve(reg, p, energia, t) {
+/** Estado de la nieve de una pista a una hora. `b`: su balance del día hasta
+ *  esa hora (balance.js): `fusion`, mm de agua fundidos desde las 0 h, y
+ *  `rehelo`, si la superficie rehieló de noche antes de empezar a fundir. */
+function estadoNieve(reg, p, b) {
   const v = reg.viento[p.sector];
   const expuesta = p.z_alta >= EXPUESTA_DESDE_M && (p.bosque ?? 0) < 0.3;
   if (reg.id === 'nueva') {
     if (v?.transporte && expuesta && v.de != null) {
       const f = frente(p.orientacion, v.de);
       if (f < 60) return 'venteada';
-      if (f > 120) return energia >= 0.8 && (t ?? 0) > -2 ? 'apelmazada' : 'acumulada';
+      if (f > 120) return b.fusion >= APELMAZA_MM ? 'apelmazada' : 'acumulada';
       return 'irregular';
     }
-    if (energia >= 0.8 && (t ?? 0) > -2) return 'apelmazada';
-    return 'polvo';
+    return b.fusion >= APELMAZA_MM ? 'apelmazada' : 'polvo';
   }
   if (reg.id === 'fria') {
     // Sin nieve nueva, un vendaval deja las caras expuestas duras y pulidas.
     if (v && v.racha >= 60 && expuesta && v.de != null && frente(p.orientacion, v.de) < 60) return 'venteada';
-    return 'fria';
+    // Con el aire frío, la ladera que no funde guarda la nieve fría; la que
+    // el sol sí hace fundir (una cara al sur en marzo) se transforma igual.
+    if (b.fusion < ABLANDA_MM) return 'fria';
   }
-  // primavera
-  if ((t ?? 0) >= 9) return 'pesada';
-  if (energia < ABLANDA_KWH) return (t ?? 0) < 2 ? 'dura' : 'blanda';
-  if (energia < PESADA_KWH) return 'punto';
-  return (t ?? 0) > 2 ? 'pesada' : 'punto';
+  // Ciclo de la nieve primavera. Sin rehielo de noche (cubierto o templado)
+  // la nieve amanece húmeda: blanda, y pesada en cuanto funde un rato.
+  if (!b.rehelo) return b.fusion >= PESADA_MM ? 'pesada' : 'blanda';
+  if (b.fusion < ABLANDA_MM) return 'dura';
+  if (b.fusion < PESADA_MM) return 'punto';
+  return 'pesada';
 }
 
 /* ------------------------------------------------------------- el grafo */
@@ -493,30 +529,47 @@ export function calculaRuta(doc, pano, sol, normaliza,
   const indices = [];
   for (let i = 0; i < doc.horas.length; i++) {
     const p = partes(doc.horas[i]);
-    if (p.fecha === fecha && p.hora >= 7 && p.hora <= DIA_ESQUI.hasta) indices.push(i);
+    // Desde las 0 h: la noche decide si la nieve rehiela.
+    if (p.fecha === fecha && p.hora <= DIA_ESQUI.hasta) indices.push(i);
   }
   if (!indices.length || !parking) return null;
   if (g.cerrado.has(parking.id)) return { regimen: null, items: [], nivel: nv, resumen: null,
     titular: `El primer remonte desde ${entrada.etq}, ${parking.nombre}, está cerrado según el parte. Elige otro punto de partida.` };
   const reg = regimen(doc, fecha, normaliza);
 
-  // Nota de cada pista a cada hora. Desde las 7 se acumula el sol.
-  const energia = new Map(pistas.map(p => [p, 0]));
+  // Nota de cada pista a cada hora. Desde las 0 h se lleva el balance de su
+  // superficie: fusión del día, horas seguidas helada y si rehieló.
+  const albedo = reg.id === 'nueva' ? ALBEDO_NUEVA : ALBEDO_DESCONOCIDA;
+  const bal = new Map(pistas.map(p => [p, { fusion: 0, frio: 0, rehelo: false, temps: [] }]));
   const porHora = new Map();          // hora -> { i, hora, pista: Map(p -> {...}) }
   for (const i of indices) {
     const hora = partes(doc.horas[i]).hora;
     const est = normaliza(doc, i);
     const t = new Date(instanteDe(doc.horas[i], doc.zona_horaria).getTime() + 30 * 60000);
     const pista = new Map();
+    const altSol = pistas.length ? posicionSolar(t, pistas[0].muestras[0].lat, pistas[0].muestras[0].lon).altitud : 0;
     for (const p of pistas) {
       const sec = est.sectores[p.sector];
       if (!sec) continue;
-      const nub = cercana(sec, p.z_alta).nubosidad;
-      const w = p.muestras.reduce((a, m) => a + solDirecto(m, t, nub), 0) / p.muestras.length;
-      energia.set(p, energia.get(p) + w / 1000);
+      const zMedia = (p.z_alta + p.z_baja) / 2;
+      const c = cercana(sec, zMedia);
+      const w = p.muestras.reduce((a, m) => a + solDirecto(m, t, c), 0) / p.muestras.length;
+      const temp = temperaturaA(sec, zMedia);
+      const b = bal.get(p);
+      if (temp != null) {
+        const rocio = c.rocio != null && c.temperatura != null ? temp - (c.temperatura - c.rocio) : null;
+        const tManto = b.temps.length ? b.temps.reduce((x, y) => x + y, 0) / b.temps.length : temp;
+        const s = superficie(temp, rocio, (c.viento ?? 0) / 3.6, w + solDifuso(p, altSol, c), albedo,
+          nubosidadEfectiva(c), zMedia, tManto);
+        b.temps.push(temp);
+        b.fusion += s.fusion;
+        b.frio = s.tSup <= REHIELO_C ? b.frio + 1 : 0;
+        // Rehielo: la superficie pasa al menos dos horas helada antes de que
+        // empiece a fundir ese día.
+        if (b.frio >= REHIELO_HORAS && b.fusion < ABLANDA_MM) b.rehelo = true;
+      }
       if (hora < DIA_ESQUI.desde || hora >= DIA_ESQUI.hasta) continue;
-      const temp = temperaturaA(sec, (p.z_alta + p.z_baja) / 2);
-      const e = estadoNieve(reg, p, energia.get(p), temp);
+      const e = estadoNieve(reg, p, b);
       const tiempo = tiempoEnPista(sec, p);
       let nota = ESTADOS[e].nota * POR_TIEMPO[tiempo.nivel];
       if (reg.id === 'fria' && w > 150) nota += 0.2;            // al sol se está mejor
@@ -1451,8 +1504,11 @@ export function pintaRuta(cont, doc, pano, sol, normaliza, op) {
       <ol class="rt-linea">${ruta.items.map(x => itemHtml(x, sel)).join('')}</ol>
     </div>
     <section class="rt-saber" aria-label="Lo que el plan no sabe">${saber}
-    <p class="pv-nota">Criterio COTA, sin validar contra observación. El estado de la nieve se estima con el sol que
-      recibe cada ladera (relieve real del MDT05, con la sombra de los picos), la temperatura a su altitud y el viento:
+    <p class="pv-nota">Criterio COTA, sin validar contra observación. El estado de la nieve se estima con un balance de
+      energía en su superficie, hora a hora desde la medianoche: el sol que recibe cada ladera (relieve real del MDT05,
+      con la sombra de los picos y las nubes previstas descontadas según lo medido en la XEMA), el frío que irradia la
+      nieve hacia el cielo de noche, la temperatura a su altitud y el viento. Así se sabe si la nieve rehiela por la noche
+      y cuánto la ablanda el sol después; y con viento:
       tras una nevada, rachas de ${TRANSPORTE_RACHA} km/h o más barren las caras expuestas por encima de
       ${EXPUESTA_DESDE_M.toLocaleString('es-ES')} m y acumulan la nieve detrás. Nadie repite más de ${REPITE} veces la
       misma pista o el mismo remonte salvo con condiciones excepcionales. Tiempos: subida por la longitud y el tipo de

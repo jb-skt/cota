@@ -153,7 +153,7 @@ def acierto_precipitacion(vs: list[dict], variantes) -> dict:
 
 def resume_acierto(vs: list[dict], modelos, plazos) -> dict:
     """Tasa de acierto global y, para el consenso COTA, por plazo."""
-    var_t = tuple(modelos) + ("cota_mediana", "media_simple")
+    var_t = tuple(modelos) + ("cota_publicada", "cota_mediana", "media_simple")
     var_vp = tuple(modelos) + ("cota_mediana",)
     r = {
         "criterio": {
@@ -181,7 +181,9 @@ def resume_acierto(vs: list[dict], modelos, plazos) -> dict:
 
 def _cota(sub: list[dict]) -> dict:
     """El acierto del consenso COTA en un subconjunto de casos."""
-    return {"temperatura": acierto_temperatura(sub, ("cota_mediana",))["cota_mediana"],
+    # La temperatura, la publicada (v1.1 de cota/consenso.py); viento y
+    # precipitación siguen siendo la mediana de los modelos.
+    return {"temperatura": acierto_temperatura(sub, ("cota_publicada",))["cota_publicada"],
             "viento": acierto_viento(sub, ("cota_mediana",))["cota_mediana"],
             "precipitacion": acierto_precipitacion(sub, ("cota_mediana",))["cota_mediana"]}
 
@@ -232,7 +234,7 @@ def resumen_web(r: dict, dias_para_decidir: int) -> dict:
         "estaciones": len(r["por_estacion"]),
         "criterio": a["criterio"],
         "cota": {
-            "temperatura": {**t["cota_mediana"], "mae_c": r["global"]["cota_mediana"]["mae"]},
+            "temperatura": {**t["cota_publicada"], "mae_c": r["global"]["cota_publicada"]["mae"]},
             "viento": vi["cota_mediana"],
             "precipitacion": p["cota_mediana"],
         },

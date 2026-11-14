@@ -39,7 +39,11 @@ CONSTANTE_SOLAR = 1361.0  # W/m2
 # Transparencia atmosferica del modelo de Meinel. El 0.7 de manual es para
 # atmosfera estandar a nivel del mar; aqui se calibra contra la irradiancia
 # real medida en Bonaigua a 2.262 m (ver calibrar()).
-TRANSPARENCIA = 0.76  # calibrado contra Bonaigua Z1 (feb 2026): sesgo -17 W/m2
+# 0,76 salía de Bonaigua en febrero de 2026. Medido el 2026-11-14 en cinco
+# estaciones de la XEMA y cinco meses (medicion/radiacion.py, §5.10): 0,75
+# ponderado (enero 0,76, febrero 0,755, marzo 0,749, octubre 0,729, noviembre
+# 0,750). Con 0,76 el despejado salía 5–24 W/m² alto según la estación.
+TRANSPARENCIA = 0.75
 N_AZIMUTES = 72           # cada 5 grados
 ALCANCE_HORIZONTE_M = 8000
 PASOS_HORIZONTE = 90
@@ -103,9 +107,17 @@ def posicion_solar(cuando_utc, lat, lon):
     else:
         ca = (math.sin(lat_r) * cos_cenit - math.sin(dec_r)) / den
         ca = max(-1.0, min(1.0, ca))
-        azimut = math.degrees(math.acos(ca))
+        # NOAA da el ángulo medido desde el SUR: hay que llevarlo a 0 = N.
+        # Hasta el 2026-11-14 aquí se hacía `360 − ángulo` por la tarde y nada
+        # por la mañana, que refleja el sol de norte a sur (a mediodía decía
+        # 355° en vez de 185°): las laderas sur salían en sombra y las norte al
+        # sol. No se notaba en la validación porque el piranómetro de Bonaigua
+        # está en plano y ahí el azimut no cuenta. Ver §5.10.
+        angulo = math.degrees(math.acos(ca))
         if angulo_horario > 0:
-            azimut = 360 - azimut
+            azimut = angulo + 180
+        else:
+            azimut = 540 - angulo
     return altura, azimut % 360
 
 
@@ -211,6 +223,32 @@ def radiacion(altura_sol, altitud_m, incidencia_cos, iluminado, vista_cielo):
     directa = directa_normal * max(0.0, incidencia_cos) * (1.0 if iluminado else 0.0)
     difusa = 0.13 * CONSTANTE_SOLAR * math.sin(math.radians(altura_sol)) * vista_cielo
     return directa + difusa, directa, difusa
+
+
+# Transmitancia de las nubes: qué fracción de la radiación de cielo despejado
+# llega con la nubosidad que PREVÉN los modelos (mediana de GFS, IFS e
+# ICON-EU por niveles). Ajustada el 2026-11-14 contra la irradiancia medida en
+# los siete piranómetros de la XEMA, 3.999 horas de 27 días, plazo ≤ 48 h, y
+# validada fuera de muestra (días pares ↔ impares): error 193 → 88 W/m²
+# frente a no descontar las nubes, y 139 → 88 frente a la fórmula que usaba el
+# plan del día. La nube baja es la que manda; la alta (cirros) apenas resta.
+# Mide la global en plano horizontal: aplicarla igual a la directa y a la
+# difusa de una ladera es aproximación. Ver medicion/radiacion.py y §5.10.
+NUBES_BAJA, NUBES_MEDIA, NUBES_ALTA = 0.615, 0.072, 0.171
+# Sin niveles (sólo la total): k = 1 − 0,53·N^0,5, peor (MAE 106 W/m²).
+NUBES_TOTAL_A, NUBES_TOTAL_B = 0.52, 0.5
+
+
+def transmitancia_nubes(total=None, baja=None, media=None, alta=None):
+    """Fracción (0–1) de la radiación despejada que llega con esa nubosidad
+    prevista (%). Sin ningún dato de nubes, 1: cielo despejado, y se dice."""
+    if baja is not None or media is not None or alta is not None:
+        k = 1.0 - (NUBES_BAJA * (baja or 0.0) + NUBES_MEDIA * (media or 0.0)
+                   + NUBES_ALTA * (alta or 0.0)) / 100.0
+        return min(1.0, max(0.0, k))
+    if total is None:
+        return 1.0
+    return min(1.0, max(0.0, 1.0 - NUBES_TOTAL_A * (max(0.0, total) / 100.0) ** NUBES_TOTAL_B))
 
 
 def coseno_incidencia(altura_sol, azimut_sol, pendiente, orientacion):

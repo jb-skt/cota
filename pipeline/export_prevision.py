@@ -19,7 +19,8 @@ Qué hace, en orden, para cada uno de los doce puntos de Baqueira:
    escala logarítmica). La precipitación y las rachas NO se interpolan: el
    modelo las da para el intervalo entre pasos, y ese valor vale para cada
    hora del intervalo. Nunca se rellena un hueco de más de 3 h.
-4. **Consenso COTA** por mediana (`cota/consenso.py`): temperatura,
+4. **Consenso COTA** (`cota/consenso.py`): la temperatura, media de los
+   modelos corregidos de su sesgo medido (mediana si discrepan); por mediana
    precipitación y su fase en la cota, viento, rachas y nubosidad. La
    visibilidad, por mediana en escala logarítmica, que con dos modelos es la
    media geométrica: 200 m y 20 km dan 2 km, no 10 km, que escondería la
@@ -483,12 +484,12 @@ def main(estacion: str = PILOTO) -> None:
         # Se muestra tal cual en el pie de la portada: sin «·» (docs/GUIA_EDITORIAL.md).
         "atribucion": "Motor COTA con datos de " + "; ".join(c.replace(" · ", ", ") for c in citas),
         "metodo": ("Consenso COTA: cada modelo se baja a la cota real con su perfil "
-                   "vertical y se combinan por mediana. GFS cada hora; IFS e ICON-EU "
+                   "vertical, se corrige de su sesgo medido y se combinan. GFS cada hora; IFS e ICON-EU "
                    "cada 3 h, interpolados en el tiempo entre pasos publicados."),
         "aviso_modificacion": ("Valores modificados por COTA: bajados de cota, "
-                               "interpolados en el tiempo y combinados por mediana."),
+                               "interpolados en el tiempo, corregidos de su sesgo medido y combinados."),
         "variables": {
-            "temperatura": "Mediana de los modelos, cada uno bajado a la cota real.",
+            "temperatura": "Media de los modelos, cada uno bajado a la cota real y corregido de su sesgo medido; si discrepan más de 3,5 °C, su mediana.",
             "rocio": "Derivado: temperatura en la cota menos la diferencia temperatura–rocío mediana de los modelos.",
             "viento": "Mediana de los modelos en su celda, a 10 m. Sin ajuste por exposición.",
             "rachas": "Mediana de las rachas de los modelos.",
@@ -518,10 +519,10 @@ def main(estacion: str = PILOTO) -> None:
                        "(temperatura, viento, nubes, visibilidad, isocero) es el paso "
                        "publicado de cada modelo, sin interpolar; precipitación y nieve "
                        "son el total del bloque, y la racha la máxima. Mismo descenso a "
-                       "la cota y mediana que las horas. Un bloque con menos de "
+                       "la cota y el mismo consenso que las horas. Un bloque con menos de "
                        f"{MIN_MIEMBROS_LARGO} modelos no se publica. ICON-EU llega a 120 h; "
-                       "desde ahí sólo quedan GFS e IFS, y la mediana de dos modelos es su "
-                       "media, con errores correlacionados: por eso se rotula y se da el "
+                       "desde ahí sólo quedan GFS e IFS, y el consenso es su media "
+                       "corregida de sesgo, con errores correlacionados: por eso se rotula y se da el "
                        "rango entre modelos. Del IFS sólo se usan las pasadas 00 y 12Z, las "
                        "que llegan a 360 h."),
             "tendencia": (f"Desde el día {DIA_TENDENCIA}: resumen por día de los cuatro "
