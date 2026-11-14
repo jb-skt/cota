@@ -96,7 +96,7 @@ input, select, textarea { font-size: 16px; }
   position: sticky; top: 0; z-index: 30;
 }
 .mu-marca { display: flex; align-items: center; gap: 9px; flex: none; }
-.mu-marca svg { width: 27px; height: 22px; display: block; color: #fff; }
+.mu-marca svg { width: 44px; height: 23px; display: block; color: #fff; }   /* símbolo del libro, 200×105 */
 .mu-marca span { font-family: var(--fuente-titulo); font-weight: 400; letter-spacing: 6px; font-size: 19px; }
 .mu-marca small { font-size: 10px; color: #8FA8BE; font-weight: 600; letter-spacing: .2px; }
 .mu-nav { display: flex; gap: clamp(12px, 1.8vw, 26px); font-size: 12.5px; font-weight: 650; color: #AFC2D3; margin-left: auto; }
@@ -203,11 +203,8 @@ input, select, textarea { font-size: 16px; }
 
 .mu-zonas { position: absolute; inset: 0; z-index: 5; pointer-events: none; }
 .mu-zona { position: absolute; top: 0; bottom: 0; background: none; border: 0; padding: 0; transition: background .2s; }
-.mu-zona[data-activo="si"] { background: rgba(255,255,255,.08); }
-.mu-zona[data-sel="si"] {
-  background: rgba(103,200,235,.12);
-  box-shadow: inset 2px 0 0 rgba(103,200,235,.5), inset -2px 0 0 rgba(103,200,235,.5);
-}
+/* Desde el 2026-11-14 la montaña no se ilumina al pasar por una tarjeta ni
+   al elegir un sector (lo pidió Javier): sólo se marca la tarjeta. */
 
 /* --- capa de información sobre el cielo -------------------------------- */
 .mu-hero__capa { position: absolute; inset: 0; z-index: 6; pointer-events: none; }
@@ -665,6 +662,11 @@ input, select, textarea { font-size: 16px; }
 .pv-pegas__pista::after { content: ''; position: absolute; left: 3px; right: 3px; top: 50%; height: 1px; background: var(--linea); z-index: -1; }
 .pv-pegas__sel { display: none; grid-row: 1; grid-column: var(--sel); justify-self: center; align-self: stretch; width: 2px; margin: -3px 0; background: var(--senal); opacity: .55; pointer-events: none; }
 .pv-pegas[data-sel] .pv-pegas__sel { display: block; }
+/* Sector sin pegas en todo el día: lo dice en su fila, con el símbolo del
+   libro (cap. 9) en el color de «abierto». */
+.pv-pegas__bien { grid-row: 1; grid-column: 1 / -1; align-self: center; justify-self: start; display: inline-flex; align-items: center; gap: 5px;
+  margin-left: 6px; padding: 2px 8px; border-radius: 5px; background: var(--papel); font-size: 12px; font-weight: 650; color: #11693A; }
+.pv-pegas__bien .ico { color: var(--abierto); flex: none; }
 .pv-pega {
   grid-row: 1; align-self: center; z-index: 1; display: flex; align-items: center; gap: 7px; min-width: 0; height: 30px; padding: 0 10px;
   border-radius: 6px; background: var(--hielo); border: 1px solid #C9D8E3; color: var(--piedra);
@@ -1259,3 +1261,25 @@ input, select, textarea { font-size: 16px; }
   .mu-estado { max-width: none; padding: 5px 9px; }
   .mu-estado__t { white-space: nowrap; font-size: 11px; }
 }
+
+/* Sector elegido, como sección de la página (ui.js → pintaPanel). Antes era
+   una ventana flotante (.mu-panel); conserva la clase para el estilo de lo de
+   dentro y anula aquí la posición fija. */
+.mu-sector.mu-panel {
+  position: static; width: auto; max-height: none; overflow: visible;
+  border: 0; border-top: 1px solid var(--linea); border-radius: 0; box-shadow: none;
+  background: var(--carta); padding: 30px var(--gutter) 30px;
+  scroll-margin-top: 70px;
+}
+.mu-sector:focus { outline: none; }
+.mu-sector__cab { position: relative; padding-right: 54px; }
+.mu-sector__cab .mu-cap__tit { display: flex; align-items: center; gap: 12px; }
+.mu-sector__cab .mu-panel__ico { color: var(--marino); line-height: 0; }
+.mu-sector__cab .mu-cerrar { position: absolute; right: 0; top: 0; }
+.mu-sector__cols { display: grid; gap: 4px 40px; max-width: 1240px; }
+@media (min-width: 900px) { .mu-sector__cols { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; } }
+.mu-sector__b > :first-child { border-top: 1px solid var(--linea); }
+@media (max-width: 1000px) { .mu-sector.mu-panel { left: auto; right: auto; scroll-margin-top: 100px; } }
+/* Entra con un fundido corto; sin desplazamiento propio, que ya baja la página. */
+@starting-style { .mu-sector.mu-panel { opacity: 0; transform: none; } }
+#chipsSector { scroll-margin-top: 104px; }

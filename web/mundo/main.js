@@ -288,7 +288,6 @@ function pintaTodo() {
     `La posición del astro sobre la panorámica es aproximada: en una proyección ` +
     `paralela no existe una posición exacta en pantalla.`;
 
-  for (const z of $('zonas').children) z.dataset.sel = z.dataset.sector === app.sector ? 'si' : 'no';
   if (app.sector) ui.pintaPanel($('panelSector'), estado.sectores[app.sector],
                                 app.pano, operativa, luz);
   else $('panelSector').hidden = true;
@@ -540,20 +539,52 @@ function iniciaEditor() {
   });
 }
 
-/** Abre o cierra el panel de un sector. Al abrirlo el foco entra en el
- *  panel, para que el teclado y el lector de pantalla lleguen a él; al
- *  cerrarlo vuelve al control que lo abrió. */
+/** Elige un sector: se marca su tarjeta (la montaña no se ilumina), se
+ *  pinta su sección y la página baja hasta ella. Pulsar otra vez la misma
+ *  tarjeta vuelve a bajar. El foco entra en la sección para el teclado y el
+ *  lector de pantalla; al cerrarla vuelve a la tarjeta. */
 function seleccion(id) {
-  if (app.sector === id) { cierraPanel(); return; }
   const a = document.activeElement;
-  // Se abre desde las tarjetas del hero o, en el teléfono, la rejilla de
-  // debajo (el mapa no se pulsa): al cerrar, el foco vuelve al mismo sitio.
+  // Desde las tarjetas del hero o, en el teléfono, la rejilla de debajo.
   const desde = a?.closest?.('#resumenes, #chipsSector');
   app.abridor = desde ? `#${desde.id} button[data-sector="${id}"]` : null;
-  app.sector = id;
-  ponSectorPrev(id);
-  repinta();
+  if (app.sector !== id) {
+    app.sector = id;
+    ponSectorPrev(id);
+    repinta();
+  }
   $('panelSector').focus({ preventScroll: true });
+  bajaA($('panelSector'));
+}
+
+/** Desplazamiento suave hasta una sección, con la curva del movimiento de la
+ *  interfaz (aceleración y frenada suaves, entre 0,45 y 0,9 s según la
+ *  distancia). Se hace a mano porque el desplazamiento nativo cambia de ritmo
+ *  según el navegador. Se para si la persona mueve la página; sin movimiento
+ *  si lo pide el sistema (libro §15). */
+function bajaA(el) {
+  cancelAnimationFrame(app.bajando ?? 0);
+  const margen = parseFloat(getComputedStyle(el).scrollMarginTop) || 0;
+  const desde = scrollY;
+  const destino = Math.min(document.documentElement.scrollHeight - innerHeight,
+                           Math.max(0, el.getBoundingClientRect().top + scrollY - margen));
+  const d = destino - desde;
+  if (Math.abs(d) < 2) return;
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) { scrollTo({ top: destino, behavior: 'instant' }); return; }
+  const dur = Math.min(900, 450 + Math.abs(d) * 0.3);
+  const curva = t => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2);
+  let parado = false;
+  const para = () => { parado = true; };
+  for (const ev of ['wheel', 'touchstart', 'keydown']) addEventListener(ev, para, { once: true, passive: true });
+  const t0 = performance.now();
+  const paso = ahora => {
+    if (parado) return;
+    const t = Math.min(1, (ahora - t0) / dur);
+    scrollTo({ top: desde + d * curva(t), behavior: 'instant' });
+    if (t < 1) app.bajando = requestAnimationFrame(paso);
+    else for (const ev of ['wheel', 'touchstart', 'keydown']) removeEventListener(ev, para);
+  };
+  app.bajando = requestAnimationFrame(paso);
 }
 
 function cierraPanel() {
@@ -562,7 +593,10 @@ function cierraPanel() {
     || a.closest?.('#resumenes, #chipsSector');
   app.sector = null;
   repinta();
-  if (volver && app.abridor) document.querySelector(app.abridor)?.focus({ preventScroll: true });
+  // Cerrar devuelve a las tarjetas, con el mismo movimiento que al bajar.
+  const tarjeta = app.abridor && document.querySelector(app.abridor);
+  if (tarjeta) bajaA(tarjeta.closest('#chipsSector') || $('hero'));
+  if (volver && tarjeta) tarjeta.focus({ preventScroll: true });
 }
 
 /* ------------------------------------------------------------- estación */
@@ -589,7 +623,7 @@ function pintaEstacion(est) {
  *  cuando la página ya tiene su altura, salvo que la persona ya se haya
  *  movido por su cuenta. */
 function vuelveAlAncla() {
-  const id = decodeURIComponent(location.hash.slice(1));
+  const id = decodeURIComponent(location.hash.slice(1)) || (app.sector ? 'panelSector' : '');
   const el = id && id !== 'hero' ? document.getElementById(id) : null;
   if (!el) return;
   let movido = false;
@@ -634,17 +668,9 @@ async function inicia() {
   app.mundo = new Mundo($('escena'), app.pano, app.sup, paquete.laminas);
   window.__mundo = app.mundo;   // sonda para ver_mundo.js / perfilado
 
+  // La montaña no se ilumina al pasar por una tarjeta ni al elegir un sector
+  // (Javier, 2026-11-14): sólo se marca la tarjeta.
   construyeZonas(app.pano, $('zonas'));
-  // Pasar por la tarjeta de un sector lo ilumina en la montaña.
-  const marcaZona = id => {
-    for (const z of $('zonas').children) {
-      if (z.dataset.sel !== 'si') z.dataset.activo = z.dataset.sector === id ? 'si' : 'no';
-    }
-  };
-  for (const tipo of ['pointerover', 'focusin']) {
-    $('resumenes').addEventListener(tipo, e => marcaZona(e.target.closest('[data-sector]')?.dataset.sector ?? null));
-  }
-  for (const tipo of ['pointerleave', 'focusout']) $('resumenes').addEventListener(tipo, () => marcaZona(null));
 
   if (!app.prevision) {
     // Se conserva el relieve y se dice que no hay meteorología. Nunca se
@@ -681,7 +707,8 @@ async function inicia() {
   $('panelSector').addEventListener('click', e => {
     if (e.target.closest('#cerrarPanel')) cierraPanel();
   });
-  addEventListener('keydown', e => {
+  // Escape cierra el sector sólo si el foco está dentro: ya no es una ventana.
+  $('panelSector').addEventListener('keydown', e => {
     if (e.key === 'Escape' && app.sector) cierraPanel();
   });
   ui.teclasDeGrupo(document);

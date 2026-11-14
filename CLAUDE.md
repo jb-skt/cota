@@ -214,6 +214,15 @@ meteorológico), `docs/PARTE.md` (el parte de Baqueira, preparado y sin conectar
   archiva en la rama `verificacion`; `medicion/verificacion_meteoaran.py`
   mide las dos cotas de nieve. Medido: COTA la pone ~340 m más alta; la XEMA
   no decide quién acierta.
+- **Sector como sección de la página** (2026-11-14, lo pidió Javier): pulsar
+  una tarjeta de sector ya no abre una ventana flotante ni ilumina la montaña;
+  marca la tarjeta y la página baja con un movimiento suave
+  (`main.js → bajaA`, curva de aceleración y frenada, 0,45–0,9 s) hasta
+  `#panelSector`, una sección entre la barra de «Momento» y «El día» con todo
+  lo que tenía la ventana, en dos columnas en escritorio. Cerrar vuelve a las
+  tarjetas. «Dónde y cuándo hay pegas» enseña siempre una fila por sector; si
+  un sector no tiene pegas, «Todo bien». Cabecera con el símbolo del libro
+  (cinco curvas de nivel), el mismo del icono.
 - **Arreglos previos al lanzamiento** (2026-11-14,
   `docs/REVISION_USABILIDAD_2026-11-14.md`): los enlaces a `#hoy` y
   `#prevision` desde otra página vuelven al ancla tras pintar

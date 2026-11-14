@@ -299,15 +299,18 @@ export function pintaPanel(panel, sec, pano, operativa, luz) {
       <div class="mu-cota__t">${c.temperatura == null ? '—' : Math.round(c.temperatura) + '°'}</div>
     </div>`;
   };
+  // Sección de la página (no ventana): cabecera de capítulo como «El día» y,
+  // en pantalla ancha, dos columnas: el tiempo por cota a la izquierda; el
+  // parte, las pistas y los remontes a la derecha.
   panel.innerHTML = `
-    <div class="mu-panel__cab">
-      <div>
-        <h2 id="panelTitulo" translate="no">${esc(s.nombre)}</h2>
-        <div class="mu-cota__ref">${esc(sec.titular)}</div>
-      </div>
-      <span class="mu-panel__ico">${iconoLineal(iconoSector(sec, luz.esNoche), 30)}</span>
-      <button class="mu-cerrar" type="button" id="cerrarPanel" aria-label="Cerrar">×</button>
-    </div>
+    <header class="mu-cap mu-sector__cab">
+      <p class="mu-cap__kick">Sector</p>
+      <h2 class="mu-cap__tit" id="panelTitulo"><span class="mu-panel__ico">${iconoLineal(iconoSector(sec, luz.esNoche), 34)}</span><span translate="no">${esc(s.nombre)}</span></h2>
+      <p class="mu-cap__ent">${esc(mayus(sec.titular))}</p>
+      <button class="mu-cerrar" type="button" id="cerrarPanel" aria-label="Cerrar el sector">×</button>
+    </header>
+    <div class="mu-sector__cols">
+    <div class="mu-sector__a">
     ${fila('alta', 'Alta')}${fila('media', 'Media')}${fila('baja', 'Base')}
     ${op.parte?.sensores?.length ? '' : `<div class="mu-cota">
       <div><div class="mu-cota__n">Nieve</div></div>
@@ -328,8 +331,12 @@ export function pintaPanel(panel, sec, pano, operativa, luz) {
         ${sec.cotaNieve != null ? `Cota de nieve estimada en <b>${miles(sec.cotaNieve)} m</b> (isocero a ${miles(sec.congelacion)} m).` : ''}
       </div>
     </div>
+    </div>
+    <div class="mu-sector__b">
     ${op.parte?.sensores?.length ? parteSector(op.parte) : ''}
-    ${op.parte ? inventarioParte(s, op.parte) : inventarioSector(s, pano, op)}`;
+    ${op.parte ? inventarioParte(s, op.parte) : inventarioSector(s, pano, op)}
+    </div>
+    </div>`;
   panel.hidden = false;
 }
 
