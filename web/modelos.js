@@ -522,6 +522,7 @@ const ModelosPantalla = (() => {
       <div class="mo-datos">${datos.join('')}</div>
       ${seguimiento()}
       ${meteocat()}
+      ${meteoaran()}
       <details class="mo-avisos"><summary>Lo que todavía no sabemos</summary><ul>${(st.doc.avisos || []).map(t => `<li>${esc(t)}</li>`).join('')}</ul></details>
     </section>`;
   }
@@ -594,6 +595,17 @@ const ModelosPantalla = (() => {
         <thead><tr><th scope="col">Hora</th><th scope="col">Temp. Meteocat °C</th><th scope="col">Temp. COTA °C</th><th scope="col">Viento Meteocat km/h</th><th scope="col">Viento COTA km/h</th><th scope="col">Precip. Meteocat mm/h</th><th scope="col">Precip. COTA mm/h</th></tr></thead>
         <tbody>${filas}</tbody></table></div>
       <p class="mo-pie">${esc(sinPunto(m.fuente))}. Consultada ${haceCuanto(m.consultado_en)}; Meteocat no indica la hora de emisión. ${esc(m.aviso)}</p>
+    </section>`;
+  }
+  /* MeteoAran: la previsión escrita desde Vielha (cota/registro.py →
+     meteoaran, D-24). Sin licencia publicada: aquí sólo va el enlace, sin
+     copiar nada suyo, hasta que la autoricen (docs/METEOARAN.md). */
+  function meteoaran() {
+    return `<section class="mo-acierto mo-meteocat" aria-labelledby="mo-meteoaran-t">
+      <div class="mo-kick">Previsión local</div>
+      <h4 class="mo-h4" id="mo-meteoaran-t">MeteoAran</h4>
+      <p class="mo-sub">Un predictor de la Val d'Aran escribe cada día la previsión de hoy y mañana: cielo, precipitación, cota de nieve y viento. COTA todavía no la enseña ni la compara con su motor: falta el permiso de MeteoAran.</p>
+      <p class="mo-pie"><a href="https://www.meteoaran.com/es/forecast" target="_blank" rel="noopener">Ver la previsión de MeteoAran</a></p>
     </section>`;
   }
   const VIENTO_CAT = {calma: 'calma', flojo: 'flojo', moderado: 'notable', fuerte: 'fuerte',

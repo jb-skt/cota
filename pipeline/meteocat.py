@@ -181,7 +181,7 @@ def salida(ahora: datetime, reg: dict | None, cota: dict | None,
                          "humedad": "%"},
             "aviso": ("Valores de Meteocat sin alterar, tal como los publica para el "
                       "municipio. COTA calcula el mismo punto con su motor; la "
-                      "predicción de Meteocat no entra en la mediana.")}
+                      "predicción de Meteocat no entra en el consenso.")}
 
 
 def main() -> None:

@@ -433,6 +433,43 @@ FUENTES: dict[str, Fuente] = {
                "ninguna petición y la web dice «sin datos»."),
     ),
 
+    # Previsión local de la Val d'Aran. Gente del valle pide que COTA la use
+    # (Javier, 2026-11-14). Sin licencia ni API: sólo se enlaza (Modelos)
+    # hasta que la autoricen (D-24, docs/METEOARAN.md).
+    "meteoaran": Fuente(
+        provider_id="meteoaran",
+        cita="MeteoAran",
+        nombre="MeteoAran (previsión local de la Val d'Aran)",
+        organismo="Maladeta Studio, S.L. (Vielha e Mijaran), según la App Store",
+        url_base="https://www.meteoaran.com",
+        licencia="Ninguna publicada: «© 2026 MeteoAran. Todos los derechos reservados.»",
+        estado=PENDIENTE,
+        atribucion_requerida="Por definir en la autorización.",
+        redistribucion=("No permitida sin autorización: la web reserva todos los "
+                        "derechos y no tiene aviso legal ni condiciones de uso "
+                        "(«Sobre nosotros» daba error 500 el 2026-11-14)."),
+        autenticacion=("No hay API pública. La web (Next.js) lee de una API "
+                       "interna sin documentar (/api/strapi/points: cuatro puntos, "
+                       "Vielha 970 m, Bagergue 1.420 m, Les 632 m y Baqueira 1800). "
+                       "COTA no la usa sin permiso."),
+        formato=("Previsión escrita por un predictor para hoy y mañana: cielo, "
+                 "precipitación, cota de nieve, viento y mínima/máxima en Es Bòrdes "
+                 "y Casau. Webcams propias (Vielha) y ajenas. La página de "
+                 "observaciones estaba vacía el 2026-11-14."),
+        actualizacion="Diaria (la previsión lleva fecha; hay histórico en /forecast/archive)",
+        verificado_en="2026-11-14",
+        evidencia=("Leídas el 2026-11-14 la portada, /forecast, /observations, /map, "
+                   "/webcams y la ficha de la App Store. Contacto: "
+                   "info@maladetastudio.com. Petición redactada en docs/METEOARAN.md."),
+        notas=("Por qué interesa: es la previsión de alguien que conoce el valle, y "
+               "da la cota de nieve, que COTA no puede medir con la XEMA (§5.6) y "
+               "fija por convención (isocero − 200 m). El 14-nov-2026 MeteoAran la "
+               "ponía en 2.200 m y COTA en unos 2.380. Si Bagergue (1.420 m) y "
+               "Baqueira 1800 son estaciones que miden, llenarían el hueco de "
+               "observación entre 1.029 y 1.691 m (D-09). Mientras esté PENDIENTE "
+               "no se hace ninguna petición: la web sólo enlaza."),
+    ),
+
     # ------------------------------------------------- USO RESTRINGIDO
     "open_meteo": Fuente(
         provider_id="open_meteo",

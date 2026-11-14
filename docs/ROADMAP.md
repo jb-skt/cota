@@ -280,6 +280,7 @@ sigue, por orden, y lo que espera una decisión.
 | ~~D-14~~ | ~~Factores de fusión del modelo de nieve~~ | **Sustituido el 2026-11-14** por el balance de energía (§5.11): el índice daba al sol el 8 % de la fusión. Sigue sin validar: el espesor no sirve y la XEMA no mide la superficie |
 | D-15 | ¿Gradiente sólo con niveles por encima del terreno del modelo? | Hoy no se puede medir: de 925/900/850/700 hPa sólo 700 queda por encima del terreno de los tres modelos (1.760–2.306 m). Exige ingerir 600 o 500 hPa (~coste de dos campos más por paso) |
 | D-17 | Renovar la clave de Meteocat | Caduca el 31-10-2027: contestar al correo de renovación del SMC (la actualización avisa desde el 1-9-2027). Las fechas de temporada ya no hacen falta: desde el 2026-10-22 se consulta todo el año |
+| D-24 | ¿Se pide a MeteoAran permiso para enseñar y guardar su previsión? | Gente del valle la recomienda (2026-11-14). Previsión escrita diaria con cota de nieve, lo que COTA no puede medir. Sin licencia ni API: sólo se enlaza en Modelos. Borrador del correo en `docs/METEOARAN.md` |
 | D-19 | ¿Se pide al SAIH Ebro permiso para leer sus telenivómetros? | Única observación abierta dentro de Formigal-Panticosa (Sarrios N014). El aviso legal de la CHE autoriza reproducir citando el origen, pero es genérico; su JSON no está documentado y la web sirve una cadena de certificados incompleta. Ver `cota/registro.py → saih_ebro` |
 
 ## Riesgos

@@ -9,7 +9,8 @@ MISMOS casos (misma hora válida, previsiones disponibles a la vez):
 
   meteocat   · la temperatura de la predicción municipal de Vielha, tal cual
                (sin bajar de cota: su altitud no se conoce y está a 0,7 km)
-  cota       · el consenso COTA bajado a la cota de YN (la mediana publicada)
+  cota       · el consenso COTA bajado a la cota de YN, el publicado (v1.1 de
+               cota/consenso.py: media corregida de sesgo, mediana si discrepan)
   media      · la media de las dos: la forma más simple de meterla en COTA
 
 Emparejamiento: para cada consulta a Meteocat y cada hora válida posterior,
@@ -30,11 +31,11 @@ from __future__ import annotations
 import argparse
 import gzip
 import json
-import statistics
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 from cota import meteocat as M
+from cota.consenso import temperatura_consenso
 from cota.escritura import escribe_json
 from medicion.validacion_descenso import _estadistica
 from medicion.verificacion_consenso import (ARCHIVO, MODELOS, casos, lee_archivo,
@@ -75,13 +76,13 @@ def previsiones_meteocat(carpeta: Path, ahora: datetime) -> list[dict]:
 
 
 def cota_por_valida(registros: list[dict], ahora: datetime, estacion: str) -> dict:
-    """{valida 'AAAA-MM-DDTHH:MM': [(generado_en, cota_mediana)]}"""
+    """{valida 'AAAA-MM-DDTHH:MM': [(generado_en, consenso publicado)]}"""
     fuera: dict[str, list] = {}
     for c in casos(registros, ahora):
         if c["estacion"] != estacion:
             continue
-        mediana = statistics.median(c[m] for m in MODELOS)
-        fuera.setdefault(c["valida"][:16], []).append((_dt(c["generado_en"]), round(mediana, 2)))
+        t = temperatura_consenso({m: c[m] for m in MODELOS})
+        fuera.setdefault(c["valida"][:16], []).append((_dt(c["generado_en"]), round(t, 2)))
     return fuera
 
 
@@ -168,7 +169,7 @@ def main() -> None:
         r = resume(empareja(met, cota, obs.get(mun.xema, {})))
     r.update({"generado_en": ahora.isoformat(timespec="seconds").replace("+00:00", "Z"),
               "municipio": mun.codigo, "estacion": mun.xema,
-              "nota": ("Temperatura de Meteocat sin alterar; COTA, la mediana "
+              "nota": ("Temperatura de Meteocat sin alterar; COTA, el consenso publicado "
                        "bajada a la cota de YN. Datos de Meteocat: sólo uso "
                        "interno, no se publican desde aquí.")})
     print(informe(r))
