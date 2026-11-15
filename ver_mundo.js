@@ -280,7 +280,7 @@ async function estado(pagina) {
   });
   if (panel.visible) ok('el panel de sector se abre sin cambiar de página');
   else mal('el panel de sector no se abre');
-  if (/Pistas y remontes/.test(panel.inventario) && /Ver remontes y pistas/.test(panel.inventario)) ok('el panel lleva las pistas y remontes del sector');
+  if (/Pistas y remontes/.test(panel.inventario) && /Pistas\s*[–\d]+\/\d+/.test(panel.inventario) && /Remontes\s*[–\d]+\/\d+/.test(panel.inventario)) ok('el panel lleva las pistas y remontes del sector');
   else mal('al panel le faltan las pistas y remontes');
   if (/Nieve/.test(panel.texto + panel.inventario) || panel.nieve) ok('el panel dice la nieve del sector');
   else mal('al panel le falta la nieve del sector');

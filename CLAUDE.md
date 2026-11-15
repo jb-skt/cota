@@ -214,6 +214,14 @@ meteorológico), `docs/PARTE.md` (el parte de Baqueira, preparado y sin conectar
   archiva en la rama `verificacion`; `medicion/verificacion_meteoaran.py`
   mide las dos cotas de nieve. Medido: COTA la pone ~340 m más alta; la XEMA
   no decide quién acierta.
+- **Pistas y remontes del sector, como los cuenta Baqueira** (2026-11-16, lo
+  pidió Javier: «es de donde podremos beber la información»). `ui.js →
+  inventario` (uno solo, con parte o sin él; sustituye a `inventarioParte` e
+  `inventarioSector`): contadores «Pistas 3/42», «Remontes», «Accesos» y
+  «Parkings» que despliegan su lista en dos columnas, con la marca de
+  dificultad por forma y color y las columnas Estado y Pisada (visto bueno,
+  aspa, raya, guion, cada uno con su palabra oculta). Sin parte, «–/44» y
+  «sin datos». Se ve con `?sector=baqueira&demo=parte`.
 - **Dónde se esquía mejor** (2026-11-15, encargo de Javier «Ski Conditions /
   Route Intelligence»; `docs/MOTOR.md` → «Puntuación de esquí y ranking»).
   `valoraCota` da además la nota del tiempo de 0 a 100 (`prevision.js →
@@ -226,8 +234,7 @@ meteorológico), `docs/PARTE.md` (el parte de Baqueira, preparado y sin conectar
   nota media, comparación entre alternativas y «De qué depende». Sin nieve
   acumulada, «Simulado». **Sin calibrar.** Sin escala de color nueva: número
   y barra. Reabre la nota de calidad descartada el 2026-10-27, a petición.
-  Pruebas: `tests/condiciones.test.mjs` (11). Sin commit: el encargo pide
-  autorización expresa.
+  Pruebas: `tests/condiciones.test.mjs` (11).
 - **Relieve con sombras arrojadas y página más suave** (2026-11-15, lo pidió
   Javier). Láminas de Baqueira regeneradas (`construccion/relieve_render.py`,
   ~1 min): sombras arrojadas reales sobre el MDT05, luz dorada con el sol

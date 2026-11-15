@@ -414,9 +414,6 @@ main:focus { outline: none; }
 .mu-lista__cab { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }
 .mu-lista h3 { margin: 0; font-size: 15px; font-weight: 700; letter-spacing: 2px; text-transform: uppercase; }
 .mu-lista__ap { margin-left: auto; display: inline-flex; align-items: center; gap: 6px; font-size: 11px; color: var(--acero); font-weight: 600; }
-.mu-lista__cifras { display: grid; grid-template-columns: auto auto 1fr; gap: 16px; margin: 0 0 12px; }
-.mu-lista__cifras dt { font-size: 9px; letter-spacing: 1.1px; font-weight: 800; color: var(--acero); text-transform: uppercase; }
-.mu-lista__cifras dd { margin: 2px 0 0; font-size: 18px; font-weight: 700; letter-spacing: -.3px; }
 .mu-dif { display: flex; gap: 2px; height: 8px; border-radius: 4px; overflow: hidden; background: var(--linea); }
 .mu-dif__t--verde { background: var(--pista-verde); }
 .mu-dif__t--azul { background: var(--pista-azul); }
@@ -424,17 +421,7 @@ main:focus { outline: none; }
 .mu-dif__t--negra { background: var(--pista-negra); }
 .mu-dif__t--itinerario { background: repeating-linear-gradient(90deg, #D78E23 0 5px, #F3D9B0 5px 8px); }
 .mu-dif__t--sin { background: var(--sindatos); }
-.mu-lista .mu-dif__ley { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 11.5px; color: var(--piedra); }
-.mu-lista .mu-dif__ley li { display: inline-flex; align-items: center; gap: 5px; }
 .mu-dif__p { width: 9px; height: 9px; border-radius: 50%; flex: none; display: inline-block; }
-.mu-lista__mas { margin-top: 12px; border-top: 1px solid var(--linea); padding-top: 4px; }
-.mu-lista__mas summary {
-  cursor: pointer; min-height: 40px; display: flex; align-items: center;
-  font-size: 12.5px; font-weight: 700; color: var(--senal); list-style: none;
-}
-.mu-lista__mas summary::-webkit-details-marker { display: none; }
-.mu-lista__mas summary::after { content: '▾'; margin-left: 6px; transition: transform var(--dur-corta) var(--ease-out); }
-.mu-lista__mas[open] summary::after { transform: rotate(180deg); }
 .mu-lista ul { margin: 6px 0 0; padding: 0; list-style: none; display: grid; gap: 6px; }
 .mu-lista li { display: flex; align-items: center; gap: 9px; font-size: 12.5px; }
 .mu-lista li span:first-of-type { flex: 1; }
@@ -494,17 +481,6 @@ main:focus { outline: none; }
 
 /* Inventario con estados (ui.js → inventarioParte): nombre, pisada y estado,
    en columnas, como la lista de la estación. */
-.mu-lista__cols { display: flex; justify-content: flex-end; gap: 10px; margin-top: 12px; font-size: 9px; letter-spacing: 1.1px; font-weight: 800; color: var(--acero); text-transform: uppercase; }
-.mu-lista__cols span:first-child { margin-right: auto; }
-.mu-lista__cols span:not(:first-child) { width: 5.6em; text-align: left; }
-.mu-lista__estados li { align-items: center; gap: 10px; }
-.mu-lista__estados .mu-lista__nom { flex: 1; min-width: 0; display: inline-flex; align-items: center; gap: 7px; }
-.mu-lista__estados .mu-lista__nom > span { display: grid; min-width: 0; }
-.mu-lista__estados .mu-lista__nom small { display: block; margin-top: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.mu-lista__estados .mu-pastilla { width: 5.6em; justify-content: flex-start; padding-left: 0; padding-right: 0; background: none; }
-.mu-pisada { width: 5.6em; flex: none; display: inline-flex; align-items: center; gap: 4px; font-size: 10.5px; font-weight: 600; color: var(--acero); white-space: nowrap; }
-.mu-pisada--si { color: var(--marino); }
-.mu-lista__cifras dd small { font-size: 12px; font-weight: 600; color: var(--acero); }
 .mu-lista__ap > span:last-child:not(.mu-pastilla) { font-weight: 600; }
 
 /* «La estación hoy» (prevision.js → estacionHoy): métrica compacta del
@@ -1069,6 +1045,55 @@ main:focus { outline: none; }
   .mu-notas { max-width: 78%; }
   .mu-escena__nota { font-size: 9.5px; }
   .mu-panel { left: 10px; right: 10px; width: auto; }
+}
+
+/* Pistas y remontes del sector (ui.js → inventario), contados como en el
+   parte de la estación: contadores que despliegan su lista, y cada fila con
+   Estado y Pisada. Los colores son los del libro; la forma de la marca
+   (visto bueno, aspa, raya) dice lo mismo sin color. */
+.mu-inv { container-type: inline-size; }
+.mu-inv__pills { display: flex; flex-wrap: wrap; gap: 6px; }
+.mu-inv__pill { display: inline-flex; align-items: center; gap: 7px; min-height: 40px; padding: 0 12px 0 14px; border: 1px solid var(--linea); border-radius: 999px;
+  background: #EEF3F7; color: var(--marino); font: inherit; font-size: 12px; cursor: pointer;
+  transition: background-color var(--dur-corta) ease, border-color var(--dur-corta) ease, transform var(--dur-pulsa) var(--ease-out); }
+.mu-inv__pill b { font-weight: 800; letter-spacing: 1.1px; text-transform: uppercase; font-size: 11px; }
+.mu-inv__pill span { font-weight: 600; font-variant-numeric: tabular-nums; color: var(--piedra); }
+.mu-inv__pill svg { transition: transform var(--dur-corta) var(--ease-out); color: var(--acero); }
+.mu-inv__pill[aria-expanded="true"] { background: var(--marino); border-color: var(--marino); color: #fff; }
+.mu-inv__pill[aria-expanded="true"] span, .mu-inv__pill[aria-expanded="true"] svg { color: #fff; }
+.mu-inv__pill[aria-expanded="true"] svg { transform: rotate(180deg); }
+.mu-inv__pill:active { transform: scale(.97); }
+@media (hover: hover) and (pointer: fine) { .mu-inv__pill[aria-expanded="false"]:hover { background: #E2EAF0; border-color: var(--acero); } }
+.mu-inv__lista { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0 28px; margin-top: 10px; border-top: 1px solid var(--linea); padding-top: 4px; }
+.mu-inv__lista[hidden] { display: none; }
+.mu-inv__lista:not([hidden]) { animation: mu-despliega var(--dur-panel) var(--ease-out) both; }
+.mu-inv__cabcol, .mu-inv .mu-inv__lista li { display: grid; grid-template-columns: minmax(0, 1fr) 46px 46px; align-items: center; gap: 0 6px; }
+.mu-inv__lista[data-inv-lista]:not([data-inv-lista="pista"]) .mu-inv__cabcol,
+.mu-inv .mu-inv__lista[data-inv-lista]:not([data-inv-lista="pista"]) li { grid-template-columns: minmax(0, 1fr) 46px; }
+.mu-inv__cabcol { padding: 6px 0 4px; font-size: 9px; letter-spacing: 1.1px; font-weight: 800; color: var(--acero); text-transform: uppercase; }
+.mu-inv__cabcol span:not(:first-child) { text-align: center; }
+.mu-inv .mu-inv__lista ul { margin: 0; gap: 0; }
+.mu-inv .mu-inv__lista li { min-height: 34px; border-top: 1px solid #EDF2F6; font-size: 13px; }
+.mu-inv__nom { display: inline-flex; align-items: center; gap: 9px; min-width: 0; }
+.mu-inv__nom > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mu-inv__nom small { margin-left: 7px; font-size: 11px; color: var(--acero); }
+.mu-inv__dif { width: 9px; height: 9px; flex: none; display: inline-block; }
+.mu-inv__dif--circulo { border-radius: 50%; }
+.mu-inv__dif--cuadrado { border-radius: 1px; }
+.mu-inv__dif--rombo { transform: rotate(45deg) scale(.9); border-radius: 1px; }
+.mu-inv__m { display: inline-grid; place-items: center; height: 100%; }
+.mu-inv__m--si { color: var(--abierto); }
+.mu-inv__m--no { color: var(--riesgo); }
+.mu-inv__m--medio { color: var(--alerta); }
+.mu-inv__m--nada { color: var(--sindatos); }
+.mu-inv__ley { margin: 10px 0 0; display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 11px; color: var(--acero); }
+.mu-inv__ley > span { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
+.mu-inv__ley .mu-inv__m { height: auto; }
+@container (min-width: 500px) {
+  .mu-inv__lista { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+}
+@container (max-width: 499.9px) {
+  .mu-inv__col + .mu-inv__col .mu-inv__cabcol { display: none; }
 }
 
 /* Dónde se esquía mejor (condiciones.js → pintaMejor). Sin escala de color

@@ -43,6 +43,14 @@ Comprobado desde este Mac el mismo día:
 El candado (`cota/registro.py → baqueira_parte`, PENDIENTE) no cambia: sigue
 faltando la autorización y una vía de acceso que no sea fingir un navegador.
 
+**2026-11-16**: el bloque de pistas y remontes del sector se cuenta ya como
+en su página: cuatro contadores («Pistas 3/42», «Remontes 1/13», «Accesos»,
+«Parkings») que despliegan su lista, y cada pista con la marca de dificultad
+(círculo verde, cuadrado azul, rombo rojo y negro) y dos columnas, Estado y
+Pisada, con visto bueno o aspa (`ui.js → inventario`, que sustituye a
+`inventarioParte` e `inventarioSector`). Sin parte la forma es la misma y las
+marcas dicen «sin datos». Mirado en su web como visitante, sin leer sus JSON.
+
 ## Por qué no está conectado
 
 - El aviso legal de baqueira.es (§5) dice que el acceso gratuito no da
