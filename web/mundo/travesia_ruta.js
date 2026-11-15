@@ -344,6 +344,104 @@ export function puntoEn(rec, m) {
            minuto: p0.minuto + (p1.minuto - p0.minuto) * h };
 }
 
+/* ------------------------------------------------------- volver al coche */
+
+/**
+ * «Ya no subo más»: los caminos más rápidos (con el horario de D-20) desde un
+ * nudo a cada uno de los `destinos`, sólo por tramos reseñados. No es una
+ * recomendación de COTA: es el encadenado de reseñas que menos tiempo
+ * estimado suma. Varias reseñas suelen compartir el mismo trozo (la
+ * aproximación por el valle): a igual tiempo gana la de menos dificultad
+ * (2 min por cada grado de la escala Labande por encima de S1), para no
+ * llevar a nadie de vuelta por el tramo de una canal S5. `subeMax` descarta
+ * los caminos que suben más de eso. Devuelve como mucho `max`, del más corto
+ * al más largo:
+ * [{ hasta, pasos: [{ tramo, sentido }], minutos, sube, baja, km }].
+ */
+export function caminosDeVuelta(grafo, desde, destinos, { ritmo = RITMOS.normal, max = 3, subeMax = Infinity } = {}) {
+  const dificultad = t => Math.max(0, (Number(String(t.labande || '').match(/\d/)?.[0]) || 1) - 1) * 2;
+  const dist = new Map([[desde, 0]]), previo = new Map(), hecho = new Set();
+  const cola = [[0, desde]];
+  while (cola.length) {
+    cola.sort((a, b) => a[0] - b[0]);
+    const [d, n] = cola.shift();
+    if (hecho.has(n)) continue;
+    hecho.add(n);
+    for (const s of siguientes(grafo, n)) {
+      const t = s.tramo;
+      const sube = s.sentido > 0 ? t.sube_m : t.baja_m, baja = s.sentido > 0 ? t.baja_m : t.sube_m;
+      const nd = d + minutos(sube, baja, t.largo_m, ritmo) + dificultad(t);
+      if (nd < (dist.get(s.hasta) ?? Infinity)) {
+        dist.set(s.hasta, nd);
+        previo.set(s.hasta, { desde: n, paso: { tramo: t.id, sentido: s.sentido }, t, sube, baja });
+        cola.push([nd, s.hasta]);
+      }
+    }
+  }
+  return [...new Set(destinos)].filter(id => id !== desde && dist.has(id)).map(id => {
+    const pasos = [];
+    let sube = 0, baja = 0, km = 0;
+    for (let n = id; n !== desde;) {
+      const p = previo.get(n);
+      pasos.unshift(p.paso); sube += p.sube; baja += p.baja; km += p.t.largo_m / 1000;
+      n = p.desde;
+    }
+    const min = pasos.reduce((a, p) => {
+      const t = grafo.tramos.find(x => x.id === p.tramo);
+      return a + minutos(p.sentido > 0 ? t.sube_m : t.baja_m, p.sentido > 0 ? t.baja_m : t.sube_m, t.largo_m, ritmo);
+    }, 0);
+    return { hasta: id, pasos, minutos: Math.round(min), sube, baja, km };
+  }).filter(c => c.sube <= subeMax).sort((a, b) => a.minutos - b.minutos || String(a.hasta).localeCompare(String(b.hasta))).slice(0, max);
+}
+
+/* ------------------------------------------------------------------ GPX */
+
+const xml = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&apos;' }[c]));
+
+/**
+ * La ruta en GPX 1.1 para Garmin, Suunto, Coros, Wikiloc…: un track con la
+ * altitud del MDT05 en cada punto y las paradas como waypoints. Lleva la
+ * atribución de los trazados (camptocamp, CC BY-SA, con el enlace a cada
+ * reseña) y el aviso de que no es una ruta segura. Sin horas: las de COTA son
+ * estimadas y un reloj las tomaría por un ritmo objetivo.
+ *   rec: recorrido(); r: calculaRuta(); opciones: { nombre, fecha }.
+ */
+export function gpx(rec, r, { nombre = 'Travesía', fecha = '' } = {}) {
+  const resenas = [...new Map(r.tramos.filter(t => t.tramo.url).map(t => [t.tramo.url, t.tramo])).values()];
+  const desc = `Planifica tu travesía (COTA)${fecha ? `, ${fecha}` : ''}. Trazados de camptocamp.org (CC BY-SA): ` +
+    `${resenas.map(t => [t.cima_resena, t.titulo].filter(Boolean).join(', ')).join('; ')}. ` +
+    'Encadenar reseñas no hace la ruta segura: consulta el boletín de aludes antes de salir.';
+  const fmt = n => n.toFixed(6);
+  const puntos = rec.linea.map(p => `      <trkpt lat="${fmt(p.lat)}" lon="${fmt(p.lon)}"><ele>${Math.round(puntoEn(rec, p.m).z)}</ele></trkpt>`);
+  const paradas = rec.paradas.map((p, k) => {
+    const n = p.nudo;
+    return `  <wpt lat="${fmt(n.lat)}" lon="${fmt(n.lon)}">${n.z != null ? `<ele>${Math.round(n.z)}</ele>` : ''}` +
+      `<name>${xml(`${k + 1}. ${n.nombre || 'Final del trazado'}`)}</name>` +
+      `<desc>${xml(`${({ salida: 'Salida', refugio: 'Refugio', cima: 'Cima', collado: 'Collado', lago: 'Lago' })[n.tipo] || 'Parada'}. Paso estimado a las ${hhmm(p.llegada)}.`)}</desc>` +
+      `<sym>${n.tipo === 'refugio' ? 'Lodge' : n.tipo === 'cima' ? 'Summit' : n.tipo === 'salida' ? 'Parking Area' : 'Flag, Blue'}</sym></wpt>`;
+  });
+  return `<?xml version="1.0" encoding="UTF-8"?>
+<gpx version="1.1" creator="COTA (Planifica tu travesía)" xmlns="http://www.topografix.com/GPX/1/1"
+     xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+     xsi:schemaLocation="http://www.topografix.com/GPX/1/1 http://www.topografix.com/GPX/1/1/gpx.xsd">
+  <metadata>
+    <name>${xml(nombre)}</name>
+    <desc>${xml(desc)}</desc>
+    <copyright author="Colaboradores de camptocamp.org"><license>https://creativecommons.org/licenses/by-sa/3.0/</license></copyright>
+${resenas.map(t => `    <link href="${xml(t.url)}"><text>${xml([t.cima_resena, t.titulo].filter(Boolean).join(', '))}</text></link>`).join('\n')}
+  </metadata>
+${paradas.join('\n')}
+  <trk>
+    <name>${xml(nombre)}</name>
+    <desc>${xml(`${rec.km.toFixed(1).replace('.', ',')} km, +${Math.round(rec.sube)} m, −${Math.round(rec.baja)} m. Altitud: MDT05 del IGN.`)}</desc>
+    <trkseg>
+${puntos.join('\n')}
+    </trkseg>
+  </trk>
+</gpx>
+`;
+}
+
 /* ------------------------------------------------------------- qué día */
 
 /** La peor pega de la misma ruta a la misma hora en cada día con previsión

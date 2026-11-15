@@ -10,7 +10,7 @@
  * Plan y criterios: docs/TRAVESIA_RUTAS.md.
  */
 
-import { calculaRuta, siguientes, queDia, recorrido, puntoEn, banda, RITMOS } from './travesia_ruta.js';
+import { calculaRuta, siguientes, queDia, recorrido, puntoEn, banda, caminosDeVuelta, gpx, RITMOS } from './travesia_ruta.js';
 import { pideBoletin } from './travesia_tiempo.js';
 import { MapaRuta, COLOR_BANDA } from './planifica_mapa.js';
 import { hayWebGL } from './travesia3d.js';
@@ -30,6 +30,7 @@ const MAX_DIAS = 3;
 // El icono «despejado» del libro de marca (§05), como los de IC.
 const SOL = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.9 4.9l1.5 1.5m11.2 11.2 1.5 1.5M2 12h2m16 0h2M4.9 19.1l1.5-1.5M17.6 6.4l1.5-1.5"/></svg>';
 const GUARDADO = 'cota.planifica';
+const GUARDADO_FONDO = 'cota.planifica.fondo';   // «satelite» (por defecto) o «mapa»
 
 const TIPO = { salida: 'Salida', refugio: 'Refugio', cima: 'Cima', collado: 'Collado', lago: 'Lago', extremo: 'Final de un trazado' };
 const TIPO_REF = { guardado: 'Refugio guardado', libre: 'Refugio libre (sin guarda)', cabana: 'Cabaña o abrigo' };
@@ -45,6 +46,8 @@ const st = {
   vistaDia: 0, destino: null, todas: false,
   vista: { s: 1, x: 0, y: 0 },   // mapa 2D (sin WebGL)
   ml: null,                      // mapa MapLibre (planifica_mapa.js)
+  vuelta: false,                 // «Ya no subo más»: se enseñan los caminos de vuelta
+  opcionesVuelta: [],
   kpi: {},                       // las cifras del resumen pintadas, para animar el cambio
 };
 const quieto = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -152,7 +155,35 @@ function pintaElige() {
   $('hora').value = st.hora;
 }
 
+/** El GPX del día que se ve: nombre de archivo, título y contenido. */
+function gpxDelDia() {
+  const actual = recorridoActual();
+  if (!actual) return null;
+  const { r, rec } = actual;
+  const ini = r.paradas[0].nudo.nombre || 'salida', fin = r.paradas.at(-1).nudo.nombre || 'final';
+  const fecha = fechaDe(st.vistaDia);
+  const nombre = `${ini} – ${fin}${st.dias.length > 1 ? `, día ${st.vistaDia + 1}` : ''}`;
+  const archivo = `cota-${`${ini}-${fin}`.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')}-${fecha}.gpx`;
+  return { archivo, nombre, texto: gpx(rec, r, { nombre, fecha: `${nombreFecha(fecha)} (${fecha}), salida a las ${st.hora}` }) };
+}
+
+async function exportaGpx(compartir) {
+  const g = gpxDelDia();
+  if (!g) return;
+  const archivo = new File([g.texto], g.archivo, { type: 'application/gpx+xml' });
+  if (compartir && navigator.canShare?.({ files: [archivo] })) {
+    try { await navigator.share({ files: [archivo], title: g.nombre }); return; } catch (e) { if (e.name === 'AbortError') return; }
+  }
+  const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(archivo), download: g.archivo });
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+}
+
 function enlaza() {
+  $('recorrido').addEventListener('click', e => {
+    const b = e.target.closest('button[data-accion="gpx"], button[data-accion="compartir"]');
+    if (b) exportaGpx(b.dataset.accion === 'compartir');
+  });
   $('dias').addEventListener('click', e => {
     const b = e.target.closest('button[data-dia]'); if (b) { st.dia = b.dataset.dia; pinta(); }
   });
@@ -190,6 +221,11 @@ function alPulsarRuta(e) {
     st.vistaDia = st.dias.length - 1;
     pinta({ encuadra: true });
   } else if (b.dataset.verDia != null) { st.vistaDia = Number(b.dataset.verDia); pinta({ encuadra: true }); }
+  else if (b.dataset.accion === 'vuelta') { st.vuelta = !st.vuelta; pinta(); if (st.vuelta) $('vuelta')?.scrollIntoView({ behavior: quieto() ? 'auto' : 'smooth', block: 'nearest' }); }
+  else if (b.dataset.vuelta != null) {
+    const c = st.opcionesVuelta[Number(b.dataset.vuelta)];
+    if (c) { d.pasos.push(...c.pasos); st.vuelta = false; pinta({ encuadra: true, anima: true }); }
+  }
   else if (b.dataset.accion === 'todas') { st.todas = !st.todas; pinta(); }
   else if (b.dataset.accion === 'sinDestino') { st.destino = null; pinta(); }
 }
@@ -199,6 +235,7 @@ function alPulsarRuta(e) {
 function anadePaso(clave) {
   const [tramo, sentido] = clave.split('~');
   st.dias[st.vistaDia].pasos.push({ tramo, sentido: Number(sentido) });
+  st.vuelta = false;
   pinta({ encuadra: true, anima: true });
 }
 
@@ -364,12 +401,47 @@ function pintaDia(k) {
     <ol class="pl-paradas">${paradas}</ol>
     <div class="pl-acciones">
       ${puedeDormir ? `<button type="button" class="pl-primario" data-accion="duermo">Duermo en ${esc(ultimo.nombre)} y sigo mañana</button>` : ''}
+      ${d.pasos.length && ultimo.id !== st.dias[0].salida ? `<button type="button" class="pl-vuelta-btn" data-accion="vuelta" aria-expanded="${st.vuelta}">Ya no subo más: volver</button>` : ''}
       <button type="button" data-accion="quita">${d.pasos.length ? 'Quitar la última parada' : (k ? 'Quitar este día' : 'Cambiar la salida')}</button>
       <button type="button" data-accion="otra">Empezar de nuevo</button>
     </div>
+    ${st.vuelta ? vueltaHtml(k, ultimo) : ''}
     <h3 class="pl-sub">Siguiente parada desde ${esc(ultimo.nombre || 'aquí')}</h3>
     ${opcionesHtml}
     ${sinHtml}`;
+}
+
+/** «Ya no subo más»: por dónde se vuelve desde la última parada, sólo por
+ *  tramos reseñados. Primero al coche (la salida del día 1) y después, si las
+ *  hay, otras dos salidas más cercanas en tiempo que no suban más de 200 m. */
+function vueltaHtml(k, ultimo) {
+  const d = st.dias[k];
+  const coche = st.dias[0].salida;
+  const ritmo = RITMOS[st.ritmo];
+  const otras = salidasPosibles().map(n => n.id).filter(id => id !== coche);
+  const opciones = [...caminosDeVuelta(st.g, ultimo.id, [coche], { ritmo, max: 1 }),
+                    ...caminosDeVuelta(st.g, ultimo.id, otras, { ritmo, max: 2, subeMax: 200 })];
+  st.opcionesVuelta = opciones;
+  const lista = opciones.map((c, i) => {
+    const prueba = calcula({ ...rutaDelDia(k), pasos: [...d.pasos, ...c.pasos] });
+    const tramos = prueba.tramos.slice(d.pasos.length);
+    let peor = null;
+    for (const t of tramos) for (const p of t.pegas) if (!peor || p.nivel > peor.nivel) peor = p;
+    const pct35 = Math.round(tramos.reduce((a, t) => a + t.tramo.pct_35 * t.tramo.largo_m, 0) / Math.max(1, tramos.reduce((a, t) => a + t.tramo.largo_m, 0)));
+    const por = prueba.paradas.slice(d.pasos.length + 1, -1).map(p => p.nudo.nombre).filter(Boolean);
+    const hasta = st.nudos.get(c.hasta);
+    return `<li><button type="button" class="pl-opcion pl-opcion--vuelta" data-vuelta="${i}">
+      <span class="pl-opcion__cab"><b>${c.hasta === coche ? 'Al coche' : 'A otra salida'}: ${esc(hasta.nombre || 'salida')}</b><span>${duracion(c.minutos)}</span></span>
+      <span class="pl-opcion__det">−${miles(c.baja)} m${c.sube ? `, +${miles(c.sube)} m` : ''}, ${dec(c.km)} km${por.length ? `, por ${esc(por.join(', '))}` : ''}. ${pct35}&nbsp;% por encima de 35°.</span>
+      <span class="pl-opcion__tiempo">Llegas a las ${hhmm(prueba.paradas.at(-1).llegada)}. ${peorHtml(peor)}</span>
+      ${c.hasta !== coche ? '<span class="pl-opcion__nota">El coche se queda en la salida del primer día.</span>' : ''}
+    </button></li>`;
+  }).join('');
+  return `<section class="pl-vuelta" id="vuelta" aria-label="Volver">
+    <h3 class="pl-sub">Volver desde ${esc(ultimo.nombre || 'aquí')}</h3>
+    ${opciones.length ? `<ul class="pl-opciones">${lista}</ul>` : '<p class="tr-vacio">Desde aquí ningún tramo reseñado lleva a una salida. Vuelve por donde has venido quitando paradas.</p>'}
+    <p class="tr-nota">Son los encadenados de reseñas de camptocamp que menos tiempo estimado suman (con tu ritmo), no una recomendación de COTA: lee las reseñas y el boletín de aludes antes de bajar por ellos.</p>
+  </section>`;
 }
 
 function peorDeTramo(t) {
@@ -556,6 +628,10 @@ function pintaRecorrido() {
     <div class="pl-rec-cab">
       <h2 class="pl-rec-tit">Tu recorrido${st.dias.length > 1 ? `, día ${st.vistaDia + 1}` : ''}</h2>
       <span class="tr-etq tr-etq--est">ESTIMADO</span>
+      <span class="pl-gpx">
+        <button type="button" data-accion="gpx">Descargar GPX</button>
+        ${navigator.canShare?.({ files: [new File([''], 'r.gpx', { type: 'application/gpx+xml' })] }) ? '<button type="button" data-accion="compartir">Enviar al móvil o al reloj</button>' : ''}
+      </span>
     </div>
     <dl class="pl-kpis">${kpis.map(([k, etq, v, u]) => `<div><dt>${etq}</dt><dd><span data-kpi="${k}">${v}</span>${u}</dd></div>`).join('')}</dl>
     <div class="pl-p2" id="perfil2" tabindex="0" role="img"
@@ -577,6 +653,7 @@ function pintaRecorrido() {
       `<span class="pl-p2-pega pl-p2-pega--${p.nivel >= 2 ? 'fuerte' : 'leve'}" style="left:${pct(p.desde)};width:${pct(Math.max(p.hasta - p.desde, D * 0.012))}" title="${esc(mayus(p.motivo))}"></span>`).join('')}</div>
       <p class="pl-p2-leyenda">Pegas: ${[...new Set(pegas.map(p => p.motivo))].map(mayus).map(esc).join(', ')}.</p>` : ''}
     <p class="pl-p2-leyenda">El color es la pendiente del terreno bajo el trazado: ${NOMBRE_BANDA.map((t, b) => `<i style="background:${COLOR_BANDA[b]}"></i>${t}`).join(' ')}. ${rec.pct35} % del recorrido pasa por encima de 35°.</p>
+    <p class="pl-p2-leyenda">El GPX lleva la ruta con su altitud y las paradas, sin las horas estimadas. Se importa en Garmin Connect (Recorridos), Suunto, Coros o Wikiloc y de ahí pasa al reloj.</p>
     <h3 class="pl-sub">Puntos clave</h3>
     <ol class="pl-claves">${claves.map(c => `<li><button type="button" data-m="${c.m.toFixed(0)}">
       <span class="pl-clave-ico pl-clave-ico--${c.tipo}" aria-hidden="true">${c.n ?? ''}</span>
@@ -670,7 +747,18 @@ function montaMapa() {
     $('mapaML').hidden = false;
     $('z3D').hidden = false;
     $('mapa').insertAdjacentHTML('beforeend', '<p class="pl-mapa-cargando" id="mapaCargando">Cargando el mapa…</p>');
-    st.ml = new MapaRuta($('mapaML'), st.g.mapa, { alElegirSalida: eligeSalida, alAnadirPaso: anadePaso });
+    let fondo = 'satelite';
+    try { if (localStorage.getItem(GUARDADO_FONDO) === 'mapa') fondo = 'mapa'; } catch { /* sin almacenamiento */ }
+    const marcaFondo = f => { for (const b of $('fondo').querySelectorAll('button')) b.setAttribute('aria-pressed', String(b.dataset.fondo === f)); };
+    marcaFondo(fondo);
+    $('fondo').hidden = false;
+    $('fondo').addEventListener('click', e => {
+      const b = e.target.closest('button[data-fondo]'); if (!b) return;
+      marcaFondo(b.dataset.fondo);
+      st.ml?.ponFondo(b.dataset.fondo);
+      try { localStorage.setItem(GUARDADO_FONDO, b.dataset.fondo); } catch { /* sin almacenamiento */ }
+    });
+    st.ml = new MapaRuta($('mapaML'), st.g.mapa, { alElegirSalida: eligeSalida, alAnadirPaso: anadePaso, fondo });
     st.ml.listo.then(ml => {
       $('mapaCargando')?.remove();
       ml.todos(st.g.tramos.map(t => t.linea));

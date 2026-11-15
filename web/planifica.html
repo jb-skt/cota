@@ -115,6 +115,10 @@
               <img id="imgPendientes" alt="" draggable="false">
               <svg id="capaSVG"></svg>
             </div>
+            <div class="pl-fondo" id="fondo" role="group" aria-label="Fondo del mapa" hidden>
+              <button type="button" data-fondo="satelite" aria-pressed="false">Satélite</button>
+              <button type="button" data-fondo="mapa" aria-pressed="false">Mapa</button>
+            </div>
             <div class="tr-zoom">
               <button type="button" id="zMas" aria-label="Acercar">+</button>
               <button type="button" id="zMenos" aria-label="Alejar">−</button>
@@ -163,7 +167,7 @@
 
   <footer class="tr-pie" id="pie">
     Itinerarios: <a href="https://www.camptocamp.org" target="_blank" rel="noopener">camptocamp.org</a> (CC BY-SA, cada tramo enlaza su reseña).
-    Refugios: © colaboradores de OpenStreetMap (ODbL). Mapa base: IGN (CC BY 4.0), en directo. Relieve, perfil, pendientes y sol: MDT05 del IGN (CC BY 4.0).
+    Refugios: © colaboradores de OpenStreetMap (ODbL). Mapa base y ortofoto PNOA: IGN (CC BY 4.0), en directo. Relieve, perfil, pendientes y sol: MDT05 del IGN (CC BY 4.0).
     Tiempo: previsión del motor COTA, llevada a la altitud de cada punto. Boletín de aludes: ICGC, en directo.
   </footer>
 </main>

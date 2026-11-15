@@ -344,6 +344,44 @@ la pendiente y dónde están los puntos importantes.
   a ~15 m), no la de la huella: dice por dónde pasa terreno de aludes, no
   cuánto cuesta subir. Está en «Lo que esta ruta no sabe».
 
+### Satélite, «Ya no subo más» y GPX (2026-11-15)
+
+Lo pidió Javier el 2026-11-15: la imagen de satélite para ubicarse, poder
+decir que ya no se sube más y que proponga por dónde bajar, y llevarse la
+ruta al Garmin o similar.
+
+- **Satélite**: la ortofoto PNOA del IGN (WMTS en directo, CC BY 4.0, la
+  misma que el 3D de Travesía) es el fondo por defecto; «Mapa» vuelve al
+  mapa base. La elección se guarda (`localStorage`, `cota.planifica.fondo`).
+  Sobre la foto, los tramos de alrededor y los siguientes van en blanco, los
+  rótulos con fondo y las pendientes más tenues.
+- **Ya no subo más: volver** (`travesia_ruta.js → caminosDeVuelta`): desde
+  la última parada, el camino más rápido al coche (la salida del primer día)
+  y hasta dos salidas más que no suban más de 200 m, sólo por tramos
+  reseñados (Dijkstra con el horario de D-20). Varias reseñas suelen
+  compartir la aproximación: a igual tiempo gana la de menos dificultad
+  (2 min por grado Labande sobre S1), para no volver «por el tramo de una
+  canal S5». Cada opción dice duración, desnivel, km, por dónde pasa, % por
+  encima de 35°, hora de llegada y su peor pega; elegirla la añade a la
+  ruta. Rotulado: no es una recomendación de COTA. Ejemplo real: desde la
+  Breixa de Tumeneia, al coche (Pònt deth Ressèc) 2 h 11 min por la
+  Restanca y la Cabana de Rius, o al Pontet de Rius 1 h 25 min.
+- **GPX** (`travesia_ruta.js → gpx`): «Descargar GPX» en «Tu recorrido»
+  (y «Enviar al móvil o al reloj» donde el navegador comparte archivos).
+  GPX 1.1 con el track (altitud del MDT05 en cada punto), las paradas como
+  waypoints y la atribución de camptocamp (CC BY-SA, un enlace por reseña)
+  más el aviso de aludes. Sin horas: las de COTA son estimadas y un reloj
+  las tomaría por un ritmo objetivo. Se importa en Garmin Connect
+  (Recorridos), Suunto, Coros o Wikiloc.
+- **Vincular con Garmin directamente** no se ha hecho: la Courses API de
+  Garmin Connect exige que Garmin apruebe COTA en su programa de
+  desarrolladores y un servidor propio para el OAuth, y COTA no tiene
+  servidor (D-25).
+- Pruebas: 3 nuevas en `tests/travesia_ruta.test.mjs` (15). Comprobado con
+  Playwright: satélite en planta y en 3D, la vuelta añadida a la ruta, el
+  GPX descargado (73 puntos, 7 paradas, 3 reseñas enlazadas), el teléfono y
+  `ver_mundo.js` sin fallos.
+
 ### Fase 4 · Puntos del motor en la travesía (si se aprueba D-21)
 
 1. Añadir a `cota/estaciones.py` un catálogo «travesía» con los refugios y

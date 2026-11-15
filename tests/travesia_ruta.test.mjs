@@ -16,7 +16,7 @@ import { join } from 'node:path';
 const tmp = mkdtempSync(join(tmpdir(), 'cota-ruta-'));
 cpSync(new URL('../web/mundo/', import.meta.url), join(tmp, 'mundo'), { recursive: true });
 writeFileSync(join(tmp, 'package.json'), '{"type":"module"}');
-const { calculaRuta, minutos, queDia, siguientes, recorrido, puntoEn, banda, PAUSA_REFUGIO_MIN } = await import(join(tmp, 'mundo', 'travesia_ruta.js'));
+const { calculaRuta, minutos, queDia, siguientes, recorrido, puntoEn, banda, caminosDeVuelta, gpx, PAUSA_REFUGIO_MIN } = await import(join(tmp, 'mundo', 'travesia_ruta.js'));
 
 const DIAS = ['2026-12-10', '2026-12-11', '2026-12-12'];
 const HORAS = DIAS.flatMap(d => Array.from({ length: 24 }, (_, h) => `${d}T${String(h).padStart(2, '0')}:00`));
@@ -46,7 +46,7 @@ const GRAFO = {
     { id: 'a', tipo: 'salida', nombre: 'Aparcamiento', z: 1500, lat: 42.70, lon: 0.90 },
     { id: 'b', tipo: 'refugio', nombre: 'Refugio', z: 2100, lat: 42.70 - 2000 / 111320, lon: 0.90 },
   ],
-  tramos: [{ id: 't1', ruta: 1, desde: 'a', hasta: 'b', perfil, sol, largo_m: 2000, sube_m: 600, baja_m: 0,
+  tramos: [{ id: 't1', ruta: 1, url: 'https://www.camptocamp.org/routes/1', titulo: 'Ruta de prueba', desde: 'a', hasta: 'b', perfil, sol, largo_m: 2000, sube_m: 600, baja_m: 0,
              orientacion: 0, linea: [[42.70, 0.90], [42.70 - 1000 / 111320, 0.90], [42.70 - 2000 / 111320, 0.90]] }],
 };
 const IDA = { salida: 'a', pasos: [{ tramo: 't1', sentido: 1 }], dia: DIAS[0], hora: '09:00', ritmo: 'normal' };
@@ -165,4 +165,50 @@ test('lo más empinado y las bandas de pendiente', () => {
   assert.ok(rec.empinado.desde >= 900 && rec.empinado.hasta <= 1400, JSON.stringify(rec.empinado));
   assert.ok(rec.empinado.pend >= 36);
   assert.deepEqual([29, 30, 35, 39, 40].map(banda), [0, 1, 2, 2, 3]);
+});
+
+// Dos aparcamientos (a y c) y un refugio (b) entre ellos: de b a c se baja
+// más (900 m) que de b a a (600 m), pero por un tramo más corto.
+const DOS = {
+  nudos: [...GRAFO.nudos, { id: 'c', tipo: 'salida', nombre: 'Otro aparcamiento', z: 1200, lat: 42.70 - 3000 / 111320, lon: 0.90 }],
+  tramos: [...GRAFO.tramos, { id: 't2', ruta: 2, desde: 'c', hasta: 'b', perfil: Array.from({ length: 11 }, (_, k) => [k * 100, 1200 + k * 90, 25]),
+    sol, largo_m: 1000, sube_m: 900, baja_m: 0, orientacion: 0, linea: [[42.70 - 3000 / 111320, 0.90], [42.70 - 2000 / 111320, 0.90]] }],
+};
+
+test('volver: los caminos más rápidos por tramos reseñados, al coche y a otras salidas', () => {
+  const vueltas = caminosDeVuelta(DOS, 'b', ['a', 'c']);
+  assert.deepEqual(vueltas.map(v => v.hasta).sort(), ['a', 'c']);
+  const alCoche = vueltas.find(v => v.hasta === 'a');
+  assert.deepEqual(alCoche.pasos, [{ tramo: 't1', sentido: -1 }]);
+  assert.equal(alCoche.baja, 600);
+  assert.equal(alCoche.sube, 0);
+  assert.ok(vueltas[0].minutos <= vueltas[1].minutos);
+  // desde el propio destino no hay vuelta, y un nudo inalcanzable no sale
+  assert.deepEqual(caminosDeVuelta(DOS, 'a', ['a', 'zz']), []);
+  // la vuelta se encadena a la ruta: termina en el coche
+  const r = calculaRuta(DOS, prevision(), { ...IDA, pasos: [...IDA.pasos, ...alCoche.pasos] });
+  assert.equal(r.paradas.at(-1).nudo.id, 'a');
+});
+
+test('GPX: track con altitudes, paradas y la atribución de camptocamp', () => {
+  const r = calculaRuta(GRAFO, prevision(), IDA_Y_VUELTA);
+  const rec = recorrido(r);
+  const g = gpx(rec, r, { nombre: 'Prueba & <vuelta>', fecha: '10-dic' });
+  assert.match(g, /^<\?xml version="1.0"/);
+  assert.equal((g.match(/<trkpt /g) || []).length, rec.linea.length);
+  assert.equal((g.match(/<wpt /g) || []).length, 3);
+  assert.match(g, /<name>Prueba &amp; &lt;vuelta&gt;<\/name>/);
+  assert.match(g, /<link href="https:\/\/www.camptocamp.org\/routes\/1">/);
+  assert.match(g, /<ele>2100<\/ele>/);
+  assert.doesNotMatch(g, /<time>/);
+});
+
+test('volver: a igual camino, la reseña más fácil; y sin caminos que suban demasiado', () => {
+  // Dos reseñas del mismo trozo a → b: una S1 y otra S5 un poco más corta.
+  const facil = { ...GRAFO.tramos[0], id: 'f', labande: 'S1' };
+  const dificil = { ...GRAFO.tramos[0], id: 'd', labande: 'S5', largo_m: 1950 };
+  const g = { nudos: GRAFO.nudos, tramos: [dificil, facil] };
+  assert.deepEqual(caminosDeVuelta(g, 'b', ['a'])[0].pasos, [{ tramo: 'f', sentido: -1 }]);
+  // de a a b se sube 600 m: con subeMax 200 no se ofrece
+  assert.deepEqual(caminosDeVuelta(g, 'a', ['b'], { subeMax: 200 }), []);
 });

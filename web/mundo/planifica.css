@@ -313,3 +313,35 @@ button.plm { cursor: pointer; }
 .plm--resaltado .plm-txt { opacity: 1 !important; }
 .plm--resaltado .plm-p, .plm--resaltado.plm-sig { transform: scale(1.25); box-shadow: 0 0 0 3px #fff, 0 0 0 7px rgba(27,110,243,.35); }
 .plm--resaltado.plm-sig { background: var(--senal); }
+
+/* Fondo del mapa: satélite (ortofoto PNOA) o mapa (IGN base) */
+.pl-fondo {
+  position: absolute; left: 10px; top: 10px; z-index: 2; display: inline-flex; gap: 2px; padding: 3px;
+  border-radius: 10px; background: rgba(255,255,255,.94); box-shadow: 0 2px 8px rgba(16,36,58,.25);
+}
+.pl-fondo button {
+  font: 600 12.5px var(--fuente-datos); min-height: 32px; padding: 0 12px; border: 0; border-radius: 8px;
+  background: none; color: var(--piedra); cursor: pointer; transition: transform var(--dur-pulsa) var(--ease-out);
+}
+.pl-fondo button:active { transform: scale(.96); }
+.pl-fondo button[aria-pressed="true"] { background: var(--marino); color: #fff; }
+/* Sobre la foto, los rótulos con fondo para leerse */
+.pl-mapa-ml--sat .plm-txt { text-shadow: none; background: rgba(255,255,255,.88); border-radius: 5px; padding: 1px 5px; }
+.pl-mapa-ml--sat .plm-sig { box-shadow: inset 0 0 0 2.5px var(--marino), 0 0 0 2px #fff, 0 1px 4px rgba(0,0,0,.4); }
+
+/* Exportar la ruta */
+.pl-rec-cab { flex-wrap: wrap; }
+.pl-gpx { display: flex; flex-wrap: wrap; gap: 6px; margin-left: auto; }
+.pl-gpx button {
+  font: 600 12.5px var(--fuente-datos); min-height: 36px; padding: 0 12px; border-radius: 9px; cursor: pointer;
+  border: 1px solid var(--senal); background: var(--carta); color: var(--senal); transition: transform var(--dur-pulsa) var(--ease-out);
+}
+.pl-gpx button:first-child { background: var(--senal); color: #fff; }
+.pl-gpx button:active { transform: scale(.97); }
+
+/* Ya no subo más */
+.pl-acciones .pl-vuelta-btn { border-color: var(--marino); color: var(--marino); }
+.pl-acciones .pl-vuelta-btn[aria-expanded="true"] { background: var(--marino); color: #fff; }
+.pl-vuelta { margin-top: 6px; padding: 10px 12px 4px; border-radius: 12px; background: var(--hielo); }
+.pl-vuelta .pl-sub { margin-top: 2px; }
+.pl-opcion--vuelta .pl-opcion__tiempo { background: var(--carta); }

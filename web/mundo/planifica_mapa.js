@@ -1,7 +1,8 @@
 /* COTA · Planifica tu travesía · el mapa (MapLibre).
  *
- * Un mapa continuo, sin bordes: el mapa base del IGN (con su sombreado,
- * lagos y topónimos) pedido en directo, algo apagado para que mande la ruta.
+ * Un mapa continuo, sin bordes, con dos fondos pedidos en directo al IGN:
+ * su mapa base (sombreado, lagos y topónimos), algo apagado para que mande la
+ * ruta, o la ortofoto del PNOA, que es como más fácil se ubica uno.
  * Encima, dentro del relieve de COTA, las pendientes de Travesía; todos los
  * tramos reseñados, apenas marcados; los siguientes posibles, en discontinuo;
  * y la ruta, coloreada por la pendiente del terreno que pisa.
@@ -51,8 +52,9 @@ function cargaMapLibre() {
 
 export class MapaRuta {
   /** cont: el elemento del mapa; mapa: grafo.mapa (caja e imagen de pendientes). */
-  constructor(cont, mapa, { alElegirSalida, alAnadirPaso }) {
+  constructor(cont, mapa, { alElegirSalida, alAnadirPaso, fondo = 'mapa' }) {
     this.cont = cont;
+    this.fondo = fondo;
     this.caja = mapa.caja;
     this.pendientes = mapa.pendientes;
     this.alElegirSalida = alElegirSalida;
@@ -79,6 +81,11 @@ export class MapaRuta {
                  tiles: ['https://www.ign.es/wmts/ign-base?service=WMTS&request=GetTile&version=1.0.0' +
                          '&layer=IGNBaseTodo&style=default&tilematrixset=GoogleMapsCompatible' +
                          '&tilematrix={z}&tilerow={y}&tilecol={x}&format=image/jpeg'] },
+          orto: { type: 'raster', tileSize: 256, maxzoom: 19,
+                  attribution: 'Ortofoto PNOA © <a href="https://www.ign.es" target="_blank" rel="noopener">IGN</a> (CC BY 4.0)',
+                  tiles: ['https://www.ign.es/wmts/pnoa-ma?service=WMTS&request=GetTile&version=1.0.0' +
+                          '&layer=OI.OrthoimageCoverage&style=default&tilematrixset=GoogleMapsCompatible' +
+                          '&tilematrix={z}&tilerow={y}&tilecol={x}&format=image/jpeg'] },
           pendientes: { type: 'image', url: `${base}datos/${this.pendientes}`, coordinates: esquinas },
           dem: { type: 'raster-dem', tiles: [`${base}datos/terreno/{z}/{x}/{y}.png`], tileSize: 256,
                  encoding: 'terrarium', minzoom: 8, maxzoom: 13, bounds: [c.lon_min, c.lat_min, c.lon_max, c.lat_max] },
@@ -91,7 +98,11 @@ export class MapaRuta {
         layers: [
           { id: 'fondo', type: 'background', paint: { 'background-color': '#EDF4F8' } },
           { id: 'ign', type: 'raster', source: 'ign',
+            layout: { visibility: this.fondo === 'satelite' ? 'none' : 'visible' },
             paint: { 'raster-saturation': -0.55, 'raster-contrast': -0.08, 'raster-brightness-min': 0.04 } },
+          { id: 'orto', type: 'raster', source: 'orto',
+            layout: { visibility: this.fondo === 'satelite' ? 'visible' : 'none' },
+            paint: { 'raster-saturation': -0.12, 'raster-fade-duration': 200 } },
           { id: 'pendientes', type: 'raster', source: 'pendientes', paint: { 'raster-opacity': 0.22, 'raster-fade-duration': 0 } },
           { id: 'todos', type: 'line', source: 'todos', layout: { 'line-cap': 'round', 'line-join': 'round' },
             paint: { 'line-color': MARINO, 'line-opacity': 0.28, 'line-width': ['interpolate', ['linear'], ['zoom'], 10, 0.8, 14, 1.8] } },
@@ -115,6 +126,7 @@ export class MapaRuta {
     });
     await new Promise(ok => this.mapa.once('load', ok));
     this.cargado = true;              // estilo listo (loaded() es falso mientras bajan teselas)
+    this.ponFondo(this.fondo);
     this.mapa.on('moveend', () => this.despeja());
     // El punto que recorre la ruta cuando se pasa por el perfil.
     const el = document.createElement('div');
@@ -131,12 +143,33 @@ export class MapaRuta {
 
   ponPendientes(si) { this.mapa.setLayoutProperty('pendientes', 'visibility', si ? 'visible' : 'none'); }
 
+  /** Fondo: «mapa» (IGN base) o «satelite» (ortofoto PNOA). Sobre la foto,
+   *  los tramos de alrededor y los siguientes van en blanco para leerse, y
+   *  las pendientes más tenues. */
+  ponFondo(fondo) {
+    this.fondo = fondo;
+    const sat = fondo === 'satelite';
+    this.mapa.setLayoutProperty('ign', 'visibility', sat ? 'none' : 'visible');
+    this.mapa.setLayoutProperty('orto', 'visibility', sat ? 'visible' : 'none');
+    this.mapa.setPaintProperty('todos', 'line-color', sat ? '#FFFFFF' : MARINO);
+    this.mapa.setPaintProperty('todos', 'line-opacity', sat ? 0.4 : 0.28);
+    this.mapa.setPaintProperty('sig', 'line-color', sat ? '#FFFFFF' : MARINO);
+    this.mapa.setPaintProperty('sig', 'line-opacity', sat ? 0.95 : 0.85);
+    this.cont.classList.toggle('pl-mapa-ml--sat', sat);
+    this.opacidadPendientes();
+  }
+
+  opacidadPendientes() {
+    const base = this.fondo === 'satelite' ? 0.16 : 0.22;
+    this.mapa.setPaintProperty('pendientes', 'raster-opacity', this.inclinacion ? base * 0.65 : base);
+  }
+
   /** 3D sobre el relieve propio: la cámara se inclina y vuelve a encuadrar
    *  `puntos`; las pendientes, más tenues (en relieve se leen solas). */
   pon3D(si, puntos = [], rumbo = 0) {
     this.inclinacion = si ? 58 : 0;
     this.rumbo = rumbo;
-    this.mapa.setPaintProperty('pendientes', 'raster-opacity', si ? 0.14 : 0.22);
+    this.opacidadPendientes();
     this.mapa.dragRotate[si ? 'enable' : 'disable']();
     if (puntos.length) this.encuadra(puntos);
     else this.mapa.easeTo({ pitch: this.inclinacion, bearing: 0, duration: quieto() ? 0 : 900 });
