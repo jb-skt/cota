@@ -264,6 +264,10 @@ sigue, por orden, y lo que espera una decisión.
     9 pruebas en `tests/travesia_ruta.test.mjs`.
     **Fase 3 hecha (2026-10-30), sin el 3D**: `web/planifica.html`, en el
     menú detrás de Travesía y enlazada con ella en los dos sentidos.
+    **2026-11-15**: mapa continuo (base del IGN en directo, MapLibre, 3D
+    sobre el relieve propio), ruta coloreada por pendiente y dibujada al
+    añadir tramos, y «Tu recorrido» con cifras, perfil y puntos clave
+    (`docs/TRAVESIA_RUTAS.md`). Falta la fase 5 (apartado en `ver_mundo.js`).
 
 ## Decisiones pendientes (de Javier)
 

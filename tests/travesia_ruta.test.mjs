@@ -16,7 +16,7 @@ import { join } from 'node:path';
 const tmp = mkdtempSync(join(tmpdir(), 'cota-ruta-'));
 cpSync(new URL('../web/mundo/', import.meta.url), join(tmp, 'mundo'), { recursive: true });
 writeFileSync(join(tmp, 'package.json'), '{"type":"module"}');
-const { calculaRuta, minutos, queDia, siguientes, PAUSA_REFUGIO_MIN } = await import(join(tmp, 'mundo', 'travesia_ruta.js'));
+const { calculaRuta, minutos, queDia, siguientes, recorrido, puntoEn, banda, PAUSA_REFUGIO_MIN } = await import(join(tmp, 'mundo', 'travesia_ruta.js'));
 
 const DIAS = ['2026-12-10', '2026-12-11', '2026-12-12'];
 const HORAS = DIAS.flatMap(d => Array.from({ length: 24 }, (_, h) => `${d}T${String(h).padStart(2, '0')}:00`));
@@ -47,7 +47,7 @@ const GRAFO = {
     { id: 'b', tipo: 'refugio', nombre: 'Refugio', z: 2100, lat: 42.70 - 2000 / 111320, lon: 0.90 },
   ],
   tramos: [{ id: 't1', ruta: 1, desde: 'a', hasta: 'b', perfil, sol, largo_m: 2000, sube_m: 600, baja_m: 0,
-             orientacion: 0, linea: [] }],
+             orientacion: 0, linea: [[42.70, 0.90], [42.70 - 1000 / 111320, 0.90], [42.70 - 2000 / 111320, 0.90]] }],
 };
 const IDA = { salida: 'a', pasos: [{ tramo: 't1', sentido: 1 }], dia: DIAS[0], hora: '09:00', ritmo: 'normal' };
 const IDA_Y_VUELTA = { ...IDA, pasos: [{ tramo: 't1', sentido: 1 }, { tramo: 't1', sentido: -1 }] };
@@ -132,4 +132,37 @@ test('qué día: la peor pega de la misma ruta en cada día', () => {
   assert.equal(dias[0].peor, null);
   assert.equal(dias[1].peor.motivo, 'niebla densa');
   assert.equal(dias[2].peor, null);
+});
+
+test('recorrido: la ruta entera de principio a fin, con sus cifras', () => {
+  const rec = recorrido(calculaRuta(GRAFO, prevision(), IDA_Y_VUELTA));
+  assert.equal(rec.km, 4);
+  assert.equal(rec.sube, 600);
+  assert.equal(rec.baja, 600);
+  assert.equal(rec.zMax, 2100);
+  assert.equal(rec.alto.m, 2000);
+  assert.deepEqual(rec.paradas.map(p => [p.m, p.nudo.id]), [[0, 'a'], [2000, 'b'], [4000, 'a']]);
+  assert.equal(rec.puntos.at(-1).m, 4000);
+  assert.equal(rec.empinado.pend, 17);
+  assert.equal(rec.pct35, 0);
+  assert.ok(rec.duracion > 118 + PAUSA_REFUGIO_MIN);       // subida, pausa y bajada
+  // la geometría de vuelta acaba donde empezó
+  assert.ok(Math.abs(rec.linea.at(-1).lat - rec.linea[0].lat) < 1e-9);
+});
+
+test('puntoEn: posición, altitud y hora a mitad de subida', () => {
+  const rec = recorrido(calculaRuta(GRAFO, prevision(), IDA));
+  const p = puntoEn(rec, 1000);
+  assert.ok(Math.abs(p.z - 1800) < 1);
+  assert.ok(p.lat < 42.70 && p.lat > 42.70 - 2000 / 111320);
+  assert.ok(p.minuto > 9 * 60 && p.minuto < 9 * 60 + 118);
+});
+
+test('lo más empinado y las bandas de pendiente', () => {
+  const empinado = { ...GRAFO, tramos: [{ ...GRAFO.tramos[0],
+    perfil: perfil.map(([m, z], k) => [m, z, k >= 10 && k <= 13 ? 42 : 20]) }] };
+  const rec = recorrido(calculaRuta(empinado, prevision(), IDA));
+  assert.ok(rec.empinado.desde >= 900 && rec.empinado.hasta <= 1400, JSON.stringify(rec.empinado));
+  assert.ok(rec.empinado.pend >= 36);
+  assert.deepEqual([29, 30, 35, 39, 40].map(banda), [0, 1, 2, 2, 3]);
 });

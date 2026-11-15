@@ -102,52 +102,68 @@
   <div class="pl-cuerpo">
     <section class="pl-ruta" id="ruta" aria-live="polite" aria-label="Tu ruta"></section>
 
+    <!-- Mapa y resumen del recorrido: fijos al lado en el escritorio mientras
+         se construye la ruta; arriba en el teléfono. -->
     <div class="pl-lado">
-      <section class="pl-mapa-caja" aria-label="Mapa">
-        <div class="tr-mapa pl-mapa" id="mapa">
-          <div class="tr-lienzo" id="lienzo">
-            <img id="imgRelieve" alt="" draggable="false">
-            <img id="imgPendientes" alt="" draggable="false">
-            <svg id="capaSVG"></svg>
+      <div class="pl-fijo">
+        <section class="pl-mapa-caja" aria-label="Mapa">
+          <div class="tr-mapa pl-mapa" id="mapa">
+            <div class="pl-mapa-ml" id="mapaML" hidden></div>
+            <!-- Sin WebGL: el mapa en planta del relieve de COTA. -->
+            <div class="tr-lienzo" id="lienzo" hidden>
+              <img id="imgRelieve" alt="" draggable="false">
+              <img id="imgPendientes" alt="" draggable="false">
+              <svg id="capaSVG"></svg>
+            </div>
+            <div class="tr-zoom">
+              <button type="button" id="zMas" aria-label="Acercar">+</button>
+              <button type="button" id="zMenos" aria-label="Alejar">−</button>
+              <button type="button" id="zTodo" aria-label="Encuadrar la ruta">⤢</button>
+              <button type="button" id="z3D" aria-pressed="false" aria-label="Vista en 3D" hidden>3D</button>
+            </div>
           </div>
-          <div class="tr-zoom">
-            <button type="button" id="zMas" aria-label="Acercar">+</button>
-            <button type="button" id="zMenos" aria-label="Alejar">−</button>
-            <button type="button" id="zTodo" aria-label="Encuadrar la ruta">⤢</button>
+          <div class="tr-leyenda" role="group" aria-label="Capas y pendiente de la ruta">
+            <label><input type="checkbox" id="optPendientes" checked> Pendientes</label>
+            <span class="pl-ley-tit">Pendiente del terreno:</span>
+            <span><i class="pl-ley-b" style="background:#1B6EF3"></i>&lt; 30°</span>
+            <span><i class="pl-ley-b" style="background:#F59E0B"></i>30–35°</span>
+            <span><i class="pl-ley-b" style="background:#EF4444"></i>35–40°</span>
+            <span><i class="pl-ley-b" style="background:#7C3AED"></i>≥ 40°</span>
+            <span><i class="pl-ley-sig"></i>Siguientes</span>
           </div>
-        </div>
-        <div class="tr-leyenda" role="group" aria-label="Capas">
-          <label><input type="checkbox" id="optPendientes" checked> Pendientes</label>
-          <span><i style="background:#F59E0B"></i>30–35°</span>
-          <span><i style="background:#EF4444"></i>35–40°</span>
-          <span><i style="background:#7C3AED"></i>≥ 40°</span>
-          <span><i class="pl-ley-ruta"></i>Tu ruta</span>
-          <span><i class="pl-ley-sig"></i>Desde la última parada</span>
-        </div>
-      </section>
+        </section>
 
-      <section class="pl-bloque" id="tiempo" aria-label="Lo que te vas a encontrar" hidden></section>
-      <div class="pl-dos">
-        <section class="pl-bloque" id="queDia" aria-label="Qué día" hidden></section>
-        <section class="pl-bloque" id="aludes" aria-label="Aludes y pendientes" hidden></section>
+        <section class="pl-recorrido" id="recorrido" aria-label="Tu recorrido" hidden></section>
       </div>
-      <details class="pl-bloque pl-nosabe" id="noSabe">
-        <summary>Lo que esta ruta no sabe</summary>
-        <ul>
-          <li>Si se llega en coche a la salida: COTA no tiene el estado de las carreteras. «Acceso en invierno: sin datos».</li>
-          <li>Si el refugio está abierto y tiene sitio: COTA no sabe si el refugio está abierto. Su web y su teléfono, si OpenStreetMap los tiene.</li>
-          <li>Cómo está la nieve: aquí sólo sale la nieve nueva prevista y el indicio de placas; el estado de la nieve no se calcula fuera de la estación.</li>
-          <li>El tiempo de cada punto es el del punto COTA más cercano llevado a su altitud (estimado), no una previsión hecha para ese sitio.</li>
-          <li>La hora de paso es una convención: 350 m/h de subida (300 o 450 según el ritmo) y 4 km/h en llano; se suma el mayor y la mitad del menor, y se baja al triple. 15 min de pausa en cada refugio intermedio.</li>
-          <li>Los tramos son trozos de reseñas de camptocamp sin revisar por COTA. El sentido del GPS no dice por dónde sube la reseña: léela antes de salir.</li>
-        </ul>
-      </details>
     </div>
+  </div>
+
+  <!-- En el teléfono, el resumen del recorrido siempre a la vista. -->
+  <button type="button" class="pl-barra" id="barra" hidden></button>
+
+  <div class="pl-abajo">
+    <section class="pl-bloque" id="tiempo" aria-label="Lo que te vas a encontrar" hidden></section>
+    <div class="pl-dos">
+      <section class="pl-bloque" id="queDia" aria-label="Qué día" hidden></section>
+      <section class="pl-bloque" id="aludes" aria-label="Aludes y pendientes" hidden></section>
+    </div>
+    <details class="pl-bloque pl-nosabe" id="noSabe">
+      <summary>Lo que esta ruta no sabe</summary>
+      <ul>
+        <li>Si se llega en coche a la salida: COTA no tiene el estado de las carreteras. «Acceso en invierno: sin datos».</li>
+        <li>Si el refugio está abierto y tiene sitio: COTA no sabe si el refugio está abierto. Su web y su teléfono, si OpenStreetMap los tiene.</li>
+        <li>Cómo está la nieve: aquí sólo sale la nieve nueva prevista y el indicio de placas; el estado de la nieve no se calcula fuera de la estación.</li>
+        <li>El tiempo de cada punto es el del punto COTA más cercano llevado a su altitud (estimado), no una previsión hecha para ese sitio.</li>
+        <li>La hora de paso es una convención: 350 m/h de subida (300 o 450 según el ritmo) y 4 km/h en llano; se suma el mayor y la mitad del menor, y se baja al triple. 15 min de pausa en cada refugio intermedio.</li>
+        <li>La pendiente que colorea la ruta es la del terreno bajo el trazado (MDT05 del IGN, a ~15 m), no la de la huella: dice por dónde pasa terreno de aludes, no cuánto cuesta subir.</li>
+        <li>Los tramos son trozos de reseñas de camptocamp sin revisar por COTA. El sentido del GPS no dice por dónde sube la reseña: léela antes de salir.</li>
+      </ul>
+    </details>
   </div>
 
   <footer class="tr-pie" id="pie">
     Itinerarios: <a href="https://www.camptocamp.org" target="_blank" rel="noopener">camptocamp.org</a> (CC BY-SA, cada tramo enlaza su reseña).
-    Refugios: © colaboradores de OpenStreetMap (ODbL). Relieve, perfil, pendientes y sol: MDT05 del IGN (CC BY 4.0).
+    Refugios: © colaboradores de OpenStreetMap (ODbL). Mapa base: IGN (CC BY 4.0), en directo. Relieve, perfil, pendientes y sol: MDT05 del IGN (CC BY 4.0).
     Tiempo: previsión del motor COTA, llevada a la altitud de cada punto. Boletín de aludes: ICGC, en directo.
   </footer>
 </main>

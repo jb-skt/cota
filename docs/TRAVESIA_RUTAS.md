@@ -285,10 +285,64 @@ entonces se genera fuera (`python -m construccion.travesia_grafo <destino>`).
   filtro por destino desde Travesía (Tuc de Marimanha → Plan de Beret,
   l'Orri), el menú en la portada y oculto en Formigal, escritorio a 1.440 px
   y teléfono a 375 px sin desbordes, sin errores en la consola.
-- **Pendiente**: la vista 3D. `travesia3d.js` está hecho para cimas y caras;
-  usarlo aquí exige generalizarlo (tramos y paradas). Y la previsión
+- **Pendiente** (resuelto el 2026-11-15, abajo): la vista 3D. Y la previsión
   publicada no trae visibilidad en las cotas bajas: sale «Visibilidad: sin
   datos», no «buena».
+
+### Mapa continuo y «Tu recorrido» (2026-11-15)
+
+Lo pidió Javier el 2026-11-14 con dos fallos y una petición: el mapa se
+cortaba en zonas interesantes (el relieve de Travesía es una imagen que
+acaba en Sant Maurici), al elegir una salida salía el nombre duplicado (la
+parada y el destino siguiente en el mismo sitio pintaban cada uno su
+rótulo), y que la función fuera «muy smooth», con un recorrido que se vea y
+un resumen donde, según se añaden cimas o tramos, se vea el recorrido total,
+la pendiente y dónde están los puntos importantes.
+
+- **Mapa** (`web/mundo/planifica_mapa.js`, MapLibre 4.7.1 de cdnjs como el
+  3D de Travesía): base del IGN (`IGNBaseTodo`, WMTS en directo, CC BY 4.0)
+  algo apagada, sin bordes; encima las pendientes de Travesía, todos los
+  tramos apenas marcados, los siguientes en discontinuo y la ruta
+  **coloreada por la pendiente del terreno** que pisa (< 30°, 30–35°,
+  35–40°, ≥ 40°; `line-gradient` con los cambios de banda pasados a fracción
+  de la longitud de la geometría), con un halo en los 200 m más empinados.
+  Al añadir un tramo se dibuja de su principio a su final (~0,7 s, frenando)
+  y la cámara se mueve hasta encuadrar la ruta (0,9 s); sin movimiento si el
+  sistema lo pide. El relieve propio (`datos/terreno`) va siempre puesto;
+  «3D» inclina la cámara 58°, mirando de la salida al punto más alto.
+  Sin WebGL queda el mapa en planta de antes.
+- **Rótulos**: HTML, uno por sitio (una parada repetida lleva sus números,
+  «Refugi dera Restanca (3 y 5)»; un destino que ya es parada es sólo un
+  anillo pulsable; varias reseñas al mismo destino, una marca). Los que
+  chocan con otro más importante (paradas, puntos clave, salidas por número
+  de tramos, siguientes) o con un círculo se esconden y salen al pasar por
+  encima; se recalcula al mover el mapa. Pasar por una tarjeta de la lista
+  resalta su marca.
+- **Tu recorrido**, fijo al lado del mapa en el escritorio (arriba en el
+  teléfono, con las cifras en una barra abajo mientras no se ve): distancia,
+  desnivel + y −, duración (con pausas), altitud máxima y llegada, que se
+  mueven a su valor nuevo al cambiar; el perfil entero coloreado por la
+  pendiente del terreno, con las paradas, el punto más alto, lo más empinado
+  sombreado y una franja de pegas; y los **puntos clave** en orden (paradas,
+  punto más alto, lo más empinado). Pasar por el perfil (ratón, dedo o
+  flechas) da km, altitud, pendiente y hora y mueve un punto por el mapa;
+  pulsar un punto clave lleva el mapa allí.
+- `travesia_ruta.js → recorrido(r)` y `puntoEn(rec, m)`: la ruta del día
+  entera (perfil seguido, geometría con la distancia de cada tramo ajustada
+  a su perfil, paradas, pegas por distancia, cifras). 3 pruebas nuevas en
+  `tests/travesia_ruta.test.mjs` (12 en total).
+- «Lo que te vas a encontrar» (franjas de sol, viento, visibilidad y
+  precipitación) pasa debajo, a todo el ancho, sin su perfil (ya está en el
+  resumen).
+- Comprobado con Playwright (SwiftShader) a 1.440 y 390 px: sin errores,
+  sin desbordes, rótulos sin duplicar, añadir un destino desde el mapa, el
+  resaltado desde la lista, el 3D (comparado con el de Travesía en el mismo
+  entorno) y `ver_mundo.js` sin fallos. Con SwiftShader el mapa tarda ~7 s
+  en estar listo: mientras, «Cargando el mapa…». El navegador integrado no
+  pinta MapLibre si la sesión no está en pantalla.
+- La pendiente que colorea la ruta es la del terreno bajo el trazado (MDT05
+  a ~15 m), no la de la huella: dice por dónde pasa terreno de aludes, no
+  cuánto cuesta subir. Está en «Lo que esta ruta no sabe».
 
 ### Fase 4 · Puntos del motor en la travesía (si se aprueba D-21)
 

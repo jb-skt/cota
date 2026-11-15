@@ -10,8 +10,10 @@
  * Plan y criterios: docs/TRAVESIA_RUTAS.md.
  */
 
-import { calculaRuta, siguientes, queDia, perfilEnSentido, RITMOS } from './travesia_ruta.js';
+import { calculaRuta, siguientes, queDia, recorrido, puntoEn, banda, RITMOS } from './travesia_ruta.js';
 import { pideBoletin } from './travesia_tiempo.js';
+import { MapaRuta, COLOR_BANDA } from './planifica_mapa.js';
+import { hayWebGL } from './travesia3d.js';
 import { IC, nombreDia } from './prevision.js';
 import { refPunto } from './datos.js';
 
@@ -41,8 +43,11 @@ const st = {
   fechas: [], dia: null, hora: '08:00', ritmo: 'normal',
   dias: [],             // [{ salida, pasos: [{ tramo, sentido }] }], uno por día
   vistaDia: 0, destino: null, todas: false,
-  vista: { s: 1, x: 0, y: 0 },
+  vista: { s: 1, x: 0, y: 0 },   // mapa 2D (sin WebGL)
+  ml: null,                      // mapa MapLibre (planifica_mapa.js)
+  kpi: {},                       // las cifras del resumen pintadas, para animar el cambio
 };
+const quieto = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 /* --------------------------------------------------------------- arranque */
 
@@ -62,6 +67,7 @@ async function inicia() {
   restaura();
   montaMapa();
   enlaza();
+  enlazaBarra();
   pinta({ encuadra: true });
   pideBoletin().then(b => { st.bpa = b; pintaAludes(); });
 }
@@ -155,6 +161,15 @@ function enlaza() {
   });
   $('hora').addEventListener('change', e => { if (/^\d\d:\d\d$/.test(e.target.value)) { st.hora = e.target.value; pinta(); } });
   $('ruta').addEventListener('click', alPulsarRuta);
+  // Pasar por una salida o un destino de la lista lo resalta en el mapa.
+  $('ruta').addEventListener('pointerover', e => {
+    const b = e.target.closest('[data-salida], [data-paso]');
+    if (!b) return st.ml?.resalta(null);
+    if (b.dataset.salida) return st.ml?.resalta(b.dataset.salida);
+    const [id, sentido] = b.dataset.paso.split('~'), t = st.tramos.get(id);
+    st.ml?.resalta(Number(sentido) > 0 ? t.hasta : t.desde);
+  });
+  $('ruta').addEventListener('pointerleave', () => st.ml?.resalta(null));
   $('queDia').addEventListener('click', e => {
     const b = e.target.closest('button[data-dia]'); if (b) { st.dia = b.dataset.dia; pinta(); }
   });
@@ -164,11 +179,7 @@ function alPulsarRuta(e) {
   const b = e.target.closest('button'); if (!b) return;
   const d = st.dias[st.vistaDia];
   if (b.dataset.salida) eligeSalida(b.dataset.salida);
-  else if (b.dataset.paso) {
-    const [tramo, sentido] = b.dataset.paso.split('~');
-    d.pasos.push({ tramo, sentido: Number(sentido) });
-    pinta({ encuadra: true });
-  } else if (b.dataset.accion === 'quita') {
+  else if (b.dataset.paso) anadePaso(b.dataset.paso); else if (b.dataset.accion === 'quita') {
     if (d.pasos.length) d.pasos.pop();
     else { st.dias.splice(st.vistaDia); st.vistaDia = Math.max(0, st.vistaDia - 1); }
     pinta({ encuadra: true });
@@ -181,6 +192,14 @@ function alPulsarRuta(e) {
   } else if (b.dataset.verDia != null) { st.vistaDia = Number(b.dataset.verDia); pinta({ encuadra: true }); }
   else if (b.dataset.accion === 'todas') { st.todas = !st.todas; pinta(); }
   else if (b.dataset.accion === 'sinDestino') { st.destino = null; pinta(); }
+}
+
+/** Añade un tramo a la ruta del día que se ve: el mapa lo dibuja y la
+ *  parada nueva entra en la lista. */
+function anadePaso(clave) {
+  const [tramo, sentido] = clave.split('~');
+  st.dias[st.vistaDia].pasos.push({ tramo, sentido: Number(sentido) });
+  pinta({ encuadra: true, anima: true });
 }
 
 function eligeSalida(id) {
@@ -385,9 +404,8 @@ function pintaTiempo() {
   if (!d?.pasos.length) { caja.hidden = true; return; }
   const r = calcula(rutaDelDia(st.vistaDia));
   let base = 0;
-  const perfil = [], filas = { sol: [], viento: [], vis: [], precip: [] }, marcas = [{ m: 0, n: 1 }];
+  const filas = { sol: [], viento: [], vis: [], precip: [] }, marcas = [{ m: 0, n: 1 }];
   r.tramos.forEach((t, k) => {
-    for (const [m, z] of perfilEnSentido(t.tramo, t.sentido)) perfil.push([base + m, z]);
     const corte = (lista, x) => lista.map((s, i) => ({
       desde: base + (i ? (lista[i - 1].m + s.m) / 2 : 0),
       hasta: base + (i < lista.length - 1 ? (s.m + lista[i + 1].m) / 2 : t.tramo.largo_m), ...x(s) }));
@@ -402,24 +420,14 @@ function pintaTiempo() {
     marcas.push({ m: base, n: k + 2 });
   });
   const D = base || 1;
-  const zs = perfil.map(p => p[1]), z0 = Math.min(...zs) - 50, z1 = Math.max(...zs) + 50;
-  const xy = ([m, z]) => `${(m / D * 1000).toFixed(1)},${(150 - (z - z0) / (z1 - z0) * 140).toFixed(1)}`;
-  const linea = perfil.map(xy).join(' ');
   const fila = (etq, icono, lista) => `<div class="pl-fila-t"><span class="pl-fila-t__etq">${icono}${etq}</span>
     <div class="pl-celdas">${franjas(lista).map(c => `<span class="pl-celda pl-celda--${c.clase}" style="width:${((c.hasta - c.desde) / D * 100).toFixed(2)}%" title="${esc(c.texto)}">${esc(c.texto)}</span>`).join('')}</div></div>`;
   const ref = r.tramos[0].ref;
   caja.hidden = false;
   caja.innerHTML = `<h2>Lo que te vas a encontrar <span class="tr-etq tr-etq--est">ESTIMADO</span></h2>
-    <p class="tr-nota">${esc(nombreFecha(fechaDe(st.vistaDia)))}, saliendo a las ${esc(st.hora)}. De izquierda a derecha, la ruta en el orden en que se hace.</p>
-    <div class="pl-perfil">
-      <svg viewBox="0 0 1000 150" preserveAspectRatio="none" role="img" aria-label="Perfil de la ruta, de ${miles(Math.min(...zs))} a ${miles(Math.max(...zs))} m">
-        <polygon points="0,150 ${linea} 1000,150" class="pl-perfil__area"/>
-        <polyline points="${linea}" class="pl-perfil__linea"/>
-        ${marcas.map(mk => `<line x1="${(mk.m / D * 1000).toFixed(1)}" x2="${(mk.m / D * 1000).toFixed(1)}" y1="0" y2="150" class="pl-perfil__marca"/>`).join('')}
-      </svg>
+    <p class="tr-nota">${esc(nombreFecha(fechaDe(st.vistaDia)))}, saliendo a las ${esc(st.hora)}. De izquierda a derecha, la ruta en el orden en que se hace, con cada parada y su hora.</p>
+    <div class="pl-marcas" aria-hidden="true">
       ${marcas.map((mk, i) => `<span class="pl-perfil__num${i === 0 ? ' pl-perfil__num--ini' : i === marcas.length - 1 ? ' pl-perfil__num--fin' : ''}" style="left:${(mk.m / D * 100).toFixed(2)}%">${mk.n}<small>${hhmm(r.paradas[i].llegada)}</small></span>`).join('')}
-      <span class="pl-perfil__z pl-perfil__z--alto">${miles(Math.max(...zs))} m</span>
-      <span class="pl-perfil__z pl-perfil__z--bajo">${miles(Math.min(...zs))} m</span>
     </div>
     ${fila('Sol en la ladera', SOL, filas.sol)}
     ${fila('Viento', IC.viento, filas.viento)}
@@ -468,7 +476,265 @@ function pintaAludes() {
     <p class="tr-nota">Pendientes medidas sobre el MDT05 a lo largo del trazado. Sin boletín no quiere decir peligro bajo.</p>`;
 }
 
+/* ------------------------------------------------------------- recorrido */
+
+/** Paradas de la ruta, una por sitio, con todos sus números (ida y vuelta). */
+function paradasPorSitio(r) {
+  const sitios = new Map();
+  r.paradas.forEach((p, i) => (sitios.get(p.nudo.id) || sitios.set(p.nudo.id, { nudo: p.nudo, numeros: [] }).get(p.nudo.id)).numeros.push(i + 1));
+  return [...sitios.values()];
+}
+
+/** El recorrido del día que se ve (o null sin tramos). */
+function recorridoActual() {
+  const d = st.dias[st.vistaDia];
+  if (!d?.pasos.length) return null;
+  const r = calcula(rutaDelDia(st.vistaDia));
+  return { r, rec: recorrido(r) };
+}
+
+const NOMBRE_BANDA = ['menos de 30°', '30–35°', '35–40°', '40° o más'];
+
+/** «Tu recorrido»: las cifras de la ruta entera, su perfil coloreado por la
+ *  pendiente del terreno con las paradas y los puntos clave, y la lista de
+ *  esos puntos. Pasar por el perfil mueve un punto por el mapa. */
+function pintaRecorrido() {
+  const caja = $('recorrido');
+  const d = st.dias[st.vistaDia];
+  if (!d) { caja.hidden = true; return; }
+  caja.hidden = false;
+  const actual = recorridoActual();
+  if (!actual) {
+    caja.innerHTML = `<h2 class="pl-rec-tit">Tu recorrido</h2>
+      <p class="pl-rec-vacio">Añade paradas desde ${esc(st.nudos.get(d.salida).nombre || 'la salida')}: aquí irá saliendo el recorrido entero, su perfil y sus puntos clave.</p>`;
+    st.kpi = {};
+    return;
+  }
+  const { r, rec } = actual;
+  const D = rec.km * 1000 || 1;
+  const kpis = [
+    ['km', 'Distancia', dec(rec.km), ' km'],
+    ['sube', 'Desnivel +', miles(rec.sube), ' m'],
+    ['baja', 'Desnivel −', miles(rec.baja), ' m'],
+    ['dur', 'Duración', duracion(rec.duracion), ''],
+    ['zmax', 'Altitud máxima', miles(rec.zMax), ' m'],
+    ['llega', 'Llegada', hhmm(r.paradas.at(-1).llegada), ''],
+  ];
+
+  // Perfil: un polígono por cada trozo seguido de la misma banda de pendiente.
+  const z0 = rec.zMin - 40, z1 = rec.zMax + 60;
+  const X = m => m / D * 1000, Y = z => 190 - (z - z0) / (z1 - z0) * 175;
+  let areas = '', trozo = [rec.puntos[0]];
+  const cierra = () => {
+    if (trozo.length < 2) return;
+    const b = banda(trozo.at(-1).pend);
+    areas += `<polygon class="pl-p2-banda" fill="${COLOR_BANDA[b]}" points="${X(trozo[0].m).toFixed(1)},190 ${trozo.map(p => `${X(p.m).toFixed(1)},${Y(p.z).toFixed(1)}`).join(' ')} ${X(trozo.at(-1).m).toFixed(1)},190"/>`;
+  };
+  for (let k = 1; k < rec.puntos.length; k++) {
+    const p = rec.puntos[k];
+    trozo.push(p);
+    const sig = rec.puntos[k + 1];
+    if (!sig || banda(sig.pend) !== banda(p.pend)) { cierra(); trozo = [p]; }
+  }
+  const lineaPerfil = rec.puntos.map(p => `${X(p.m).toFixed(1)},${Y(p.z).toFixed(1)}`).join(' ');
+  const emp = rec.empinado && rec.empinado.pend >= 30 ? rec.empinado : null;
+  const pct = m => `${(m / D * 100).toFixed(2)}%`;
+  const altoTop = `${(Y(rec.alto.z) / 200 * 100).toFixed(1)}%`;
+
+  // Puntos clave, en el orden en que se pasa por ellos.
+  const claves = [
+    ...rec.paradas.map(p => ({ m: p.m, tipo: p.i === 0 ? 'salida' : p.nudo.tipo, n: p.i + 1,
+      texto: `${esc(p.nudo.nombre || 'Final del trazado')}`, det: `${hhmm(p.llegada)}${p.nudo.z != null ? `, ${miles(p.nudo.z)} m` : ''}` })),
+    { m: rec.alto.m, tipo: 'alto', texto: 'Punto más alto', det: `${miles(rec.zMax)} m, km ${dec(rec.alto.m / 1000)}` },
+    ...(emp ? [{ m: (emp.desde + emp.hasta) / 2, tipo: 'empinado', texto: 'Lo más empinado',
+                 det: `${emp.pend}° de media en 200 m, km ${dec(emp.desde / 1000)}` }] : []),
+  ].sort((a, b) => a.m - b.m || (a.n ? -1 : 1));
+  const pegas = rec.pegas.filter(p => p.motivo !== 'sin datos');
+
+  const nuevo = !caja.querySelector('.pl-kpis');
+  caja.innerHTML = `
+    <div class="pl-rec-cab">
+      <h2 class="pl-rec-tit">Tu recorrido${st.dias.length > 1 ? `, día ${st.vistaDia + 1}` : ''}</h2>
+      <span class="tr-etq tr-etq--est">ESTIMADO</span>
+    </div>
+    <dl class="pl-kpis">${kpis.map(([k, etq, v, u]) => `<div><dt>${etq}</dt><dd><span data-kpi="${k}">${v}</span>${u}</dd></div>`).join('')}</dl>
+    <div class="pl-p2" id="perfil2" tabindex="0" role="img"
+         aria-label="Perfil del recorrido: ${dec(rec.km)} km, de ${miles(rec.zMin)} a ${miles(rec.zMax)} m. Con las flechas se recorre.">
+      <svg viewBox="0 0 1000 200" preserveAspectRatio="none" aria-hidden="true">
+        ${emp ? `<rect class="pl-p2-emp" x="${X(emp.desde).toFixed(1)}" y="0" width="${Math.max(2, X(emp.hasta) - X(emp.desde)).toFixed(1)}" height="190"/>` : ''}
+        ${areas}
+        <polyline class="pl-p2-linea" points="${lineaPerfil}"/>
+        ${rec.paradas.map(p => `<line class="pl-p2-parada" x1="${X(p.m).toFixed(1)}" x2="${X(p.m).toFixed(1)}" y1="0" y2="190"/>`).join('')}
+      </svg>
+      ${rec.paradas.map((p, k) => `<span class="pl-p2-num${k === 0 ? ' pl-p2-num--ini' : k === rec.paradas.length - 1 ? ' pl-p2-num--fin' : ''}" style="left:${pct(p.m)}">${p.i + 1}</span>`).join('')}
+      <span class="pl-p2-alto" style="left:${pct(rec.alto.m)};top:${altoTop}"><i aria-hidden="true"></i>${miles(rec.zMax)} m</span>
+      <span class="pl-p2-z pl-p2-z--alto">${miles(z1 - 60)} m</span><span class="pl-p2-z pl-p2-z--bajo">${miles(z0 + 40)} m</span>
+      <span class="pl-p2-cursor" id="p2Cursor" hidden></span>
+      <span class="pl-p2-tip" id="p2Tip" hidden></span>
+    </div>
+    <div class="pl-p2-eje"><span>0 km</span><span>${dec(rec.km / 2)} km</span><span>${dec(rec.km)} km</span></div>
+    ${pegas.length ? `<div class="pl-p2-pegas" aria-label="Pegas a lo largo del recorrido">${pegas.map(p =>
+      `<span class="pl-p2-pega pl-p2-pega--${p.nivel >= 2 ? 'fuerte' : 'leve'}" style="left:${pct(p.desde)};width:${pct(Math.max(p.hasta - p.desde, D * 0.012))}" title="${esc(mayus(p.motivo))}"></span>`).join('')}</div>
+      <p class="pl-p2-leyenda">Pegas: ${[...new Set(pegas.map(p => p.motivo))].map(mayus).map(esc).join(', ')}.</p>` : ''}
+    <p class="pl-p2-leyenda">El color es la pendiente del terreno bajo el trazado: ${NOMBRE_BANDA.map((t, b) => `<i style="background:${COLOR_BANDA[b]}"></i>${t}`).join(' ')}. ${rec.pct35} % del recorrido pasa por encima de 35°.</p>
+    <h3 class="pl-sub">Puntos clave</h3>
+    <ol class="pl-claves">${claves.map(c => `<li><button type="button" data-m="${c.m.toFixed(0)}">
+      <span class="pl-clave-ico pl-clave-ico--${c.tipo}" aria-hidden="true">${c.n ?? ''}</span>
+      <span><b>${c.texto}</b><small>${esc(c.det)}</small></span></button></li>`).join('')}</ol>`;
+  animaCifras(Object.fromEntries(kpis.map(([k, , v]) => [k, v])), nuevo);
+  enlazaPerfil(rec);
+}
+
+/** Las cifras que cambian se mueven de su valor anterior al nuevo (0,4 s). */
+function animaCifras(valores, nuevo) {
+  const num = v => Number(String(v).replace(/\./g, '').replace(',', '.'));
+  for (const el of $('recorrido').querySelectorAll('[data-kpi]')) {
+    const k = el.dataset.kpi, fin = valores[k], ini = st.kpi[k];
+    if (nuevo || quieto() || ini == null || ini === fin || !/^[\d.,]+$/.test(fin) || !/^[\d.,]+$/.test(ini)) continue;
+    const a = num(ini), b = num(fin), decimales = fin.includes(',') ? 1 : 0;
+    const t0 = performance.now();
+    const paso = ahora => {
+      const t = Math.min(1, (ahora - t0) / 400), v = a + (b - a) * (1 - (1 - t) ** 3);
+      el.textContent = decimales ? dec(v) : miles(v);
+      if (t < 1) requestAnimationFrame(paso); else el.textContent = fin;
+    };
+    el.textContent = ini;
+    requestAnimationFrame(paso);
+  }
+  st.kpi = valores;
+}
+
+/** Pasar por el perfil (ratón, dedo o flechas) enseña dónde, a qué altura,
+ *  con qué pendiente y a qué hora, y mueve el punto del mapa. */
+function enlazaPerfil(rec) {
+  const caja = $('perfil2'), cursor = $('p2Cursor'), tip = $('p2Tip');
+  const D = rec.km * 1000;
+  let mActual = null;
+  const muestra = m => {
+    mActual = Math.max(0, Math.min(D, m));
+    const p = puntoEn(rec, mActual);
+    const x = mActual / D * 100;
+    cursor.hidden = tip.hidden = false;
+    cursor.style.left = `${x}%`;
+    tip.style.left = `${x}%`;
+    tip.classList.toggle('pl-p2-tip--izq', x > 60);
+    tip.innerHTML = `<b>${miles(p.z)} m</b> km ${dec(mActual / 1000)}<br>${Math.round(p.pend)}° de pendiente, hacia las ${hhmm(p.minuto)}`;
+    st.ml?.marcaPunto(p.lat, p.lon);
+  };
+  const oculta = () => { cursor.hidden = tip.hidden = true; st.ml?.quitaPunto(); };
+  const enM = e => { const r = caja.getBoundingClientRect(); return (e.clientX - r.left) / r.width * D; };
+  caja.addEventListener('pointermove', e => muestra(enM(e)));
+  caja.addEventListener('pointerdown', e => muestra(enM(e)));
+  caja.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') oculta(); });
+  caja.addEventListener('blur', oculta);
+  caja.addEventListener('keydown', e => {
+    const paso = { ArrowRight: 100, ArrowLeft: -100, PageUp: 1000, PageDown: -1000 }[e.key];
+    if (paso == null) return;
+    e.preventDefault();
+    muestra((mActual ?? 0) + paso);
+  });
+  $('recorrido').querySelector('.pl-claves')?.addEventListener('click', e => {
+    const b = e.target.closest('button[data-m]'); if (!b) return;
+    muestra(Number(b.dataset.m));
+    const p = puntoEn(rec, Number(b.dataset.m));
+    st.ml?.irA(p.lat, p.lon);
+  });
+}
+
+/** En el teléfono: las cifras del recorrido en una barra abajo mientras el
+ *  resumen no se ve; pulsarla baja (o sube) hasta él. */
+function pintaBarra() {
+  const barra = $('barra');
+  const actual = recorridoActual();
+  if (!actual) { barra.hidden = true; return; }
+  const { r, rec } = actual;
+  barra.hidden = false;
+  barra.innerHTML = `<b>${dec(rec.km)} km</b><span>+${miles(rec.sube)} m</span><span>${duracion(rec.duracion)}</span><span>Llegada ${hhmm(r.paradas.at(-1).llegada)}</span><span class="pl-barra__ir">Ver el recorrido</span>`;
+}
+
+function enlazaBarra() {
+  $('barra').addEventListener('click', () => $('recorrido').scrollIntoView({ behavior: quieto() ? 'auto' : 'smooth', block: 'center' }));
+  // La barra se esconde cuando el resumen ya está en pantalla.
+  new IntersectionObserver(([e]) => document.body.classList.toggle('pl-rec-visible', e.isIntersecting),
+    { threshold: 0.25 }).observe($('recorrido'));
+}
+
 /* ------------------------------------------------------------------ mapa */
+
+function montaMapa() {
+  $('optPendientes').addEventListener('change', e => {
+    $('mapa').dataset.pendientes = e.target.checked ? 'si' : 'no';
+    st.ml?.ponPendientes(e.target.checked);
+  });
+  if (hayWebGL()) {
+    $('mapaML').hidden = false;
+    $('z3D').hidden = false;
+    $('mapa').insertAdjacentHTML('beforeend', '<p class="pl-mapa-cargando" id="mapaCargando">Cargando el mapa…</p>');
+    st.ml = new MapaRuta($('mapaML'), st.g.mapa, { alElegirSalida: eligeSalida, alAnadirPaso: anadePaso });
+    st.ml.listo.then(ml => {
+      $('mapaCargando')?.remove();
+      ml.todos(st.g.tramos.map(t => t.linea));
+      pintaMapa();
+      encuadra({ anima: false });
+    }).catch(e => { console.error(e); $('mapaCargando')?.remove(); st.ml = null; $('mapaML').hidden = true; montaMapa2D(); pintaMapa(); encuadra(); });
+    $('zMas').onclick = () => st.ml?.zoom(1);
+    $('zMenos').onclick = () => st.ml?.zoom(-1);
+    $('zTodo').onclick = () => encuadra();
+    $('z3D').onclick = () => {
+      const si = $('z3D').getAttribute('aria-pressed') !== 'true';
+      $('z3D').setAttribute('aria-pressed', String(si));
+      st.ml?.pon3D(si, puntosAEncuadrar(), rumboDeLaRuta());
+    };
+    new ResizeObserver(() => st.ml?.redimensiona()).observe($('mapa'));
+  } else montaMapa2D();
+}
+
+/** Lo que hay que encuadrar: la ruta y lo que sale de su última parada, o
+ *  todas las salidas. */
+function puntosAEncuadrar() {
+  const d = st.dias[st.vistaDia];
+  if (!d) return salidasPosibles().map(n => [n.lat, n.lon]);
+  const calc = calcula(rutaDelDia(st.vistaDia));
+  return [...calc.paradas.map(p => [p.nudo.lat, p.nudo.lon]), ...calc.tramos.flatMap(t => t.tramo.linea),
+          ...siguientes(st.g, ultimoDe(d)).flatMap(s => s.tramo.linea)];
+}
+
+/** Hacia dónde se va: de la salida al punto más alto (en una ida y vuelta,
+ *  el final es la salida). La vista 3D mira en ese sentido. */
+function rumboDeLaRuta() {
+  const rec = recorridoActual()?.rec;
+  if (!rec) return 0;
+  const a = rec.linea[0], b = puntoEn(rec, rec.alto.m);
+  const dx = (b.lon - a.lon) * Math.cos(a.lat * Math.PI / 180), dy = b.lat - a.lat;
+  return Math.hypot(dx, dy) < 1e-4 ? 0 : (Math.atan2(dx, dy) * 180 / Math.PI + 360) % 360;
+}
+
+function encuadra({ anima = true } = {}) {
+  if (st.ml) { if (st.ml.cargado) st.ml.encuadra(puntosAEncuadrar(), { anima }); return; }
+  encuadra2D();
+}
+
+function pintaMapa({ anima = false } = {}) {
+  if (st.ml) {
+    if (!st.ml.cargado) return;
+    const d = st.dias[st.vistaDia];
+    if (!d) {
+      const lista = salidasPosibles().sort((a, b) => b.tramos - a.tramos);
+      st.ml.pintaSalidas(lista.map(n => ({ id: n.id, nombre: n.nombre || 'Salida', lat: n.lat, lon: n.lon })));
+      return;
+    }
+    const r = calcula(rutaDelDia(st.vistaDia));
+    const sitios = paradasPorSitio(r);
+    const enRuta = new Set(sitios.map(x => x.nudo.id));
+    const sig = siguientes(st.g, ultimoDe(d)).map(s => ({ clave: `${s.tramo.id}~${s.sentido}`, nudo: st.nudos.get(s.hasta),
+      linea: s.tramo.linea, yaEsParada: enRuta.has(s.hasta) }));
+    st.ml.pintaRuta(d.pasos.length ? recorrido(r) : null, sitios, sig, { anima });
+    return;
+  }
+  pintaMapa2D();
+}
+
+/* ------------------------------------------------- mapa 2D (sin WebGL) */
 
 const W = () => st.g.mapa.ancho, H = () => st.g.mapa.alto;
 function aMapa(lat, lon) {
@@ -476,14 +742,14 @@ function aMapa(lat, lon) {
   return [(lon - c.lon_min) / (c.lon_max - c.lon_min) * W(), (c.lat_max - lat) / (c.lat_max - c.lat_min) * H()];
 }
 
-function montaMapa() {
+function montaMapa2D() {
   const m = st.g.mapa;
+  $('lienzo').hidden = false;
   $('lienzo').style.width = `${m.ancho}px`;
   $('lienzo').style.height = `${m.alto}px`;
   $('imgRelieve').src = `datos/${m.relieve}`;
   $('imgPendientes').src = `datos/${m.pendientes}`;
   $('capaSVG').setAttribute('viewBox', `0 0 ${m.ancho} ${m.alto}`);
-  $('optPendientes').addEventListener('change', e => { $('mapa').dataset.pendientes = e.target.checked ? 'si' : 'no'; });
 
   const mapa = $('mapa');
   let arrastre = null;
@@ -518,7 +784,7 @@ function montaMapa() {
   const centro = () => { const r = mapa.getBoundingClientRect(); return [r.width / 2, r.height / 2]; };
   $('zMas').onclick = () => zoom(st.vista.s * 1.4, ...centro());
   $('zMenos').onclick = () => zoom(st.vista.s / 1.4, ...centro());
-  $('zTodo').onclick = () => encuadra();
+  $('zTodo').onclick = () => encuadra2D();
   new ResizeObserver(() => aplicaVista()).observe(mapa);
 }
 
@@ -526,18 +792,14 @@ function pulsaMapa(objetivo) {
   const g = objetivo.closest?.('[data-nudo], [data-paso]');
   if (!g) return;
   if (g.dataset.nudo) eligeSalida(g.dataset.nudo);
-  else {
-    const [tramo, sentido] = g.dataset.paso.split('~');
-    st.dias[st.vistaDia].pasos.push({ tramo, sentido: Number(sentido) });
-    pinta({ encuadra: true });
-  }
+  else anadePaso(g.dataset.paso);
 }
 
 /** Un marcador a tamaño constante en pantalla: se escala con la vista. */
 const marca = (x, y, dentro, attrs = '') => `<g class="esc" data-x="${x.toFixed(1)}" data-y="${y.toFixed(1)}" ${attrs}>${dentro}</g>`;
 const puntos = linea => linea.map(([la, lo]) => aMapa(la, lo).map(v => v.toFixed(1)).join(',')).join(' ');
 
-function pintaMapa() {
+function pintaMapa2D() {
   const svg = $('capaSVG');
   let html = '';
   // Todos los tramos, apenas marcados, para ubicarse.
@@ -551,19 +813,21 @@ function pintaMapa() {
     }
   } else {
     const r = calcula(rutaDelDia(st.vistaDia));
-    const ultimo = ultimoDe(d);
-    for (const s of siguientes(st.g, ultimo)) {
+    const sitios = paradasPorSitio(r);
+    // Un rótulo por sitio: un destino que ya es parada, o que ya se ha
+    // rotulado, lleva sólo su círculo.
+    const rotulados = new Set(sitios.map(x => x.nudo.id));
+    for (const s of siguientes(st.g, ultimoDe(d))) {
       const n = st.nudos.get(s.hasta);
       html += `<polyline class="pl-sig" points="${puntos(s.tramo.linea)}"/>`;
       const [x, y] = aMapa(n.lat, n.lon);
-      html += marca(x, y, `<circle r="7" class="pl-m-sig"/><text class="pl-m-nombre" x="11" y="4">${esc(n.nombre || 'Final del trazado')}</text>`,
+      const nombre = rotulados.has(n.id) ? '' : `<text class="pl-m-nombre" x="11" y="4">${esc(n.nombre || 'Final del trazado')}</text>`;
+      rotulados.add(n.id);
+      html += marca(x, y, `<circle r="7" class="pl-m-sig"/>${nombre}`,
         `data-paso="${s.tramo.id}~${s.sentido}" role="button" tabindex="0" aria-label="Añadir ${esc(n.nombre || 'el final del trazado')}"`);
     }
     for (const t of r.tramos) html += `<polyline class="pl-ruta-linea" points="${puntos(t.tramo.linea)}"/>`;
-    // Una parada repetida (ida y vuelta al refugio) es un solo marcador con sus números.
-    const numeros = new Map();
-    r.paradas.forEach((p, i) => (numeros.get(p.nudo.id) || numeros.set(p.nudo.id, { n: p.nudo, i: [] }).get(p.nudo.id)).i.push(i + 1));
-    for (const { n, i } of numeros.values()) {
+    for (const { nudo: n, numeros: i } of sitios) {
       const [x, y] = aMapa(n.lat, n.lon);
       const otros = i.length > 1 ? ` (${i.slice(0, -1).join(', ')} y ${i.at(-1)})` : '';
       html += marca(x, y, `<circle r="11" class="pl-m-parada"/><text class="pl-m-num" y="4.5">${i[0]}</text><text class="pl-m-nombre" x="15" y="4">${esc(n.nombre || '')}${otros}</text>`);
@@ -584,17 +848,10 @@ function zoom(s, cx, cy) {
   aplicaVista();
 }
 
-function encuadra() {
+function encuadra2D() {
   const r = $('mapa').getBoundingClientRect();
   if (!r.width) return;
-  const d = st.dias[st.vistaDia];
-  let pts;
-  if (d) {
-    const calc = calcula(rutaDelDia(st.vistaDia));
-    pts = [...calc.paradas.map(p => [p.nudo.lat, p.nudo.lon]), ...calc.tramos.flatMap(t => t.tramo.linea),
-           ...siguientes(st.g, ultimoDe(d)).flatMap(s => s.tramo.linea)];
-  } else pts = salidasPosibles().map(n => [n.lat, n.lon]);
-  const xy = pts.map(([la, lo]) => aMapa(la, lo));
+  const xy = puntosAEncuadrar().map(([la, lo]) => aMapa(la, lo));
   const m = 60;
   const x0 = Math.min(...xy.map(p => p[0])) - m, x1 = Math.max(...xy.map(p => p[0])) + m;
   const y0 = Math.min(...xy.map(p => p[1])) - m, y1 = Math.max(...xy.map(p => p[1])) + m;
@@ -606,7 +863,7 @@ function encuadra() {
 
 function aplicaVista() {
   const r = $('mapa').getBoundingClientRect();
-  if (!r.width) return;
+  if (!r.width || $('lienzo').hidden) return;
   const { s } = st.vista;
   st.vista.x = Math.min(r.width * 0.5, Math.max(r.width * 0.5 - W() * s, st.vista.x));
   st.vista.y = Math.min(r.height * 0.5, Math.max(r.height * 0.5 - H() * s, st.vista.y));
@@ -618,15 +875,29 @@ function aplicaVista() {
 
 /* ----------------------------------------------------------------- todo */
 
-function pinta({ encuadra: enc = false } = {}) {
+function pinta({ encuadra: enc = false, anima = false } = {}) {
   pintaElige();
   pintaRuta();
-  pintaMapa();
+  pintaMapa({ anima });
+  pintaRecorrido();
+  pintaBarra();
   pintaTiempo();
   pintaQueDia();
   pintaAludes();
   guarda();
-  if (enc) requestAnimationFrame(encuadra);
+  if (anima) entraUltimaParada();
+  if (enc) requestAnimationFrame(() => encuadra({ anima: true }));
+}
+
+/** La parada recién añadida entra con un fundido (sólo transform y opacity)
+ *  y la lista se mueve lo justo para que se vea. */
+function entraUltimaParada() {
+  const li = $('ruta').querySelector('.pl-parada:last-child');
+  if (!li) return;
+  if (!quieto()) li.animate([{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'none' }],
+    { duration: 240, easing: 'cubic-bezier(0.23, 1, 0.32, 1)' });
+  const r = li.getBoundingClientRect();
+  if (r.top < 70 || r.bottom > innerHeight) li.scrollIntoView({ behavior: quieto() ? 'auto' : 'smooth', block: 'nearest' });
 }
 
 inicia().catch(e => {

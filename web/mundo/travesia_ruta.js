@@ -189,6 +189,7 @@ export function calculaRuta(grafo, prev, ruta) {
     const pausa = !ultimoPaso && actual.tipo === 'refugio' ? PAUSA_REFUGIO_MIN : 0;
     paradas.push(parada(actual, reloj, reloj + pausa));
     fuera.push({ tramo: t, sentido: paso.sentido, sale, llega: reloj, minutos: Math.round(mins.at(-1)),
+                 perfil, horas: mins.map(x => sale + x),
                  sube: paso.sentido > 0 ? t.sube_m : t.baja_m, baja: paso.sentido > 0 ? t.baja_m : t.sube_m,
                  ref, muestras, sol, placas, pegas: pegasDeTramo(muestras, placas, k) });
     reloj += pausa;
@@ -250,6 +251,97 @@ function frase(pegas, paradas) {
   const motivo = p.motivo[0].toUpperCase() + p.motivo.slice(1);
   if (p.motivo === 'sin datos') return `Sin previsión hora a hora ${tramo}.`;
   return `${motivo} ${tramo}, ${horas(p.desde, p.hasta)}.`;
+}
+
+/* -------------------------------------------------------------- recorrido */
+
+/** Bandas de pendiente del terreno, en grados: las de los mapas de aludes
+ *  (las mismas que la capa de pendientes de Travesía). */
+export const BANDAS = [30, 35, 40];
+export const banda = p => BANDAS.filter(b => p >= b).length;   // 0: < 30°, 3: ≥ 40°
+const VENTANA_M = 200;                  // «lo más empinado»: la media de 200 m seguidos
+
+const metros = (a, b) => Math.hypot((b[0] - a[0]) * 111320, (b[1] - a[1]) * 111320 * Math.cos(a[0] * Math.PI / 180));
+
+/** La ruta de un día entera, de principio a fin, para el resumen y el mapa.
+ *  `r` es lo que devuelve calculaRuta. Distancias en metros desde la salida.
+ *   · puntos: el perfil seguido [{ m, z, pend, minuto }] (cada ~60 m);
+ *   · linea: la geometría [{ lat, lon, m }], con la distancia de cada tramo
+ *     ajustada a la de su perfil para que el mapa y el perfil coincidan;
+ *   · paradas [{ m, i, nudo, llegada }]; pegas por distancia [{ desde, hasta, motivo, nivel }];
+ *   · cifras: km, sube, baja, zMin, zMax, alto (el punto más alto),
+ *     empinado (los 200 m de más pendiente media), pct35, duración. */
+export function recorrido(r) {
+  const puntos = [], linea = [], pegas = [];
+  const paradas = [{ m: 0, i: 0, nudo: r.paradas[0].nudo, llegada: r.paradas[0].llegada }];
+  let base = 0;
+  r.tramos.forEach((t, k) => {
+    t.perfil.forEach(([m, z, pend], j) => { if (j || !k) puntos.push({ m: base + m, z, pend, minuto: t.horas[j] }); });
+    const geo = t.sentido > 0 ? t.tramo.linea : [...t.tramo.linea].reverse();
+    const parcial = [0];
+    for (let j = 1; j < geo.length; j++) parcial.push(parcial[j - 1] + metros(geo[j - 1], geo[j]));
+    const escala = parcial.at(-1) ? t.tramo.largo_m / parcial.at(-1) : 0;
+    geo.forEach(([lat, lon], j) => { if (j || !k) linea.push({ lat, lon, m: base + parcial[j] * escala }); });
+
+    const corte = (lista, i) => [base + (i ? (lista[i - 1].m + lista[i].m) / 2 : 0),
+                                 base + (i < lista.length - 1 ? (lista[i].m + lista[i + 1].m) / 2 : t.tramo.largo_m)];
+    const pon = (motivo, nivel, desde, hasta) => {
+      const u = pegas.findLast(x => x.motivo === motivo);
+      if (u && desde - u.hasta < 1) { u.hasta = Math.max(u.hasta, hasta); u.nivel = Math.max(u.nivel, nivel); }
+      else pegas.push({ motivo, nivel, desde, hasta });
+    };
+    t.muestras.forEach((s, i) => {
+      const [a, b] = corte(t.muestras, i);
+      if (!s.c) pon('sin datos', 1, a, b);
+      else if (s.valoracion?.motivo) pon(s.valoracion.motivo, s.valoracion.nivel, a, b);
+      if (s.noche) pon('de noche', 1, a, b);
+    });
+    if (t.placas) pon('indicio de placas', 1, base, base + t.tramo.largo_m);
+    base += t.tramo.largo_m;
+    paradas.push({ m: base, i: k + 1, nudo: r.paradas[k + 1].nudo, llegada: r.paradas[k + 1].llegada });
+  });
+  if (!puntos.length) return null;
+
+  const zs = puntos.map(p => p.z);
+  const alto = puntos.reduce((a, b) => (b.z > a.z ? b : a));
+  // Los VENTANA_M de más pendiente media (dos punteros sobre el perfil).
+  let empinado = null;
+  for (let i = 0, j = 0; i < puntos.length; i++) {
+    while (j < puntos.length - 1 && puntos[j].m - puntos[i].m < VENTANA_M) j++;
+    if (puntos[j].m - puntos[i].m < VENTANA_M && empinado) break;
+    const tramo = puntos.slice(i, j + 1);
+    const media = tramo.reduce((a, p) => a + p.pend, 0) / tramo.length;
+    if (!empinado || media > empinado.pend) empinado = { desde: puntos[i].m, hasta: puntos[j].m, pend: media };
+  }
+  let largo35 = 0;
+  for (let i = 1; i < puntos.length; i++) if (puntos[i].pend >= 35) largo35 += puntos[i].m - puntos[i - 1].m;
+
+  return {
+    puntos, linea, paradas, pegas,
+    km: base / 1000,
+    sube: r.tramos.reduce((a, t) => a + t.sube, 0), baja: r.tramos.reduce((a, t) => a + t.baja, 0),
+    zMin: Math.min(...zs), zMax: Math.max(...zs), alto,
+    empinado: empinado && { ...empinado, pend: Math.round(empinado.pend) },
+    pct35: base ? Math.round(100 * largo35 / base) : 0,
+    duracion: r.llegada - r.paradas[0].sale,
+  };
+}
+
+/** Dónde se está y a qué altura y hora a `m` metros de la salida. */
+export function puntoEn(rec, m) {
+  const entre = (lista, campo) => {
+    let lo = 0, hi = lista.length - 1;
+    if (m <= lista[0][campo]) return [lista[0], lista[0], 0];
+    if (m >= lista[hi][campo]) return [lista[hi], lista[hi], 0];
+    while (hi - lo > 1) { const mid = (lo + hi) >> 1; if (lista[mid][campo] <= m) lo = mid; else hi = mid; }
+    const a = lista[lo], b = lista[hi];
+    return [a, b, b[campo] > a[campo] ? (m - a[campo]) / (b[campo] - a[campo]) : 0];
+  };
+  const [g0, g1, f] = entre(rec.linea, 'm');
+  const [p0, p1, h] = entre(rec.puntos, 'm');
+  return { m, lat: g0.lat + (g1.lat - g0.lat) * f, lon: g0.lon + (g1.lon - g0.lon) * f,
+           z: p0.z + (p1.z - p0.z) * h, pend: p0.pend + (p1.pend - p0.pend) * h,
+           minuto: p0.minuto + (p1.minuto - p0.minuto) * h };
 }
 
 /* ------------------------------------------------------------- qué día */
