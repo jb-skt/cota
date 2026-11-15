@@ -74,9 +74,17 @@ sigue, por orden, y lo que espera una decisión.
   superficie (zonas y plan del día) y consenso v1.1 (media corregida de
   sesgo). Decide D-07, D-11, D-12 y D-14.
 
+- **Dónde se esquía mejor** (2026-11-15): puntuación de esquí de 0 a 100 por
+  sector, cota y hora, índice de fiabilidad, ranking y ventanas en la
+  portada, y el plan del día con la nota continua del tiempo y la comparación
+  entre alternativas (`docs/MOTOR.md` → «Puntuación de esquí y ranking»).
+  Versión inicial sin calibrar. Recupera una nota de calidad que el
+  2026-10-27 se quitó de la portada («condicionante, no veredicto»): lo pidió
+  Javier; los condicionantes de «El día» y de la tabla siguen igual.
+
 ## Siguientes pasos, por orden
 
-1. **Validar en temporada lo que hoy es convención.** El plan del día y el
+1. **Validar en temporada lo que hoy es convención.** También la puntuación de esquí (`PUNTUACION` en `prevision.js` y `CONDICIONES` en `condiciones.js`): pesos, tablas y umbrales del ranking. El plan del día y el
    estado de la nieve usan umbrales sin validar (sol acumulado, viento que
    barre, «excepcional», velocidades de bajada, tiempos de remonte). En cuanto
    haya nieve: contrastar con observación (XEMA), con el parte y con lo que

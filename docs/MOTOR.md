@@ -270,3 +270,78 @@ más de dos días.
   está en el paso 0.
 - A 0,25° toda Baqueira cae en una o dos celdas: los 12 puntos de GFS/IFS se
   diferencian por el descenso, no por la celda.
+
+## Puntuación de esquí y ranking (v1, 2026-11-15)
+
+Dónde y cuándo se esquía mejor. Se calcula en el navegador, sobre la misma
+`prevision.json` y las mismas pistas (`pistas_sol.json`) que usa el plan del
+día: no hay otro pipeline ni otro fichero. **Versión inicial, sin calibrar**:
+pesos y umbrales son convención de COTA y no se ha contrastado con nada (la
+XEMA mide el tiempo, no cómo se esquía). No es una probabilidad ni una
+precisión.
+
+| Qué | Dónde | Fuente única |
+|---|---|---|
+| Nota del tiempo de una cota, 0–100 | `web/mundo/prevision.js → puntuaTiempo`, dentro de `valoraCota` | pesos y tablas en `PUNTUACION` |
+| Nieve y tiempo de cada pista a cada hora | `web/mundo/ruta.js → condicionesPistas` | el balance de energía y `ESTADOS` de siempre |
+| Puntuación de esquí | `prevision.js → puntosEsqui(tiempo, nieve)` | la usan el ranking y la nota media del plan |
+| Celdas sector × cota × hora, fiabilidad, ranking y ventanas | `web/mundo/condiciones.js` | umbrales en `CONDICIONES` |
+
+**Nota del tiempo.** Cuatro dimensiones, cada una de 0 a 100 por tramos
+rectos entre los puntos de su tabla: viento (el mayor entre el medio y el
+72 % de la racha; 40 km/h → 62, 60 → 12), visibilidad (200 m → 10, 1.200 →
+42, 15 km → 100; dentro de la nube nunca más de 45; cubierto sin niebla, −8
+por luz plana), precipitación (según caiga nieve, aguanieve o lluvia: 1 mm/h
+de nieve ≈ 58, de lluvia ≈ 7) y temperatura del aire (−8 °C → 100, −22 →
+25). Se juntan así:
+
+    tiempo = 0,75 · la peor + 0,25 · media ponderada (viento 0,35, visibilidad 0,30, precipitación 0,25, temperatura 0,10)
+
+Manda la peor porque un solo factor malo estropea la bajada. Nada se cuenta
+dos veces: el frío es la temperatura y no la sensación (que lleva el viento);
+la niebla va en visibilidad y no en nubosidad; el sol entra por la nieve.
+
+**Nieve.** Las pistas del sector se reparten por la cota de previsión más
+cercana a su altitud media y su estado a esa hora (polvo 100, fría 83, en su
+punto 73, blanda 53, dura 30, pesada 27: las notas de `ruta.js → ESTADOS`
+sobre 3) se promedia por longitud. Los itinerarios no cuentan.
+
+    puntos = tiempo · (0,3 + 0,7 · nieve / 100)
+
+**Datos ausentes.** Una dimensión sin dato vale 50 y la nota no pasa de 60;
+la celda se marca `parciales` y baja su fiabilidad. Sin nieve acumulada en el
+sensor de Bonaigua el día entero va rotulado «Simulado», como el plan.
+
+**Fiabilidad** (0–100; alta ≥ 75, media ≥ 50). Es un **índice de datos y
+consenso, no una probabilidad de acierto**. Producto de: modelos en el
+consenso (3 → 1; 2 → 0,8; 1 → 0,55), acuerdo entre ellos (`acuerdo` de la
+previsión: coinciden 1, algo 0,8, discrepan 0,5), antigüedad de la previsión
+(hasta 8 h → 1; 24 h → 0,65; 48 h → 0,4), horizonte (24 h → 1; 72 h → 0,8) y
+0,85 por cada dato que falte. No mira si las condiciones son buenas. El
+error medido por variable y horizonte (`acierto.json`) aún no entra: el
+horizonte es convención.
+
+**Ranking.** Por hora, las 12 celdas ordenadas. La mejor **ventana** de cada
+zona es el tramo de horas seguidas con mejor media, que pierde 4 puntos por
+cada hora que le falte para tres y se parte si una hora cae 12 puntos bajo la
+media; entre ventanas a menos de 5 puntos gana la más larga, y a menos de 5
+de la mejor se dan como «parecidas». Mejor **sector** para varias horas:
+media de sus cotas alta y media hasta el cierre. **Evitar**: dos horas
+seguidas por debajo de 40. **Cambios**: saltos de 15 puntos que se mantienen
+la hora siguiente, con el componente que más los explica.
+
+**En el plan del día.** La nota de cada pista ya se evaluaba a la hora de
+paso; ahora el tiempo entra como fracción continua (`porTiempo`, la nota del
+tiempo entre 100, con suelo 0,1) en vez de los tres escalones 1 / 0,55 /
+0,15. Cada plan lleva su nota media (por minutos en pista), lo más flojo del
+recorrido, las horas en que los modelos discrepan y la comparación con las
+otras alternativas.
+
+**Pruebas:** `node --test tests/condiciones.test.mjs` (11) y un apartado en
+`ver_mundo.js`.
+
+**Pendiente:** calibrar pesos y umbrales (hace falta el parte o lo que digan
+esquiadores); meter el error medido por horizonte en la fiabilidad; colas y
+aperturas reales (D-05); avisar del cambio de plan sólo si la mejora pasa de
+un umbral cuando llega una previsión nueva (hoy se recalcula sin más).
+

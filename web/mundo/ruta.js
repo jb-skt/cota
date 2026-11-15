@@ -24,7 +24,7 @@
 
 import { posicionSolar } from './meteo.js';
 import { instanteDe } from './datos.js';
-import { partes, valoraCota, valoraEstacion, diasDisponibles, sueloDelDia, NIVELES, DIA_ESQUI } from './prevision.js';
+import { partes, valoraCota, valoraEstacion, diasDisponibles, sueloDelDia, puntosEsqui, NIVELES, DIA_ESQUI } from './prevision.js';
 import { espera } from './afluencia.js';
 import { superficie, transmitanciaNubes, nubosidadEfectiva, ALBEDO_NUEVA, ALBEDO_DESCONOCIDA, REHIELO_C } from './balance.js';
 import { pestanasDia } from './ui.js';
@@ -156,7 +156,15 @@ const ESTADOS = {
   dura: { etq: 'Dura, rehelada', nota: 0.9, clase: 'mala' },
   pesada: { etq: 'Pesada, derretida', nota: 0.8, clase: 'mala' },
 };
-const POR_TIEMPO = [1, 0.55, 0.15, 0.55];  // buenas, variables, complicadas, sin información
+export { ESTADOS as ESTADOS_NIEVE };
+// Cuánto vale la nieve de una pista según el tiempo que hace en ella: la nota
+// del tiempo de 0 a 100 (prevision.js → PUNTUACION), como fracción. Hasta el
+// 2026-11-15 eran tres escalones (1, 0,55 y 0,15 para sin condicionantes,
+// condicionada y mal): 39 km/h de viento valían lo mismo que la calma y
+// 41 km/h, la mitad. El suelo evita que una pista quede en cero y el plan no
+// pueda ni cruzarla.
+const SUELO_TIEMPO = 0.1;
+const porTiempo = t => Math.max(SUELO_TIEMPO, t.puntos / 100);
 
 /* ---------------------------------------------------------------- sol */
 
@@ -238,11 +246,12 @@ const cercana = (sec, z) => ['baja', 'media', 'alta'].map(n => sec.cotas[n])
   .reduce((m, c) => (Math.abs(c.m - z) < Math.abs(m.m - z) ? c : m));
 
 /** El tiempo que afecta a una pista: lo peor entre su salida (viento) y su
- *  parte media (niebla, precipitación). */
+ *  parte media (niebla, precipitación). Lo peor por la nota del tiempo
+ *  (prevision.js → puntuaTiempo); a igual nota, por el nivel. */
 function tiempoEnPista(sec, p) {
   const a = valoraCota(cercana(sec, p.z_alta));
   const m = valoraCota(cercana(sec, (p.z_alta + p.z_baja) / 2));
-  return a.nivel >= m.nivel ? a : m;
+  return a.puntos < m.puntos || (a.puntos === m.puntos && a.nivel >= m.nivel) ? a : m;
 }
 
 /* -------------------------------------------------------- régimen del día */
@@ -487,6 +496,74 @@ function bajadas(g, r, permitido, velocidad, interes) {
 const gemelos = (a, b) => a.id === b.id || (metros(a.base, b.base) <= 250 && metros(a.cima, b.cima) <= 250);
 
 /**
+ * La nieve y el tiempo de cada pista a cada hora del día de esquí. Es la
+ * única fuente: la usa el plan (calculaRuta) y la puntuación de condiciones
+ * por sector y cota de la portada (condiciones.js).
+ *
+ * Desde las 0 h se lleva el balance de la superficie de cada pista (fusión
+ * del día, horas seguidas helada y si rehieló); de 9 a 17 h se guarda su
+ * estado, el sol que le da, el tiempo que hace en ella y su nota.
+ *
+ * @returns {{ reg, porHora: Map<hora, {i, hora, pista: Map}> }}
+ */
+export function condicionesPistas(doc, normaliza, fecha, pistas, indices = null) {
+  if (!indices) {
+    indices = [];
+    for (let i = 0; i < doc.horas.length; i++) {
+      const p = partes(doc.horas[i]);
+      if (p.fecha === fecha && p.hora <= DIA_ESQUI.hasta) indices.push(i);
+    }
+  }
+  const reg = regimen(doc, fecha, normaliza);
+  // Nota de cada pista a cada hora. Desde las 0 h se lleva el balance de su
+  // superficie: fusión del día, horas seguidas helada y si rehieló.
+  const albedo = reg.id === 'nueva' ? ALBEDO_NUEVA : ALBEDO_DESCONOCIDA;
+  const bal = new Map(pistas.map(p => [p, { fusion: 0, frio: 0, rehelo: false, temps: [] }]));
+  const porHora = new Map();          // hora -> { i, hora, pista: Map(p -> {...}) }
+  for (const i of indices) {
+    const hora = partes(doc.horas[i]).hora;
+    const est = normaliza(doc, i);
+    const t = new Date(instanteDe(doc.horas[i], doc.zona_horaria).getTime() + 30 * 60000);
+    const pista = new Map();
+    const altSol = pistas.length ? posicionSolar(t, pistas[0].muestras[0].lat, pistas[0].muestras[0].lon).altitud : 0;
+    for (const p of pistas) {
+      const sec = est.sectores[p.sector];
+      if (!sec) continue;
+      const zMedia = (p.z_alta + p.z_baja) / 2;
+      const c = cercana(sec, zMedia);
+      const w = p.muestras.reduce((a, m) => a + solDirecto(m, t, c), 0) / p.muestras.length;
+      const temp = temperaturaA(sec, zMedia);
+      const b = bal.get(p);
+      if (temp != null) {
+        const rocio = c.rocio != null && c.temperatura != null ? temp - (c.temperatura - c.rocio) : null;
+        const tManto = b.temps.length ? b.temps.reduce((x, y) => x + y, 0) / b.temps.length : temp;
+        const s = superficie(temp, rocio, (c.viento ?? 0) / 3.6, w + solDifuso(p, altSol, c), albedo,
+          nubosidadEfectiva(c), zMedia, tManto);
+        b.temps.push(temp);
+        b.fusion += s.fusion;
+        b.frio = s.tSup <= REHIELO_C ? b.frio + 1 : 0;
+        // Rehielo: la superficie pasa al menos dos horas helada antes de que
+        // empiece a fundir ese día.
+        if (b.frio >= REHIELO_HORAS && b.fusion < ABLANDA_MM) b.rehelo = true;
+      }
+      if (hora < DIA_ESQUI.desde || hora >= DIA_ESQUI.hasta) continue;
+      const e = estadoNieve(reg, p, b);
+      const tiempo = tiempoEnPista(sec, p);
+      let nota = ESTADOS[e].nota * porTiempo(tiempo);
+      if (reg.id === 'fria' && w > 150) nota += 0.2;            // al sol se está mejor
+      // Con niebla o nevando, el bosque da relieve a la luz: se ve dónde se pisa.
+      if (tiempo.nivel > 0 && (p.bosque ?? 0) >= 0.3) nota += 0.4;
+      // Un itinerario sólo vale con nieve nueva suelta y buen tiempo.
+      const apto = p.dificultad !== 'freeride' ||
+        (reg.cm >= ITINERARIO_CM && ITINERARIO_ESTADOS.has(e) && tiempo.nivel === 0);
+      pista.set(p, { nota, estado: e, sol: w, tiempo, temp, apto });
+    }
+    if (hora >= DIA_ESQUI.desde && hora < DIA_ESQUI.hasta) porHora.set(hora, { i, hora, pista });
+  }
+  return { reg, porHora };
+}
+
+/**
  * Plan del día, subida a subida.
  *
  * Búsqueda en haz: se exploran a la vez muchas secuencias de «subir en este
@@ -535,53 +612,7 @@ export function calculaRuta(doc, pano, sol, normaliza,
   if (!indices.length || !parking) return null;
   if (g.cerrado.has(parking.id)) return { regimen: null, items: [], nivel: nv, resumen: null,
     titular: `El primer remonte desde ${entrada.etq}, ${parking.nombre}, está cerrado según el parte. Elige otro punto de partida.` };
-  const reg = regimen(doc, fecha, normaliza);
-
-  // Nota de cada pista a cada hora. Desde las 0 h se lleva el balance de su
-  // superficie: fusión del día, horas seguidas helada y si rehieló.
-  const albedo = reg.id === 'nueva' ? ALBEDO_NUEVA : ALBEDO_DESCONOCIDA;
-  const bal = new Map(pistas.map(p => [p, { fusion: 0, frio: 0, rehelo: false, temps: [] }]));
-  const porHora = new Map();          // hora -> { i, hora, pista: Map(p -> {...}) }
-  for (const i of indices) {
-    const hora = partes(doc.horas[i]).hora;
-    const est = normaliza(doc, i);
-    const t = new Date(instanteDe(doc.horas[i], doc.zona_horaria).getTime() + 30 * 60000);
-    const pista = new Map();
-    const altSol = pistas.length ? posicionSolar(t, pistas[0].muestras[0].lat, pistas[0].muestras[0].lon).altitud : 0;
-    for (const p of pistas) {
-      const sec = est.sectores[p.sector];
-      if (!sec) continue;
-      const zMedia = (p.z_alta + p.z_baja) / 2;
-      const c = cercana(sec, zMedia);
-      const w = p.muestras.reduce((a, m) => a + solDirecto(m, t, c), 0) / p.muestras.length;
-      const temp = temperaturaA(sec, zMedia);
-      const b = bal.get(p);
-      if (temp != null) {
-        const rocio = c.rocio != null && c.temperatura != null ? temp - (c.temperatura - c.rocio) : null;
-        const tManto = b.temps.length ? b.temps.reduce((x, y) => x + y, 0) / b.temps.length : temp;
-        const s = superficie(temp, rocio, (c.viento ?? 0) / 3.6, w + solDifuso(p, altSol, c), albedo,
-          nubosidadEfectiva(c), zMedia, tManto);
-        b.temps.push(temp);
-        b.fusion += s.fusion;
-        b.frio = s.tSup <= REHIELO_C ? b.frio + 1 : 0;
-        // Rehielo: la superficie pasa al menos dos horas helada antes de que
-        // empiece a fundir ese día.
-        if (b.frio >= REHIELO_HORAS && b.fusion < ABLANDA_MM) b.rehelo = true;
-      }
-      if (hora < DIA_ESQUI.desde || hora >= DIA_ESQUI.hasta) continue;
-      const e = estadoNieve(reg, p, b);
-      const tiempo = tiempoEnPista(sec, p);
-      let nota = ESTADOS[e].nota * POR_TIEMPO[tiempo.nivel];
-      if (reg.id === 'fria' && w > 150) nota += 0.2;            // al sol se está mejor
-      // Con niebla o nevando, el bosque da relieve a la luz: se ve dónde se pisa.
-      if (tiempo.nivel > 0 && (p.bosque ?? 0) >= 0.3) nota += 0.4;
-      // Un itinerario sólo vale con nieve nueva suelta y buen tiempo.
-      const apto = p.dificultad !== 'freeride' ||
-        (reg.cm >= ITINERARIO_CM && ITINERARIO_ESTADOS.has(e) && tiempo.nivel === 0);
-      pista.set(p, { nota, estado: e, sol: w, tiempo, temp, apto });
-    }
-    if (hora >= DIA_ESQUI.desde && hora < DIA_ESQUI.hasta) porHora.set(hora, { i, hora, pista });
-  }
+  const { reg, porHora } = condicionesPistas(doc, normaliza, fecha, pistas, indices);
   if (!porHora.size) return null;
   // ¿Están bien los itinerarios algún rato del día? Y si no, por qué.
   let itinerarios = null;
@@ -819,9 +850,35 @@ export function calculaRuta(doc, pano, sol, normaliza,
     itinerarios.usados = [...new Set(elegido.pasos.filter(p => p.tipo === 'baja')
       .flatMap(p => p.d.tramos.map(t => g.pistaDe.get(t)).filter(p => p?.dificultad === 'freeride').map(p => p.nombre)))];
   }
+  // La puntuación de esquí del recorrido (prevision.js → puntosEsqui): la de
+  // cada pista a la hora a la que se pasa por ella, por los minutos que se
+  // está en ella. Y lo más flojo del plan, para decir de qué depende.
+  let sumaPts = 0, sumaMin = 0, flojo = null;
+  for (const p of elegido.pasos) {
+    if (p.tipo !== 'baja') continue;
+    const h = porHora.get(p.h);
+    for (const t of p.d.tramos) {
+      const pista = g.pistaDe.get(t), x = pista && h?.pista.get(pista);
+      if (!x) continue;
+      const m = minTramo(g.tramo[t], nv.velocidad);
+      const pts = puntosEsqui(x.tiempo.puntos, 100 * ESTADOS[x.estado].nota / ESTADOS.polvo.nota);
+      sumaPts += pts * m; sumaMin += m;
+      if (!flojo || pts < flojo.puntos) flojo = { puntos: Math.round(pts), hora: p.h, sector: pista.sector, pista: pista.nombre,
+        motivo: x.tiempo.nivel > 0 && x.tiempo.motivo ? x.tiempo.motivo : `nieve ${ESTADOS[x.estado].etq.toLowerCase()}` };
+    }
+  }
+  const subes = elegido.pasos.filter(p => p.tipo === 'sube');
+  // Horas del plan en que los modelos discrepan en algún sector que se pisa.
+  const pisados = new Set(orden);
+  const dudosas = [...porHora.values()].filter(h => h.hora * 60 >= t0 - 59 && h.hora * 60 <= elegido.t)
+    .filter(h => Object.values(normaliza(doc, h.i).sectores).some(sc => pisados.has(sc.id) && sc.cotas.media.acuerdo === 'discrepan'))
+    .map(h => h.hora);
   return { regimen: reg, items: final, nivel: nv, itinerarios,
            titular: titular(etapas.filter(e => !e.traslado), reg),
            resumen: { subidas, distintas, km: metrosBajados / 1000, orden, desde: t0, hasta: elegido.t,
+                      puntos: sumaMin ? Math.round(sumaPts / sumaMin) : null, flojo, dudosas,
+                      minRemonte: Math.round(subes.reduce((a, p) => a + p.min, 0)),
+                      minCola: Math.round(subes.reduce((a, p) => a + (p.cola?.min || 0), 0)),
                       minEsqui: Math.round(elegido.pasos.filter(p => p.tipo === 'baja').reduce((a, p) => a + p.min, 0)) } };
 }
 
@@ -1424,7 +1481,7 @@ export function pintaRuta(cont, doc, pano, sol, normaliza, op) {
     const it = rr.itinerarios;
     if (id === 'C' && it && !it.aptos) return `Hoy no: ${it.motivo}.`;
     if (id === 'C' && it && !it.usados.length) return 'Itinerarios en condiciones, pero no mejoran el plan por pistas.';
-    return `${id === 'C' && it ? `${it.usados.join(', ')}. ` : ''}${rr.resumen.orden.map(nombre).join(' → ') || '—'}. ${dec1(rr.resumen.km)} km, ${rr.resumen.subidas} subidas`;
+    return `${id === 'C' && it ? `${it.usados.join(', ')}. ` : ''}${rr.resumen.orden.map(nombre).join(' → ') || '—'}. ${rr.resumen.puntos != null ? `${rr.resumen.puntos} de 100, ` : ''}${dec1(rr.resumen.km)} km, ${rr.resumen.subidas} subidas`;
   };
   const alternativas = `<div class="rt-alt${altIds.length > 2 ? ' rt-alt--3' : ''}" role="group" aria-label="Alternativa">${altIds.map(id => {
     const rr = id === x.objetivo ? ruta : otras[id];
@@ -1451,6 +1508,25 @@ export function pintaRuta(cont, doc, pano, sol, normaliza, op) {
       antes = v;
     }
   }
+  // Lo que se gana y se cede frente a las otras alternativas, con cifras; y
+  // de qué depende que el plan siga siendo el bueno.
+  const frente = [];
+  if (r) for (const id of altIds) {
+    const o = id === x.objetivo ? null : otras[id]?.resumen;
+    if (!o || r.puntos == null || o.puntos == null) continue;
+    const dp = r.puntos - o.puntos, dk = r.km - o.km, dm = (r.hasta - r.desde) - (o.hasta - o.desde);
+    // Menos de 3 puntos, 3 km y 20 minutos: es el mismo plan con otro nombre.
+    if (Math.abs(dp) < 3 && Math.abs(dk) < 3 && Math.abs(dm) < 20) { frente.push(`Plan ${id}: prácticamente el mismo recorrido`); continue; }
+    const trozos = [];
+    if (Math.abs(dp) >= 3) trozos.push(`${Math.abs(dp)} puntos ${dp > 0 ? 'más' : 'menos'} de condiciones`);
+    if (Math.abs(dk) >= 3) trozos.push(`${dec1(Math.abs(dk))} km ${dk > 0 ? 'más' : 'menos'}`);
+    if (Math.abs(dm) >= 20) trozos.push(`${duracion(Math.abs(dm))} ${dm > 0 ? 'más' : 'menos'} de jornada`);
+    frente.push(`Frente al plan ${id}: ${trozos.join(', ')}`);
+  }
+  const depende = [];
+  if (r?.flojo && r.puntos != null && r.flojo.puntos < r.puntos - 10) depende.push(`Lo más flojo: ${nombre(r.flojo.sector)} hacia las ${r.flojo.hora} h (${r.flojo.motivo}, ${r.flojo.puntos} de 100)`);
+  if (r?.dudosas?.length) depende.push(`Los modelos discrepan ${r.dudosas.length === 1 ? `a las ${r.dudosas[0]} h` : `de ${r.dudosas[0]} a ${r.dudosas.at(-1) + 1} h`}: esa parte puede cambiar con la próxima previsión`);
+  if (r && !depende.length) depende.push('Los modelos coinciden durante el plan; cambiará si lo hace la próxima previsión (cada 6 h)');
   const porques = bloques.filter(e => !e.traslado && e.porque).slice(0, 3)
     .map(e => `<li><b>${esc(nombre(e.sector))}</b>, ${hhmm(e.desde)}–${hhmm(e.hasta)}: ${e.porque}</li>`).join('');
   // La jornada acaba al llegar al coche, no en la última bajada.
@@ -1460,13 +1536,18 @@ export function pintaRuta(cont, doc, pano, sol, normaliza, op) {
       <dl class="rt-tarjeta__datos">
         <div><dt>Horario (aprox.)</dt><dd>${hhmm(r.desde)}–${hhmm(r.hasta + (finPlan?.min || 0))}</dd></div>
         <div><dt>Bajando</dt><dd>${dec1(r.km)} km en ${duracion(r.minEsqui)}</dd></div>
-        <div><dt>Subidas</dt><dd>${r.subidas}</dd></div>
+        ${r.puntos != null ? `<div><dt>Condiciones</dt><dd>${r.puntos} de 100</dd></div>` : ''}
+        <div><dt>Subidas</dt><dd>${r.subidas}${r.minRemonte ? `, ${duracion(r.minRemonte + r.minCola)}` : ''}</dd></div>
         <div><dt>Pistas distintas</dt><dd>${r.distintas}</dd></div>
       </dl>
       <div class="rt-tarjeta__porque">
         ${porques ? `<div><h3 class="rt-sub">Por qué este orden</h3><ul class="rt-porque">${porques}</ul></div>` : ''}
         <div><h3 class="rt-sub">Cambios previstos durante la jornada</h3>
           <p class="rt-nota-c">${cambios.length ? esc(cambios.join('; ')) : 'Sin cambios de la valoración en la estación durante el plan.'}</p></div>
+        <div><h3 class="rt-sub">Frente a las otras alternativas</h3>
+          <p class="rt-nota-c">${frente.length ? esc(frente.join('. ')) + '.' : 'Calculando las otras alternativas…'}</p></div>
+        <div><h3 class="rt-sub">De qué depende</h3>
+          <p class="rt-nota-c">${esc(depende.join('. '))}.</p></div>
       </div>
       <p class="rt-aviso">${esc(avisoParte(op.parte, pt))}</p>
       ${avisoIt}

@@ -73,7 +73,99 @@ export const NIVELES = [
   { id: 'mala', texto: 'Mala', simbolo: '✕' },
 ];
 
-/** Cómo está una cota para esquiar, siempre con su motivo. */
+/* Puntuación de esquí por el TIEMPO, de 0 a 100 (v1, 2026-11-15).
+ *
+ * Todos los pesos y umbrales están aquí. Es una convención de COTA, inicial y
+ * SIN CALIBRAR: no hay con qué contrastarla todavía (la XEMA mide el tiempo,
+ * no cómo se esquía; hará falta el parte y lo que digan esquiadores). No es
+ * una probabilidad ni una precisión.
+ *
+ * Cada dimensión da una nota de 0 a 100 por tramos rectos entre los puntos de
+ * su tabla. El tiempo de una cota es
+ *     tiempo = MANDA_PEOR · peor + (1 − MANDA_PEOR) · media ponderada
+ * porque un solo factor malo estropea la bajada aunque los demás acompañen
+ * (con lluvia da igual que no haga viento). Sin dato, una dimensión vale
+ * SIN_DATO (50): ni buena ni mala, y la nota total no pasa de TOPE_SIN_DATO.
+ * Nada se cuenta dos veces: el frío es la temperatura del aire, no la
+ * sensación (que ya lleva el viento); la niebla va en visibilidad y no en
+ * nubosidad; el sol entra por el estado de la nieve (condiciones.js). */
+export const PUNTUACION = {
+  MANDA_PEOR: 0.75,
+  SIN_DATO: 50,
+  TOPE_SIN_DATO: 60,
+  PESOS: { viento: 0.35, visibilidad: 0.30, precipitacion: 0.25, temperatura: 0.10 },
+  // km/h de viento efectivo (el mayor entre el medio y el 72 % de la racha,
+  // la misma regla de vientoEnCristiano): 40 es «viento fuerte», 60 «ventisca».
+  VIENTO: [[0, 100], [15, 100], [25, 88], [40, 62], [60, 12], [80, 0]],
+  // metros de visibilidad: 200 es «niebla densa», 1.200 es estar en la nube.
+  VISIBILIDAD: [[0, 0], [200, 10], [1200, 42], [5000, 78], [15000, 100]],
+  EN_NUBE_MAX: 45,                 // dentro de la nube, por buena que sea la cifra
+  LUZ_PLANA: 8,                    // cubierto sin niebla: el relieve se lee peor
+  // mm/h según lo que cae
+  NIEVE: [[0, 100], [0.05, 78], [0.5, 66], [1.5, 50], [4, 30]],
+  AGUANIEVE: [[0, 100], [0.05, 55], [0.5, 22], [2, 5]],
+  LLUVIA: [[0, 100], [0.05, 50], [0.5, 10], [2, 0]],
+  // °C del aire
+  TEMPERATURA: [[-28, 0], [-22, 25], [-14, 72], [-8, 100], [40, 100]],
+  // La nieve multiplica la nota del tiempo: con la peor nieve queda este
+  // tanto; sin estado de nieve vale NIEVE_SIN_DATO (ni buena ni mala).
+  NIEVE_SUELO: 0.3,
+  NIEVE_SIN_DATO: 50,
+};
+
+/** La puntuación de esquí: la nota del tiempo (0–100) por lo que deja la
+ *  nieve (0–100, null = sin dato). Es la única fórmula: la usan el ranking
+ *  por sector y cota (condiciones.js) y la nota media de un plan (ruta.js).
+ *  Con mal tiempo no se esquía bien por buena que esté la nieve: multiplica,
+ *  no suma. */
+export function puntosEsqui(tiempo, nieve) {
+  const P = PUNTUACION;
+  const p = tiempo * (P.NIEVE_SUELO + (1 - P.NIEVE_SUELO) * (nieve ?? P.NIEVE_SIN_DATO) / 100);
+  return Math.max(0, Math.min(100, nieve == null ? Math.min(p, P.TOPE_SIN_DATO) : p));
+}
+
+/** Nota por tramos rectos sobre una tabla [[x, nota], …] ordenada por x. */
+export function tramos(tabla, x) {
+  if (x <= tabla[0][0]) return tabla[0][1];
+  for (let k = 1; k < tabla.length; k++) {
+    const [x0, y0] = tabla[k - 1], [x1, y1] = tabla[k];
+    if (x <= x1) return y0 + (y1 - y0) * (x - x0) / (x1 - x0);
+  }
+  return tabla.at(-1)[1];
+}
+
+/** Las cuatro notas del tiempo de una cota (null = sin dato) y la total. */
+export function puntuaTiempo(c) {
+  const P = PUNTUACION;
+  const hayViento = c.viento != null || c.rachas != null;
+  const viento = hayViento ? tramos(P.VIENTO, Math.max(c.viento ?? 0, (c.rachas ?? 0) * 0.72)) : null;
+  let visibilidad = c.visibilidad != null ? tramos(P.VISIBILIDAD, c.visibilidad) : c.enNube ? P.EN_NUBE_MAX : null;
+  if (visibilidad != null) {
+    if (c.enNube) visibilidad = Math.min(visibilidad, P.EN_NUBE_MAX);
+    else if ((c.nubosidad ?? 0) >= 90) visibilidad = Math.max(0, visibilidad - P.LUZ_PLANA);
+  }
+  const mm = c.precipitacion;
+  const precipitacion = mm == null ? null
+    : c.tipoPrecip === 'lluvia' ? tramos(P.LLUVIA, mm)
+    : c.tipoPrecip === 'aguanieve' ? tramos(P.AGUANIEVE, mm)
+    : c.tipoPrecip === 'nieve' ? tramos(P.NIEVE, mm) : 100;
+  const temperatura = c.temperatura != null ? tramos(P.TEMPERATURA, c.temperatura) : null;
+  const comp = { viento, visibilidad, precipitacion, temperatura };
+  let media = 0, peor = 100, faltan = 0;
+  for (const [k, w] of Object.entries(P.PESOS)) {
+    const v = comp[k] ?? P.SIN_DATO;
+    if (comp[k] == null) faltan++;
+    media += w * v;
+    peor = Math.min(peor, v);
+  }
+  let puntos = P.MANDA_PEOR * peor + (1 - P.MANDA_PEOR) * media;
+  if (faltan) puntos = Math.min(puntos, P.TOPE_SIN_DATO);
+  return { puntos, componentes: comp, faltan };
+}
+
+/** Cómo está una cota para esquiar, siempre con su motivo. Además del nivel
+ *  de siempre (0 sin condicionantes, 1, 2), la nota del tiempo de 0 a 100 y
+ *  sus cuatro componentes (puntuaTiempo). */
 export function valoraCota(c) {
   let nivel = 0, motivo = null;
   const pon = (n, m) => { if (n > nivel || (n === nivel && !motivo)) { nivel = n; motivo = m; } };
@@ -85,7 +177,7 @@ export function valoraCota(c) {
   else if (c.viento_cat.id === 'fuerte') pon(1, 'viento fuerte');
   if ((c.visibilidad ?? Infinity) < 200) pon(2, 'niebla densa');
   else if (c.enNube) pon(1, 'niebla');
-  return { nivel, motivo };
+  return { nivel, motivo, ...puntuaTiempo(c) };
 }
 
 /** Un sector se esquía en sus cotas media y alta: manda la peor de las dos. */

@@ -481,6 +481,44 @@ async function estado(pagina) {
   const movil = await contexto.newPage();
   await movil.setViewportSize({ width: 390, height: 844 });
   await movil.goto(URL, { waitUntil: 'networkidle' });
+  await movil.waitForTimeout(800);
+
+  // «Dónde se esquía mejor» (condiciones.js): los cuatro sectores ordenados,
+  // la nota en las tarjetas de la montaña y el cambio de hora desde el ranking.
+  const mejor = await movil.evaluate(() => {
+    const m = document.querySelector('#mejor');
+    if (!m || m.hidden) return null;
+    const vals = [...m.querySelectorAll('.mu-mejor__val')].map(e => Number(e.textContent));
+    return { filas: vals.length, vals, tit: m.querySelector('.mu-mejor__tit')?.textContent || '',
+             horas: m.querySelectorAll('.pv-horas button').length,
+             plan: m.querySelector('.mu-mejor__plan')?.getAttribute('href') || '' };
+  });
+  if (!mejor) mal('falta «Dónde se esquía mejor» en la portada');
+  else {
+    if (mejor.filas === 4 && mejor.vals.every((v, k) => v >= 0 && v <= 100 && (k === 0 || mejor.vals[k - 1] >= v))) ok(`ranking de sectores ordenado: ${mejor.vals.join(', ')}`);
+    else mal(`ranking de sectores mal: ${JSON.stringify(mejor.vals)}`);
+    if (/^plan\.html\?dia=\d{4}-\d{2}-\d{2}/.test(mejor.plan)) ok('el ranking lleva al plan con el día');
+    else mal(`enlace al plan sin contexto: ${mejor.plan}`);
+    if (mejor.horas >= 2) {
+      const ultima = await movil.evaluate(() => {
+        const bs = [...document.querySelectorAll('#mejor .pv-horas button')];
+        const b = bs.at(-1); b.click();
+        return b.textContent;
+      });
+      await movil.waitForTimeout(400);
+      const tras = await movil.evaluate(() => ({
+        pulsada: document.querySelector('#mejor .pv-horas button[aria-pressed="true"]')?.textContent,
+        titulo: document.querySelector('#cuandoTit')?.textContent || '',
+        tarjetas: document.querySelectorAll('.mu-res__pts, .mu-chip-sec__pts').length,
+      }));
+      if (tras.pulsada === ultima && tras.titulo.includes(`${ultima} h`)) ok(`elegir las ${ultima} h en el ranking mueve la montaña`);
+      else mal(`elegir hora en el ranking: pulsada ${tras.pulsada}, título «${tras.titulo}»`);
+      if (tras.tarjetas >= 4) ok('las tarjetas de sector llevan la nota por cota');
+      else mal(`sólo ${tras.tarjetas} tarjetas con nota`);
+      await movil.evaluate(() => document.querySelector('#segTiempo button')?.click());
+      await movil.waitForTimeout(300);
+    }
+  }
   await movil.waitForTimeout(2500);
   const m = await movil.evaluate(() => ({
     modo: document.getElementById('escenaWrap').dataset.modo,

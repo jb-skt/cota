@@ -8,6 +8,7 @@
     "test:mundo": "node ver_mundo.js",
     "test:ruta": "node --test tests/travesia_ruta.test.mjs",
     "test:plan": "node --test tests/plan_dia.test.mjs",
+    "test:condiciones": "node --test tests/condiciones.test.mjs",
     "test:python": "echo 'usa: .venv/bin/python -m unittest discover -s tests'"
   },
   "keywords": [],

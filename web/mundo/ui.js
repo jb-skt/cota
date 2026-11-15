@@ -198,7 +198,16 @@ function lineaParte(ps) {
     <span>${ps.remontes.abiertos}/${ps.remontes.total} remontes, ${ps.pistas.abiertos}/${ps.pistas.total} pistas</span></span>`;
 }
 
-export function pintaResumenes(cont, pano, estado, luz, sel, parte = null) {
+/** La puntuación de esquí del sector a la hora mirada, por cota
+ *  (condiciones.js → notasSector). Sin número no se pinta nada. */
+function lineaNotas(n, clase) {
+  if (!n || n.alta == null) return '';
+  const una = (etq, v) => (v == null ? '' : `<span>${etq} <b>${v}</b></span>`);
+  return `<span class="${clase}" aria-label="Puntuación de esquí de 0 a 100: alta ${n.alta}, media ${n.media ?? 'sin dato'}, base ${n.baja ?? 'sin dato'}">
+    <em>Esquí</em>${una('Alta', n.alta)}${una('Media', n.media)}${una('Base', n.baja)}</span>`;
+}
+
+export function pintaResumenes(cont, pano, estado, luz, sel, parte = null, notas = null) {
   const xs = coloca(pano.sectores, pano, cont.clientWidth);
   const demo = estado.origen === 'demo';
   // Todo lo de la portada es previsión: sólo se rotula lo que no lo es.
@@ -220,6 +229,7 @@ export function pintaResumenes(cont, pano, estado, luz, sel, parte = null) {
         <span class="mu-res__cond">${esc(sec.titular)}</span>
         <span class="mu-res__det">${esc(a.viento_cat.texto)}, visibilidad ${esc(a.visibilidadCat.texto.toLowerCase())}</span>
         ${lineaParte(parte?.[s.id])}
+        ${lineaNotas(notas?.[s.id], 'mu-res__pts')}
       </button>
       <i class="mu-res__palito" aria-hidden="true" hidden></i>
     </div>`;
@@ -230,7 +240,7 @@ export function pintaResumenes(cont, pano, estado, luz, sel, parte = null) {
 /** En pantalla estrecha los resúmenes no caben sobre el cielo sin pisarse:
  *  van debajo de la montaña, en una rejilla de dos por dos. Mismo dato
  *  (cota alta) y mismo comportamiento que el mapa: pulsar abre el sector. */
-export function pintaChipsSector(cont, pano, estado, luz, sel, parte = null) {
+export function pintaChipsSector(cont, pano, estado, luz, sel, parte = null, notas = null) {
   cont.innerHTML = pano.sectores.map(s => {
     const sec = estado.sectores[s.id];
     if (!sec) return '';
@@ -244,6 +254,7 @@ export function pintaChipsSector(cont, pano, estado, luz, sel, parte = null) {
       <span class="mu-chip-sec__cond">${esc(sec.titular)}</span>
       <span class="mu-chip-sec__det">${esc(a.viento_cat.texto)}${a.visibilidadCat.nivel != null && a.visibilidadCat.nivel < 3
         ? `, visibilidad ${esc(a.visibilidadCat.texto.toLowerCase())}` : ''}</span>
+      ${lineaNotas(notas?.[s.id], 'mu-chip-sec__pts')}
       ${parte?.[s.id]?.vig?.apertura ? `<span class="mu-chip-sec__parte mu-estado-txt--${parte[s.id].estado}">${iconoEstado(parte[s.id].estado, 13)}${ETQ[parte[s.id].estado]}, ${parte[s.id].remontes.abiertos}/${parte[s.id].remontes.total} rem.</span>` : ''}
     </button>`;
   }).join('');

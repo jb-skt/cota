@@ -214,6 +214,20 @@ meteorológico), `docs/PARTE.md` (el parte de Baqueira, preparado y sin conectar
   archiva en la rama `verificacion`; `medicion/verificacion_meteoaran.py`
   mide las dos cotas de nieve. Medido: COTA la pone ~340 m más alta; la XEMA
   no decide quién acierta.
+- **Dónde se esquía mejor** (2026-11-15, encargo de Javier «Ski Conditions /
+  Route Intelligence»; `docs/MOTOR.md` → «Puntuación de esquí y ranking»).
+  `valoraCota` da además la nota del tiempo de 0 a 100 (`prevision.js →
+  puntuaTiempo`, pesos en `PUNTUACION`); `ruta.js → condicionesPistas` es la
+  única fuente de nieve y tiempo por pista y hora (plan y ranking);
+  `web/mundo/condiciones.js` hace las celdas sector × cota × hora, la
+  fiabilidad (índice de datos y consenso, no probabilidad), el ranking, las
+  ventanas y pinta `#mejor` bajo la barra de «Momento». Las tarjetas de sector
+  llevan la nota por cota. El plan usa la nota continua del tiempo y enseña
+  nota media, comparación entre alternativas y «De qué depende». Sin nieve
+  acumulada, «Simulado». **Sin calibrar.** Sin escala de color nueva: número
+  y barra. Reabre la nota de calidad descartada el 2026-10-27, a petición.
+  Pruebas: `tests/condiciones.test.mjs` (11). Sin commit: el encargo pide
+  autorización expresa.
 - **Relieve con sombras arrojadas y página más suave** (2026-11-15, lo pidió
   Javier). Láminas de Baqueira regeneradas (`construccion/relieve_render.py`,
   ~1 min): sombras arrojadas reales sobre el MDT05, luz dorada con el sol
@@ -429,6 +443,7 @@ python3 -m http.server 8420 --directory web        # servir la web → http://lo
 .venv/bin/python -m unittest discover -s tests -t . # tests
 node --test tests/travesia_ruta.test.mjs              # lógica de Planifica tu travesía
 node --test tests/plan_dia.test.mjs                   # requisitos del plan del día (~45 s)
+node --test tests/condiciones.test.mjs                # puntuación, fiabilidad, ranking y ventanas
 node ver_mundo.js                                    # prueba visual (con el servidor arriba)
 ./actualiza.sh                                       # previsión fresca en local
 gh workflow run prevision.yml --repo jb-skt/cota     # actualizar y publicar ya

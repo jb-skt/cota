@@ -245,7 +245,7 @@ function coherencia(sector) {
  * «sin dato», nunca como cero. */
 const CAMPOS = ['temperatura', 'rocio', 'viento', 'rachas', 'direccion',
   'precipitacion', 'fase', 'nieve', 'nubosidad', 'nubosidadBaja',
-  'nubosidadMedia', 'nubosidadAlta', 'visibilidad', 'congelacion', 'miembros'];
+  'nubosidadMedia', 'nubosidadAlta', 'visibilidad', 'congelacion', 'miembros', 'acuerdo'];
 
 // Un mismo pintado pide el estado de la misma hora muchas veces (El día, la
 // nieve acumulada, los tramos, la tabla, la tira, el plan): se calcula una
