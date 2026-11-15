@@ -214,6 +214,15 @@ meteorológico), `docs/PARTE.md` (el parte de Baqueira, preparado y sin conectar
   archiva en la rama `verificacion`; `medicion/verificacion_meteoaran.py`
   mide las dos cotas de nieve. Medido: COTA la pone ~340 m más alta; la XEMA
   no decide quién acierta.
+- **Montaña más viva** (2026-11-15, lo pidió Javier: «más chulo y
+  realista»), todo en `web/mundo/cielo.js` y sin tocar las láminas: sombras
+  de nube que cruzan el relieve con el viento de arriba cuando hay nubes y
+  claros (`_preparaSombraViajera`), resplandor del cielo hacia el sol y
+  fundido de 650 ms entre momentos (`aplica → _resto`). Detalle y lo que es
+  convención, en `docs/PANORAMA.md`. Coste de dibujo en `ver_mundo.js`:
+  1,17 ms por fotograma (ese escenario no lleva sombras viajeras).
+  Trampa: el panel de vista previa de Claude dibuja el relieve debajo del
+  cielo y la montaña parece borrada; mirar con Playwright.
 - **Repaso completo de la web** (2026-11-15, lo pidió Javier: «versión final
   de uso»; dejó a criterio las decisiones pendientes). **Sin cobertura**:
   `web/sw.js` guarda lo que se pide al propio dominio y lo devuelve si la red

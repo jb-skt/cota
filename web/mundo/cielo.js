@@ -26,6 +26,7 @@ const COLOR = {
 };
 
 const RAD = Math.PI / 180;
+const FUNDE_MS = 650;
 
 const rgbDe = c => typeof c === 'string'
   ? [parseInt(c.slice(1, 3), 16), parseInt(c.slice(3, 5), 16), parseInt(c.slice(5, 7), 16)]
@@ -163,6 +164,25 @@ function tonoAtmos(luz) {
     gota = mezclaRGB(COLOR.niebla, COLOR.acero, 0.65);
   }
   return { claro, sombra, velo, copo, gota, clave: [claro, sombra, copo, gota].join('|') };
+}
+
+/** Campo de densidad para las sombras de nube que cruzan la montaña: fBm que
+ *  se repite sin costura (se mezcla con su copia desplazada un periodo en cada
+ *  eje), para poder desplazarlo sin fin. El umbral se aplica al cambiar de
+ *  estado, según cuánta nube hay (_preparaSombraNube). */
+function campoSombra(semilla, w = 256, h = 128) {
+  const dens = new Float32Array(w * h);
+  const f = (x, y) => fbm(x / w * 5, y / h * 3.2, semilla, 4);
+  for (let y = 0; y < h; y++) {
+    const v = y / h;
+    for (let x = 0; x < w; x++) {
+      const u = x / w;
+      dens[y * w + x] =
+        (f(x, y) * (1 - u) + f(x - w, y) * u) * (1 - v) +
+        (f(x, y - h) * (1 - u) + f(x - w, y - h) * u) * v;
+    }
+  }
+  return { w, h, dens };
 }
 
 /** Punto blando: la nieve que levanta el viento y cada copo. Un copo nunca
@@ -303,6 +323,7 @@ export class Mundo {
       cirro: [formaNube('cirro', 61), formaNube('cirro', 73)],
     };
     this.sprites = this.formas.cumulo.map(f => f.canvas);
+    this._campoSombra = campoSombra(91);
     this.punto = punto(32);
     this.particulas = [];
     this.ventisca = [];
@@ -340,6 +361,7 @@ export class Mundo {
   /** Nuevo estado meteorológico: recalcula capas estáticas y los campos que
    *  usará la animación. Es el único punto de entrada desde la aplicación. */
   aplica(estado, luz, contexto = {}) {
+    const hayAntes = !!this.estado;
     this.estado = estado;
     this.luz = luz;
     // Nieve acumulada medida (cm) o null si no hay dato: sin dato no se
@@ -350,9 +372,29 @@ export class Mundo {
       this._claveTono = this.tono.clave;
       for (const lista of Object.values(this.formas)) lista.forEach(f => tiñe(f, this.tono));
     }
+    // Fundido entre momentos: al cambiar de hora el cielo y la atmósfera no
+    // saltan; lo que había se desvanece sobre lo nuevo en FUNDE_MS, a la vez
+    // que la lámina del relieve (700 ms en mundo.css). Sólo si se está
+    // animando a la vista: en una imagen fija la copia se quedaría encima.
+    this._fundeDesde = null;
+    if (hayAntes && this.animando && this.visible && !this.reducido) {
+      for (const [nombre, c] of [['_antesCielo', this.cielo], ['_antesAtmos', this.atmos]]) {
+        this._lienzo(nombre, c.width, c.height).getContext('2d').drawImage(c, 0, 0);
+      }
+      this._fundeDesde = performance.now();
+    }
     this._eligeLamina(luz);
     this._prepara();
     this._pinta(performance.now());
+  }
+
+  /** Lo que queda del fundido (1 → 0), con salida suave. */
+  _resto(ts) {
+    if (this._fundeDesde == null) return 0;
+    const q = (ts - this._fundeDesde) / FUNDE_MS;
+    if (q >= 1) { this._fundeDesde = null; return 0; }
+    const u = 1 - Math.max(0, q);
+    return u * u * (3 - 2 * u);
   }
 
   /* -------------------------------------------------------- capa relieve */
@@ -643,6 +685,7 @@ export class Mundo {
     const c = this._lienzo('_sombraOff', nc, nf);
     const g = c.getContext('2d');
     const nub = this._suaviza(this.campos.nubTotal, 9);
+    this._preparaSombraViajera(nub);
     this.haySombraNube = nub.some(v => v > 45);
     if (!this.haySombraNube) return;
     const cresta = this.sup.crestaY;
@@ -670,6 +713,96 @@ export class Mundo {
     g.fillStyle = mask;
     g.fillRect(0, 0, nc, nf);
     g.globalCompositeOperation = 'source-over';
+  }
+
+  /** Sombras de nube que cruzan la montaña. Con intervalos de nube y sol
+   *  directo, el suelo es un mosaico de luz y sombra que viaja con el viento
+   *  de arriba: es lo que más se ve en la montaña un día así, y la sombra fija
+   *  de arriba (pensada para el cielo cubierto) no lo contaba.
+   *
+   *  Cuánta sombra hay sale del dato (la nubosidad de cada sector: el umbral
+   *  de la textura deja en sombra esa fracción del suelo) y hacia dónde va,
+   *  del viento de la cota alta. DÓNDE cae cada sombra no es dato: es una
+   *  textura con semilla, como las nubes. Convención: sólo de día, con
+   *  nubosidad entre ~12 y ~90 % y componente directa del sol. */
+  _preparaSombraViajera(nub) {
+    const luz = this.luz;
+    const peso = x => suave(12, 32, nub[x]) * (1 - suave(78, 92, nub[x]));
+    let hay = false, suma = 0, n = 0;
+    for (let x = 0; x < nub.length; x += 8) {
+      const p = peso(x);
+      if (p > 0.05) { hay = true; suma += nub[x]; n++; }
+    }
+    this.sombraViajera = 0;
+    if (!hay || luz.esNoche || luz.directa < 0.1) return;
+    // Opacidad: más marcada cuanto más sol directo hay para tapar.
+    this.sombraViajera = 0.2 + 0.26 * Math.min(1, luz.directa * 1.4);
+
+    // 1. La tesela, con el umbral de la nubosidad media de donde hay claros.
+    const { w, h, dens } = this._campoSombra;
+    const cob = suma / n / 100;
+    const umbral = 0.69 - 0.4 * cob;        // el fBm vive entre ~0,25 y ~0,75
+    const tes = this._lienzo('_sombraTesela', w, h);
+    const gt = tes.getContext('2d');
+    const img = gt.createImageData(w, h), d = img.data;
+    const [r, g, b] = luz.crepusculo ? [38, 40, 66] : [24, 44, 70];
+    for (let i = 0; i < dens.length; i++) {
+      const o = i * 4;
+      d[o] = r; d[o + 1] = g; d[o + 2] = b;
+      d[o + 3] = suave(umbral - 0.07, umbral + 0.07, dens[i]) * 255;
+    }
+    gt.putImageData(img, 0, 0);
+    this._sombraPatron = null;              // la tesela ha cambiado
+
+    // 2. La máscara: sólo sobre el terreno y, por columna, donde hay claros.
+    const nc = this.pano.raster.ancho, nf = this.pano.raster.alto;
+    const mw = Math.round(nc / 2), mh = Math.round(nf / 2);
+    const m = this._lienzo('_sombraMasc', mw, mh);
+    const gm = m.getContext('2d');
+    const cresta = this.sup.crestaY;
+    gm.beginPath();
+    gm.moveTo(0, mh);
+    for (let x = 0; x < nc; x += 2) gm.lineTo(x / 2, (cresta[x] >= 0 ? cresta[x] : nf) / 2);
+    gm.lineTo(mw, mh);
+    gm.closePath();
+    gm.fillStyle = '#000';
+    gm.fill();
+    gm.globalCompositeOperation = 'destination-in';
+    const grad = gm.createLinearGradient(0, 0, mw, 0);
+    for (let k = 0; k <= 48; k++) {
+      const x = Math.min(nc - 1, Math.round(k / 48 * (nc - 1)));
+      grad.addColorStop(k / 48, `rgba(0,0,0,${peso(x).toFixed(3)})`);
+    }
+    gm.fillStyle = grad;
+    gm.fillRect(0, 0, mw, mh);
+    gm.globalCompositeOperation = 'source-over';
+    this._lienzo('_sombraMov', mw, mh);
+  }
+
+  /** Pinta las sombras viajeras del fotograma: la tesela repetida y
+   *  desplazada, recortada por la máscara, a media resolución (una sombra de
+   *  nube tiene el borde blando). */
+  _pintaSombraViajera(g, W, H, t) {
+    const c = this._sombraMov, gc = c.getContext('2d');
+    const w = c.width, h = c.height, tes = this._sombraTesela;
+    if (!this._sombraPatron) this._sombraPatron = gc.createPattern(tes, 'repeat');
+    // Una tesela ocupa ~0,6 del ancho y, por el acortamiento de la vista
+    // oblicua, la mitad de alto en proporción: sombras tendidas sobre la ladera.
+    const ex = (w * 0.62) / tes.width, ey = (h * 0.5) / tes.height;
+    const sentido = this.vientoAlto < 0 ? -1 : 1;
+    const ritmo = 0.4 + Math.min(1.6, Math.abs(this.vientoAlto) / 8);
+    const dx = t * 0.009 * ritmo * sentido * w, dy = t * 0.0016 * h;
+    gc.globalCompositeOperation = 'copy';
+    gc.setTransform(ex, 0, 0, ey, dx % (tes.width * ex), dy % (tes.height * ey));
+    gc.fillStyle = this._sombraPatron;
+    gc.fillRect(-tes.width, -tes.height, w / ex + 2 * tes.width, h / ey + 2 * tes.height);
+    gc.setTransform(1, 0, 0, 1, 0, 0);
+    gc.globalCompositeOperation = 'destination-in';
+    gc.drawImage(this._sombraMasc, 0, 0);
+    gc.globalCompositeOperation = 'source-over';
+    g.globalAlpha = this.sombraViajera;
+    g.drawImage(c, 0, 0, W, H);
+    g.globalAlpha = 1;
   }
 
   /** Velo de visibilidad. Con 40 km de visibilidad se ve todo; con 3 km, en
@@ -1005,8 +1138,21 @@ export class Mundo {
         const r = luz.esNoche ? W * 0.013 : W * 0.016;
         const brillo = luz.esNoche ? 0.55 * (0.3 + luz.luna.iluminacion * 0.7)
                                    : 0.5 + 0.5 * luz.directa;
-        const halo = g.createRadialGradient(x, y, 0, x, y, r * 9);
         const col = luz.esNoche ? '233,241,250' : (luz.crepusculo ? '255,196,138' : '255,246,214');
+        // El cielo no es igual de claro en todas partes: hacia el sol la luz
+        // dispersada lo aclara (y lo calienta con el sol bajo). Proporcional
+        // a la componente directa: con el cielo cubierto no hay resplandor.
+        if (!luz.esNoche && luz.directa > 0.04) {
+          const R = W * (luz.crepusculo ? 0.6 : 0.46);
+          const amplio = g.createRadialGradient(x, y, 0, x, y, R);
+          const a = (luz.crepusculo ? 0.42 : 0.26) * luz.directa;
+          amplio.addColorStop(0, `rgba(${col},${a})`);
+          amplio.addColorStop(0.45, `rgba(${col},${a * 0.32})`);
+          amplio.addColorStop(1, `rgba(${col},0)`);
+          g.fillStyle = amplio;
+          g.fillRect(0, 0, W, horizonte);
+        }
+        const halo = g.createRadialGradient(x, y, 0, x, y, r * 9);
         halo.addColorStop(0, `rgba(${col},${0.5 * brillo})`);
         halo.addColorStop(0.35, `rgba(${col},${0.14 * brillo})`);
         halo.addColorStop(1, `rgba(${col},0)`);
@@ -1026,6 +1172,12 @@ export class Mundo {
 
     // Nubosidad alta y media: jirones lentos sobre la franja de cielo.
     this._pintaNubesAltas(g, W, horizonte, ts);
+    const resto = this._resto(ts);
+    if (resto > 0 && this._antesCielo?.width === W) {
+      g.globalAlpha = resto;
+      g.drawImage(this._antesCielo, 0, 0);
+      g.globalAlpha = 1;
+    }
   }
 
   /** Estrellas con el cielo despejado. Se apagan donde hay nube (por
@@ -1087,6 +1239,7 @@ export class Mundo {
     const t = this.reducido ? 0 : ts * 0.001;
 
     if (this.haySombraNube) g.drawImage(this._sombraOff, 0, 0, W, H);
+    if (this.sombraViajera) this._pintaSombraViajera(g, W, H, t);
     if (this.hayVelo) g.drawImage(this._veloOff, 0, 0, W, H);
     if (this.hayCapa) {
       // deriva lenta y respiración vertical: la capa está viva, no vibra
@@ -1105,6 +1258,12 @@ export class Mundo {
     if (this.hayCortina?.nieve || this.hayCortina?.lluvia) this._pintaCortinas(g, W, H, t);
     if (this.ventisca.length) this._pintaVentisca(g, W, H);
     if (this.particulas.length) this._pintaPrecipitacion(g, W, H, t);
+    const resto = this._resto(ts);
+    if (resto > 0 && this._antesAtmos?.width === W) {
+      g.globalAlpha = resto;
+      g.drawImage(this._antesAtmos, 0, 0);
+      g.globalAlpha = 1;
+    }
   }
 
   /** La cortina: el grano de la textura (ya inclinado por el viento, ver

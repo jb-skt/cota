@@ -225,6 +225,22 @@ convención está dicho aquí y en el código.
 - **Las nubes altas viajan con el viento** de la cota alta, en su sentido en
   pantalla y más deprisa cuanto más sopla.
 
+- **Sombras de nube que cruzan la montaña** (2026-11-15): con intervalos de
+  nube y sol directo, el suelo es un mosaico de luz y sombra que viaja con el
+  viento de la cota alta. Cuánta sombra hay sale de la nubosidad de cada
+  sector (el umbral de la textura deja en sombra esa fracción) y hacia dónde
+  va, del viento. Dónde cae cada sombra no es dato: es una textura con
+  semilla, como las nubes. Sólo de día, con nubosidad entre ~12 y ~90 % y
+  componente directa del sol (convención). Con el cielo cubierto sigue la
+  sombra fija de siempre. Se pinta a media resolución.
+- **Resplandor hacia el sol**: el cielo se aclara hacia donde está el sol (y
+  se calienta con el sol bajo), en proporción a la componente directa. Con el
+  cielo cubierto no hay resplandor.
+- **Fundido entre momentos**: al cambiar de hora, el cielo y la atmósfera de
+  antes se desvanecen sobre los nuevos en 650 ms, a la vez que la lámina del
+  relieve (700 ms). Sólo si la escena se está animando a la vista; con
+  `prefers-reduced-motion`, cambio directo.
+
 - **Niebla y capa baja sin pilares**: el degradado vertical va de la cima a la
   base de cada columna (antes era uno para toda la capa y salían columnas
   claras de lados rectos), y los bordes pasan por un máximo/mínimo móvil que
