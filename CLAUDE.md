@@ -125,8 +125,8 @@ meteorológico), `docs/PARTE.md` (el parte de Baqueira, preparado y sin conectar
   lado (encima en el teléfono); «Lo que el plan no sabe» y el criterio, al final. Travesía: refugios en blanco con su nombre.
 
 - **Portada** (`web/index.html`): mini mundo (panorama del relieve
-  real con el tiempo dibujado encima), «Ahora», «El día en la estación», «Tu plan del
-  día» y «Previsión». Cada sector, en su panel (tres cotas, nieve, pistas y
+  real con el tiempo dibujado encima), la sección del sector elegido, «El día
+  en la estación» y «Previsión». Cada sector, en su panel (tres cotas, nieve, pistas y
   remontes), que se abre desde los resúmenes del hero, la montaña o, en el
   teléfono, la rejilla de debajo. Mismo menú en todas las páginas: Estación ·
   Ahora · El día · Plan · Previsión · Modelos · Travesía · Planifica tu
@@ -147,9 +147,9 @@ meteorológico), `docs/PARTE.md` (el parte de Baqueira, preparado y sin conectar
   `cota.vista.cota`) y `modelos.html` abre ahí. URL: `prev_sector`,
   `prev_cota`, `prev_paso`, `prev_vista`.
   Fase 3 (2026-10-26): la portada pasa de ~20 a ~6,6 pantallas en móvil.
-  «Previsión» abre **plegada**: la tira de los próximos días
-  (`semana.js → tiraSemana`, «¿Se esquía?», nieve nueva, máx./mín.) y un
-  botón para la tabla (`app.prev.tabla`, URL `prev_tabla=1`). **El plan
+  «Previsión» abría plegada, con una tira de días (retiradas el
+  2026-11-15: la tabla va siempre abierta; `prev_tabla` se borra de los
+  enlaces viejos). **El plan
   abre resumido** (titular + «Ver el plan completo», `app.ruta.completo`,
   URL `plan=completo`; `etapa` también lo abre). **Pistas y remontes** van
   dentro del panel de cada sector (`ui.js → inventarioSector`; enlazable con
@@ -214,6 +214,16 @@ meteorológico), `docs/PARTE.md` (el parte de Baqueira, preparado y sin conectar
   archiva en la rama `verificacion`; `medicion/verificacion_meteoaran.py`
   mide las dos cotas de nieve. Medido: COTA la pone ~340 m más alta; la XEMA
   no decide quién acierta.
+- **Limpieza del código** (2026-11-15, lo pidió Javier: «seamos pulcros»):
+  fuera lo que ya no estaba en marcha. Web: `ahora.js`, la tira de días y la
+  tabla plegable de la previsión, `precalculaRuta` (el plan ya no está en la
+  portada), las zonas invisibles de la montaña, la fila y los datos de acuerdo
+  entre modelos en la tabla por tramos y 77 líneas de CSS sin uso. Python:
+  `cota/api.py` (la API local de la primera fase; nada la arrancaba) con sus
+  pruebas, las funciones que sólo ella usaba, una `velo_dominio` duplicada en
+  `relieve_render.py` y ~40 imports sin uso (pyflakes queda limpio). Las
+  herramientas manuales de `construccion/` y `medicion/` se quedan: rehacen el
+  terreno y la evidencia. Todo es recuperable de git.
 - **Portada más limpia** (2026-11-15, lo pidió Javier): en la portada todo es
   previsión, así que **sólo se rotula lo que no lo es** (Observado, Estimado,
   Simulado, Demo, Parte); fuera el «Previsto» de cada tarjeta, la píldora
@@ -267,8 +277,8 @@ meteorológico), `docs/PARTE.md` (el parte de Baqueira, preparado y sin conectar
   `pendiente_autorizacion`, no se pide nada a la estación y la apertura es
   «sin datos». Ver con `?demo=parte` (parte inventado, rotulado «Demo»).
   Fuera de su web la estación responde 403: no saltarse el bloqueo.
-- **Ahora mismo · Observado** (2026-10-22, `web/mundo/ahora.js`, sección
-  `#ahora`): lo que mide la XEMA en Bonaigua (y Lac Redon, Sasseuva, Bonabé),
+- **Ahora mismo · Observado** (2026-10-22; la sección se quitó de la portada el
+  2026-10-27 y `ahora.js` se borró el 2026-11-15, recuperable de git): lo que mide la XEMA en Bonaigua (y Lac Redon, Sasseuva, Bonabé),
   pedido por el NAVEGADOR al portal de datos abiertos cada 10 min, sin pasar
   por el motor ni por las actualizaciones. Medido: misma lectura y mismo
   retraso (20–50 min, una cada media hora) que la API de Meteocat, y ésta es
@@ -318,7 +328,7 @@ meteorológico), `docs/PARTE.md` (el parte de Baqueira, preparado y sin conectar
 ```
 web/                 lo que se publica (Vercel despliega esta carpeta)
   index.html         la página
-  mundo/             módulos ES: main, datos, meteo, ahora, prevision, semana, ruta, afluencia,
+  mundo/             módulos ES: main, datos, meteo, prevision, semana, ruta, afluencia,
                      vida, ui, panorama, cielo
   modelos.js/.css    sección «Modelos»
   datos/             SÓLO lo que carga el navegador (lo exige un test)

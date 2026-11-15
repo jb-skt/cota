@@ -3,8 +3,8 @@
  * Toda la previsión en una tabla, como se lee un parte de montaña: una
  * columna por tramo del día (mañana, tarde y noche) y una fila por variable,
  * para un sector y una cota. Inspirada en la tabla de seis días de
- * snow-forecast; lo que añade COTA es el sector, «¿se esquía?» con la nieve
- * acumulada y el acuerdo entre modelos.
+ * snow-forecast; lo que añade COTA es el sector y «¿se esquía?» con la nieve
+ * acumulada.
  *
  * Es la vista «Por tramos» de la sección «Previsión»; la otra, «Hora a
  * hora», está en prevision.js, con la misma cabecera (cabeceraPrevision) y
@@ -17,9 +17,8 @@
 
 import { iconoCota, iconoLineal } from './ui.js';
 import { cotaNieve, estadoCielo } from './meteo.js';
-import { partes, nombreDia, valoraCota, NIVELES, simbolo, flecha, rumbo, docLargo, factor, marcaFactor,
-         diasEntre, sensHTML, seEsquia, chipEsquia, cabeceraPrevision, IC,
-         conectaControles, guardaTira } from './prevision.js';
+import { partes, nombreDia, valoraCota, flecha, rumbo, docLargo, diasEntre, sensHTML, seEsquia, chipEsquia,
+         cabeceraPrevision, IC, conectaControles } from './prevision.js';
 
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c =>
   ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -67,8 +66,7 @@ function muestras(doc, iAhora, sector, nivel, normaliza) {
     const mm = c.precipitacion ?? 0;
     fuera.push({ ...tramoDe(p.fecha, p.hora), c, sec, horas: 1,
                  nieve: c.nieve ?? 0,
-                 lluvia: c.tipoPrecip === 'lluvia' || c.tipoPrecip === 'aguanieve' ? mm : 0,
-                 acuerdo: serie.acuerdo?.[i] ?? null });
+                 lluvia: c.tipoPrecip === 'lluvia' || c.tipoPrecip === 'aguanieve' ? mm : 0 });
   }
   const L = doc.largo, largo = doc.sectores[sector]?.cotas[nivel]?.largo;
   if (L && largo) {
@@ -85,14 +83,11 @@ function muestras(doc, iAhora, sector, nivel, normaliza) {
       const fase = largo.series.fase?.[k];
       fuera.push({ ...tramoDe(fecha, medio), c, sec, horas: L.paso_h, bloque: true,
                    nieve: largo.series.nieve[k] ?? 0,
-                   lluvia: fase === 'lluvia' || fase === 'mixta' ? largo.series.precipitacion[k] ?? 0 : 0,
-                   acuerdo: largo.series.acuerdo?.[k] ?? null });
+                   lluvia: fase === 'lluvia' || fase === 'mixta' ? largo.series.precipitacion[k] ?? 0 : 0 });
     });
   }
   return fuera;
 }
-
-const GRAVEDAD = { coinciden: 0, un_modelo: 1, discrepan_algo: 2, discrepan: 3 };
 
 /** Un tramo resumido: lo que pesa para quien va a esquiar. */
 function resume(t) {
@@ -107,7 +102,6 @@ function resume(t) {
     : ms[Math.floor((ms.length - 1) / 2)];
   const viento = ms.reduce((a, b) => ((b.c.viento ?? -1) > (a.c.viento ?? -1) ? b : a));
   const cotas = ms.map(m => m.sec.cotaNieve).filter(v => v != null);
-  const acuerdos = ms.map(m => m.acuerdo).filter(a => a in GRAVEDAD);
   return {
     ...t, dia, rep,
     bloque: ms.some(m => m.bloque),
@@ -119,7 +113,6 @@ function resume(t) {
     viento: viento.c,
     rachas: extremo('rachas', Math.max),
     cotaNieve: cotas.length ? Math.min(...cotas) : null,
-    acuerdo: acuerdos.length ? acuerdos.reduce((a, b) => (GRAVEDAD[b] > GRAVEDAD[a] ? b : a)) : null,
     valor: dia ? ms.reduce((peor, m) => {
       const v = valoraCota(m.c);
       return v.nivel > peor.nivel ? v : peor;
@@ -132,8 +125,8 @@ function resume(t) {
  *  funda, como en «El día en la estación»). */
 const TRAMOS_HECHOS = new WeakMap();
 export function tramosDeLaSemana(doc, iAhora, sector, nivel, normaliza) {
-  // La tira y la tabla piden lo mismo: se calcula una vez por documento,
-  // hora, sector y cota (abrir y plegar la tabla no lo rehace).
+  // Se calcula una vez por documento, hora, sector y cota: repintar la
+  // sección por otra causa no lo rehace.
   let hechos = TRAMOS_HECHOS.get(doc);
   if (!hechos) TRAMOS_HECHOS.set(doc, hechos = new Map());
   const clave = `${iAhora}|${sector}|${nivel}`;
@@ -187,55 +180,10 @@ function columnasTendencia(doc, sector, nivel) {
     .map(({ f, k }) => ({ fecha: f, k, D }));
 }
 
-/**
- * Los próximos días de un vistazo, como el calendario de OpenSnow: una
- * tarjeta por día con «¿Se esquía?» (el mejor tramo de día), la nieve nueva
- * que se esquía ese día (la de la noche anterior, la mañana y la tarde) y
- * máxima de día y mínima de esa noche. Va arriba de la previsión y es lo
- * único que se ve con la tabla plegada.
- */
-export function tiraSemana(cols, hoy) {
-  const fechas = [...new Set(cols.filter(c => c.dia).map(c => c.fecha))].slice(0, 7);
-  if (!fechas.length) return '';
-  const dias = fechas.map(f => {
-    const deDia = cols.filter(c => c.fecha === f && c.dia);
-    const vs = deDia.map(esquiaTramo).filter(Boolean);
-    return {
-      f, deDia,
-      v: vs.length ? vs.reduce((a, b) => (b.nivel < a.nivel ? b : a)) : null,
-      noche: cols.find(c => c.fecha === f && !c.dia),
-      antes: cols.find(c => c.fecha === diaAntes(f) && !c.dia),
-    };
-  });
-  // Si todos los días tienen la misma pega (fuera de temporada: «sin nieve
-  // acumulada»), se dice una vez debajo y no en cada tarjeta.
-  const motivos = dias.map(d => (d.v && d.v.nivel > 0 ? d.v.motivo : null));
-  const comun = motivos.every(m => m && m === motivos[0]) ? motivos[0] : null;
-  const tarjetas = dias.map(({ f, deDia, v, noche, antes }) => {
-    const nieve = [antes, ...deDia].reduce((a, c) => a + (c?.nieve ?? 0), 0);
-    const tMax = deDia.map(c => c.temperatura).filter(Number.isFinite);
-    const rep = (deDia.find(c => c.id === 't') || deDia[0]).rep.c;
-    const d = nombreDia(f, hoy), pp = partes(`${f}T00:00`);
-    const nom = ['Hoy', 'Mañana'].includes(d.corto) ? d.corto : `${pp.corto} ${pp.dia}`;
-    // Cada día es un botón: abre la tabla por tramos en ese día.
-    return `<li><button type="button" class="se-dia" data-tabla="1" data-vista="tramos" data-dia="${f}">
-      <span class="se-dia__nom">${esc(nom)}</span>
-      <span class="se-dia__cielo" title="${esc(rep.cielo.texto)}">${iconoLineal(iconoCota(rep, false), 26)}</span>
-      ${v ? `<span class="se-dia__esq">${marcaFactor(v)}${esc(factor(v).texto)}</span>` : ''}
-      <span class="se-dia__nieve">${nieve >= 0.5 ? `<b>${Math.round(nieve)} cm</b> nieve nueva` : 'Sin nieve nueva'}</span>
-      <span class="se-dia__t">${tMax.length ? grados(Math.max(...tMax)) : '—'}<small> / ${noche?.temperatura != null ? grados(noche.temperatura) : '—'}</small></span>
-      <span class="mu-oculto">Ver este día en la tabla</span>
-    </button></li>`;
-  }).join('');
-  return `<ol class="se-tira" aria-label="Los próximos días">${tarjetas}</ol>
-    ${comun ? `<p class="pv-nota se-tira__nota">Todos estos días: ${esc(comun)}.</p>` : ''}`;
-}
 
 /**
  * Vista «Por tramos» de la previsión.
- * Con la tabla plegada (op.tabla falso), sólo la cabecera y la tira de días.
- * opciones: { sector, nivel, paso, vista, tabla, irA (fecha), iAhora,
- *             alCambiar({sector, nivel, paso, vista, tabla, irA}) }
+ * opciones: { sector, nivel, paso, vista, iAhora, alCambiar({sector, nivel, paso, vista}) }
  */
 export function pintaSemana(cont, doc, pano, normaliza, op) {
   if (!doc) { cont.innerHTML = ''; return; }
@@ -300,10 +248,9 @@ export function pintaSemana(cont, doc, pano, normaliza, op) {
   const suelo = doc.nieve_suelo;
 
   const L = doc.largo;
-  const devuelveTira = guardaTira(cont);
   cont.innerHTML = `
     ${cabeceraPrevision(pano, s, op)}
-    ${op.tabla ? `<div class="pv-tabla-wrap" tabindex="0" aria-label="La semana por tramos, desplazable en horizontal">
+    <div class="pv-tabla-wrap" tabindex="0" aria-label="La semana por tramos, desplazable en horizontal">
       <table class="pv-tabla se-tabla" style="--col:${COL}px">
         <colgroup><col class="pv-col-etq">${cols.map(() => '<col>').join('')}${tend.map(() => '<col class="pv-col-tend">').join('')}</colgroup>
         <thead>
@@ -327,13 +274,7 @@ export function pintaSemana(cont, doc, pano, normaliza, op) {
       <p class="pv-nota">Mañana, de 9 a 13 h; tarde, de 13 a 17 h; noche, de 17 a 9 h. Nieve y lluvia son el total del
         tramo; el viento, el más fuerte. Desde el día 4 hay menos detalle y desde el día ${L?.dia_tendencia ?? 8}, un
         valor por día. «Condicionante» es lo que más pesa en el tramo. La cota de nieve es una estimación.</p>
-    </details>` : ''}`;
+    </details>`;
 
   conectaControles(cont, s, op);
-  devuelveTira();
-  // Se ha pulsado un día de la tira: la tabla empieza en ese día. Cada
-  // tramo mide COL (table-layout: fixed): es una cuenta, sin medir nada.
-  const wrap = cont.querySelector('.pv-tabla-wrap');
-  const k = wrap && op.irA ? cols.findIndex(c => c.fecha === op.irA) : -1;
-  if (k >= 0) wrap.scrollLeft = k * COL;
 }

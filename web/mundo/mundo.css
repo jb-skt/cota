@@ -190,8 +190,6 @@ input, select, textarea { font-size: 16px; }
 .mu-escena[data-curvas="no"] .pa-curvas,
 .mu-escena[data-pistas="no"] .pa-pistas { display: none; }
 
-.mu-zonas { position: absolute; inset: 0; z-index: 5; pointer-events: none; }
-.mu-zona { position: absolute; top: 0; bottom: 0; background: none; border: 0; padding: 0; transition: background .2s; }
 /* Desde el 2026-11-14 la montaña no se ilumina al pasar por una tarjeta ni
    al elegir un sector (lo pidió Javier): sólo se marca la tarjeta. */
 
@@ -400,11 +398,7 @@ input, select, textarea { font-size: 16px; }
 .mu-sindato { color: var(--acero); font-weight: 600; }
 
 /* -------------------------------------------------------------- detalle */
-/* El detalle va como capítulo, con el mismo margen y cabecera que el resto */
-.mu-h2 { font-size: 11px; letter-spacing: 2px; text-transform: uppercase; font-weight: 850; color: var(--acero); margin: 18px 0 10px; }
-.mu-listas { display: grid; gap: 12px; grid-template-columns: 1fr; }
-@media (min-width: 640px) { .mu-listas { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-@media (min-width: 1240px) { .mu-listas { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+
 .mu-lista { background: var(--carta); border: 1px solid var(--linea); border-radius: 12px; padding: 14px 15px; align-self: start; }
 .mu-lista[data-sel="si"] { border-color: var(--senal); }
 .mu-lista__cab { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }
@@ -516,8 +510,6 @@ input, select, textarea { font-size: 16px; }
 .pv-parte__m strong { font-size: 16px; font-weight: 700; }
 .pv-parte__m strong small, .pv-parte__m span small { font-size: 11px; font-weight: 500; color: var(--acero); }
 .pv-parte .pv-leyenda__nota { margin: 10px 0 0; display: block; }
-
-
 
 /* ============================================================ capítulos
    Todos los bloques bajo la montaña comparten cabecera: antetítulo con la
@@ -668,7 +660,6 @@ input, select, textarea { font-size: 16px; }
 .pv-pega--sd { background: repeating-linear-gradient(135deg, #F3F6F8 0 6px, #E4EAEF 6px 12px); border: 1px dashed var(--sindatos); color: var(--acero); }
 .pv-pega:active { transform: scale(.97); }
 @media (hover: hover) and (pointer: fine) { .pv-pega:hover { border-color: var(--senal); } }
-.pv-pegas__pie { margin: 10px 0 0; font-size: 11.5px; color: var(--acero); }
 @media (max-width: 640px) {
   .pv-pegas__crono { grid-template-columns: 64px minmax(0, 1fr); gap: 6px 8px; }
   .pv-pegas__etq { font-size: 11px; }
@@ -729,11 +720,6 @@ input, select, textarea { font-size: 16px; }
 .pv-tabla td.is-sel .pv-hora { background: var(--senal); color: #fff; }
 @media (hover: hover) and (pointer: fine) { .pv-hora:hover { background: #E2ECF2; } }
 .pv-tabla td svg { display: block; margin: 0 auto; }
-/* Días 4–14: bloques de 6 h y, desde el día 8, la tendencia. El fondo de
-   papel separa la tendencia sin color nuevo: es la misma naturaleza de dato
-   (Previsto); lo que cambia es el detalle, y eso lo dice el rótulo. */
-.pv-largo { margin-top: 26px; }
-.pv-largo__tit { margin: 0 0 8px; font-size: 11px; letter-spacing: 1.8px; text-transform: uppercase; font-weight: 800; color: var(--acero); }
 .pv-tabla col.pv-col-tend { width: 76px; }
 .pv-tabla td.pv-tend { background: var(--papel); }
 .pv-tabla td.pv-tend.pv-corte, .pv-dias-fila th.pv-tend.pv-corte, .pv-tramos-fila th.pv-corte { box-shadow: inset 2px 0 0 #B7C8D6; }
@@ -743,7 +729,6 @@ input, select, textarea { font-size: 16px; }
 .pv-tramos-fila th[scope="colgroup"] span { position: sticky; left: var(--etq, 128px); }
 .pv-tramos-fila th:first-child { position: sticky; left: 0; z-index: 3; }
 .pv-t { font-weight: 700; color: var(--marino); }
-.pv-tabla td small.pv-margen { margin-top: 3px; font-size: 9.5px; }
 .pv-tabla td .ico { color: var(--acero); }
 .pv-td-curva { padding: 0 !important; text-align: left !important; }
 .pv-curva { display: block; overflow: visible; }
@@ -774,62 +759,11 @@ input, select, textarea { font-size: 16px; }
 .pv-vis { font-size: 12px; font-weight: 600; color: var(--piedra); }
 .pv-vis--baja, .pv-vis--nula { color: #A35F00; font-weight: 800; }
 .pv-chip { display: inline-flex; }
-/* Ahora mismo, observado (ahora.js): la XEMA en directo. Mismas tarjetas
-   que «El día en la estación»; la naturaleza del dato la dice la píldora
-   «Observado» del libro, no un color nuevo. */
-.mu-ahora { background: var(--carta); }
-.ah-datos { margin-bottom: 10px; }
-@media (min-width: 900px) { .ah-datos { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
-.ah-sd { color: var(--sindatos); font-weight: 600; }
-.ah-vieja { color: #A35F00; font-weight: 600; }
-/* Lo que se despliega para leer más (Ahora: otras estaciones y cómo se mide). */
-.pv-mas { margin-top: 12px; max-width: 1240px; }
-.pv-mas summary {
-  cursor: pointer; min-height: 40px; display: inline-flex; align-items: center;
-  font-size: 13px; font-weight: 700; color: var(--senal); list-style: none;
-}
-.pv-mas summary::-webkit-details-marker { display: none; }
-.pv-mas summary::after { content: '▾'; margin-left: 6px; transition: transform var(--dur-corta) var(--ease-out); }
-.pv-mas[open] summary::after { transform: rotate(180deg); }
-.ah-h3 { margin: 18px 0 8px; font-size: 11px; letter-spacing: 1.8px; text-transform: uppercase; font-weight: 800; color: var(--acero); }
-.ah-otras { display: grid; gap: 8px; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); max-width: 1240px; }
-.ah-otra { background: var(--papel); border: 1px solid var(--linea); border-radius: 12px; padding: 10px 13px; font-size: 13px; color: var(--piedra); }
-.ah-otra b { color: var(--marino); }
-.ah-otra small { color: var(--acero); }
-.ah-otra > span { display: block; margin-top: 3px; font-variant-numeric: tabular-nums; }
 
-/* La semana de un vistazo (semana.js): la misma tabla y las mismas clases
-   que «Previsión», sin escalas de color nuevas (el libro de marca no las
+/* Previsión por tramos (semana.js): la misma tabla y las mismas clases que
+   «Hora a hora», sin escalas de color nuevas (el libro de marca no las
    define). Los tramos de bloques de 6 h llevan el fondo de papel, como la
    tendencia: mismo dato, menos detalle. */
-.pv-plegar { margin: 10px 0 14px; font-size: 13px; }
-/* Los próximos días (semana.js → tiraSemana): una tarjeta por día, como las
-   de «El día en la estación». Sin escalas de color nuevas: el símbolo de
-   «¿Se esquía?» y la cifra. En el teléfono se recorre de lado. */
-.se-tira {
-  list-style: none; margin: 0; padding: 0 0 4px; max-width: 1240px;
-  display: grid; grid-auto-flow: column; grid-auto-columns: minmax(112px, 1fr); gap: 8px;
-  overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: thin;
-}
-.se-tira > li { display: flex; min-width: 0; }
-.se-dia {
-  font: inherit; text-align: left; cursor: pointer; width: 100%; color: inherit;
-  background: var(--papel); border: 1px solid var(--linea); border-radius: 12px;
-  padding: 11px 12px 10px; display: grid; gap: 5px; align-content: start; justify-items: start; min-width: 0;
-  transition: transform var(--dur-pulsa) var(--ease-out), border-color var(--dur-corta) ease, background-color var(--dur-corta) ease;
-}
-.se-dia:active { transform: scale(.97); }
-@media (hover: hover) and (pointer: fine) { .se-dia:hover { border-color: #A7C0D4; background: var(--carta); } }
-.se-dia__por { font-size: 11px; color: var(--acero); line-height: 1.3; }
-.se-tira__nota { margin-top: 8px; }
-.se-dia__nom { font-size: 11px; letter-spacing: 1.2px; font-weight: 800; color: var(--acero); text-transform: uppercase; }
-.se-dia__cielo { color: var(--marino); line-height: 0; }
-.se-dia__esq { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; font-weight: 700; color: var(--marino); }
-.se-dia__esq .pv-sim { width: 16px; height: 16px; font-size: 8px; }
-.se-dia__nieve { font-size: 11.5px; color: var(--piedra); }
-.se-dia__nieve b { color: var(--marino); font-size: 13px; }
-.se-dia__t { font-size: 15px; font-weight: 700; color: var(--marino); font-variant-numeric: tabular-nums; }
-.se-dia__t small { font-size: 12px; font-weight: 600; color: var(--acero); }
 .se-tabla td.se-bloque { background: var(--papel); }
 .se-tramo { font-size: 10.5px; font-weight: 700; color: var(--acero); }
 .se-leyenda { display: flex; flex-wrap: wrap; gap: 6px 14px; margin: 10px 0 0; }
@@ -855,7 +789,6 @@ input, select, textarea { font-size: 16px; }
   text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
 
 /* ======================================================== sectores */
-
 
 /* ======================================================== ruta del día */
 .mu-ruta { padding: 34px var(--gutter) 30px; border-top: 1px solid var(--linea); scroll-margin-top: 64px; background: var(--carta); }
@@ -928,15 +861,14 @@ input, select, textarea { font-size: 16px; }
 }
 /* líneas del plan que no son tramos: aparcar, pasar de un remonte a otro,
    comer, volver al coche */
-.rt-nota-linea, .rt-paso-linea {
+.rt-nota-linea {
   display: grid; grid-template-columns: 54px 1fr; gap: 10px; align-items: baseline;
   padding: 9px 14px; font-size: 13px; line-height: 1.55; color: var(--piedra);
   border: 1px dashed #C4D2DD; border-radius: 12px;
 }
 .rt-nota-linea--p { border-style: solid; background: var(--papel); }
-.rt-paso-linea { border: 0; border-left: 3px dashed var(--marino); border-radius: 0; margin-left: 27px; padding: 6px 12px; grid-template-columns: 46px 1fr; }
-.rt-nota-linea small, .rt-paso-linea small { color: var(--acero); }
-.rt-nota-linea .rt-hora, .rt-paso-linea .rt-hora { color: var(--marino); font-size: 12.5px; }
+.rt-nota-linea small { color: var(--acero); }
+.rt-nota-linea .rt-hora { color: var(--marino); font-size: 12.5px; }
 .rt-pp { display: inline-flex; align-items: center; gap: 4px; font-weight: 600; color: var(--marino); }
 .rt-pp .mu-dif__p { width: 8px; height: 8px; }
 .rt-sub { margin: 0 0 4px; font-size: 9.5px; letter-spacing: 1.2px; text-transform: uppercase; font-weight: 800; color: var(--acero); }
@@ -950,7 +882,6 @@ input, select, textarea { font-size: 16px; }
 
 .rt-mapa-wrap { min-width: 0; }
 .rt-mapa-wrap > .rt-mapa { position: relative; width: 100%; border-radius: 12px; overflow: hidden; background: #0E3A63; }
-.rt-plegar { margin: 4px 0 12px; }
 @media (max-width: 999px) {
   .rt-mapa-wrap { overflow-x: auto; overscroll-behavior-x: contain; border-radius: 12px; }
   .rt-mapa-wrap > .rt-mapa { width: max(100%, 560px); }
@@ -990,9 +921,7 @@ input, select, textarea { font-size: 16px; }
   transition-duration: var(--dur-corta);
 }
 @starting-style { .mu-panel { opacity: 0; transform: translateY(12px); } }
-.mu-panel__cab { display: flex; align-items: flex-start; gap: 10px; margin-bottom: 4px; }
 .mu-panel__ico { color: var(--marino); line-height: 0; }
-.mu-panel__cab h2 { margin: 0; font-size: 19px; font-weight: 830; letter-spacing: -.4px; }
 .mu-cerrar { margin-left: auto; width: 34px; height: 34px; border: 0; background: #EDF2F6; border-radius: 8px; color: #42596E; font-size: 17px; line-height: 1;
   transition: transform var(--dur-pulsa) var(--ease-out); }
 .mu-cerrar:active { transform: scale(.94); }
@@ -1124,7 +1053,6 @@ input, select, textarea { font-size: 16px; }
 .pv-fac svg { width: 16px; height: 16px; }
 .pv-franja--buena, .pv-franja--regular, .pv-franja--mala { background: var(--carta); border-color: var(--linea); }
 .pv-chip--fac { background: none; display: inline-flex; align-items: center; }
-.se-dia__esq { display: flex; align-items: center; gap: 4px; font-size: 12px; }
 
 /* ===================================================== textos (marketing)
    Mensaje principal: una franja, hasta que se usa o se cierra. En el
@@ -1153,7 +1081,6 @@ input, select, textarea { font-size: 16px; }
   .mu-bienvenida__b { min-height: 44px; font-size: 12.5px; padding: 0 10px; }
 }
 @media (pointer: coarse) { .mu-bienvenida__b, .mu-bienvenida__b2 { min-height: 48px; } }
-
 
 /* ============================================================ Plan del día
    (plan.html). Primero lo que eliges, en una tarjeta con una fila por

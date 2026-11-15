@@ -11,11 +11,11 @@ from __future__ import annotations
 
 import argparse
 from collections import defaultdict
-from datetime import datetime, timezone
+from datetime import datetime
 from pathlib import Path
 
 from .almacen import Almacen
-from .contrato import Prevision, a_iso
+from .contrato import Prevision
 from .descenso import METODO, VERSION, desciende
 from .estaciones import catalogo
 

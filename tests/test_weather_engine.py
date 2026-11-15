@@ -22,7 +22,7 @@ from cota.conectores.base import (celda_mas_cercana, desacumula, distancia_km,
 from cota.contrato import (Ejecucion, Prevision, a_iso, componentes_a_viento,
                            evalua_calidad, fraccion_a_porcentaje,
                            kelvin_a_celsius, UNIDADES, LIMITES)
-from cota.http import Cliente, DescargaIncompleta, ProveedorNoDisponible
+from cota.http import Cliente, ProveedorNoDisponible
 
 UTC = timezone.utc
 
@@ -557,90 +557,6 @@ class TestRegistroFuentes(unittest.TestCase):
                 any(r in texto for r in respaldo),
                 f"{f.provider_id} afirma uso comercial sin texto que lo "
                 f"respalde en la evidencia ni en la licencia")
-
-
-# ------------------------------------------------------------------- API
-class TestAPI(unittest.TestCase):
-    """Se prueba el manejador directamente, sin levantar el servidor."""
-
-    def setUp(self):
-        from cota import api
-        self.tmp = tempfile.TemporaryDirectory()
-        self.bd = Path(self.tmp.name) / "api.sqlite"
-        a = Almacen(self.bd)
-        a.registra_ejecucion(_ejecucion())
-        a.marca_estado(_ejecucion().run_id, "completa")
-        a.guarda([_prevision(latitude=42.7, longitude=0.96)])
-        a.cerrar()
-        api._CACHE.clear()
-        self.api = api
-        self.manejador = api.Manejador.__new__(api.Manejador)
-        self.manejador.almacen = Almacen(self.bd)
-
-    def tearDown(self):
-        self.manejador.almacen.cerrar()
-        self.tmp.cleanup()
-
-    def test_fuentes_expone_licencias(self):
-        r = self.manejador._fuentes()
-        ids = {f["provider_id"]: f for f in r["fuentes"]}
-        self.assertEqual(ids["ecmwf"]["estado"], "aprobada")
-        self.assertIn("CC-BY", ids["ecmwf"]["licencia"])
-        self.assertEqual(ids["snowsure"]["estado"], "rechazada")
-
-    def test_estaciones_declaran_su_fuente(self):
-        r = self.manejador._estaciones()
-        self.assertEqual(len(r["estaciones"]), 3)
-        for e in r["estaciones"]:
-            self.assertTrue(e["fuente"], f"{e['id']} sin fuente declarada")
-
-    def test_altitud_sin_verificar_es_nula_no_inventada(self):
-        r = self.manejador._estacion("grandvalira")
-        for p in r["puntos"]:
-            self.assertIsNone(p["altitud_m"])
-            self.assertEqual(p["fuente_altitud"], "sin verificar")
-
-    def test_previsiones_incluyen_metadatos_de_procedencia(self):
-        r = self.manejador._previsiones({"lat": "42.7", "lon": "0.96"})
-        self.assertEqual(r["total"], 1)
-        p = r["previsiones"][0]
-        for campo in ("run_id", "run_time_utc", "valid_time_utc", "unit",
-                      "source_reference", "quality_status", "horizonte_h", "origen"):
-            self.assertIn(campo, p)
-        self.assertEqual(p["origen"], "modelo")
-        self.assertIn("antiguedad_horas", r["metadatos"])
-        self.assertIn("atribucion", r["metadatos"])
-
-    def test_solo_se_atribuye_lo_que_aporta_datos_a_la_respuesta(self):
-        """La atribución dice de dónde sale cada número. Si cita el catálogo
-        entero, deja de decirlo: Meteocat está aprobada y se usa para validar,
-        no para prever, y aparecía en respuestas sin un solo dato suyo."""
-        r = self.manejador._previsiones({"lat": "42.7", "lon": "0.96"})
-        proveedores = {p["provider_id"] for p in r["previsiones"]}
-        self.assertEqual(proveedores, {"noaa"})
-        atrib = " ".join(r["metadatos"]["atribucion"])
-        self.assertIn("NOAA", atrib)
-        self.assertNotIn("Meteocat", atrib)
-        self.assertNotIn("AEMET", atrib)
-        self.assertEqual(len(r["metadatos"]["atribucion"]), 1)
-
-    def test_marca_caducado_cuando_el_dato_es_viejo(self):
-        a = Almacen(self.bd)
-        a.cx.execute("UPDATE previsiones SET ingested_at_utc='2020-01-01T00:00:00Z'")
-        a.cerrar()
-        self.api._CACHE.clear()
-        r = self.manejador._previsiones({"lat": "42.7", "lon": "0.96"})
-        self.assertTrue(r["metadatos"]["caducado"])
-        self.assertGreater(r["metadatos"]["antiguedad_horas"], 1000)
-
-    def test_cache_de_respuestas(self):
-        q = {"lat": "42.7", "lon": "0.96"}
-        self.assertEqual(self.manejador._previsiones(q)["cache"], "fallo")
-        self.assertEqual(self.manejador._previsiones(q)["cache"], "acierto")
-
-    def test_estacion_desconocida(self):
-        with self.assertRaises(KeyError):
-            self.manejador._estacion("no-existe")
 
 
 # ----------------------------------------------------- conector sin red

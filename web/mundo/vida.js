@@ -16,7 +16,7 @@
  * prefers-reduced-motion nada se mueve.
  */
 
-import { espera, enTemporada, TEMPORADA } from './afluencia.js';
+import { espera, enTemporada } from './afluencia.js';
 import { ABRE, CIERRA } from './ruta.js';
 
 const NS = 'http://www.w3.org/2000/svg';
@@ -54,7 +54,6 @@ function semilla(texto) {
   };
 }
 
-const fmtHora = m => `${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')}`;
 let _madrid = null;   // crear un DateTimeFormat cuesta: uno para todo el módulo
 const madrid = fecha => {
   _madrid ??= new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Madrid', year: 'numeric',

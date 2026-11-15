@@ -9,7 +9,6 @@
  *      hay en un píxel, y cuánta luz recibe cada ladera.
  */
 
-const SVGNS = 'http://www.w3.org/2000/svg';
 
 /** Remontes de superficie: telesquís, telecuerdas y cintas. Van con línea
  *  discontinua; los aéreos, continua. */
@@ -102,20 +101,6 @@ export function construyeSVG(pano, svg) {
   svg.innerHTML = partes.join('');
 }
 
-/** Una zona por sector sobre la montaña, sólo para marcarlo: el mapa no
- *  se pulsa (el panel del sector se abre desde su tarjeta). */
-export function construyeZonas(pano, contenedor) {
-  contenedor.innerHTML = '';
-  contenedor.setAttribute('aria-hidden', 'true');
-  for (const s of pano.sectores) {
-    const z = document.createElement('div');
-    z.className = 'mu-zona';
-    z.dataset.sector = s.id;
-    z.style.left = `${(s.bx0 / pano.ancho) * 100}%`;
-    z.style.width = `${((s.bx1 - s.bx0) / pano.ancho) * 100}%`;
-    contenedor.appendChild(z);
-  }
-}
 
 /* ----------------------------------------------------------- la superficie */
 

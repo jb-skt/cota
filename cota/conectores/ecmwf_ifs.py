@@ -32,7 +32,7 @@ import urllib.error
 from concurrent.futures import ThreadPoolExecutor
 import tempfile
 import json
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timedelta
 from typing import Sequence
 
 import eccodes

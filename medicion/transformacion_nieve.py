@@ -54,7 +54,7 @@ from cota import balance_nieve as B
 from cota.escritura import escribe_json
 from medicion.modelos import altura_mastil, normaliza_viento
 from medicion.obs_xema import ESTACIONES
-from medicion.radiacion import ALTURA_MIN, PuntoSolar, k_potencia
+from medicion.radiacion import ALTURA_MIN, PuntoSolar
 from pipeline import nieve as N
 
 RAIZ = Path(__file__).resolve().parent.parent

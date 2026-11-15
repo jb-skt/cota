@@ -760,33 +760,27 @@ export function cabeceraPrevision(pano, s, op) {
       <p class="mu-cap__kick">${op.vista === 'horas' ? 'Previsión hora a hora, 3 días' : 'Previsión a 14 días'}</p>
       <h2 class="mu-cap__tit">${esc(s.nombre)}, a ${miles(s.cotas[op.nivel].m)} m</h2>
       <div class="pv-controles">
-        ${op.tabla ? `<div class="pv-seg" role="group" aria-label="Vista">
+        <div class="pv-seg" role="group" aria-label="Vista">
           ${VISTAS.map(([id, t]) => `<button type="button" data-vista="${id}" aria-pressed="${id === op.vista}">${t}</button>`).join('')}
-        </div>` : ''}
+        </div>
         <div class="pv-seg" role="group" aria-label="Sector">
           ${pano.sectores.map(x => `<button type="button" data-sector="${x.id}" aria-pressed="${x.id === s.id}" translate="no">${esc(x.nombre)}</button>`).join('')}
         </div>
         <div class="pv-seg" role="group" aria-label="Cota">
           ${['alta', 'media', 'baja'].map(n => `<button type="button" data-nivel="${n}" aria-pressed="${n === op.nivel}">${ETQ_COTA[n]}<small>${miles(s.cotas[n].m)} m</small></button>`).join('')}
         </div>
-        ${op.tabla && op.vista === 'horas' ? `<div class="pv-seg" role="group" aria-label="Intervalo">
+        ${op.vista === 'horas' ? `<div class="pv-seg" role="group" aria-label="Intervalo">
           ${[1, 3].map(p => `<button type="button" data-paso="${p}" aria-pressed="${p === op.paso}">${p === 1 ? 'Cada hora' : 'Cada 3 h'}</button>`).join('')}
         </div>` : ''}
       </div>
     </header>`;
 }
 
-/** La tira de días se repinta con la sección: que no vuelva al primer día
- *  si se había deslizado (pulsar un día la repinta). */
-export function guardaTira(cont) {
-  const x = cont.querySelector('.se-tira')?.scrollLeft || 0;
-  return () => { const t = cont.querySelector('.se-tira'); if (t && x) t.scrollLeft = x; };
-}
 
-/** Los botones de la cabecera, el de plegar la tabla, el de ir a tramos y
- *  los días de la tira (abren la tabla por tramos en ese día). */
+/** Los botones de la cabecera (vista, sector, cota e intervalo) y el enlace
+ *  de «Hora a hora» a «Por tramos». */
 export function conectaControles(cont, s, op) {
-  for (const el of cont.querySelectorAll('.pv-controles, .pv-ir, .pv-plegar, .se-tira')) {
+  for (const el of cont.querySelectorAll('.pv-controles, .pv-ir')) {
     el.onclick = e => {
       const b = e.target.closest('button');
       if (!b) return;
@@ -795,8 +789,6 @@ export function conectaControles(cont, s, op) {
         nivel: b.dataset.nivel || op.nivel,
         paso: b.dataset.paso ? Number(b.dataset.paso) : op.paso,
         vista: b.dataset.vista || op.vista,
-        tabla: b.dataset.tabla ? b.dataset.tabla === '1' : op.tabla,
-        irA: b.dataset.dia || null,
       });
     };
   }
@@ -805,10 +797,8 @@ export function conectaControles(cont, s, op) {
 /**
  * Previsión hora a hora de una cota concreta (vista «Hora a hora»).
  *
- * Siempre con la tabla abierta. op.arriba es la tira de días y el botón de
- * plegar (semana.js, los pone main.js: así no hay importación circular).
- * opciones: { sector, nivel, paso, vista, tabla, arriba, iAhora, iSel,
- *             alCambiar({sector,nivel,paso,vista,tabla}), alElegirHora(i) }
+ * opciones: { sector, nivel, paso, vista, iAhora, iSel,
+ *             alCambiar({sector,nivel,paso,vista}), alElegirHora(i) }
  */
 export function pintaPrevision(cont, doc, pano, normaliza, op) {
   if (!doc) { cont.innerHTML = ''; return; }
@@ -913,7 +903,6 @@ export function pintaPrevision(cont, doc, pano, normaliza, op) {
   // sector o de cota la tabla se repinta y sigue mirando el mismo momento.
   const antes = cont.querySelector('.pv-tabla-wrap');
   const desdeAhora = antes?.dataset.paso === String(op.paso) ? antes.scrollLeft - xAhora(antes) : 0;
-  const devuelveTira = guardaTira(cont);
 
   cont.innerHTML = `
     ${cabeceraPrevision(pano, s, op)}
@@ -933,22 +922,18 @@ export function pintaPrevision(cont, doc, pano, normaliza, op) {
         <tbody>${filas.map(([etq, pasado, celdas]) => `<tr><th scope="row">${etq}</th>${pasado.join('')}${celdas.join('')}</tr>`).join('')}</tbody>
       </table>
     </div>
-    <p class="pv-nota">Cielo, temperatura, viento y visibilidad en el punto de ${esc(s.cotas[op.nivel].ref || s.nombre)}.
-      La cota de nieve es una estimación: el isocero de los modelos menos 200 m.
-      La sensación térmica es una fórmula, no una medida: el índice de enfriamiento por viento
-      de Environment Canada y el NWS, con el viento a 10 m; sólo cuenta por debajo de 10 °C y con viento.
-      Al bajar una pista, el aire en contra aumenta la sensación de frío.
-      Elige una hora para ver la montaña en ese momento.</p>
-    ${nO ? `<p class="pv-nota"><b>Hacia atrás, lo observado:</b> ${O.error || vacio
-      ? 'la XEMA no ha dado datos en esta actualización; no se rellena con previsión.'
-      : `lo que midió la estación ${esc(est.nombre)} de la XEMA (Meteocat), a ${miles(est.m)} m, en los tres días anteriores.
-      Es un punto y una altitud concretos, no la cota elegida, y no se baja de cota. Viento llevado a 10 m;
-      precipitación en mm, sin distinguir si fue nieve. «Sin datos» es que la estación no lo mide o aún no lo ha publicado.`}</p>` : ''}
+    ${nO && (O.error || vacio) ? '<p class="pv-nota">La XEMA no ha dado datos en esta actualización: hacia atrás no hay medidas.</p>' : ''}
+    <details class="pv-comoleer">
+      <summary>Cómo se lee</summary>
+      <p class="pv-nota">Datos del punto de ${esc(s.cotas[op.nivel].ref || s.nombre)}. Elige una hora para ver la montaña
+        en ese momento. La cota de nieve es una estimación y la sensación térmica, una fórmula (viento a 10 m, por debajo
+        de 10 °C).${nO && !(O.error || vacio) ? ` Hacia atrás, lo medido en ${esc(est.nombre)} (XEMA, ${miles(est.m)} m): un
+        punto concreto, no la cota elegida; «Sin datos» es que no lo mide o aún no lo ha publicado.` : ''}</p>
+    </details>
     ${doc.largo ? `<p class="pv-nota pv-ir">Del día 4 en adelante, con menos detalle:
       <button type="button" class="pv-ir__btn" data-vista="tramos">ver «Por tramos»</button></p>` : ''}`;
 
   conectaControles(cont, s, op);
-  devuelveTira();
   cont.querySelector('.pv-tabla').onclick = e => {
     const b = e.target.closest('button[data-i]');
     if (b) op.alElegirHora(Number(b.dataset.i));

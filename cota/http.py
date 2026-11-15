@@ -7,7 +7,6 @@ respuestas truncadas y descargas repetidas.
 from __future__ import annotations
 
 import hashlib
-import json
 import os
 import ssl
 import threading

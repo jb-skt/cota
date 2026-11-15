@@ -17,12 +17,12 @@ import unittest
 from datetime import datetime, timezone
 from pathlib import Path
 
-from cota.conectores.ecmwf_ifs import (ALTURAS, G, OROGRAFIA, PERFIL,
-                                       ConectorIFS, _altura_en_metros)
+from cota.conectores.ecmwf_ifs import (ALTURAS, OROGRAFIA, PERFIL, ConectorIFS,
+                                       _altura_en_metros)
 from cota.conectores.noaa_gfs import ConectorGFS
 from cota.conectores.noaa_gfs import PERFIL as PERFIL_GFS
-from cota.descenso import desciende, gradiente_local
-from cota.contrato import Ejecucion, LIMITES, UNIDADES, ahora_utc
+from cota.descenso import gradiente_local
+from cota.contrato import LIMITES, UNIDADES
 
 UTC = timezone.utc
 FIXTURES = Path(__file__).parent / "fixtures"

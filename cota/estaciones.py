@@ -11,7 +11,7 @@ pendiente**: Andorra no está en el MDT05 y hace falta otro modelo del terreno.
 from __future__ import annotations
 
 import json
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from pathlib import Path
 
 RAIZ = Path(__file__).resolve().parent.parent
@@ -190,10 +190,3 @@ def puntos_comparacion() -> tuple[Punto, ...]:
                   M.LAT, M.LON, M.ALTITUD_M, "comparacion", "base",
                   "Meteocat /referencia/v1/municipis", "IGN MDT05 en ese punto"),)
 
-
-def puntos_de(estacion_id: str) -> tuple[Punto, ...]:
-    return catalogo()[estacion_id].puntos
-
-
-def todos_los_puntos() -> list[tuple[str, Punto]]:
-    return [(e.id, p) for e in catalogo().values() for p in e.puntos]

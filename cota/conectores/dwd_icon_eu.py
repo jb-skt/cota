@@ -31,7 +31,6 @@ from __future__ import annotations
 
 import bz2
 import os
-import re
 import tempfile
 import urllib.error
 from datetime import datetime, timedelta

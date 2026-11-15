@@ -344,7 +344,6 @@ export function pintaPanel(panel, sec, pano, operativa, luz) {
 const natParte = ps => ps.vig.demo
   ? '<span class="mu-natur mu-natur--sim">Demo</span>'
   : '<span class="mu-natur mu-natur--obs">Parte</span>';
-const deCuando = ps => (ps.vig.demo ? 'demostración' : `${esc(ps.sensor?.sensor || 'parte')}, ${esc(ps.vig.hora)}`);
 
 const RIESGO = ['', 'débil', 'limitado', 'notable', 'fuerte', 'muy fuerte'];
 

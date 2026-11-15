@@ -1,7 +1,6 @@
 """Tasa de acierto de COTA (medicion/acierto.py)."""
 import re
 import unittest
-from datetime import datetime, timezone
 from pathlib import Path
 
 from medicion.acierto import (CATEGORIAS_VIENTO, acierto_precipitacion,

@@ -1156,19 +1156,6 @@ function pide(w, clave, op, urgente) {
   w.postMessage({ tipo: 'calcula', version: versionDatos, clave, op, urgente });
 }
 
-/** Pide el plan al Worker sin pintarlo: el plan tiene su propia pantalla y
- *  así, al abrirla, ya está hecho. Sin Worker no hace nada (el cálculo en la
- *  página se deja para cuando se abra). */
-export function precalculaRuta(doc, pano, sol, op) {
-  if (!doc || !sol?.tramos) return;
-  const dias = diasDisponibles(doc, op.iAhora);
-  if (!dias.length) return;
-  const tarde = partes(doc.horas[op.iAhora]).hora >= 16 && dias[0].fecha === partes(doc.horas[op.iAhora]).fecha && dias[1];
-  const fecha = dias.some(d => d.fecha === op.fecha) ? op.fecha : (tarde ? dias[1] : dias[0]).fecha;
-  const w = trabajador(doc, pano, sol);
-  if (w) pide(w, claveDe(doc, fecha, op.iAhora, op.nivel, op.inicio, op.afluencia, extras(op, fecha)),
-    { fecha, iAhora: op.iAhora, nivel: op.nivel, inicio: op.inicio, afluencia: op.afluencia, ...extras(op, fecha) }, false);
-}
 
 /** Lo que probablemente se pulse después, en ese orden. */
 function adelanta(w, doc, dias, fecha, op) {

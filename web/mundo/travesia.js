@@ -20,9 +20,7 @@ import { solDelDia, tramoSol, aAltitud, indicioViento, puntoCercano,
          pideBoletin as pideBoletinICGC } from './travesia_tiempo.js';
 
 const $ = id => document.getElementById(id);
-const NS = 'http://www.w3.org/2000/svg';
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-const CARAS = { norte: 'N', este: 'E', sur: 'S', oeste: 'O' };
 const RUMBOS = ['N', 'NE', 'E', 'SE', 'S', 'SO', 'O', 'NO'];
 const rumbo = g => RUMBOS[Math.round(((g % 360) + 360) % 360 / 45) % 8];
 const miles = n => Math.round(n).toLocaleString('es-ES');

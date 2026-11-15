@@ -30,8 +30,7 @@ Uso: .venv/bin/python -m construccion.relieve_render
 """
 import json
 import math
-from datetime import datetime, timedelta, timezone
-from pathlib import Path
+from datetime import datetime, timedelta
 
 import numpy as np
 from PIL import Image, ImageDraw
@@ -39,7 +38,6 @@ from construccion.escenario import actual
 from cota.escritura import ahora_utc_iso, escribe_json, guarda_imagen
 
 ESC = actual()
-RAIZ = Path(__file__).resolve().parent.parent
 DIR_DATOS = ESC.salida
 DIR_LAMINAS = DIR_DATOS / "relieve"
 CAMPOS = ESC.campos
@@ -124,49 +122,6 @@ def estirado(a, mascara):
 
 
 # -------------------------------------------------------------- geometría
-
-def velo_dominio(pano, cotas, proyecta, cerca=120, lejos=300):
-    """Alfa que desvanece el panorama lejos del dominio esquiable.
-
-    El relieve se extiende mucho más allá de las pistas, y esas zonas salían
-    como manchas planas sin detalle que afeaban el conjunto. El mapa oficial
-    hace lo mismo: se difumina en los bordes. `cerca` y `lejos` están en
-    píxeles de la imagen."""
-    alto, ancho = cotas.shape
-    rx = 4                                  # retícula reducida para dilatar
-    gw, gh = ancho // rx, alto // rx
-    semilla = np.zeros((gh, gw), dtype=bool)
-    for grupo in (pano["pistas"], pano["remontes"]):
-        for f in grupo:
-            for tramo in f["l"]:
-                for x, y in tramo:
-                    c, r = int(x) // rx, int(y) // rx
-                    if 0 <= r < gh and 0 <= c < gw:
-                        semilla[r, c] = True
-    pasos = int(math.ceil(lejos / rx))
-    dist = np.full((gh, gw), float(pasos), dtype=np.float32)
-    dist[semilla] = 0.0
-    frente = semilla.copy()
-    for k in range(1, pasos + 1):
-        crece = frente.copy()
-        crece[1:, :] |= frente[:-1, :]
-        crece[:-1, :] |= frente[1:, :]
-        crece[:, 1:] |= frente[:, :-1]
-        crece[:, :-1] |= frente[:, 1:]
-        nuevos = crece & ~frente
-        dist[nuevos] = k
-        frente = crece
-        if not nuevos.any():
-            break
-    dist *= rx
-    # a resolución completa y suavizado
-    fy = np.clip((np.arange(alto) * gh // alto), 0, gh - 1)
-    fx = np.clip((np.arange(ancho) * gw // ancho), 0, gw - 1)
-    d = dist[np.ix_(fy, fx)]
-    a = np.clip((lejos - d) / max(1.0, lejos - cerca), 0, 1)
-    a = suaviza_x(a, 10)
-    return a ** 1.3
-
 
 def velo_dominio(pano, cotas, cerca=230, lejos=470):
     """Alfa que desvanece el panorama lejos del dominio esquiable.

@@ -29,7 +29,6 @@ from __future__ import annotations
 
 import argparse
 import time
-from datetime import datetime, timezone
 from pathlib import Path
 
 from .almacen import Almacen
@@ -37,7 +36,7 @@ from .conectores import DISPONIBLES
 from .contrato import a_iso, ahora_utc
 from .estaciones import catalogo, puntos_comparacion, puntos_verificacion
 from .http import Cliente
-from .registro import FUENTES, exige_aprobada
+from .registro import FUENTES
 
 RAIZ = Path(__file__).resolve().parent.parent
 BD = RAIZ / "datos_cota" / "cota.sqlite"

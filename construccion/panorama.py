@@ -38,7 +38,6 @@ import json
 import math
 import os
 import sys
-from datetime import datetime, timezone
 from pathlib import Path
 
 import numpy as np
@@ -747,6 +746,5 @@ def main():
 
 
 if __name__ == "__main__":
-    import sys
     sys.setrecursionlimit(10000)
     main()

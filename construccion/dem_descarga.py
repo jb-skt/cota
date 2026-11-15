@@ -34,7 +34,6 @@ RAIZ = Path(__file__).resolve().parent.parent
 CACHE = RAIZ / "cache" / "dem"
 WCS = "https://servicios.idee.es/wcs-inspire/mdt"
 COBERTURA = "Elevacion4258_5"
-PASO_DEG = 0.000045  # resolucion nominal del MDT05 en grados
 
 # Area de interes: dominio esquiable de Baqueira Beret mas margen de contexto
 # (crestas y valles del entorno). Comprobado contra la geometria de pistas y

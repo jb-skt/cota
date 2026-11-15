@@ -22,7 +22,7 @@ import os
 import tempfile
 import urllib.error
 import urllib.parse
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timedelta
 from typing import Sequence
 
 import eccodes

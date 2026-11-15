@@ -114,7 +114,6 @@ class DobleMensajeDelGFS(unittest.TestCase):
     quedarse con el total y no dejar que uno pise al otro."""
 
     def test_se_queda_con_el_total_desde_la_pasada(self):
-        import os, tempfile
         import eccodes
         from cota.conectores.noaa_gfs import ConectorGFS
         datos = b""

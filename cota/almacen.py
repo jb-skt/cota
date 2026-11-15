@@ -18,9 +18,9 @@ from __future__ import annotations
 import json
 import sqlite3
 import threading
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timedelta
 from pathlib import Path
-from typing import Iterable, Sequence
+from typing import Iterable
 
 from .contrato import Prevision, Ejecucion, a_iso, ahora_utc
 
@@ -231,10 +231,6 @@ class Almacen:
         args.append(limite)
         return self.cx.execute(sql, args).fetchall()
 
-    def ultima_actualizacion(self) -> str | None:
-        r = self.cx.execute("SELECT MAX(ingested_at_utc) m FROM previsiones").fetchone()
-        return r["m"] if r else None
-
     # ------------------------------------------------------------- trabajos
     def abre_trabajo(self, run_id: str) -> int:
         cur = self.cx.execute(
@@ -248,10 +244,6 @@ class Almacen:
             """UPDATE trabajos SET terminado_utc=?, estado=?, filas=?, bytes=?,
                segundos=?, error=? WHERE id=?""",
             (a_iso(ahora_utc()), estado, filas, bytes_, segundos, error, id_))
-
-    def trabajos(self, limite: int = 30) -> list[sqlite3.Row]:
-        return self.cx.execute(
-            "SELECT * FROM trabajos ORDER BY id DESC LIMIT ?", (limite,)).fetchall()
 
     # ------------------------------------------------------------ retención
     def aplica_retencion(self, dias_previsiones: int = 30,

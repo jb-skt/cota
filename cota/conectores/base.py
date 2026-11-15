@@ -10,9 +10,8 @@ from __future__ import annotations
 
 import math
 from abc import ABC, abstractmethod
-from datetime import datetime, timedelta, timezone
-from pathlib import Path
-from typing import Iterable, Sequence
+from datetime import datetime, timedelta
+from typing import Sequence
 
 from ..contrato import (Ejecucion, Prevision, ahora_utc, evalua_calidad,
                         UNIDADES)

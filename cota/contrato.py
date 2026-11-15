@@ -17,9 +17,8 @@ dijo el ECMWF o lo dedujimos nosotros.
 from __future__ import annotations
 
 import hashlib
-from dataclasses import dataclass, field, asdict
+from dataclasses import dataclass
 from datetime import datetime, timezone
-from typing import Any
 
 # --------------------------------------------------------------- unidades
 #
@@ -184,14 +183,6 @@ class Prevision:
                  f"{self.derivation_method or ''}")
         return hashlib.sha1(crudo.encode()).hexdigest()
 
-    def a_dict(self) -> dict[str, Any]:
-        d = asdict(self)
-        for k in ("run_time_utc", "valid_time_utc", "ingested_at_utc"):
-            d[k] = a_iso(d[k]) if isinstance(d[k], datetime) else d[k]
-        d["input_references"] = list(self.input_references)
-        return d
-
-
 def evalua_calidad(variable: str, valor: float | None) -> tuple[float | None, str]:
     """Control de rango físico.
 
@@ -224,10 +215,6 @@ def evalua_calidad(variable: str, valor: float | None) -> tuple[float | None, st
 
 def kelvin_a_celsius(k: float) -> float:
     return k - 273.15
-
-
-def pa_a_pa(p: float) -> float:
-    return p
 
 
 def fraccion_a_porcentaje(f: float) -> float:

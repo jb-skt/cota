@@ -98,7 +98,7 @@ from collections import defaultdict
 from datetime import datetime, timedelta
 from pathlib import Path
 
-from medicion.inversion_termica import _consulta, _tramos, DIAS_POR_CONSULTA, recta, ventana
+from medicion.inversion_termica import _tramos, DIAS_POR_CONSULTA, recta, ventana
 from medicion.obs_xema import ESTACIONES
 from cota.escritura import escribe_json
 

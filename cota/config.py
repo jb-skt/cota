@@ -36,16 +36,3 @@ def disponible(nombre: str) -> bool:
     v = secreto(nombre)
     return bool(v and len(v) > 20)
 
-
-def estado_credenciales() -> dict[str, str]:
-    """Para el panel de estado: qué hay configurado, sin revelar el valor."""
-    salida = {}
-    for clave in ("METEOFRANCE_TOKEN", "AEMET_API_KEY"):
-        v = secreto(clave)
-        if not v:
-            salida[clave] = "ausente"
-        elif clave == "METEOFRANCE_TOKEN" and v.count(".") != 2:
-            salida[clave] = "incompleto: un JWT tiene 3 partes separadas por puntos"
-        else:
-            salida[clave] = f"configurado ({len(v)} caracteres)"
-    return salida

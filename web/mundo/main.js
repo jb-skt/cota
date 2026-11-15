@@ -18,7 +18,7 @@ import { cargar, recargaPrevision, indiceDeHora, instanteDe, escenarios, operati
   }
 }
 import { normaliza, luzDe } from './meteo.js';
-import { construyeSVG, construyeZonas, Superficie } from './panorama.js';
+import { construyeSVG, Superficie } from './panorama.js';
 import { Mundo } from './cielo.js';
 import { activaZoom } from './zoom.js';
 import * as ui from './ui.js';
@@ -42,7 +42,7 @@ const app = {
   // y cota se recuerdan en el navegador (también los lee modelos.html).
   prev: { sector: guardado('cota.vista.sector', 'baqueira'), nivel: guardado('cota.vista.cota', 'media'),
           // La tabla se ve siempre entera, sin botón para desplegarla.
-          paso: 1, vista: 'tramos', tabla: true },
+          paso: 1, vista: 'tramos' },
   pistasSol: null,
 };
 
@@ -132,8 +132,6 @@ function leeURL() {
   app.prev.nivel = vale('prev_cota', COTAS_PREV) ?? app.prev.nivel;
   app.prev.paso = Number(vale('prev_paso', ['1', '3']) ?? app.prev.paso);
   app.prev.vista = vale('prev_vista', ['tramos', 'horas']) ?? app.prev.vista;
-  // Un enlace a la vista horaria es un enlace a la tabla abierta.
-  app.prev.tabla = q.get('prev_tabla') === '1' || app.prev.vista === 'horas' || app.prev.tabla;
 }
 
 function escribeURL() {
@@ -150,8 +148,7 @@ function escribeURL() {
   pon('prev_cota', app.prev.nivel, PV_DEFECTO.nivel);
   pon('prev_paso', String(app.prev.paso), String(PV_DEFECTO.paso));
   pon('prev_vista', app.prev.vista, PV_DEFECTO.vista);
-  // prev_tabla ya no hace falta: la tabla va desplegada. Se sigue leyendo
-  // para que los enlaces viejos valgan.
+  // prev_tabla es de cuando la tabla se plegaba: se quita de los enlaces viejos.
   pon('prev_tabla', null);
   const qs = q.toString() ? `?${q}` : '';
   if (qs === location.search) return;   // Safari limita las llamadas a replaceState
@@ -167,7 +164,7 @@ function escribeURL() {
 // página; por eso se anota antes de repintar y se devuelve después.
 const REPINTADOS = ['hoy', 'prevision', 'panelSector', 'resumenes', 'chipsSector'];
 // Atributos que describen el estado, no la identidad del control.
-const ATR_ESTADO = new Set(['data-sel', 'data-activo']);
+const ATR_ESTADO = new Set(['data-sel']);
 
 function anotaFoco(a = document.activeElement) {
   if (!a || a === document.body) return null;
@@ -303,7 +300,7 @@ function igualQueLoPintado(bloque, doc, firma) {
   const u = pintado[bloque];
   return !!u && u.doc === doc && u.firma === firma && $(bloque).childElementCount > 0;
 }
-const firmaTramos = ({ iAhora }) => JSON.stringify([iAhora, app.prev.sector, app.prev.nivel, app.prev.tabla]);
+const firmaTramos = ({ iAhora }) => JSON.stringify([iAhora, app.prev.sector, app.prev.nivel]);
 
 /** Lo mismo que calcula pintaTodo para estos bloques, para repintar uno solo. */
 function contextoBloques() {
@@ -342,22 +339,21 @@ function pintaPrev({ doc, iAhora, iSel }) {
     alCambiar: v => {
       if (v.sector !== app.prev.sector) ponSectorPrev(v.sector);
       if (v.nivel !== app.prev.nivel) guarda('cota.vista.cota', v.nivel);
-      // La tabla aparece (se despliega, cambia de vista o salta a un día).
-      const aparecida = v.tabla && (!app.prev.tabla || v.vista !== app.prev.vista || v.irA);
+      // Al cambiar de vista la tabla entra con un fundido.
+      const aparecida = v.vista !== app.prev.vista;
       Object.assign(app.prev, v);
       repinta('prevision');
       if (aparecida) aparece(cont.querySelector('.pv-tabla-wrap'));
     },
     alElegirHora: verHora,
   };
-  if (app.prev.tabla && app.prev.vista === 'horas') {
+  if (app.prev.vista === 'horas') {
     pintaPrevision(cont, doc, app.pano, normaliza, op);
     return;
   }
-  if (cont.dataset.vista === 'tramos' && !app.prev.irA && igualQueLoPintado('prevision', doc, firmaTramos({ iAhora }))) return;
+  if (cont.dataset.vista === 'tramos' && igualQueLoPintado('prevision', doc, firmaTramos({ iAhora }))) return;
   pintado.prevision = { doc, firma: firmaTramos({ iAhora }) };
   pintaSemana(cont, doc, app.pano, normaliza, op);
-  app.prev.irA = null;   // ir a un día es una vez, no un estado
 }
 
 /** Lo que se despliega a petición (la tabla, el plan completo) entra con un
@@ -658,9 +654,6 @@ async function inicia() {
   app.mundo = new Mundo($('escena'), app.pano, app.sup, paquete.laminas);
   window.__mundo = app.mundo;   // sonda para ver_mundo.js / perfilado
 
-  // La montaña no se ilumina al pasar por una tarjeta ni al elegir un sector
-  // (Javier, 2026-11-14): sólo se marca la tarjeta.
-  construyeZonas(app.pano, $('zonas'));
 
   if (!app.prevision) {
     // Se conserva el relieve y se dice que no hay meteorología. Nunca se

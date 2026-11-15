@@ -13,7 +13,6 @@ Salida: datos_internos/pistas.geojson y datos_internos/remontes.geojson
 Uso: .venv/bin/python -m construccion.pistas_geojson
 """
 import json
-import math
 from pathlib import Path
 from cota.escritura import escribe_json
 

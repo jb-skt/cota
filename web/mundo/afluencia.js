@@ -57,7 +57,7 @@ export function espera(r, minuto, fecha, medida) {
  * principios de abril. NO es el calendario oficial del año (no hay fuente
  * conectada); es una convención declarada, como el horario de 9:00 a 17:00
  * del plan del día. Fuera de ella no se dibuja afluencia. */
-export const TEMPORADA = { desde: '12-01', hasta: '04-12', texto: '1 dic – 12 abr' };
+export const TEMPORADA = { desde: '12-01', hasta: '04-12' };
 
 /** ¿Cae «2027-01-10» dentro de la temporada supuesta? */
 export function enTemporada(fecha) {

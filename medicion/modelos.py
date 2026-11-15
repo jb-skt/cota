@@ -112,7 +112,6 @@ def observacion_horaria(obs):
         horas[t] = dict(v)
     # precipitación acumulada de la hora = :30 anterior + :00
     for t in list(horas):
-        media = t[:14] + "30"
         anterior_media = obs.get(_hora_menos(t))
         suma = horas[t].get("precip_mm")
         if suma is not None and anterior_media and "precip_mm" in anterior_media:

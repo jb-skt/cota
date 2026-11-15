@@ -9,7 +9,7 @@ Si una fuente no está aprobada, el orquestador se niega a ingerirla.
 """
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 
 
 APROBADA = "aprobada"
@@ -531,6 +531,3 @@ def exige_aprobada(provider_id: str) -> Fuente:
             f"No se ingiere hasta verificar su licencia. Evidencia actual: {f.evidencia}")
     return f
 
-
-def atribuciones() -> list[str]:
-    return [f"{f.nombre}: {f.atribucion_requerida}" for f in aprobadas()]

@@ -29,7 +29,6 @@ Uso: .venv/bin/python -m construccion.formigal_geo
 from __future__ import annotations
 
 import json
-from pathlib import Path
 
 from construccion.dem_lugares import Dem
 from construccion.escenario import AMBITO, FORMIGAL_INTERNOS, todos
