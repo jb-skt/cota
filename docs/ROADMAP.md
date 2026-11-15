@@ -270,7 +270,7 @@ sigue, por orden, y lo que espera una decisión.
     (`docs/TRAVESIA_RUTAS.md`). Falta la fase 5 (apartado en `ver_mundo.js`).
     **2026-11-15 (tarde)**: satélite (ortofoto PNOA) por defecto, «Ya no subo
     más: volver» (caminos al coche por tramos reseñados) y GPX para Garmin,
-    Suunto, Coros o Wikiloc. Vincular con Garmin directamente: D-25.
+    Suunto, Coros o Wikiloc. Vincular con Garmin directamente: descartado por Javier el 2026-11-15 (D-25), se queda el GPX.
 
 ## Decisiones pendientes (de Javier)
 
@@ -289,7 +289,6 @@ sigue, por orden, y lo que espera una decisión.
 | D-17 | Renovar la clave de Meteocat | Caduca el 31-10-2027: contestar al correo de renovación del SMC (la actualización avisa desde el 1-9-2027). Las fechas de temporada ya no hacen falta: desde el 2026-10-22 se consulta todo el año |
 | D-24 | MeteoAran: archivar su autorización y decidir la cota de nieve | **Autorizada el 2026-11-14** e integrada (Modelos, archivo, medición; `docs/METEOARAN.md`). Falta pegar el texto de su respuesta en `cota/registro.py`. Medido: la cota de nieve de COTA va ~340 m más alta que la suya; la XEMA no decide quién acierta. Revisar la convención (isocero − 200 m) con el invierno |
 | D-19 | ¿Se pide al SAIH Ebro permiso para leer sus telenivómetros? | Única observación abierta dentro de Formigal-Panticosa (Sarrios N014). El aviso legal de la CHE autoriza reproducir citando el origen, pero es genérico; su JSON no está documentado y la web sirve una cadena de certificados incompleta. Ver `cota/registro.py → saih_ebro` |
-| D-25 | ¿Enviar la ruta a Garmin Connect directamente? | Hoy se descarga un GPX y se importa. Lo directo exige entrar en el programa de desarrolladores de Garmin (Courses API, con aprobación) y un servidor propio para el OAuth: COTA no tiene servidor. `docs/TRAVESIA_RUTAS.md` |
 
 ## Riesgos
 

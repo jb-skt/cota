@@ -376,7 +376,8 @@ ruta al Garmin o similar.
 - **Vincular con Garmin directamente** no se ha hecho: la Courses API de
   Garmin Connect exige que Garmin apruebe COTA en su programa de
   desarrolladores y un servidor propio para el OAuth, y COTA no tiene
-  servidor (D-25).
+  servidor. **D-25, decidido por Javier el 2026-11-15: se queda el GPX**;
+  no se pide el acceso a la API de Garmin.
 - Pruebas: 3 nuevas en `tests/travesia_ruta.test.mjs` (15). Comprobado con
   Playwright: satélite en planta y en 3D, la vuelta añadida a la ruta, el
   GPX descargado (73 puntos, 7 paradas, 3 reseñas enlazadas), el teléfono y
