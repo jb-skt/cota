@@ -171,18 +171,6 @@ const esquiaTramo = c => seEsquia(c.valor, c.suelo);
 
 /* --------------------------------------------------------------- pintado */
 
-const ACUERDO = {
-  coinciden: { texto: 'Los modelos coinciden', svg: '<rect x="1" y="1" width="10" height="10" fill="#37465B"/>' },
-  discrepan_algo: { texto: 'Los modelos discrepan algo', svg: '<rect x="1" y="1" width="10" height="10" fill="#fff" stroke="#37465B"/><path d="M1.5 6.5 6.5 1.5M1.5 10.5 10.5 1.5M5.5 10.5 10.5 5.5" stroke="#37465B" stroke-width="1.2"/>' },
-  discrepan: { texto: 'Los modelos discrepan', svg: '<rect x="1.5" y="1.5" width="9" height="9" fill="#fff" stroke="#F59E0B" stroke-width="2"/>' },
-  un_modelo: { texto: 'Un solo modelo: sin contraste', svg: '<rect x="1.5" y="1.5" width="9" height="9" fill="#fff" stroke="#9BAABB" stroke-dasharray="2 2"/>' },
-};
-
-function acuerdoHTML(a) {
-  const x = ACUERDO[a];
-  if (!x) return '<span class="pv-nada" title="Sin datos">—<span class="mu-oculto">sin datos</span></span>';
-  return `<span class="se-acuerdo" title="${x.texto}"><svg viewBox="0 0 12 12" aria-hidden="true">${x.svg}</svg><span class="mu-oculto">${x.texto}</span></span>`;
-}
 
 
 const cifra = (v, unidad, dec = 0) => (v == null || v < (dec ? 0.05 : 0.5) ? NADA
@@ -307,8 +295,6 @@ export function pintaSemana(cont, doc, pano, normaliza, op) {
     ['Condicionante', cols.map((c, k) => { const v = esquiaTramo(c);
         return td(k, v ? chipEsquia(v) : sinValor('De noche no se valora')); }),
       tend.map((t, k) => tdT(k, sinValor('Sin valoración a más de una semana')))],
-    ['Modelos', cols.map((c, k) => td(k, acuerdoHTML(c.acuerdo))),
-      tend.map((t, k) => tdT(k, acuerdoHTML(t.D.acuerdo?.[t.k])))],
   ];
 
   const suelo = doc.nieve_suelo;
@@ -335,15 +321,13 @@ export function pintaSemana(cont, doc, pano, normaliza, op) {
     <p class="pv-leyenda se-leyenda">
       ${[['viento', 'Viento'], ['ojo', 'Niebla'], ['nieve', 'Nieve'], ['gota', 'Lluvia']].map(([k, t]) => `<span><i class="pv-fac" aria-hidden="true">${IC[k]}</i>${t}</span>`).join('')}
       <span><i class="pv-fac" aria-hidden="true">–</i>Sin condicionantes</span>
-      ${['coinciden', 'discrepan_algo', 'discrepan', 'un_modelo'].map(a => `<span>${acuerdoHTML(a)}${ACUERDO[a].texto}</span>`).join('')}
     </p>
-    <p class="pv-nota">Mañana es de 9 a 13 h, tarde de 13 a 17 h y noche de 17 a 9 h del día siguiente: lo que nieva
-      de noche se esquía por la mañana. La nieve y la lluvia son el total del tramo; el viento, el más fuerte. Hasta el
-      día 3 los tramos salen de las horas; del día 4 al ${(L?.dia_tendencia ?? 8) - 1}, de bloques de 6 h asignados por
-      su hora central, con menos detalle; desde el día ${L?.dia_tendencia ?? 8}, la tendencia, un valor por día.
-      «Condicionante» es lo que más pesa en el tramo (viento, niebla, precipitación, frío) y la nieve acumulada: la medida ahora en
-      ${esc(suelo?.estacion?.nombre || 'Bonaigua')} más la prevista hasta ese tramo, sin restar la que se funda.
-      No es el parte de la estación. La cota de nieve es una estimación: el isocero menos 200 m.</p>` : ''}`;
+    <details class="pv-comoleer">
+      <summary>Cómo se lee</summary>
+      <p class="pv-nota">Mañana, de 9 a 13 h; tarde, de 13 a 17 h; noche, de 17 a 9 h. Nieve y lluvia son el total del
+        tramo; el viento, el más fuerte. Desde el día 4 hay menos detalle y desde el día ${L?.dia_tendencia ?? 8}, un
+        valor por día. «Condicionante» es lo que más pesa en el tramo. La cota de nieve es una estimación.</p>
+    </details>` : ''}`;
 
   conectaControles(cont, s, op);
   devuelveTira();

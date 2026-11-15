@@ -266,27 +266,17 @@ function pintaTodo() {
   // El titular dice de qué momento es la montaña: «ahora» sólo si lo es.
   $('cuandoTit').textContent = esc ? 'simulada' : app.offset === 0 ? 'ahora' : etiquetaHora(doc, i);
   ui.pintaEstado($('estadoDatos'), doc,
-    esc ? 'Datos del tiempo inventados' : `${hora}, modelo de ${haceCuanto(doc.generado_en)}`);
-  $('subtitulo').innerHTML = esc
-    ? `${ui.sello('demo')} <b>${esc.titulo}</b>. ${esc.descripcion}`
-    : `${ui.sello('prevision')} Modelo COTA: GFS, IFS e ICON-EU bajados a la altitud real de ${Object.values(doc.sectores).reduce((n, s) => n + Object.keys(s.cotas).length, 0)} puntos de la estación. No es observación.`;
+    esc ? 'Datos del tiempo inventados' : `Actualizada ${haceCuanto(doc.generado_en)}`);
+  // Portada limpia (Javier, 2026-11-15): cómo se hace la previsión está en
+  // Modelos. Aquí sólo se explica lo que no es previsión (un escenario).
+  $('subtitulo').innerHTML = esc ? `${ui.sello('demo')} <b>${esc.titulo}</b>. ${esc.descripcion}` : '';
 
   // Sin parte oficial por remonte, los vehículos están quietos (libro §15).
   $('notaVida').textContent = vig.apertura
-    ? `${notaVida} Remontes: se mueven los abiertos según ${vig.demo ? 'el parte de demostración' : `el parte de las ${vig.hora}`}.`
-    : `${notaVida} Remontes: sin parte oficial vigente, vehículos quietos.`;
+    ? `${notaVida} Remontes abiertos según ${vig.demo ? 'el parte de demostración' : `el parte de las ${vig.hora}`}.`
+    : notaVida;
   $('notaEscena').textContent = esc
     ? 'Escenario simulado sobre el relieve real. Los valores del tiempo son inventados.' : '';
-
-  $('credito').innerHTML =
-    `Relieve: <b>MDT05 del IGN (5 m)</b>, en proyección oblicua paralela con la altura exagerada ` +
-    `${String(app.pano.proyeccion.exageracion_vertical).replace('.', ',')}×. Pistas y remontes: <b>OpenStreetMap</b> (ODbL). ` +
-    `Meteorología: <b>${app.prevision ? 'motor COTA (GFS, IFS e ICON-EU)' : 'no disponible'}</b>. ` +
-    `Apertura: <b>${vig.apertura ? (vig.demo ? 'parte de demostración, inventado' : `parte oficial de Baqueira Beret (${vig.hora})`) : 'sin parte oficial'}</b>. ` +
-    `Sol y luna calculados para ${est.lat.toFixed(2).replace('.', ',')}° N ` +
-    `${Math.abs(est.lon).toFixed(2).replace('.', ',')}° ${est.lon < 0 ? 'O' : 'E'}. ` +
-    `La posición del astro sobre la panorámica es aproximada: en una proyección ` +
-    `paralela no existe una posición exacta en pantalla.`;
 
   if (app.sector) ui.pintaPanel($('panelSector'), estado.sectores[app.sector],
                                 app.pano, operativa, luz);
@@ -725,23 +715,8 @@ async function inicia() {
     });
   }
 
-  // Ajustes
-  $('btnAjustes').addEventListener('click', () => {
-    const p = $('panelAjustes');
-    p.hidden = !p.hidden;
-    $('btnAjustes').setAttribute('aria-expanded', String(!p.hidden));
-  });
-  $('optAnim').addEventListener('change', e => {
-    if (e.target.checked) app.mundo.arranca(); else app.mundo.para();
-  });
-  $('optCurvas').addEventListener('change', e => {
-    $('escena').dataset.curvas = e.target.checked ? 'si' : 'no';
-  });
-  // La capa «Pistas» no enciende y apaga el trazado: cambia el gris de bajo
-  // contraste por el color de dificultad, como pide el libro de marca.
-  $('optPistas').addEventListener('change', e => {
-    $('escena').dataset.pistas = e.target.checked ? 'color' : 'gris';
-  });
+  // Sin ajustes desde el 2026-11-15 (Javier): el cielo siempre animado, las
+  // curvas de nivel a la vista y las pistas en gris, como pide el libro.
 
   // En pantalla estrecha la estación no cabe legible: se recorre con el dedo
   // y se amplía con dos (zoom.js), que es mejor que encogerla hasta no leerse.
@@ -778,13 +753,13 @@ async function inicia() {
   // No gastar batería pintando una pestaña que nadie ve.
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) app.mundo.para();
-    else if ($('optAnim').checked) app.mundo.arranca();
+    else app.mundo.arranca();
   });
 
   $('fuentes').innerHTML =
     'Relieve: Instituto Geográfico Nacional, MDT05 (5 m), CC BY 4.0. ' +
     'Pistas y remontes: OpenStreetMap, ODbL. ' +
-    (app.prevision ? `Meteorología: ${app.prevision.atribucion}. ${app.prevision.metodo}` : '');
+    (app.prevision ? `Meteorología: ${app.prevision.atribucion}.` : '');
 
   // refresco de la hora real cada 10 min
   setInterval(() => { if (app.fuente === 'real') repinta(); }, 600000);

@@ -107,19 +107,8 @@ input, select, textarea { font-size: 16px; }
 .mu-reloj { text-align: right; line-height: 1.1; }
 .mu-reloj span { font-size: 15px; font-weight: 750; }
 .mu-reloj small { display: block; font-size: 9px; letter-spacing: 1.1px; color: #8CA6BC; font-weight: 650; }
-.mu-ajustes { width: 44px; height: 44px; display: grid; place-items: center; background: none; border: 0; color: #B9CCDC; border-radius: 9px;
-  transition: transform var(--dur-pulsa) var(--ease-out); }
-.mu-ajustes:active { transform: scale(.94); }
-.mu-ajustes svg { width: 17px; height: 17px; }
-.mu-ajustes-panel {
-  background: var(--carta); border-bottom: 1px solid var(--linea);
-  padding: 12px var(--gutter);
-  display: flex; gap: 22px; flex-wrap: wrap; font-size: 13px; font-weight: 600;
-}
-.mu-ajustes-panel label { display: flex; align-items: center; gap: 8px; min-height: 36px; }
 @media (hover: hover) and (pointer: fine) {
   .mu-nav a:hover { color: #fff; }
-  .mu-ajustes:hover { color: #fff; background: #12304C; }
 }
 
 /* ----------------------------------------------------------------- hero */
@@ -528,7 +517,6 @@ input, select, textarea { font-size: 16px; }
 .pv-parte__m strong small, .pv-parte__m span small { font-size: 11px; font-weight: 500; color: var(--acero); }
 .pv-parte .pv-leyenda__nota { margin: 10px 0 0; display: block; }
 
-.mu-credito { margin: 0; padding: 0 var(--gutter) 18px; font-size: 10.5px; color: var(--acero); line-height: 1.55; }
 
 
 /* ============================================================ capítulos
@@ -716,9 +704,13 @@ input, select, textarea { font-size: 16px; }
 .pv-tabla th[scope="row"] {
   position: sticky; left: 0; z-index: 2; background: var(--carta);
   text-align: left; font-size: 11.5px; font-weight: 700; color: var(--piedra);
-  padding: 0 10px 0 14px; border-right: 1px solid var(--linea); white-space: nowrap;
+  padding: 0 10px 0 14px; border-right: 1px solid var(--linea);
+  /* Los rótulos parten línea: con «nowrap» la columna crecía hasta el rótulo
+     más largo (234 px en una pantalla de 1440) y tapaba los títulos de día y
+     de tramo, que se pegan a 128 px (--etq). */
+  white-space: normal; line-height: 1.2;
 }
-.pv-tabla th[scope="row"] small { font-weight: 500; color: var(--acero); }
+.pv-tabla th[scope="row"] small { display: block; font-weight: 500; color: var(--acero); }
 .pv-tabla td { text-align: center; padding: 7px 0; border-bottom: 1px solid #EEF3F7; vertical-align: middle; }
 .pv-tabla tr:last-child td, .pv-tabla tr:last-child th { border-bottom: 0; }
 .pv-tabla td.pv-corte { box-shadow: inset 1px 0 0 #B7C8D6; }
@@ -840,8 +832,6 @@ input, select, textarea { font-size: 16px; }
 .se-dia__t small { font-size: 12px; font-weight: 600; color: var(--acero); }
 .se-tabla td.se-bloque { background: var(--papel); }
 .se-tramo { font-size: 10.5px; font-weight: 700; color: var(--acero); }
-.se-acuerdo { display: inline-flex; }
-.se-acuerdo svg { width: 12px; height: 12px; }
 .se-leyenda { display: flex; flex-wrap: wrap; gap: 6px 14px; margin: 10px 0 0; }
 .se-leyenda > span { display: inline-flex; align-items: center; gap: 5px; }
 
@@ -1295,3 +1285,29 @@ input, select, textarea { font-size: 16px; }
 @media (min-width: 760px) { .mu-publi__caja { min-height: 90px; } }
 .mu-publi__caja--prueba { display: grid; place-items: center; padding: 12px; border: 1px dashed var(--niebla);
   border-radius: 8px; background: var(--carta); font-size: 12px; color: var(--acero); text-align: center; }
+
+/* «Cómo se lee» de la previsión, plegado: la explicación está a un toque y no
+   ocupa la página (Javier, 2026-11-15). */
+.pv-comoleer { margin-top: 10px; max-width: 1240px; }
+.pv-comoleer summary { cursor: pointer; min-height: 36px; display: inline-flex; align-items: center; font-size: 12.5px;
+  font-weight: 700; color: var(--senal); list-style: none; }
+.pv-comoleer summary::-webkit-details-marker { display: none; }
+.pv-comoleer summary::after { content: '▾'; margin-left: 6px; transition: transform var(--dur-corta) var(--ease-out); }
+.pv-comoleer[open] summary::after { transform: rotate(180deg); }
+.pv-comoleer .pv-nota { margin-top: 2px; }
+
+/* Páginas de texto legal (privacidad.html): la cabecera de capítulo del resto
+   de la web y una columna de lectura. */
+.mu-legal { padding: 34px var(--gutter) 40px; background: var(--carta); }
+.mu-legal > * { max-width: 72ch; }
+.mu-legal .mu-cap { max-width: 72ch; }
+.mu-legal h1.mu-cap__tit { margin: 0; }
+.mu-legal section { margin-top: 26px; }
+.mu-legal h2 { margin: 0 0 8px; font-size: 13px; letter-spacing: 1.4px; text-transform: uppercase; font-weight: 800; color: var(--marino); }
+.mu-legal p, .mu-legal li { font-size: 15px; line-height: 1.6; color: var(--piedra); }
+.mu-legal p { margin: 0 0 10px; }
+.mu-legal ul { margin: 0 0 10px; padding-left: 20px; }
+.mu-legal a { color: var(--senal); }
+.mu-legal__tabla { width: 100%; border-collapse: collapse; margin: 4px 0 12px; font-size: 13.5px; }
+.mu-legal__tabla th { text-align: left; font-size: 11px; letter-spacing: 1px; text-transform: uppercase; color: var(--acero); padding: 6px 8px 6px 0; border-bottom: 1px solid var(--linea); }
+.mu-legal__tabla td { padding: 8px 8px 8px 0; border-bottom: 1px solid var(--linea); vertical-align: top; color: var(--piedra); }

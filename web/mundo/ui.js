@@ -135,7 +135,7 @@ export function pintaEstado(el, doc, cuando) {
   const demo = doc.origen === 'demo';
   el.className = 'mu-estado' + (demo ? ' mu-estado--demo' : '');
   el.innerHTML = `<div class="mu-estado__t"><i></i>${
-    demo ? 'Escenario simulado' : 'Previsión de modelo'}</div>
+    demo ? 'Escenario simulado' : 'Previsión'}</div>
     <div class="mu-estado__s">${esc(cuando)}</div>`;
 }
 
@@ -201,9 +201,8 @@ function lineaParte(ps) {
 export function pintaResumenes(cont, pano, estado, luz, sel, parte = null) {
   const xs = coloca(pano.sectores, pano, cont.clientWidth);
   const demo = estado.origen === 'demo';
-  const natur = demo
-    ? '<span class="mu-natur mu-natur--sim">Simulado</span>'
-    : '<span class="mu-natur mu-natur--prev">Previsto</span>';
+  // Todo lo de la portada es previsión: sólo se rotula lo que no lo es.
+  const natur = demo ? '<span class="mu-natur mu-natur--sim">Simulado</span>' : '';
   cont.innerHTML = pano.sectores.map(s => {
     const sec = estado.sectores[s.id];
     if (!sec) return '';

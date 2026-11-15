@@ -214,6 +214,18 @@ meteorológico), `docs/PARTE.md` (el parte de Baqueira, preparado y sin conectar
   archiva en la rama `verificacion`; `medicion/verificacion_meteoaran.py`
   mide las dos cotas de nieve. Medido: COTA la pone ~340 m más alta; la XEMA
   no decide quién acierta.
+- **Portada más limpia** (2026-11-15, lo pidió Javier): en la portada todo es
+  previsión, así que **sólo se rotula lo que no lo es** (Observado, Estimado,
+  Simulado, Demo, Parte); fuera el «Previsto» de cada tarjeta, la píldora
+  «Previsión» de los antetítulos, el subtítulo del método, el crédito largo y
+  las notas de «no es el parte». La coincidencia entre modelos (fila
+  «Modelos» y su leyenda) sólo está en Modelos. «Cómo se lee» de la tabla,
+  plegado. Sin el botón de ajustes (cielo animado, curvas y pistas en gris
+  siempre). Los rótulos de la tabla parten línea: con `nowrap` la columna
+  crecía en pantallas grandes y tapaba el título del tramo.
+- **Política de privacidad** (2026-11-15, `web/privacidad.html`): redactada,
+  con `noindex` y **sin enlazar** hasta que Javier ponga responsable y
+  contacto (marcados «pendiente»). Revisión legal recomendada.
 - **Publicidad preparada** (2026-11-14, `docs/PUBLICIDAD.md`): cuatro huecos
   (portada en medio y al final, plan, modelos; nunca en hero, sector,
   Travesía ni Planifica) que `web/mundo/publicidad.js` deja ocultos y sin

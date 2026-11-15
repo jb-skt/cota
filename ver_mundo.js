@@ -560,7 +560,8 @@ async function estado(pagina) {
     else mal(`${nombreZ}: lámina «${v.lamina}»`);
     if (!v.soloBaqueira.length) ok(`${nombreZ}: sin Plan, Modelos ni Travesía en el menú (sólo Baqueira)`);
     else mal(`${nombreZ}: el menú enlaza ${v.soloBaqueira.join(', ')}`);
-    if (/15 puntos/.test(v.sub)) ok(`${nombreZ}: previsión de los 15 puntos de la estación`);
+    // Desde el 2026-11-15 la portada no explica el método (está en Modelos).
+    if (!v.sub.trim()) ok(`${nombreZ}: sin subtítulo de método en la portada`);
     else mal(`${nombreZ}: subtítulo «${v.sub.slice(0, 90)}»`);
   };
   await miraZona('formigal', ['sextas', 'izas', 'anayet', 'portalet']);

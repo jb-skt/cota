@@ -166,10 +166,9 @@ export class Vida {
   afluencia(fecha, medida = null) {
     const { dia, minuto } = madrid(fecha);
     let nota;
-    if (!enTemporada(dia)) nota = `Fuera de temporada (supuesta: ${TEMPORADA.texto}): sin esquiadores.`;
-    else if (minuto < ABRE || minuto >= CIERRA) nota = `Fuera del horario supuesto (${fmtHora(ABRE)}–${fmtHora(CIERRA)}): sin esquiadores.`;
-    else nota = `Esquiadores: afluencia ${medida ? 'medida' : 'ESTIMADA (todavía no se mide)'} ` +
-                `a las ${fmtHora(minuto)}; no indican pistas abiertas.`;
+    if (!enTemporada(dia)) nota = 'Fuera de temporada: sin esquiadores.';
+    else if (minuto < ABRE || minuto >= CIERRA) nota = 'Fuera de horario: sin esquiadores.';
+    else nota = medida ? 'Esquiadores según la afluencia medida.' : 'Esquiadores estimados, no medidos.';
 
     // Mientras la hora (redondeada a media hora) no cambie, la gente sigue
     // donde está: repintar por otra causa no la teletransporta.

@@ -397,7 +397,7 @@ export function pintaDia(cont, doc, pano, normaliza, op) {
   const nieveDonde = suelo.parte
     ? `${suelo.parte.pistas} pistas abiertas según ${suelo.parte.demo ? 'el parte de demostración' : `el parte de las ${suelo.parte.hora}`}: hay nieve en pista${suelo.cm != null ? `, aunque el sensor de nieve natural de ${suelo.s?.estacion?.nombre || 'Bonaigua'} marque ${suelo.cm} cm` : ''}`
     : suelo.cm != null && suelo.s?.estacion
-    ? `Nieve natural medida en ${suelo.s.estacion.nombre} (${miles(suelo.s.estacion.m)} m)${suelo.nueva >= 1 ? ', más la prevista' : ''}. No es el parte de la estación`
+    ? `Medida en ${suelo.s.estacion.nombre} (${miles(suelo.s.estacion.m)} m)${suelo.nueva >= 1 ? ', más la prevista' : ''}`
     : suelo.s && suelo.s.estacion === null
     ? 'La estación no tiene un sensor de nieve abierto que COTA pueda usar'
     : 'El sensor de nieve no ha dado lecturas';
@@ -428,7 +428,7 @@ export function pintaDia(cont, doc, pano, normaliza, op) {
 
   cont.innerHTML = `
     <header class="mu-cap">
-      <p class="mu-cap__kick"><span class="mu-natur mu-natur--prev">Previsión</span> ${dia.largo === 'hoy' ? 'Condiciones de hoy' : dia.largo === 'mañana' ? 'Condiciones de mañana' : `Condiciones del ${esc(dia.largo.replace(/^el /, ''))}`}</p>
+      <p class="mu-cap__kick">${dia.largo === 'hoy' ? 'Condiciones de hoy' : dia.largo === 'mañana' ? 'Condiciones de mañana' : `Condiciones del ${esc(dia.largo.replace(/^el /, ''))}`}</p>
       <h2 class="mu-cap__tit">${esc(titular(r, dia, suelo))}</h2>
       ${pestanasDia('hoy', dias, fecha)}
     </header>
@@ -567,7 +567,6 @@ function seccionPegas(p, r, ids, nombre, iSel) {
           ? p.tramos[id].map(t => barra(id, t)).join('')
           : `<span class="pv-pegas__bien">${iconoEstado('abierto', 13)}Todo bien</span>`}</div>`).join('')}
       </div>
-      <p class="pv-pegas__pie">En blanco, sin pegas. Cota media y alta de cada sector, según la previsión del motor COTA; no es el parte de la estación.</p>
     </section>`;
 }
 
@@ -758,7 +757,7 @@ const ETQ_COTA = { alta: 'Alta', media: 'Media', baja: 'Base' };
 export function cabeceraPrevision(pano, s, op) {
   return `
     <header class="mu-cap">
-      <p class="mu-cap__kick"><span class="mu-natur mu-natur--prev">Previsión</span> ${op.vista === 'horas' ? 'Hora a hora, días 1 a 3' : 'Por tramos, 14 días'}</p>
+      <p class="mu-cap__kick">${op.vista === 'horas' ? 'Previsión hora a hora, 3 días' : 'Previsión a 14 días'}</p>
       <h2 class="mu-cap__tit">${esc(s.nombre)}, a ${miles(s.cotas[op.nivel].m)} m</h2>
       <div class="pv-controles">
         ${op.tabla ? `<div class="pv-seg" role="group" aria-label="Vista">

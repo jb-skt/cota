@@ -69,10 +69,6 @@
       <ul class="mu-buscador__lista" id="buscaLista" role="listbox" aria-label="Estaciones" hidden></ul>
     </form>
     <div class="mu-reloj"><span id="reloj">--:--</span><small>Hora local</small></div>
-    <button class="mu-ajustes" id="btnAjustes" type="button" aria-expanded="false" aria-controls="panelAjustes">
-      <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="2.4" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M8 1v2M8 13v2M1 8h2M13 8h2M3.2 3.2l1.4 1.4M11.4 11.4l1.4 1.4M12.8 3.2l-1.4 1.4M4.6 11.4l-1.4 1.4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
-      <span class="mu-oculto">Ajustes</span>
-    </button>
   </div>
 </header>
 
@@ -88,11 +84,6 @@
   <button type="button" class="mu-cerrar mu-bienvenida__x" data-bv="cerrar" aria-label="Cerrar">×</button>
 </section>
 
-<div class="mu-ajustes-panel" id="panelAjustes" hidden>
-  <label><input type="checkbox" id="optAnim" checked> Animación del cielo</label>
-  <label><input type="checkbox" id="optCurvas" checked> Curvas de nivel</label>
-  <label><input type="checkbox" id="optPistas"> Pistas por dificultad</label>
-</div>
 
 <main>
   <section class="mu-hero" id="hero">
@@ -227,7 +218,6 @@
   <!-- «Modelos» (qué dice cada modelo, cuánto acierta COTA, Meteocat) tiene
        su propia página, modelos.html: es transparencia, no lo que se mira
        antes de subir. -->
-  <p class="mu-credito" id="credito"></p>
   <aside class="mu-publi" data-publi="portada-final" hidden aria-label="Publicidad"></aside>
 </main>
 
