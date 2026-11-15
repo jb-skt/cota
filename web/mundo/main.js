@@ -329,7 +329,8 @@ function pintaHoy({ doc, iAhora, iSel }) {
   pintaDia($('hoy'), doc, app.pano, normaliza, {
     fecha: app.dia, iAhora, iSel,
     parte: { resumen: resumenEstacion(app.parte, vigencia(app.parte)) },
-    alElegirDia: f => { app.dia = f; repinta('hoy'); },
+    // Al cambiar de día, las cifras entran con el mismo fundido que la tabla.
+    alElegirDia: f => { app.dia = f; repinta('hoy'); aparece($('hoy-panel')); aparece($('hoy').querySelector('.mu-cap__tit')); },
     alElegirHora: (k, sector) => { if (sector) ponSectorPrev(sector); verHora(k); },
   });
 }
@@ -344,8 +345,8 @@ function pintaPrev({ doc, iAhora, iSel }) {
     alCambiar: v => {
       if (v.sector !== app.prev.sector) ponSectorPrev(v.sector);
       if (v.nivel !== app.prev.nivel) guarda('cota.vista.cota', v.nivel);
-      // Al cambiar de vista la tabla entra con un fundido.
-      const aparecida = v.vista !== app.prev.vista;
+      // Al cambiar de vista, de sector o de cota la tabla entra con un fundido.
+      const aparecida = v.vista !== app.prev.vista || v.sector !== app.prev.sector || v.nivel !== app.prev.nivel;
       Object.assign(app.prev, v);
       repinta('prevision');
       if (aparecida) aparece(cont.querySelector('.pv-tabla-wrap'));

@@ -89,6 +89,91 @@ def sombreado(inclin, orient, alt_deg, az_deg):
     return np.clip(v, 0, 1)
 
 
+class Arrojadas:
+    """Sombras arrojadas: qué laderas quedan a la sombra de OTRA montaña.
+
+    El sombreado de arriba sólo mira cómo está orientada cada ladera; una
+    solana al pie de una cresta salía al sol aunque la cresta le tapara el sol
+    de la tarde. Aquí, desde cada píxel del dibujo se lanza un rayo hacia el
+    sol sobre el MDT05 (el mosaico real, no lo que se ve en el panorama: lo
+    que tapa puede estar oculto tras una loma) y se mira cuánto le falta al
+    terreno para cortarlo.
+
+    La posición de cada píxel sale de la propia proyección: la columna da el
+    eje horizontal, y la fila y la altitud dan la profundidad. Se calcula a
+    media resolución y se suaviza: el borde de una sombra de montaña es blando.
+    Devuelve 1 = al sol, 0 = en sombra arrojada."""
+
+    PASOS = np.geomspace(35.0, 7000.0, 34)      # metros a lo largo del rayo
+
+    def __init__(self, pano, cotas, mascara):
+        pr = pano["proyeccion"]
+        d = np.load(ESC.mosaico)
+        self.elev = d["elev"]
+        self.lat_max, self.lat_min = float(d["lat_max"]), float(d["lat_min"])
+        self.lon_min, self.lon_max = float(d["lon_min"]), float(d["lon_max"])
+        self.ang = math.radians(pr["angulo_eje_horizontal"])
+        s, K, E = pr["px_por_metro"], pr["acortamiento_profundidad"], pr["exageracion_vertical"]
+        cos_l = math.cos(math.radians(LAT))
+        # u_min, calibrado como en proyector()
+        ref = pano["remontes"][0]
+        este = (ref["base_ll"][0] - LON) * 111320.0 * cos_l
+        norte = (ref["base_ll"][1] - LAT) * 111320.0
+        u_min = este * math.cos(self.ang) + norte * math.sin(self.ang) - ref["base"][0] / s
+
+        self.forma = cotas.shape
+        self.m = mascara[::2, ::2]
+        z = cotas[::2, ::2][self.m].astype(np.float64)
+        ys, xs = np.nonzero(self.m)
+        u = u_min + (xs * 2 + 0.5) / s
+        v = pr["v_max"] - (((ys * 2 + 0.5) - pr["margen_cielo"]) / s - (pr["z_max"] - z) * E) / K
+        # Ese mismo relleno hacia abajo desplaza la profundidad: +36 m es lo
+        # que mejor casa el dibujo con el MDT (medido: el error cuadrático
+        # medio de la altitud baja de 20,7 a 11,6 m).
+        v = v + 36.0
+        # (u, v) -> este, norte
+        self.este = u * math.cos(self.ang) - v * math.sin(self.ang)
+        self.norte = u * math.sin(self.ang) + v * math.cos(self.ang)
+        self.k_lon = 1.0 / (111320.0 * cos_l)
+        self.k_lat = 1.0 / 111320.0
+        # El rayo sale de la altitud del MDT en ese punto, no de la del
+        # píxel: el dibujo rellena cada fila de profundidad hacia abajo y la
+        # altitud pintada difiere de la del terreno en ~12 m (rms), bastante
+        # para que una ladera al sol se hiciera sombra a sí misma.
+        h = self._altura(self.este, self.norte)
+        self.z = np.where(h > -5000, h, z)
+
+    def _altura(self, este, norte):
+        alto, ancho = self.elev.shape
+        fx = (LON + este * self.k_lon - self.lon_min) / (self.lon_max - self.lon_min) * (ancho - 1)
+        fy = (self.lat_max - (LAT + norte * self.k_lat)) / (self.lat_max - self.lat_min) * (alto - 1)
+        fuera = (fx < 0) | (fx > ancho - 1) | (fy < 0) | (fy > alto - 1)
+        h = self.elev[np.clip(np.rint(fy), 0, alto - 1).astype(np.intp),
+                      np.clip(np.rint(fx), 0, ancho - 1).astype(np.intp)]
+        return np.where(fuera, -1e4, h)       # fuera del mosaico nada tapa
+
+    def luz(self, alt_deg, az_deg):
+        alt, az = math.radians(alt_deg), math.radians(az_deg)
+        de, dn, dz = math.sin(az) * math.cos(alt), math.cos(az) * math.cos(alt), math.sin(alt)
+        # holgura angular mínima entre el rayo y el terreno (rad, aprox.)
+        holgura = np.full(self.z.shape, 1.0)
+        for t in self.PASOS:
+            h = self._altura(self.este + de * t, self.norte + dn * t)
+            np.minimum(holgura, (self.z + dz * t + 6.0 - h) / t, out=holgura)
+        # Al sol todo lo que tiene el rayo libre, por poco que sea: una ladera
+        # con el sol rasante ya sale apagada por su propio sombreado, y
+        # restarle aquí otra vez aplanaba el mediodía (p90 de 228 a 226). La
+        # penumbra queda del lado de la sombra; el borde blando lo da el
+        # suavizado de abajo.
+        lit = np.clip(holgura / 0.012 + 1.0, 0.0, 1.0)
+        media = np.ones(self.m.shape, np.float32)
+        media[self.m] = lit
+        img = Image.fromarray((media * 255).astype(np.uint8)).resize(
+            (self.forma[1], self.forma[0]), Image.BILINEAR)
+        from PIL import ImageFilter
+        return np.asarray(img.filter(ImageFilter.GaussianBlur(1.6)), np.float32) / 255.0
+
+
 def suaviza_x(a, r=4):
     """Mediana horizontal.
 
@@ -301,16 +386,28 @@ def dibuja_arboles(img, arboles, luz_dir, noche):
     densas y con poco contraste entre ellas."""
     d = ImageDraw.Draw(img, "RGBA")
     for x, y, prof, _ in sorted(arboles, key=lambda a: -a[2]):
-        esc = 1.0 - 0.5 * prof
-        h = max(1.5, 4.2 * esc)
+        # Cada árbol, un poco distinto (tamaño, tono y sitio), con semilla en
+        # su posición: sembrados en rejilla y todos iguales se veían en filas.
+        r1 = math.sin(x * 12.9898 + y * 78.233) * 43758.5453 % 1.0
+        r2 = math.sin(x * 39.3468 + y * 11.135) * 24634.6345 % 1.0
+        x = x + (r1 - 0.5) * 2.2
+        y = y + (r2 - 0.5) * 1.4
+        esc = (1.0 - 0.5 * prof) * (0.78 + 0.5 * r2)
+        h = max(1.5, 4.4 * esc)
         w = h * 0.46
         if noche:
             copa = (24, 40, 56)
+            sombra = (16, 28, 42)
         else:
             t = 0.4 + 0.6 * luz_dir
-            copa = (int(34 + 24 * t), int(58 + 40 * t), int(44 + 26 * t))
+            v = 0.86 + 0.28 * r1
+            copa = (int((34 + 24 * t) * v), int((58 + 40 * t) * v), int((44 + 26 * t) * v))
+            sombra = (int(copa[0] * 0.62), int(copa[1] * 0.66), int(copa[2] * 0.74))
         a = int(216 - 96 * prof)
         d.polygon([(x, y - h), (x - w, y), (x + w, y)], fill=copa + (a,))
+        # media copa en sombra: da volumen sin leerse árbol a árbol
+        if h > 2.2:
+            d.polygon([(x, y - h), (x, y), (x + w, y)], fill=sombra + (int(a * 0.55),))
 
 
 def dibuja_casas(img, casas, noche):
@@ -325,9 +422,30 @@ def dibuja_casas(img, casas, noche):
         d.rectangle([x - w / 2, y - h, x + w / 2, y], fill=muro + (a,))
         d.polygon([(x - w * 0.6, y - h), (x + w * 0.6, y - h), (x, y - h * 1.6)],
                   fill=tejado + (a,))
-        if noche and w > 2.6:
-            d.rectangle([x - w * 0.16, y - h * 0.7, x + w * 0.08, y - h * 0.3],
-                        fill=(255, 212, 132, 190))
+    if not noche or not casas:
+        return
+    # De noche, el pueblo: unas dos de cada tres casas con una ventana
+    # encendida (semilla por posición) y el resplandor del conjunto sobre la
+    # nieve. Qué casa tiene luz no es dato: es ilustración, como el bosque.
+    from PIL import ImageFilter
+    halo = Image.new("RGBA", img.size, (0, 0, 0, 0))
+    dh = ImageDraw.Draw(halo)
+    for x, y, prof in casas:
+        if math.sin(x * 12.9898 + y * 78.233) * 43758.5453 % 1.0 > 0.66:
+            continue
+        esc = 1.0 - 0.45 * prof
+        w = max(1.6, 3.6 * esc)
+        h = w * 0.66
+        r = w * 2.4
+        dh.ellipse([x - r, y - h * 0.5 - r * 0.6, x + r, y - h * 0.5 + r * 0.6],
+                   fill=(255, 196, 120, 46))
+        d.rectangle([x - w * 0.2, y - h * 0.72, x + w * 0.12, y - h * 0.28],
+                    fill=(255, 214, 140, 230))
+    halo = halo.filter(ImageFilter.GaussianBlur(5))
+    # sólo sobre el terreno: el resplandor no pinta el cielo
+    alfa = np.asarray(halo.getchannel("A"), np.float32) * (np.asarray(img.getchannel("A"), np.float32) / 255.0)
+    halo.putalpha(Image.fromarray(alfa.astype(np.uint8)))
+    img.alpha_composite(halo)
 
 
 # ----------------------------------------------------------------- lámina
@@ -359,9 +477,10 @@ def fundido_frente(mascara, alto_fundido=46):
 
 
 def lamina(cotas, inclin, orient, prof, carto, hundido, mascara, velo,
-           alt_sol, az_sol, arboles, casas):
+           alt_sol, az_sol, arboles, casas, arrojadas=None):
     noche = alt_sol < -0.8
     alto, ancho = cotas.shape
+    lit = None
     if noche:
         sol = np.zeros_like(cotas)
         directa = 0.0
@@ -369,6 +488,14 @@ def lamina(cotas, inclin, orient, prof, carto, hundido, mascara, velo,
         bruma = BRUMA_NOCHE
     else:
         sol = sombreado(inclin, orient, alt_sol, az_sol)
+        # A la sombra de otra montaña llega mucho menos sol, mire adonde mire
+        # la ladera. Se deja un 40 % del sombreado: la nieve de alrededor
+        # devuelve luz y, con menos, las láminas de la mañana (media montaña
+        # en sombra) perdían el relieve: de 70 a 52 niveles de contraste.
+        sol_ladera = sol
+        if arrojadas is not None:
+            lit = arrojadas.luz(alt_sol, az_sol)
+            sol = sol * (0.40 + 0.60 * lit)     # sólo cambia donde la ladera mira al sol
         directa = min(1.0, max(0.0, math.sin(math.radians(max(0.0, alt_sol))) * 1.7))
         base, k_carto, k_sol = 0.12, 0.70, 0.40
         bruma = BRUMA_DIA
@@ -379,6 +506,21 @@ def lamina(cotas, inclin, orient, prof, carto, hundido, mascara, velo,
     # porque casi toda la nieve visible está bien iluminada. Esto separa los
     # tonos sin tocar los extremos. Medido: de 34 a ~70 niveles entre p10 y p90.
     l = np.clip((l - 0.5) * 1.32 + 0.56, 0, 1)
+    # La sombra de otra montaña se tiene que VER, no sólo restar un poco de
+    # sol: con el sol bajo la luz directa pesa poco en la fórmula de arriba
+    # (el sombreado cartográfico manda, para que el relieve se lea) y las
+    # láminas de primera y de última hora salían casi iguales. Entra con el
+    # sol ya sobre el horizonte (5°) y nunca apaga más de un 22 %: la forma
+    # del terreno se sigue leyendo dentro de la sombra.
+    somb = None
+    if lit is not None:
+        # Sólo la sombra ARROJADA: la ladera que mira al sol y lo tiene tapado
+        # por otra montaña. La que le da la espalda ya sale sin sol por su
+        # orientación, y además es la que ilumina la luz cartográfica (325°):
+        # oscurecerla otra vez apagaba los píxeles más claros y aplanaba el
+        # mediodía (contraste p10–p90 a las 11:40: de 40,6 a 37,6).
+        somb = (1.0 - lit) * np.clip(sol_ladera / 0.25, 0.0, 1.0) * min(1.0, max(0.0, alt_sol) / 5.0)
+        l = l * (1.0 - 0.22 * somb)
 
     nev = np.clip((cotas - COTA_NIEVE_BASE + 90) / 180.0, 0, 1)
     t = np.clip((cotas - 1400) / 1250.0, 0, 1)[..., None]
@@ -395,6 +537,13 @@ def lamina(cotas, inclin, orient, prof, carto, hundido, mascara, velo,
     # tinte cálido sólo donde pega el sol de verdad
     calor = (directa * sol)[..., None] * np.array([24, 13, -11])
     rgb = rgb + calor
+    if somb is not None:
+        # Sombra azulada (la ilumina el cielo) y, con el sol bajo, luz dorada
+        # en las laderas que lo miran: lo que distingue una mañana de un
+        # mediodía en la nieve.
+        rgb = rgb + somb[..., None] * np.array([-12, -3, 9])
+        bajo = min(1.0, max(0.0, 1.0 - alt_sol / 24.0))
+        rgb = rgb + (lit * sol_ladera * bajo * nev)[..., None] * np.array([26, 10, -16])
     # perspectiva aérea
     f = np.clip(prof * 0.40, 0, 0.44)[..., None]
     rgb = rgb + (bruma - rgb) * f
@@ -443,6 +592,10 @@ def main():
     casas = nucleos(pano, cotas, proyecta)
     print(f"  {len(casas)} edificios visibles")
 
+    arrojadas = Arrojadas(pano, cotas, mascara) if ESC.mosaico.exists() else None
+    if arrojadas is None:
+        print("  sin mosaico del MDT: láminas sin sombras arrojadas")
+
     DIR_LAMINAS.mkdir(parents=True, exist_ok=True)
     for viejo in list(DIR_LAMINAS.glob("*.jpg")) + list(DIR_LAMINAS.glob("*.webp")):
         viejo.unlink()
@@ -455,7 +608,7 @@ def main():
         if alt > 0.5:
             nombre = f"sol_{t.hour:02d}{t.minute:02d}.webp"
             img = lamina(cotas, inclin, orient, prof, carto, hundido, mascara,
-                         velo, alt, az, arboles, casas)
+                         velo, alt, az, arboles, casas, arrojadas)
             guarda_imagen(img, DIR_LAMINAS / nombre, "WEBP", quality=CALIDAD, method=4)
             laminas.append({"fichero": nombre, "hora": t.strftime("%H:%M"),
                             "alt": round(alt, 2), "az": round(az, 2), "noche": False})

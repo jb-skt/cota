@@ -1071,6 +1071,28 @@ main:focus { outline: none; }
   .mu-panel { left: 10px; right: 10px; width: auto; }
 }
 
+/* Paso de una página a otra (Plan, Modelos, Travesía…): fundido corto en vez
+   del corte en blanco, con la cabecera quieta, que es la misma en todas. Lo
+   hace el navegador (transiciones de vista entre documentos); donde no las
+   hay, el cambio es el de siempre. */
+@media (prefers-reduced-motion: no-preference) {
+  @view-transition { navigation: auto; }
+  .mu-cabecera { view-transition-name: cabecera; }
+  ::view-transition-old(root) { animation: 120ms ease both mu-sale; }
+  ::view-transition-new(root) { animation: 220ms var(--ease-out) both mu-entra-pag; }
+  ::view-transition-group(cabecera) { animation-duration: 0s; }
+  ::view-transition-old(cabecera) { display: none; }
+  ::view-transition-new(cabecera) { animation: none; }
+
+  /* Lo que se despliega («Cómo se lee», «Ver remontes y pistas», «Cómo se
+     calcula el plan») entra con un fundido y un paso corto hacia abajo, sin
+     animar la altura: eso recolocaría la página en cada fotograma. */
+  details[open] > :not(summary) { animation: mu-despliega var(--dur-panel) var(--ease-out) both; }
+}
+@keyframes mu-sale { to { opacity: 0; } }
+@keyframes mu-entra-pag { from { opacity: 0; } }
+@keyframes mu-despliega { from { opacity: 0; transform: translateY(-4px); } }
+
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
   * { transition-duration: .01ms !important; animation-duration: .01ms !important; }

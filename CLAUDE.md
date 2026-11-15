@@ -214,6 +214,17 @@ meteorológico), `docs/PARTE.md` (el parte de Baqueira, preparado y sin conectar
   archiva en la rama `verificacion`; `medicion/verificacion_meteoaran.py`
   mide las dos cotas de nieve. Medido: COTA la pone ~340 m más alta; la XEMA
   no decide quién acierta.
+- **Relieve con sombras arrojadas y página más suave** (2026-11-15, lo pidió
+  Javier). Láminas de Baqueira regeneradas (`construccion/relieve_render.py`,
+  ~1 min): sombras arrojadas reales sobre el MDT05, luz dorada con el sol
+  bajo, pueblo encendido de noche y bosque menos uniforme
+  (`docs/PANORAMA.md` → «Las luces del relieve»). Formigal y Panticosa, sin
+  regenerar. `ver_mundo.js` exige más de 40 niveles de contraste y a las
+  11:40 hay 40,4 (antes 40,6): va justo, y a las 13:00 ya no llegaba antes.
+  Movimiento: fundido entre páginas con la cabecera quieta (`@view-transition`
+  en `mundo.css`; donde el navegador no lo tiene, como siempre), los
+  desplegables entran con fundido sin animar la altura, y las cifras de «El
+  día» y la tabla funden al cambiar de día, sector o cota.
 - **Montaña más viva** (2026-11-15, lo pidió Javier: «más chulo y
   realista»), todo en `web/mundo/cielo.js` y sin tocar las láminas: sombras
   de nube que cruzan el relieve con el viento de arriba cuando hay nubes y

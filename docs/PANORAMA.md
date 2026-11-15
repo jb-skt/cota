@@ -108,7 +108,7 @@ exacta.
 
 Cada lámina pesa entre 75 y 120 KB y el navegador carga una.
 
-### Las tres luces
+### Las luces del relieve
 
 El relieve se pinta con tres términos distintos, y conviene no confundirlos:
 
@@ -124,6 +124,23 @@ El relieve se pinta con tres términos distintos, y conviene no confundirlos:
 3. **Perspectiva aérea** — lo lejano se funde con el color de la bruma. La
    profundidad de cada píxel no se exporta: se despeja de la propia ecuación
    de la proyección, porque del ráster ya se conoce la altitud.
+
+4. **Sombras arrojadas** (2026-11-15) — qué laderas que miran al sol lo tienen
+   tapado por otra montaña. Desde cada píxel se lanza un rayo hacia el sol
+   sobre el MDT05 (`relieve_render.py → Arrojadas`, a media resolución). La
+   sombra se pinta azulada y apaga como mucho un 22 %, para que el relieve se
+   siga leyendo dentro; con el sol bajo, las laderas que lo miran cogen luz
+   dorada. Sólo se oscurece la sombra arrojada: la ladera que da la espalda
+   al sol ya sale sin él por su orientación y es la que ilumina la luz
+   cartográfica; oscurecerla otra vez aplanaba el mediodía (medido: contraste
+   p10–p90 a las 11:40 de 40,6 a 37,6; con el criterio actual, 40,4). La
+   posición de cada píxel se reconstruye de la proyección con +36 m de
+   profundidad (lo que mejor casa con el MDT: el dibujo rellena cada fila
+   hacia abajo). Formigal y Panticosa no se han regenerado.
+
+De noche, unas dos de cada tres casas llevan una ventana encendida y el
+conjunto deja un resplandor cálido sobre la nieve. Qué casa tiene luz no es
+dato: es ilustración. Los árboles varían de tamaño, tono y sitio con semilla.
 
 A eso se suman la **oclusión de valle** (lo hundido respecto a su entorno se
 oscurece, que es lo que da cuerpo a los circos), el **bosque** sembrado sobre
