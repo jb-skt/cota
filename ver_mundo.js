@@ -425,9 +425,12 @@ async function estado(pagina) {
     if (plan1.alt.length === 2 && /^Plan A/.test(plan1.alt[0]) && /^Plan B/.test(plan1.alt[1])) ok(`alternativas: ${plan1.alt.join(' | ')}`);
     else mal(`alternativas del plan: ${plan1.alt.join(' | ')}`);
     if (plan1.horario) ok('se elige cuándo se empieza, a qué hora se acaba o cuánto tiempo'); else mal('falta el horario del plan');
-    await pp.fill('#rtDesde', '09:00'); await pp.dispatchEvent('#rtDesde', 'change');
+    // Mañana: hoy no se puede empezar antes de la hora que es.
+    await pp.click('#ruta .pv-dias button:last-child');
     await pp.waitForTimeout(300);
-    await pp.fill('#rtHasta', '13:00'); await pp.dispatchEvent('#rtHasta', 'change');
+    await pp.selectOption('#rtDesde', '540');
+    await pp.waitForTimeout(300);
+    await pp.selectOption('#rtHasta', '780');
     await pp.waitForTimeout(400);
     const dur = await pp.evaluate(() => [document.getElementById('rtDur')?.value, location.search]);
     if (dur[0] === '240' && /plan_dur=240/.test(dur[1])) ok('acabar a las 13:00 empezando a las 9:00 son 4 h, y va en la dirección');

@@ -545,26 +545,31 @@ function frasePegas(p, ids, nombre, r) {
  *  §12) y, si los sectores no dicen lo mismo, una pista por sector con sus
  *  barras. La hora elegida mueve la montaña; la marca marcaHoraPegas. */
 function seccionPegas(p, r, ids, nombre, iSel) {
-  const barra = (id, t) => {
+  const barra = (id, t, rot) => {
     const k = t.fin - t.ini + 1, sd = t.motivo === 'sin datos';
     const txt = sd ? 'Sin datos' : factor(t.v).texto;
-    const etq = `${nombre[id]}: ${txt.toLowerCase()} ${k === 1 ? `a las ${t.desde} h` : `de ${t.desde} a ${t.hasta} h`}`;
+    const etq = `${rot[id]}: ${txt.toLowerCase()} ${k === 1 ? `a las ${t.desde} h` : `de ${t.desde} a ${t.hasta} h`}`;
     return `<button type="button" class="pv-pega${sd ? ' pv-pega--sd' : t.nivel === 2 ? ' pv-pega--fuerte' : ''}${k <= 2 ? ' pv-pega--corta' : ''}"
-      style="grid-column:${t.ini + 1} / ${t.fin + 2}" data-i="${t.i}" data-sector="${id}" title="${esc(etq)}" aria-label="${esc(etq)}">${
+      style="grid-column:${t.ini + 1} / ${t.fin + 2}" data-i="${t.i}"${rot[id] === nombre[id] ? ` data-sector="${id}"` : ''} title="${esc(etq)}" aria-label="${esc(etq)}">${
       sd ? '' : marcaFactor(t.v)}${k > 1 || sd ? `<span>${esc(txt)}${k > 2 ? ` <small>${t.desde}–${t.hasta} h</small>` : ''}</span>` : ''}</button>`;
   };
-  // Siempre una fila por sector (Javier, 2026-11-14): así se entiende qué
-  // enseña la sección. Un sector sin pegas lo dice en su fila: «Todo bien».
+  // Una fila por sector (Javier, 2026-11-14): así se entiende qué enseña la
+  // sección. Si los cuatro dicen lo mismo a las mismas horas, una sola fila,
+  // «Toda la estación»: cuatro iguales no dicen más que una (2026-11-15).
+  // Con una sola hora por delante no hay hora que elegir: sin selector.
+  const filas = p.uniforme && ids.length > 1 ? [[ids[0], 'Toda la estación']] : ids.map(id => [id, nombre[id]]);
+  const rot = Object.fromEntries(filas.map(([id, n]) => [id, n]));
+  const selector = r.horas.length > 1;
   return `<section class="pv-pegas" aria-labelledby="pegas-tit" data-libres="${p.libres}" style="--n:${r.horas.length}">
       <h3 id="pegas-tit">Dónde y cuándo hay pegas</h3>
       <p class="pv-pegas__frase">${esc(frasePegas(p, ids, nombre, r))}</p>
       <div class="pv-pegas__crono">
-        <span class="pv-pegas__etq" id="pegas-ver">Ver la montaña a las</span>
+        ${selector ? `<span class="pv-pegas__etq" id="pegas-ver">Ver la montaña a las</span>
         <div class="pv-horas" role="group" aria-labelledby="pegas-ver">${r.horas.map(h =>
-          `<button type="button" data-i="${h.i}" aria-pressed="${h.i === iSel}" aria-label="${h.hora} h">${h.hora}</button>`).join('')}</div>
-        ${ids.map(id => `<span class="pv-pegas__sec">${esc(nombre[id])}</span>
+          `<button type="button" data-i="${h.i}" aria-pressed="${h.i === iSel}" aria-label="${h.hora} h">${h.hora}</button>`).join('')}</div>` : ''}
+        ${filas.map(([id, n]) => `<span class="pv-pegas__sec">${esc(n)}</span>
         <div class="pv-pegas__pista"><i class="pv-pegas__sel" aria-hidden="true"></i>${p.tramos[id].length
-          ? p.tramos[id].map(t => barra(id, t)).join('')
+          ? p.tramos[id].map(t => barra(id, t, rot)).join('')
           : `<span class="pv-pegas__bien">${iconoEstado('abierto', 13)}Todo bien</span>`}</div>`).join('')}
       </div>
     </section>`;

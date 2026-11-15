@@ -204,15 +204,23 @@ const ModelosPantalla = (() => {
     }
     const horas = Math.round((h.length - desde) * st.doc.paso_h);
     const frases = [];
-    if (tmin != null) frases.push(`Entre <b>${num(tmin, 0)} °C</b> (${dia(h[imin]).toLowerCase()} a las ${hora(h[imin])}) y <b>${num(tmax, 0)} °C</b> (${dia(h[imax]).toLowerCase()} a las ${hora(h[imax])}).`);
+    // Tres datos y ningún paréntesis (revisión del 14-nov, punto 12): a qué
+    // hora es cada extremo ya lo dice el gráfico de debajo.
+    if (tmin != null) frases.push(`Entre <b>${num(tmin, 0)} °C</b> y <b>${num(tmax, 0)} °C</b>.`);
     if (total >= 0.2) {
       const cm = nieve * 1.0; // 10:1, estimación de manual
       // Cada barra es la precipitación del intervalo que TERMINA a su hora,
       // así que la primera empieza un paso antes. El total es aproximado:
       // suma medianas de modelos cuyos intervalos son de 3 y de 6 h.
       const ini = new Date(new Date(h[inicioP]).getTime() - st.doc.paso_h * 36e5).toISOString();
-      frases.push(`Precipitación desde ${conArticulo(ini)} a las ${hora(ini)} hasta ${conArticulo(h[finP])} a las ${hora(h[finP])}: <b>≈ ${num(total, total < 10 ? 1 : 0)} mm</b>` +
-        (nieve >= 0.2 ? `, de los que ${num(nieve, 1)} caen como nieve <span class="mo-est">≈ ${num(cm, 0)} cm, estimado</span>.` : `, en forma de lluvia o aguanieve a esta cota.`));
+      const cuando = dia(ini) === dia(h[finP])
+        ? `${conArticulo(ini)} de ${hora(ini)} a ${hora(h[finP])}`
+        : `de ${conArticulo(ini)} a las ${hora(ini)} a ${conArticulo(h[finP])} a las ${hora(h[finP])}`;
+      const mm = `<b>≈ ${num(total, total < 10 ? 1 : 0)} mm</b>`;
+      const est = `<span class="mo-est">≈ ${num(cm, 0)} cm de nieve, estimado</span>`;
+      frases.push(nieve < 0.2 ? `Lluvia o aguanieve a esta cota, ${mm}, ${cuando}.`
+        : nieve >= total - 0.05 ? `Nieve, ${mm} (${est}), ${cuando}.`
+        : `Precipitación, ${mm}, ${cuando}; parte como nieve (${est}).`);
     } else {
       frases.push('Sin precipitación apreciable.');
     }

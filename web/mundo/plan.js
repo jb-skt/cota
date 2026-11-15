@@ -11,7 +11,7 @@
 
 import { cargar, indiceDeHora, PILOTO } from './datos.js';
 import { normaliza } from './meteo.js';
-import { pintaRuta, ENTRADAS, NIVELES_ESQUI, ORDEN } from './ruta.js';
+import { pintaRuta, ENTRADAS, NIVELES_ESQUI, ORDEN, ABRE, CIERRA } from './ruta.js';
 import * as ui from './ui.js';
 import { vigencia, paraRuta } from './parte.js';
 
@@ -36,6 +36,7 @@ const plan = {
   desdeMin: null,      // null: la hora de apertura (o ahora, si es hoy)
   durMin: null,        // null: hasta el cierre
   sinNegras: !!prefs.sinNegras,
+  sinComida: !!prefs.sinComida,
   zonas: Array.isArray(prefs.zonas) ? prefs.zonas.filter(z => ORDEN.includes(z)) : [],
 };
 
@@ -50,10 +51,13 @@ function leeURL() {
   plan.inicio = vale('aparco', ENTRADAS.map(e => e.id)) ?? plan.inicio;
   plan.nivel = vale('nivel', NIVELES_ESQUI.map(n => n.id)) ?? plan.nivel;
   plan.objetivo = vale('plan_alt', ['A', 'B', 'C']) ?? plan.objetivo;
-  plan.desdeMin = aMin(q.get('plan_desde')) ?? plan.desdeMin;
+  // Una hora fuera del horario de la estación no vale: se ignora.
+  const desde = aMin(q.get('plan_desde'));
+  if (desde != null && desde >= ABRE && desde < CIERRA) plan.desdeMin = desde;
   const dur = Number(q.get('plan_dur'));
   if (Number.isInteger(dur) && dur >= 30 && dur <= 8 * 60) plan.durMin = dur;
   if (q.has('plan_sin_negras')) plan.sinNegras = q.get('plan_sin_negras') === '1';
+  if (q.has('plan_sin_comer')) plan.sinComida = q.get('plan_sin_comer') === '1';
   if (q.has('plan_zonas')) plan.zonas = q.get('plan_zonas').split(',').filter(z => ORDEN.includes(z));
   const etapa = Number(q.get('etapa'));
   if (Number.isInteger(etapa) && (etapa > 0 || etapa === -1)) plan.sel = etapa;   // -1: todos cerrados
@@ -69,6 +73,7 @@ function escribeURL() {
   pon('plan_desde', plan.desdeMin == null ? null : aHora(plan.desdeMin));
   pon('plan_dur', plan.durMin == null ? null : String(plan.durMin));
   pon('plan_sin_negras', plan.sinNegras ? '1' : null);
+  pon('plan_sin_comer', plan.sinComida ? '1' : null);
   pon('plan_zonas', plan.zonas.length ? plan.zonas.join(',') : null);
   pon('etapa', plan.sel ? String(plan.sel) : null);
   // La demostración del parte (?demo=parte) se conserva al cambiar opciones.
@@ -76,6 +81,32 @@ function escribeURL() {
   const qs = q.toString() ? `?${q}` : '';
   if (qs === location.search) return;
   try { history.replaceState(history.state, '', `${location.pathname}${qs}`); } catch { /* igual */ }
+}
+
+/** El enlace para compartir lo dice todo. El de la barra de direcciones calla
+ *  lo que coincide con lo habitual, y quien lo abría con otro nivel u otro
+ *  aparcamiento guardados veía un plan distinto del que le habían enviado. */
+function enlaceCompleto(fecha, desdeMin) {
+  const q = new URLSearchParams({
+    dia: fecha, aparco: plan.inicio, nivel: plan.nivel, plan_alt: plan.objetivo, plan_desde: aHora(desdeMin),
+    plan_sin_negras: plan.sinNegras ? '1' : '0', plan_sin_comer: plan.sinComida ? '1' : '0', plan_zonas: plan.zonas.join(','),
+  });
+  if (plan.durMin != null) q.set('plan_dur', String(plan.durMin));
+  return `${location.origin}${location.pathname}?${q}`;
+}
+
+async function comparte({ fecha, desdeMin, aviso }) {
+  const url = enlaceCompleto(fecha, desdeMin);
+  if (navigator.share) {
+    try { await navigator.share({ title: document.title, url }); return; }
+    catch (e) { if (e.name === 'AbortError') return; /* si no, se copia */ }
+  }
+  try {
+    await navigator.clipboard.writeText(url);
+    aviso('Enlace copiado.');
+  } catch {
+    window.prompt('Copia el enlace del plan:', url);
+  }
 }
 
 /** La lámina del relieve a mediodía: fondo del mapa del recorrido. */
@@ -96,7 +127,7 @@ async function inicia() {
     cont.innerHTML = `<p class="pv-nota">No se han podido cargar las pistas y la previsión (${e.message}).</p>`;
     return;
   }
-  const doc = paquete.prevision;
+  let doc = paquete.prevision;
   if (!doc) {
     cont.innerHTML = '<p class="mu-sindato">Sin previsión disponible: no hay plan que calcular.</p>';
     return;
@@ -104,6 +135,13 @@ async function inicia() {
   leeURL();
   const lamina = laminaDeMediodia(paquete.laminas);
   let recalcula = false;
+  // Para lectores de pantalla se anuncia sólo el titular del plan: con la
+  // sección entera en directo se leía el plan completo en cada cambio.
+  const estado = $('rutaEstado');
+  const anuncia = () => {
+    const t = cont.querySelector('.rt-res .mu-cap__tit')?.textContent.trim() || '';
+    if (estado && estado.textContent !== t) estado.textContent = t;
+  };
 
   const pinta = () => {
     pintaRuta(cont, doc, paquete.panorama, paquete.pistasSol, normaliza, {
@@ -116,8 +154,10 @@ async function inicia() {
         if (v.inicio) { plan.inicio = v.inicio; guarda('cota.ruta.inicio', v.inicio); }
         if (v.nivel) { plan.nivel = v.nivel; guarda('cota.ruta.nivel', v.nivel); }
         if (v.sel != null) plan.sel = v.sel;
-        for (const k of ['objetivo', 'desdeMin', 'durMin', 'sinNegras', 'zonas']) if (k in v) plan[k] = v[k];
-        if ('sinNegras' in v || 'zonas' in v) guarda('cota.ruta.prefs', JSON.stringify({ sinNegras: plan.sinNegras, zonas: plan.zonas }));
+        for (const k of ['objetivo', 'desdeMin', 'durMin', 'sinNegras', 'sinComida', 'zonas']) if (k in v) plan[k] = v[k];
+        if ('sinNegras' in v || 'sinComida' in v || 'zonas' in v) {
+          guarda('cota.ruta.prefs', JSON.stringify({ sinNegras: plan.sinNegras, sinComida: plan.sinComida, zonas: plan.zonas }));
+        }
         recalcula = !!v.recalcula;
         escribeURL();
         pinta();
@@ -125,13 +165,33 @@ async function inicia() {
       },
       // El plan se calcula aparte (ruta_calculo.js): cuando llega, se pinta.
       alListo: pinta,
+      alCompartir: comparte,
       // «Ver en la montaña»: la portada a esa hora.
       alVerHora: i => { location.href = `./?hora=${encodeURIComponent(doc.horas[i])}#hero`; },
     });
+    anuncia();
   };
   pinta();
   escribeURL();
   ui.teclasDeGrupo(document);
+
+  // Al volver a la pestaña (el teléfono en el bolsillo, la página abierta
+  // desde ayer) la hora ha cambiado y puede haber previsión nueva: se vuelve
+  // a pintar y, pasada media hora, se piden los datos otra vez.
+  const CADUCA_MS = 30 * 60 * 1000;
+  let cargado = Date.now(), recargando = false;
+  document.addEventListener('visibilitychange', async () => {
+    if (document.hidden || recargando) return;
+    if (Date.now() - cargado > CADUCA_MS) {
+      recargando = true;
+      try {
+        const nuevo = await cargar(PILOTO);
+        if (nuevo.prevision) { paquete = nuevo; doc = nuevo.prevision; cargado = Date.now(); }
+      } catch { /* sin conexión: se queda la que había */ }
+      recargando = false;
+    }
+    pinta();
+  });
 }
 
 inicia();

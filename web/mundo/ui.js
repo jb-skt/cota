@@ -131,11 +131,11 @@ export function sello(origen) {
 
 /* ---------------------------------------------- estado del dato (píldora) */
 
-export function pintaEstado(el, doc, cuando) {
+export function pintaEstado(el, doc, cuando, vieja = false) {
   const demo = doc.origen === 'demo';
-  el.className = 'mu-estado' + (demo ? ' mu-estado--demo' : '');
+  el.className = 'mu-estado' + (demo ? ' mu-estado--demo' : vieja ? ' mu-estado--vieja' : '');
   el.innerHTML = `<div class="mu-estado__t"><i></i>${
-    demo ? 'Escenario simulado' : 'Previsión'}</div>
+    demo ? 'Escenario simulado' : vieja ? 'Sin actualizar' : 'Previsión'}</div>
     <div class="mu-estado__s">${esc(cuando)}</div>`;
 }
 
@@ -216,7 +216,7 @@ export function pintaResumenes(cont, pano, estado, luz, sel, parte = null) {
         aria-controls="panelSector">
         <span class="mu-res__cab"><span class="mu-res__nom" translate="no">${esc(s.nombre)}</span>${natur}</span>
         <span class="mu-res__met">${iconoLineal(iconoSector(sec, luz.esNoche), 22)}
-          <b>${temp}</b><span>${miles(a.m)} m</span></span>
+          <b>${temp}</b><span>a ${miles(a.m)} m</span></span>
         <span class="mu-res__cond">${esc(sec.titular)}</span>
         <span class="mu-res__det">${esc(a.viento_cat.texto)}, visibilidad ${esc(a.visibilidadCat.texto.toLowerCase())}</span>
         ${lineaParte(parte?.[s.id])}
@@ -240,8 +240,10 @@ export function pintaChipsSector(cont, pano, estado, luz, sel, parte = null) {
       aria-controls="panelSector">
       <span class="mu-chip-sec__nom" translate="no">${esc(s.nombre)}</span>
       <span class="mu-chip-sec__met">${iconoLineal(iconoSector(sec, luz.esNoche), 20)}<b>${temp}</b>
-        <small>${String(a.m).replace(/\B(?=(\d{3})+(?!\d))/g, '.')} m</small></span>
+        <small>a ${String(a.m).replace(/\B(?=(\d{3})+(?!\d))/g, '.')} m</small></span>
       <span class="mu-chip-sec__cond">${esc(sec.titular)}</span>
+      <span class="mu-chip-sec__det">${esc(a.viento_cat.texto)}${a.visibilidadCat.nivel != null && a.visibilidadCat.nivel < 3
+        ? `, visibilidad ${esc(a.visibilidadCat.texto.toLowerCase())}` : ''}</span>
       ${parte?.[s.id]?.vig?.apertura ? `<span class="mu-chip-sec__parte mu-estado-txt--${parte[s.id].estado}">${iconoEstado(parte[s.id].estado, 13)}${ETQ[parte[s.id].estado]}, ${parte[s.id].remontes.abiertos}/${parte[s.id].remontes.total} rem.</span>` : ''}
     </button>`;
   }).join('');

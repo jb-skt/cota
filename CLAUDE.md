@@ -214,6 +214,55 @@ meteorológico), `docs/PARTE.md` (el parte de Baqueira, preparado y sin conectar
   archiva en la rama `verificacion`; `medicion/verificacion_meteoaran.py`
   mide las dos cotas de nieve. Medido: COTA la pone ~340 m más alta; la XEMA
   no decide quién acierta.
+- **Repaso completo de la web** (2026-11-15, lo pidió Javier: «versión final
+  de uso»; dejó a criterio las decisiones pendientes). **Sin cobertura**:
+  `web/sw.js` guarda lo que se pide al propio dominio y lo devuelve si la red
+  falla o tarda más de 6 s; siempre la red primero, así un despliegue se ve a
+  la primera (medido con Playwright sin red: portada, plan y modelos cargan).
+  `mundo/conexion.js` lo registra en todas las páginas y pone la franja «Sin
+  conexión» bajo la cabecera. **Previsión sin actualizar**: pasadas 13 h la
+  píldora del hero dice «Datos de hace…» con rombo ámbar (`ui.js →
+  pintaEstado`). **Pegas**: si los cuatro sectores dicen lo mismo, una sola
+  fila «Toda la estación» (matiza la fila por sector del 14-nov: eran cuatro
+  iguales); con una sola hora por delante, sin selector de hora. **Modelos**:
+  la frase de las próximas horas, sin paréntesis de horas. Enlace «Saltar al
+  contenido» y `main#contenido` en todas las páginas, pie con fuentes en el
+  Plan, `web/404.html` y la copia sin conexión anotada en la política de
+  privacidad. Franja «Cómo se hace esta previsión»: se queda. Propuesto y sin
+  hacer porque el libro no lo define: barra de navegación inferior en el
+  teléfono (el menú de siete entradas sigue recorriéndose de lado).
+  Trampa: con `python -m http.server` el navegador guarda las páginas un
+  rato; en Vercel no (`max-age=0`).
+- **Portada: qué es COTA, a la vista** (2026-11-15, lo pidió Javier: que se
+  entienda la propuesta y lo que la distingue sin inundar). Subtítulo del
+  hero «Previsión propia por sector: cima, media ladera y base». Franja
+  «Cómo se hace esta previsión» entre el sector y «El día» (`#propuesta`,
+  `mundo/propuesta.js`): por sector y cota, 3 modelos en 1 previsión y el
+  acierto medido, que sale de `datos/acierto.json` y no se enseña si no se
+  lee o si aún no hay días suficientes. Tarjetas de sector: «2° a 2.506 m» y,
+  en el teléfono, el viento «en cristiano» (y la visibilidad si no es buena),
+  que sólo estaban en escritorio. En el teléfono la píldora dice «Actualizada
+  hace…» en vez de «Previsión». Las cajas del hero ya no tapan el subtítulo a
+  1.024 px. Matiza lo del mismo día («cómo se hace la previsión está en
+  Modelos»); Javier lo dejó a criterio y se queda.
+- **Plan del día, revisión de uso y de código** (2026-11-15, lo pidió Javier):
+  en el teléfono el formulario ocupaba la primera pantalla; ahora se ven el
+  día, lo elegido en una línea con «Cambiar» y el plan (`ruta.js →
+  configAbierta`; en escritorio, el formulario entero como antes). Horas en
+  listas de cuarto de hora en vez del campo de hora (que avisaba a media
+  escritura); el foco vuelve al control tras repintar (`focoDe`); sólo se
+  anuncia el titular (`#rutaEstado`). «Sin pausa para comer» (`sinComida`,
+  `plan_sin_comer`), «Compartir este plan» con un enlace que lo dice todo
+  (`plan.js → enlaceCompleto`; el de la barra calla lo habitual y otro
+  navegador enseñaba otro plan), marcas del mapa pulsables, criterio plegado
+  en «Cómo se calcula el plan», titular sin repetir la tarjeta, hora de
+  llegada al coche en el resumen. Arreglos: la pausa para comer alargaba el
+  plan más allá de la hora de acabar (de 10 a 14 salía hasta las 14:36); hoy
+  el formulario podía enseñar una hora de inicio ya pasada; un fallo del
+  cálculo dejaba la página en «Calculando»; «Rabadá BIS;Rabadá baby». Al
+  volver a la pestaña se repinta y, pasada media hora, se recargan los datos.
+  Pruebas nuevas: `tests/plan_dia.test.mjs` (12, los requisitos del plan
+  sobre los datos publicados; ~45 s).
 - **Limpieza del código** (2026-11-15, lo pidió Javier: «seamos pulcros»):
   fuera lo que ya no estaba en marcha. Web: `ahora.js`, la tira de días y la
   tabla plegable de la previsión, `precalculaRuta` (el plan ya no está en la
@@ -359,6 +408,7 @@ cd ~/Downloads/meteo-esqui
 python3 -m http.server 8420 --directory web        # servir la web → http://localhost:8420/
 .venv/bin/python -m unittest discover -s tests -t . # tests
 node --test tests/travesia_ruta.test.mjs              # lógica de Planifica tu travesía
+node --test tests/plan_dia.test.mjs                   # requisitos del plan del día (~45 s)
 node ver_mundo.js                                    # prueba visual (con el servidor arriba)
 ./actualiza.sh                                       # previsión fresca en local
 gh workflow run prevision.yml --repo jb-skt/cota     # actualizar y publicar ya

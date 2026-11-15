@@ -30,6 +30,7 @@
 <meta name="twitter:card" content="summary_large_image">
 </head>
 <body>
+<a class="mu-salta" href="#contenido">Saltar al contenido</a>
 
 <header class="mu-cabecera">
   <a class="mu-marca" href="./" aria-label="COTA, volver a la estación">
@@ -78,7 +79,7 @@
      ver export_modelos.py y docs/COTA_MOUNTAIN_MODEL.md §5.8. Fuera de la
      portada desde el 2026-10-26: es transparencia, no lo que se mira antes
      de subir. -->
-<main>
+<main id="contenido" tabindex="-1">
   <section class="mu-modelos" id="modelos" aria-label="Modelos meteorológicos" data-cota-modelos></section>
   <aside class="mu-publi" data-publi="modelos-final" hidden aria-label="Publicidad"></aside>
 </main>
@@ -89,6 +90,7 @@
 
 <script src="modelos.js" defer></script>
 <script type="module" src="mundo/estacion.js"></script>
+<script type="module" src="mundo/conexion.js"></script>
 <script type="module" src="mundo/publicidad.js"></script>
 </body>
 </html>

@@ -1,0 +1,137 @@
+// El plan del día (web/mundo/ruta.js → calculaRuta) tiene que cumplir lo que
+// pidió Javier, sea cual sea la previsión: el principiante no sale de su
+// sector, nadie repite más de la cuenta, se respeta el horario y lo que se
+// pide evitar, y siempre se vuelve al coche. Se prueba con los datos
+// publicados (web/datos), todos los días, niveles y aparcamientos.
+// Ejecutar: node --test tests/plan_dia.test.mjs
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { cpSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+
+// Los módulos de web/ son ES y el package.json del repo dice CommonJS: se
+// copian a una carpeta temporal marcada como módulo, como en balance.test.mjs.
+const tmp = mkdtempSync(join(tmpdir(), 'cota-plan-'));
+cpSync(new URL('../web/mundo/', import.meta.url), tmp, { recursive: true });
+writeFileSync(join(tmp, 'package.json'), '{"type":"module"}');
+const { calculaRuta, ENTRADAS, NIVELES_ESQUI, ABRE, ULTIMA_SUBIDA, CIERRA } = await import(join(tmp, 'ruta.js'));
+const { normaliza } = await import(join(tmp, 'meteo.js'));
+
+const dato = f => JSON.parse(readFileSync(new URL(`../web/datos/${f}`, import.meta.url)));
+const doc = dato('prevision.json'), sol = dato('pistas_sol.json'), pano = dato('panorama.json');
+const FECHAS = [...new Set(doc.horas.map(h => h.slice(0, 10)))];
+const MARGEN = 20;          // minutos que el plan puede pasar del cierre bajando al coche
+const REPITE_MAX = 5;       // 3, o 5 con condiciones excepcionales
+
+const plan = (fecha, nivel, inicio, mas = {}) =>
+  calculaRuta(doc, pano, sol, normaliza, { fecha, iAhora: 0, nivel, inicio, ...mas });
+const etapas = r => r.items.filter(x => x.tipo === 'etapa');
+const vueltas = r => etapas(r).flatMap(e => e.filas.filter(f => f.tipo === 'bloque').flatMap(b => b.vueltas));
+const difDe = r => vueltas(r).flatMap(v => (v.baja?.d.tramos || []).map(t => sol.tramos[t].dif)).filter(d => d && d !== 'desconocida');
+const cada = fn => { for (const f of FECHAS) for (const n of NIVELES_ESQUI) for (const e of ENTRADAS) fn(f, n, e, `${f} ${n.id} ${e.id}`); };
+
+const planes = new Map();
+cada((f, n, e, k) => planes.set(k, plan(f, n.id, e.id)));
+
+test('hay plan para cada día, nivel y aparcamiento', () => {
+  cada((f, n, e, k) => {
+    const r = planes.get(k);
+    assert.ok(r?.resumen && etapas(r).length, `sin plan: ${k}`);
+    assert.equal(r.items[0].tipo, 'inicio', k);
+    assert.equal(r.items.at(-1).tipo, 'fin', k);
+  });
+});
+
+test('el horario se respeta y se vuelve al coche', () => {
+  cada((f, n, e, k) => {
+    const r = planes.get(k), fin = r.items.at(-1);
+    assert.ok(r.resumen.desde >= ABRE, `${k}: empieza antes de abrir`);
+    assert.ok(!fin.aprox, `${k}: no hay camino de vuelta al coche`);
+    assert.ok(r.resumen.hasta + (fin.min || 0) <= CIERRA + MARGEN + 0.01, `${k}: llega al coche a las ${(r.resumen.hasta + (fin.min || 0)) / 60}`);
+    for (const v of vueltas(r)) assert.ok(v.sube.t <= ULTIMA_SUBIDA + 0.01, `${k}: sube en ${v.sube.r.nombre} después de la última subida`);
+  });
+});
+
+test('las horas del plan no retroceden', () => {
+  cada((f, n, e, k) => {
+    let t = 0;
+    for (const v of vueltas(planes.get(k))) { assert.ok(v.sube.t >= t - 0.01, `${k}: ${v.sube.r.nombre}`); t = v.sube.t; }
+  });
+});
+
+test('el principiante no sale del sector donde aparca ni pisa rojas o negras', () => {
+  for (const f of FECHAS) for (const e of ENTRADAS) {
+    const r = planes.get(`${f} debutante ${e.id}`);
+    assert.deepEqual(r.resumen.orden, [e.sector], `${f} ${e.id}`);
+    for (const v of vueltas(r)) assert.equal(v.sube.r.sector, e.sector, `${f} ${e.id}: sube en ${v.sube.r.nombre}`);
+    assert.deepEqual(difDe(r).filter(d => !['novice', 'easy'].includes(d)), [], `${f} ${e.id}`);
+  }
+});
+
+test('nadie baja por una dificultad que no es de su nivel', () => {
+  cada((f, n, e, k) => {
+    assert.deepEqual([...new Set(difDe(planes.get(k)).filter(d => !n.dif.includes(d)))], [], k);
+  });
+});
+
+test('nadie repite más de la cuenta la misma pista o el mismo remonte', () => {
+  cada((f, n, e, k) => {
+    const usoR = new Map(), usoP = new Map();
+    for (const v of vueltas(planes.get(k))) {
+      usoR.set(v.sube.r.id, (usoR.get(v.sube.r.id) || 0) + 1);
+      for (const nombre of new Set(v.baja?.d.nombres || [])) usoP.set(nombre, (usoP.get(nombre) || 0) + 1);
+    }
+    for (const [id, veces] of usoR) assert.ok(veces <= REPITE_MAX, `${k}: remonte ${id}, ${veces} veces`);
+    for (const [nombre, veces] of usoP) assert.ok(veces <= REPITE_MAX, `${k}: ${nombre}, ${veces} veces`);
+  });
+});
+
+test('«Evitar pistas negras» las quita todas', () => {
+  for (const f of FECHAS) for (const e of ENTRADAS) {
+    const r = plan(f, 'experto', e.id, { sinNegras: true });
+    assert.deepEqual(difDe(r).filter(d => d === 'advanced' || d === 'expert' || d === 'freeride'), [], `${f} ${e.id}`);
+  }
+});
+
+test('la hora de empezar y la duración mandan', () => {
+  const f = FECHAS.at(-1);
+  for (const n of NIVELES_ESQUI) {
+    const r = plan(f, n.id, 'baqueira', { desdeMin: 10 * 60, durMin: 180 });
+    const fin = r.items.at(-1);
+    assert.equal(r.resumen.desde, 600, n.id);
+    assert.ok(r.resumen.hasta + (fin.min || 0) <= 600 + 180 + MARGEN + 0.01, `${n.id}: acaba a las ${r.resumen.hasta / 60}`);
+    assert.ok(!r.items.some(x => x.tipo === 'comida'), `${n.id}: con tres horas no se para a comer`);
+  }
+});
+
+test('la pausa para comer no alarga el plan más allá de la hora de acabar', () => {
+  for (const f of FECHAS) for (const dur of [240, 270, 300]) for (const desde of [10 * 60, 10 * 60 + 30]) {
+    const r = plan(f, 'experto', 'baqueira', { desdeMin: desde, durMin: dur });
+    const fin = r.items.at(-1);
+    assert.ok(r.resumen.hasta + (fin.min || 0) <= desde + dur + MARGEN + 0.01,
+      `${f}, de ${desde / 60} h y ${dur} min: acaba a las ${((r.resumen.hasta + (fin.min || 0)) / 60).toFixed(2)}`);
+  }
+});
+
+test('la pausa para comer se puede quitar', () => {
+  const f = FECHAS.at(-1);
+  const con = plan(f, 'intermedio', 'baqueira'), sin = plan(f, 'intermedio', 'baqueira', { sinComida: true });
+  assert.equal(con.items.filter(x => x.tipo === 'comida').length, 1);
+  assert.equal(sin.items.filter(x => x.tipo === 'comida').length, 0);
+  assert.ok(sin.resumen.subidas >= con.resumen.subidas);
+});
+
+test('sin tiempo antes del cierre no hay plan, y se dice', () => {
+  const r = plan(FECHAS.at(-1), 'intermedio', 'baqueira', { desdeMin: 16 * 60 + 30 });
+  assert.equal(r.items.length, 0);
+  assert.match(r.titular, /no da tiempo/);
+});
+
+test('el Plan C sólo mete itinerarios con nieve nueva y buen tiempo', () => {
+  for (const f of FECHAS) {
+    const r = plan(f, 'experto', 'baqueira', { objetivo: 'C' });
+    assert.ok(r.itinerarios, f);
+    if (!r.itinerarios.aptos) assert.deepEqual(difDe(r).filter(d => d === 'freeride'), [], f);
+  }
+});

@@ -83,6 +83,13 @@ button, a, [role="button"] {
 a { color: inherit; text-decoration: none; }
 input, select, textarea { font-size: 16px; }
 :focus-visible { outline: 2.5px solid var(--senal); outline-offset: 2px; border-radius: 4px; }
+/* Enlace de salto: sólo se ve al llegar con el teclado. */
+.mu-salta { position: absolute; left: 8px; top: -60px; z-index: 200; background: #fff; color: var(--marino); font-weight: 700; font-size: 14px; padding: 10px 14px; border-radius: 8px; box-shadow: 0 4px 18px rgba(7,23,41,.3); }
+.mu-salta:focus { top: calc(8px + env(safe-area-inset-top, 0px)); }
+main:focus { outline: none; }
+/* Sin conexión (conexion.js): franja bajo la cabecera, con palabras. */
+.mu-sinred { margin: 0; padding: 8px var(--gutter); background: #FFF4DB; color: #5C3D05; border-bottom: 1px solid var(--alerta); font-size: 12.5px; font-weight: 650; line-height: 1.35; flex: none; }
+.mu-sinred[hidden] { display: none; }
 .mu-oculto { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
 /* ------------------------------------------------------------- cabecera */
@@ -225,10 +232,13 @@ input, select, textarea { font-size: 16px; }
 .mu-estado__t { display: flex; align-items: center; gap: 7px; font-size: 11.5px; font-weight: 750; }
 .mu-estado__t i { width: 7px; height: 7px; border-radius: 50%; background: #3FD39A; }
 .mu-estado--demo .mu-estado__t i { background: #FF8A4C; }
+.mu-estado--vieja .mu-estado__t i { background: var(--alerta); border-radius: 1px; transform: rotate(45deg); }
+.mu-estado--vieja { border-color: var(--alerta); }
 .mu-estado__s { font-size: 9.5px; color: #AFC6D8; margin-top: 2px; }
 
 /* Resúmenes por sector, repartidos sobre el cielo */
-.mu-resumenes { position: absolute; left: 0; right: 0; top: clamp(86px, 9.4vw, 136px); height: 0; }
+/* Mínimo de 108 px: a 1.024 px de ancho las cajas tapaban el subtítulo. */
+.mu-resumenes { position: absolute; left: 0; right: 0; top: clamp(108px, 9.4vw, 136px); height: 0; }
 /* Componente del libro: «etiqueta de mapa + métrica» (web-float: blanco
    casi opaco, filete blanco, radio 6; métrica en azul señal). */
 .mu-res {
@@ -955,6 +965,25 @@ input, select, textarea { font-size: 16px; }
 .mu-chip-sec__met b { font-size: 20px; font-weight: 500; line-height: 1; color: var(--senal); }
 .mu-chip-sec__met small { font-size: 11px; color: var(--acero); }
 .mu-chip-sec__cond { font-size: 12px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* El viento «en cristiano» (y la visibilidad si no es buena), como en las
+   cajas del escritorio: en el teléfono la tarjeta decía sólo el cielo. */
+.mu-chip-sec__det { font-size: 11.5px; color: var(--piedra); line-height: 1.3; }
+
+/* «Cómo se hace esta previsión»: tres hechos en una franja, sin tarjetas. */
+.mu-prop { padding: 18px var(--gutter) 20px; background: var(--carta); border-bottom: 1px solid var(--linea); }
+.mu-prop__tit { margin: 0 0 10px; font-size: var(--tipo-label); letter-spacing: 1.4px; text-transform: uppercase; font-weight: 800; color: var(--acero); }
+.mu-prop__lista { list-style: none; margin: 0; padding: 0; display: grid; gap: 14px 32px; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); }
+.mu-prop__lista li { display: grid; gap: 3px; align-content: start; min-width: 0; }
+.mu-prop__lista li[hidden] { display: none; }
+.mu-prop__cifra { font-family: var(--fuente-titulo); font-weight: 400; font-size: 20px; line-height: 1.15; letter-spacing: -.2px; color: var(--marino); }
+.mu-prop__txt { font-size: 13.5px; line-height: 1.45; color: var(--piedra); max-width: 46ch; }
+.mu-prop__txt small { display: block; margin-top: 3px; font-size: 12px; color: var(--acero); }
+.mu-prop__txt a { color: var(--senal-texto, #1558C4); font-weight: 600; }
+@media (max-width: 560px) {
+  .mu-prop { padding: 14px var(--gutter) 16px; }
+  .mu-prop__lista { gap: 12px; }
+  .mu-prop__cifra { font-size: 18px; }
+}
 
 .mu-pie {
   background: #04101D; color: #93AEC4; padding: 18px var(--gutter);
@@ -1117,7 +1146,16 @@ input, select, textarea { font-size: 16px; }
 }
 .rt-check:has(input:checked) { border-color: var(--senal); background: var(--hielo); color: var(--marino); }
 .rt-check input { width: 18px; height: 18px; margin: 0; accent-color: var(--senal); }
-@media (pointer: coarse) { .rt-check, .rt-campo input, .rt-campo select { min-height: 44px; } }
+@media (pointer: coarse) { .rt-check, .rt-campo input, .rt-campo select, .rt-ver { min-height: 44px; } }
+/* Lo elegido, en una línea, y «Cambiar»: sólo en el teléfono, donde el
+   formulario entero ocupaba la primera pantalla y el plan quedaba debajo. */
+.rt-elegido { display: none; }
+.rt-opciones > .rt-fila:first-child { border-top: 1px solid var(--linea); }
+.rt-compartido { margin-left: 10px; font-size: 12.5px; color: var(--acero); }
+.rt-criterio { margin-top: 6px; }
+.rt-marca { cursor: pointer; }
+/* Después de «.rt-marca.is-sel circle» y con su mismo peso: la zona de toque no se pinta. */
+.rt-marca circle.rt-marca__toque { fill: transparent; stroke: none; }
 @media (max-width: 639px) {
   /* En el teléfono, la etiqueta encima y cada control a todo el ancho. */
   .rt-config { padding: 2px 14px; }
@@ -1130,6 +1168,18 @@ input, select, textarea { font-size: 16px; }
   .rt-campo { justify-content: space-between; }
   .rt-campo input, .rt-campo select { min-width: 9.5em; }
   .rt-zonas { margin-left: 0; }
+  .rt-elegido {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    padding: 10px 0; border-top: 1px solid var(--linea);
+  }
+  .rt-elegido__t { margin: 0; font-size: 13.5px; line-height: 1.4; color: var(--piedra); }
+  .rt-elegido__b {
+    flex: none; min-height: 44px; padding: 0 14px; border: 1px solid var(--linea); border-radius: 9px;
+    background: var(--carta); color: var(--senal); font-weight: 700; font-size: 13.5px;
+  }
+  .rt-elegido__b:active { transform: scale(.97); }
+  .rt-config:not(.is-abierta) .rt-opciones { display: none; }
+  .rt-config { margin-bottom: 20px; }
 }
 .rt-res { margin-bottom: 14px; }
 .rt-alt { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 4px 0 14px; }
@@ -1177,6 +1227,11 @@ input, select, textarea { font-size: 16px; }
   .mu-hero__txt h1 { font-size: clamp(26px, 8vw, 32px); letter-spacing: -1px; }
   .mu-estado { max-width: none; padding: 5px 9px; }
   .mu-estado__t { white-space: nowrap; font-size: 11px; }
+  /* En el teléfono la píldora dice cuándo se actualizó, que es lo que da
+     confianza: «Previsión» a secas no decía nada (aquí todo es previsión). */
+  .mu-estado:not(.mu-estado--demo) .mu-estado__t { font-size: 0; gap: 0; }
+  .mu-estado { display: flex; align-items: center; gap: 6px; }
+  .mu-estado__s { display: block; margin: 0; font-size: 11px; font-weight: 700; color: #fff; white-space: nowrap; }
 }
 
 /* Sector elegido, como sección de la página (ui.js → pintaPanel). Antes era

@@ -17,6 +17,7 @@
 <link rel="apple-touch-icon" href="icono-180.png">
 </head>
 <body>
+<a class="mu-salta" href="#contenido">Saltar al contenido</a>
 
 <header class="mu-cabecera">
   <a class="mu-marca" href="./" aria-label="COTA, volver a la estación">
@@ -60,7 +61,7 @@
   </div>
 </header>
 
-<main class="mu-legal">
+<main id="contenido" tabindex="-1" class="mu-legal">
   <header class="mu-cap">
     <p class="mu-cap__kick">Privacidad</p>
     <h1 class="mu-cap__tit">Política de privacidad</h1>
@@ -90,10 +91,11 @@
         <tr><td>Mensaje de bienvenida cerrado</td><td>No volver a enseñártelo</td><td>Hasta que borres los datos del navegador</td></tr>
         <tr><td>Nivel, punto de salida y preferencias del plan del día</td><td>Recordar tu plan</td><td>Hasta que borres los datos del navegador</td></tr>
         <tr><td>Hora de salida, ritmo, recorrido y fondo del mapa de «Planifica tu travesía»</td><td>Recordar tu travesía</td><td>Hasta que borres los datos del navegador</td></tr>
+        <tr><td>Copia de las páginas y de la última previsión descargada</td><td>Que la web funcione sin cobertura</td><td>Hasta que borres los datos del navegador</td></tr>
         <tr><td>Estación elegida en el buscador</td><td>Mantenerla al pasar de una página a otra</td><td>Hasta que cierres la pestaña</td></tr>
       </tbody>
     </table>
-    <p>Son datos de almacenamiento local, no cookies, y son estrictamente necesarios para lo que pides: por eso no hace
+    <p>Son datos de almacenamiento local y una copia de la propia web, no cookies, y son estrictamente necesarios para lo que pides: por eso no hace
       falta tu consentimiento. Puedes borrarlos cuando quieras desde los ajustes de tu navegador.</p>
   </section>
 
@@ -141,5 +143,6 @@
 </footer>
 
 <script type="module" src="mundo/estacion.js"></script>
+<script type="module" src="mundo/conexion.js"></script>
 </body>
 </html>

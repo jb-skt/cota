@@ -29,6 +29,7 @@
 <meta name="twitter:card" content="summary_large_image">
 </head>
 <body>
+<a class="mu-salta" href="#contenido">Saltar al contenido</a>
 
 <header class="mu-cabecera">
   <a class="mu-marca" href="#" aria-label="COTA, inicio">
@@ -85,7 +86,7 @@
 </section>
 
 
-<main>
+<main id="contenido" tabindex="-1">
   <section class="mu-hero" id="hero">
     <div class="mu-escena-wrap" id="escenaWrap" data-modo="ajustar">
       <div class="mu-escena" id="escena">
@@ -109,7 +110,7 @@
       <div class="mu-hero__txt">
         <p class="mu-eyebrow">El tiempo cambia con la cota</p>
         <h1><span id="nombreEstacion">Baqueira Beret</span> <em id="cuandoTit">ahora</em></h1>
-        <p class="mu-hero__sub">Viento, visibilidad y nieve por sector</p>
+        <p class="mu-hero__sub">Previsión propia por sector: cima, media ladera y base</p>
       </div>
       <div class="mu-estado" id="estadoDatos"></div>
       <div class="mu-resumenes" id="resumenes"></div>
@@ -198,6 +199,19 @@
        ventana flotante: al pulsar la tarjeta la página baja hasta aquí. -->
   <section class="mu-sector mu-panel" id="panelSector" hidden aria-labelledby="panelTitulo" tabindex="-1"></section>
 
+  <!-- Lo que distingue a COTA, en tres hechos (mundo/propuesta.js). El
+       acierto se rellena con lo medido; si no se puede leer, no sale. -->
+  <section class="mu-prop" id="propuesta" aria-labelledby="propTit">
+    <h2 class="mu-prop__tit" id="propTit">Cómo se hace esta previsión</h2>
+    <ul class="mu-prop__lista">
+      <li><b class="mu-prop__cifra">Por sector y por cota</b>
+        <span class="mu-prop__txt">Cada sector, a tres altitudes: arriba y abajo no hace el mismo tiempo.</span></li>
+      <li><b class="mu-prop__cifra">3 modelos, 1 previsión</b>
+        <span class="mu-prop__txt">GFS, IFS e ICON-EU, corregidos a la altitud real de cada punto.</span></li>
+      <li id="propAcierto" hidden></li>
+    </ul>
+  </section>
+
   <!-- Orden de lectura de quien va a esquiar: qué tal está el día y cuándo
        subir; las próximas horas en su cota; sector a sector; qué dicen los
        modelos; y el inventario de pistas al final. -->
@@ -228,6 +242,8 @@
 
 <script type="module" src="mundo/main.js"></script>
 <script type="module" src="mundo/estacion.js"></script>
+<script type="module" src="mundo/conexion.js"></script>
 <script type="module" src="mundo/publicidad.js"></script>
+<script type="module" src="mundo/propuesta.js"></script>
 </body>
 </html>

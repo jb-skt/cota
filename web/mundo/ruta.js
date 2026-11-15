@@ -498,7 +498,7 @@ const gemelos = (a, b) => a.id === b.id || (metros(a.base, b.base) <= 250 && met
  * @returns {{ regimen, items, titular, nivel }} o null si no hay día.
  */
 export function calculaRuta(doc, pano, sol, normaliza,
-  { fecha, iAhora, nivel, inicio, afluencia, objetivo = 'A', desdeMin = null, durMin = null, sinNegras = false, zonas = [],
+  { fecha, iAhora, nivel, inicio, afluencia, objetivo = 'A', desdeMin = null, durMin = null, sinNegras = false, sinComida = false, zonas = [],
     cierres = null }) {
   // Restricciones obligatorias: nivel (y negras fuera si se pide), horario,
   // duración, tipo de remonte, volver al coche. Criterio que se optimiza:
@@ -669,7 +669,7 @@ export function calculaRuta(doc, pano, sol, normaliza,
   // padre): copiar el recorrido entero en cada hijo hacía la búsqueda lenta.
   // Con menos de cuatro horas no se para a comer.
   pon({ t: t0, en: parking.id, sector: parking.sector, pts: 0, usoR: {}, usoP: {}, sect: bit(parking),
-        comido: t0 >= 12 * 60 + 30 || CIERRA_P - t0 < 240, pasos: null });
+        comido: sinComida || t0 >= 12 * 60 + 30 || CIERRA_P - t0 < 240, pasos: null });
   const finales = [];
   for (let w = Math.floor(t0 / VENTANA); w <= Math.floor((CIERRA_P + 120) / VENTANA); w++) {
     const lista = ventanas.get(w);
@@ -683,8 +683,10 @@ export function calculaRuta(doc, pano, sol, normaliza,
     }
     const haz = [...mejor.values()].sort((a, b) => b.pts - a.pts).slice(0, ANCHO);
     for (const s of haz) {
-      // Comer: a partir de la 13:15, una hora, donde se esté.
-      if (!s.comido && s.t >= 13 * 60 + 15 && s.t <= 14 * 60 + 30) {
+      // Comer: a partir de la 13:15, una hora, donde se esté. Sólo si después
+      // queda alguna subida: una pausa al final alargaba el plan una hora
+      // más allá de la hora de acabar elegida (de 10 a 14 salía hasta las 14:36).
+      if (!s.comido && s.t >= 13 * 60 + 15 && s.t <= 14 * 60 + 30 && s.t + 60 <= ULTIMA_P) {
         pon({ ...s, t: s.t + 60, comido: true, pasos: { p: { tipo: 'comida', t: s.t }, ant: s.pasos } });
         continue;
       }
@@ -818,7 +820,7 @@ export function calculaRuta(doc, pano, sol, normaliza,
       .flatMap(p => p.d.tramos.map(t => g.pistaDe.get(t)).filter(p => p?.dificultad === 'freeride').map(p => p.nombre)))];
   }
   return { regimen: reg, items: final, nivel: nv, itinerarios,
-           titular: titular(etapas.filter(e => !e.traslado), reg, subidas, distintas),
+           titular: titular(etapas.filter(e => !e.traslado), reg),
            resumen: { subidas, distintas, km: metrosBajados / 1000, orden, desde: t0, hasta: elegido.t,
                       minEsqui: Math.round(elegido.pasos.filter(p => p.tipo === 'baja').reduce((a, p) => a + p.min, 0)) } };
 }
@@ -939,7 +941,7 @@ function porQue(b, reg, anterior) {
   return t;
 }
 
-function titular(bloques, reg, subidas, distintas) {
+function titular(bloques, reg) {
   if (!bloques.length) return '';
   const vientos = Object.values(reg.viento).filter(v => v.transporte && v.de != null);
   let regTxt;
@@ -952,10 +954,9 @@ function titular(bloques, reg, subidas, distintas) {
       : reg.id === 'primavera' ? 'Día de nieve primavera: sigue al sol.'
       : 'Día frío: la nieve aguanta todo el día; mandan el sol y el viento.';
   }
-  const sectores = [];
-  for (const b of bloques) if (sectores.at(-1) !== b.sector) sectores.push(b.sector);
-  const recorrido = sectores.length === 1 ? `Todo el día en ${NOMBRE_SECTOR[sectores[0]]}` : sectores.map(s => NOMBRE_SECTOR[s]).join(' → ');
-  return `${regTxt} ${recorrido}: ${subidas} subidas y ${distintas} pistas distintas.`;
+  // El recorrido, las subidas y las pistas van en la tarjeta de debajo: el
+  // titular dice sólo qué día hace (guía editorial: nada dos veces).
+  return regTxt;
 }
 
 /* --------------------------------------------------------------- pintado */
@@ -964,8 +965,11 @@ function titular(bloques, reg, subidas, distintas) {
 const DIF = { novice: 'verde', easy: 'azul', intermediate: 'roja', advanced: 'negra', expert: 'negra', freeride: 'itinerario' };
 const DIF_TXT = { novice: 'verde', easy: 'azul', intermediate: 'roja', advanced: 'negra', expert: 'negra, muy difícil', freeride: 'itinerario, sin pisar' };
 const minutos = m => `${Math.max(1, Math.round(m))} min`;
+const duracion = m => (m < 60 ? `${Math.round(m)} min` : `${Math.floor(m / 60)} h${Math.round(m % 60) ? ` ${Math.round(m % 60)} min` : ''}`);
+// OpenStreetMap junta con «;» dos pistas que comparten trazado.
+const nombrePista = n => String(n ?? '').split(';').map(x => x.trim()).filter(Boolean).join(' y ');
 
-const pistaHtml = x => `<span class="rt-pp"><i class="mu-dif__p mu-dif__t--${DIF[x.dif] || 'sin'}" aria-hidden="true"></i>${esc(x.nombre)}</span>`;
+const pistaHtml = x => `<span class="rt-pp"><i class="mu-dif__p mu-dif__t--${DIF[x.dif] || 'sin'}" aria-hidden="true"></i>${esc(nombrePista(x.nombre))}</span>`;
 const sinEnlaces = l => (l.some(x => x.nombre !== 'enlace') ? l.filter(x => x.nombre !== 'enlace') : l);
 
 function textoPasos(pasos) {
@@ -1015,7 +1019,7 @@ function mapa(pano, sol, ruta, sel, lamina) {
     let a = cimaRem(e.remonte);
     for (const prev of anclas) if (a && prev && Math.hypot(a[0] - prev[0], a[1] - prev[1]) < 30) a = [a[0] + 38, a[1]];
     anclas.push(a);
-    return a ? `<g class="rt-marca${sel === e.n ? ' is-sel' : ''}" data-n="${e.n}" transform="translate(${a[0]} ${a[1]})"><circle r="17"/><text dy="6">${e.n + 1}</text></g>` : '';
+    return a ? `<g class="rt-marca${sel === e.n ? ' is-sel' : ''}" data-n="${e.n}" transform="translate(${a[0]} ${a[1]})"><circle class="rt-marca__toque" r="34"/><circle r="17"/><text dy="6">${e.n + 1}</text></g>` : '';
   }).join('');
   const p0 = baseRem(ruta.items[0].parking);
   const parking = p0 ? `<g class="rt-parking" transform="translate(${p0[0]} ${p0[1]})"><rect x="-15" y="-15" width="30" height="30" rx="6"/><text dy="6">P</text></g>` : '';
@@ -1073,7 +1077,7 @@ function itemHtml(x, sel) {
   const simbolo = NIVELES[est.clase === 'buena' ? 0 : est.clase === 'mala' ? 2 : 1].simbolo;
   const pistas = e.pistas.map(p => `<li>
       <i class="mu-dif__p mu-dif__t--${DIF[p.dificultad] || 'sin'}" aria-hidden="true"></i>
-      <span class="rt-pista__n">${esc(p.nombre)}</span>
+      <span class="rt-pista__n">${esc(nombrePista(p.nombre))}</span>
       <span class="rt-pista__d">${esc(DIF_TXT[p.dificultad] || '')}, ${p.z_alta}→${p.z_baja} m, cara ${cara(p.orientacion)}${p.bosque >= 0.3 ? ', bosque' : ''}</span>
       <span class="rt-pista__s" title="Horas de sol directo en la salida de la pista con cielo despejado">☀ ${hhmm(p.horasSol.entra)}–${hhmm(p.horasSol.sale)}</span>
     </li>`).join('');
@@ -1115,7 +1119,7 @@ function guardaPlan(clave, ruta) {
 
 const claveDe = (doc, fecha, iAhora, nivel, inicio, afluencia, x = {}) =>
   [doc.generado_en, fecha, iAhora, nivel, inicio, afluencia?.generado_en,
-   x.objetivo || 'A', x.desdeMin ?? '', x.durMin ?? '', x.sinNegras ? 1 : 0, (x.zonas || []).join(','),
+   x.objetivo || 'A', x.desdeMin ?? '', x.durMin ?? '', x.sinNegras ? 1 : 0, x.sinComida ? 1 : 0, (x.zonas || []).join(','),
    x.cierres?.firma ?? ''].join('|');
 /** Las opciones del plan que no son día, nivel ni aparcamiento. */
 /** El parte sólo vale para su día: los demás días el plan supone todo
@@ -1123,7 +1127,7 @@ const claveDe = (doc, fecha, iAhora, nivel, inicio, afluencia, x = {}) =>
  *  rotulado «Simulado», como sin nieve. */
 const cierresDe = (op, fecha) => (op.parte && op.parte.fecha === fecha && !op.parte.estacionCerrada ? op.parte.cierres : null);
 const extras = (op, fecha) => ({ objetivo: op.objetivo || 'A', desdeMin: op.desdeMin ?? null, durMin: op.durMin ?? null,
-                                 sinNegras: !!op.sinNegras, zonas: op.zonas || [], cierres: cierresDe(op, fecha) });
+                                 sinNegras: !!op.sinNegras, sinComida: !!op.sinComida, zonas: op.zonas || [], cierres: cierresDe(op, fecha) });
 
 function trabajador(doc, pano, sol) {
   if (calculador === false || typeof Worker === 'undefined') return null;
@@ -1201,6 +1205,23 @@ const MOVILIDAD = {
 // transición CSS: se pliega el abierto antes de repintar y se despliega el
 // nuevo después.
 const MOVIMIENTO_MS = 220;
+// En el teléfono las opciones van plegadas tras «Cambiar»: lo primero que se
+// ve es el plan (revisión de usabilidad del 2026-11-14, punto 11).
+let configAbierta = false;
+
+/** El repintado rehace los controles: el foco vuelve al que lo tenía. Sin
+ *  esto, quien usa el teclado perdía el sitio en cada cambio. */
+function focoDe(cont) {
+  const a = document.activeElement;
+  if (!a || !cont.contains(a)) return null;
+  if (a.id) return `#${CSS.escape(a.id)}`;
+  for (const k of ['fecha', 'nivel', 'inicio', 'zona', 'objetivo', 'k', 'config', 'recalcula', 'compartir']) {
+    if (k in a.dataset) return `[data-${k}="${CSS.escape(a.dataset[k])}"]`;
+  }
+  return null;
+}
+const devuelveFoco = (cont, sel) => { if (sel) cont.querySelector(sel)?.focus({ preventScroll: true }); };
+
 let despliegaAlPintar = false;
 let plegando = false;
 const sinMovimiento = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -1274,6 +1295,15 @@ export function pintaRuta(cont, doc, pano, sol, normaliza, op) {
     return { id, xo, clave: claveDe(doc, fecha, op.iAhora, op.nivel, op.inicio, op.afluencia, xo) };
   });
   if (op.recalcula) for (const k of [clave, ...otrasAlt.map(o => o.clave)]) { planes.delete(k); fallidas.delete(k); }
+  // Sin Worker, o si el suyo falló, se calcula aquí. Un error no deja la
+  // página a medias: se guarda «sin plan» y se ofrece volver a calcular.
+  const aqui = (k, o) => {
+    let r = null;
+    try { r = calculaRuta(doc, pano, sol, normaliza, o) ?? null; }
+    catch (e) { console.warn('Plan del día:', e); fallidas.add(k); }
+    guardaPlan(k, r);
+    return r;
+  };
   cont.dataset.clave = clave;
   cont.dataset.claveOtra = otrasAlt.map(o => o.clave).join('\n');
   avisar = c => { if (c === null || c === cont.dataset.clave || cont.dataset.claveOtra.split('\n').includes(c)) op.alListo?.(); };
@@ -1287,10 +1317,11 @@ export function pintaRuta(cont, doc, pano, sol, normaliza, op) {
     if (otras[o.id] === undefined && !fallidas.has(o.clave)) {
       const w2 = trabajador(doc, pano, sol);
       if (w2) pide(w2, o.clave, { ...opCalculo, ...o.xo }, false);
-      else { otras[o.id] = calculaRuta(doc, pano, sol, normaliza, { ...opCalculo, ...o.xo }); guardaPlan(o.clave, otras[o.id]); }
+      else otras[o.id] = aqui(o.clave, { ...opCalculo, ...o.xo });
     }
   }
-  if (ruta === undefined && !calculando) { ruta = calculaRuta(doc, pano, sol, normaliza, opCalculo); guardaPlan(clave, ruta); }
+  if (ruta === undefined && !calculando) ruta = aqui(clave, opCalculo);
+  const fallo = !ruta && fallidas.has(clave);
   const bloques = (ruta?.items || []).filter(x => x.tipo === 'etapa' && !x.traslado);
   // -1 = todos cerrados.
   const sel = Math.min(op.sel ?? 0, Math.max(0, bloques.length - 1));
@@ -1323,25 +1354,47 @@ export function pintaRuta(cont, doc, pano, sol, normaliza, op) {
   const r = ruta?.resumen;
   const ahora = partes(doc.horas[op.iAhora]);
   const desdeDefecto = ahora.fecha === fecha ? Math.max(ABRE, Math.ceil((ahora.hora * 60) / 15) * 15) : ABRE;
-  const desde = x.desdeMin ?? desdeDefecto;
+  // Hoy no se empieza antes de ahora, aunque el enlace diga otra hora: lo
+  // que se enseña es lo que se calcula (calculaRuta hace lo mismo).
+  const desde = Math.max(desdeDefecto, x.desdeMin ?? 0);
   // La hora de acabar y la duración son la misma cosa: se guarda la duración.
   const hasta = x.durMin != null ? Math.min(CIERRA, desde + x.durMin) : CIERRA;
   const nombre = id => NOMBRE_SECTOR[id] || id;
+  // Horas de cuarto en cuarto, en listas: no admiten una hora fuera del
+  // horario y avisan del cambio una sola vez (el campo de hora del navegador
+  // avisaba a media escritura y el repintado se llevaba el foco).
+  const cuartos = (a, b, valor) => {
+    const l = [];
+    for (let m = a; m <= b; m += 15) l.push(m);
+    if (!l.includes(valor)) l.push(valor);
+    return l.sort((p, q) => p - q).map(m => `<option value="${m}"${m === valor ? ' selected' : ''}>${hhmm(m)}</option>`).join('');
+  };
+  const ULTIMO_INICIO = 16 * 60;
+  const nivelElegido = NIVELES_ESQUI.find(n => n.id === op.nivel) || NIVELES_ESQUI[1];
+  const entradaElegida = ENTRADAS.find(e => e.id === op.inicio) || ENTRADAS[0];
+  const elegido = [`${nivelElegido.etq}, desde ${entradaElegida.etq}, de ${hhmm(desde)} a ${hhmm(hasta)}`,
+    x.sinNegras && 'sin negras', x.sinComida && 'sin pausa para comer',
+    x.zonas.length && `prefiero ${x.zonas.map(nombre).join(' y ')}`].filter(Boolean).join(', ');
 
   // Primero lo que elige la persona, en un formulario de una fila por
   // pregunta (etiqueta a la izquierda, todo alineado); después, el plan.
   const fila = (etq, cuerpo, ayuda = '') => `<div class="rt-fila"><span class="rt-fila__etq">${etq}</span>
     <div class="rt-fila__campo">${cuerpo}${ayuda ? `<small class="rt-ayuda">${esc(ayuda)}</small>` : ''}</div></div>`;
   const cabecera = `<div class="rt-cabecera">
-    <section class="rt-config rt-controles" aria-label="Elige tu día">
+    <section class="rt-config rt-controles${configAbierta ? ' is-abierta' : ''}" aria-label="Elige tu día">
       ${fila('Día', pestanasDia('ruta', dias, fecha))}
+      <div class="rt-elegido">
+        <p class="rt-elegido__t">${esc(elegido)}</p>
+        <button type="button" class="rt-elegido__b" data-config="1" aria-expanded="${configAbierta}" aria-controls="rtOpciones">${configAbierta ? 'Ocultar' : 'Cambiar'}</button>
+      </div>
+      <div class="rt-opciones" id="rtOpciones">
       ${fila('Nivel', seg('Nivel', NIVELES_ESQUI, op.nivel, 'nivel'), MOVILIDAD[op.nivel] || '')}
       ${fila('Salgo de', seg('Punto de partida', ENTRADAS.map(e => (pt?.entradasCerradas.includes(e.id) ? { ...e, etq: `${e.etq} (cerrado)` } : e)), op.inicio, 'inicio'))}
       ${fila('Horario', `<div class="rt-horario">
           <label class="rt-campo">Empiezo a las
-            <input type="time" id="rtDesde" min="09:00" max="16:00" step="900" value="${hhmm(desde).padStart(5, '0')}"></label>
+            <select id="rtDesde">${cuartos(Math.min(desdeDefecto, ULTIMO_INICIO), ULTIMO_INICIO, desde)}</select></label>
           <label class="rt-campo">Acabo a las
-            <input type="time" id="rtHasta" min="09:30" max="17:00" step="900" value="${hhmm(hasta).padStart(5, '0')}"></label>
+            <select id="rtHasta">${cuartos(Math.min(desde + 30, CIERRA), CIERRA, hasta)}</select></label>
           <label class="rt-campo">O esquío durante
             <select id="rtDur">${[[120, '2 h'], [180, '3 h'], [240, '4 h'], [300, '5 h'], ['', 'Hasta el cierre']].map(([v, t]) =>
               `<option value="${v}"${String(x.durMin ?? '') === String(v) ? ' selected' : ''}>${t}</option>`).join('')}
@@ -1349,15 +1402,17 @@ export function pintaRuta(cont, doc, pano, sol, normaliza, op) {
         </div>`)}
       ${fila('Preferencias', `<div class="rt-chips">
           <label class="rt-check"><input type="checkbox" id="rtNegras"${x.sinNegras ? ' checked' : ''}> Evitar pistas negras</label>
+          <label class="rt-check"><input type="checkbox" id="rtComida"${x.sinComida ? ' checked' : ''}> Sin pausa para comer</label>
           <fieldset class="rt-zonas"><legend>Prefiero</legend>${ORDEN.map(id =>
             `<label class="rt-check"><input type="checkbox" data-zona="${id}"${x.zonas.includes(id) ? ' checked' : ''}> ${nombre(id)}</label>`).join('')}</fieldset>
         </div>`)}
+      </div>
     </section>
     <header class="mu-cap rt-res">
       <p class="mu-cap__kick">${simulado
         ? '<span class="mu-natur mu-natur--sim">Simulado</span> Así sería con nieve'
         : '<span class="mu-natur mu-natur--est">Estimado</span> Propuesta COTA'}</p>
-      <h2 class="mu-cap__tit">${calculando ? 'Calculando el plan…' : esc(ruta?.titular || 'Sin plan para este día')}</h2>
+      <h2 class="mu-cap__tit">${calculando ? 'Calculando el plan…' : esc(ruta?.titular || (fallo ? 'No se ha podido calcular el plan' : 'Sin plan para este día'))}</h2>
       ${simulado ? `<p class="pv-nota rt-simulado">${esc(`${cerrada ? `La estación no tiene ningún remonte abierto según ${pt.demo ? 'el parte de demostración' : `su parte de las ${pt.hora}`}` : suelo.estado === 'poca' ? 'Poca nieve para esquiar' : 'No hay nieve para esquiar'}. Este recorrido es una simulación con el tiempo previsto de ese día, como si la estación estuviera innivada y abierta: no es una recomendación para ir.`)}</p>` : ''}
     </header></div>`;
 
@@ -1398,11 +1453,13 @@ export function pintaRuta(cont, doc, pano, sol, normaliza, op) {
   }
   const porques = bloques.filter(e => !e.traslado && e.porque).slice(0, 3)
     .map(e => `<li><b>${esc(nombre(e.sector))}</b>, ${hhmm(e.desde)}–${hhmm(e.hasta)}: ${e.porque}</li>`).join('');
+  // La jornada acaba al llegar al coche, no en la última bajada.
+  const finPlan = ruta?.items?.find(i => i.tipo === 'fin');
   const tarjeta = !r ? '' : `<section class="rt-tarjeta" aria-label="Recorrido propuesto">
       <p class="rt-tarjeta__orden">${r.orden.map(id => `<b>${esc(nombre(id))}</b>`).join('<span aria-hidden="true"> → </span>')}</p>
       <dl class="rt-tarjeta__datos">
-        <div><dt>Horario (aprox.)</dt><dd>${hhmm(r.desde)}–${hhmm(Math.min(r.hasta, CIERRA))}</dd></div>
-        <div><dt>Bajando</dt><dd>${dec1(r.km)} km en ${r.minEsqui} min</dd></div>
+        <div><dt>Horario (aprox.)</dt><dd>${hhmm(r.desde)}–${hhmm(r.hasta + (finPlan?.min || 0))}</dd></div>
+        <div><dt>Bajando</dt><dd>${dec1(r.km)} km en ${duracion(r.minEsqui)}</dd></div>
         <div><dt>Subidas</dt><dd>${r.subidas}</dd></div>
         <div><dt>Pistas distintas</dt><dd>${r.distintas}</dd></div>
       </dl>
@@ -1413,6 +1470,8 @@ export function pintaRuta(cont, doc, pano, sol, normaliza, op) {
       </div>
       <p class="rt-aviso">${esc(avisoParte(op.parte, pt))}</p>
       ${avisoIt}
+      ${op.alCompartir ? `<p class="rt-acciones"><button type="button" class="rt-ver" data-compartir="1">Compartir este plan</button>
+        <span class="rt-compartido" role="status"></span></p>` : ''}
     </section>`;
   // Los límites y el criterio, juntos al final, después del recorrido.
   const saber = `
@@ -1427,22 +1486,22 @@ export function pintaRuta(cont, doc, pano, sol, normaliza, op) {
     cont.querySelector('.rt-controles').onclick = e => {
       const b = e.target.closest('button');
       if (!b) return;
-      if (b.dataset.fecha) op.alCambiar({ fecha: b.dataset.fecha, sel: 0 });
+      if (b.dataset.config) {
+        // Plegar y desplegar no cambia el plan: no se repinta nada.
+        configAbierta = !configAbierta;
+        b.closest('.rt-config').classList.toggle('is-abierta', configAbierta);
+        b.setAttribute('aria-expanded', String(configAbierta));
+        b.textContent = configAbierta ? 'Ocultar' : 'Cambiar';
+      } else if (b.dataset.fecha) op.alCambiar({ fecha: b.dataset.fecha, sel: 0 });
       else if (b.dataset.inicio) op.alCambiar({ inicio: b.dataset.inicio, sel: 0 });
       else if (b.dataset.nivel) op.alCambiar({ nivel: b.dataset.nivel, sel: 0 });
     };
-    const desdeEl = cont.querySelector('#rtDesde');
-    desdeEl.onchange = () => {
-      const [h, m] = desdeEl.value.split(':').map(Number);
-      if (Number.isFinite(h)) op.alCambiar({ desdeMin: h * 60 + (m || 0), sel: 0 });
-    };
-    const hastaEl = cont.querySelector('#rtHasta');
-    hastaEl.onchange = () => {
-      const [h, m] = hastaEl.value.split(':').map(Number);
-      if (!Number.isFinite(h)) return;
-      const fin = h * 60 + (m || 0);
+    cont.querySelector('#rtDesde').onchange = e => op.alCambiar({ desdeMin: Number(e.target.value), sel: 0 });
+    cont.querySelector('#rtHasta').onchange = e => {
+      const fin = Number(e.target.value);
       op.alCambiar({ durMin: fin >= CIERRA ? null : Math.max(30, fin - desde), sel: 0 });
     };
+    cont.querySelector('#rtComida').onchange = e => op.alCambiar({ sinComida: e.target.checked, sel: 0 });
     cont.querySelector('#rtDur').onchange = e => op.alCambiar({ durMin: e.target.value ? Number(e.target.value) : null, sel: 0 });
     cont.querySelector('#rtNegras').onchange = e => op.alCambiar({ sinNegras: e.target.checked, sel: 0 });
     cont.querySelector('.rt-zonas').onchange = () => op.alCambiar({
@@ -1454,10 +1513,20 @@ export function pintaRuta(cont, doc, pano, sol, normaliza, op) {
     };
     const rec = cont.querySelector('[data-recalcula]');
     if (rec) rec.onclick = () => op.alCambiar({ recalcula: true });
+    const comp = cont.querySelector('[data-compartir]');
+    if (comp) comp.onclick = () => op.alCompartir({ fecha, desdeMin: r?.desde ?? desde,
+      aviso: t => { const el = cont.querySelector('.rt-compartido'); if (el) el.textContent = t; } });
+    // Las marcas del mapa abren su etapa, como su fila de la lista.
+    const mapaEl = cont.querySelector('.rt-mapa');
+    if (mapaEl) mapaEl.onclick = e => {
+      const m = e.target.closest('.rt-marca');
+      if (m && !m.classList.contains('is-sel')) cont.querySelector(`.rt-bloque__cab[data-k="${m.dataset.n}"]`)?.click();
+    };
   };
 
   // Mientras llega el plan nuevo, el anterior se queda donde está, atenuado:
   // vaciar la sección haría saltar la página entera.
+  const foco = focoDe(cont);
   if (calculando) {
     const panel = cont.querySelector('#ruta-panel');
     const cab = cont.querySelector('.rt-cabecera');
@@ -1472,6 +1541,7 @@ export function pintaRuta(cont, doc, pano, sol, normaliza, op) {
     }
     cont.classList.add('rt-calculando');
     controles();
+    devuelveFoco(cont, foco);
     return;
   }
   const vieneDeEspera = cont.classList.contains('rt-calculando');
@@ -1485,12 +1555,16 @@ export function pintaRuta(cont, doc, pano, sol, normaliza, op) {
   cont.innerHTML = `${cabecera}
     <div role="tabpanel" id="ruta-panel" aria-labelledby="ruta-dia-${fecha}"${vieneDeEspera ? ' class="rt-aparece"' : ''}>
     ${alternativas}
-    ${bloques.length ? tarjeta : `<p class="pv-nota">${esc(ruta?.titular || 'No hay pistas de este nivel con datos para este día.')}</p>`}
+    ${bloques.length ? tarjeta
+      : fallo ? `<p class="pv-nota">El cálculo ha fallado con estos datos. Prueba otro día u otro punto de partida.</p>
+        <p class="rt-acciones"><button type="button" class="rt-ver" data-recalcula="1">Volver a calcular</button></p>`
+      : ruta?.titular ? '' : '<p class="pv-nota">No hay pistas de este nivel con datos para este día.</p>'}
     ${bloques.length ? `<div class="rt-cuerpo">
       ${mapaHtml}
       <ol class="rt-linea">${ruta.items.map(x => itemHtml(x, sel)).join('')}</ol>
     </div>
     <section class="rt-saber" aria-label="Lo que el plan no sabe">${saber}
+    <details class="pv-comoleer rt-criterio"><summary>Cómo se calcula el plan</summary>
     <p class="pv-nota">Criterio COTA, sin validar contra observación. El estado de la nieve se estima con un balance de
       energía en su superficie, hora a hora desde la medianoche: el sol que recibe cada ladera (relieve real del MDT05,
       con la sombra de los picos y las nubes previstas descontadas según lo medido en la XEMA), el frío que irradia la
@@ -1500,19 +1574,20 @@ export function pintaRuta(cont, doc, pano, sol, normaliza, op) {
       ${EXPUESTA_DESDE_M.toLocaleString('es-ES')} m y acumulan la nieve detrás. Nadie repite más de ${REPITE} veces la
       misma pista o el mismo remonte salvo con condiciones excepcionales. Tiempos: subida por la longitud y el tipo de
       remonte; bajada a ${NIVELES_ESQUI.map(n => `${Math.round(n.velocidad * 3.6)} km/h`).join(', ')} de media según el nivel;
-      colas ${op.afluencia ? 'medidas' : 'estimadas (todavía no se mide la afluencia)'}. Horario supuesto de 9:00 a 16:30.
+      colas ${op.afluencia ? 'medidas' : 'estimadas (todavía no se mide la afluencia)'}. Horario supuesto de 9:00 a 16:30; la pausa para comer, de una hora desde las 13:15, sólo en jornadas de cuatro horas o más.
       Primero la nieve sin transformar (polvo y nieve fría); la transformada va detrás, y la derretida o rehelada se
       evita. Después, lo que apetece a tu nivel: el avanzado hace el día en rojas y negras y usa las azules para
       cruzar; el intermedio, en azules y rojas; y para todos cuentan el desnivel y la pendiente, no los caminos llanos.
       Plan B: cuenta la distancia bajada y premia pisar más sectores; sólo evita las horas con tiempo complicado.
       Plan C (avanzado): como el A, y con los itinerarios sólo a las horas con ${ITINERARIO_CM} cm o más de nieve nueva
       suelta y buen tiempo.
-      Las acumulaciones de viento fuera de pista son terreno de aludes: consulta el boletín.</p>
+      Las acumulaciones de viento fuera de pista son terreno de aludes: consulta el boletín.</p></details>
     <p class="rt-acciones"><button type="button" class="pv-ir__btn" data-recalcula="1">Recalcular con la previsión actual</button></p>
     </section>` : ''}
     </div>`;
 
   controles();
+  devuelveFoco(cont, foco);
   const wa = trabajador(doc, pano, sol);
   if (wa) adelanta(wa, doc, dias, fecha, op);
   const linea = cont.querySelector('.rt-linea');

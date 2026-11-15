@@ -29,6 +29,7 @@
 <meta name="twitter:card" content="summary_large_image">
 </head>
 <body class="pl">
+<a class="mu-salta" href="#contenido">Saltar al contenido</a>
 
 <header class="mu-cabecera">
   <a class="mu-marca" href="./" aria-label="COTA, volver a la estación">
@@ -72,21 +73,28 @@
   </div>
 </header>
 
-<main class="pl-main">
+<main id="contenido" tabindex="-1" class="pl-main">
   <header class="pl-cab">
     <h1>Tu día de esquí, según el tiempo</h1>
     <p>Recorrido por pistas y remontes según tu nivel, tu horario y la previsión</p>
   </header>
   <!-- El plan (ruta.js → pintaRuta): día, nivel, punto de partida, horario,
        preferencias y las dos alternativas, con el recorrido completo. -->
-  <section class="mu-ruta" id="ruta" aria-label="Tu día de esquí, según el tiempo" aria-live="polite">
+  <p class="mu-oculto" id="rutaEstado" role="status"></p>
+  <section class="mu-ruta" id="ruta" aria-label="Tu día de esquí, según el tiempo">
     <p class="pv-nota" aria-busy="true">Cargando la previsión y las pistas…</p>
   </section>
   <aside class="mu-publi" data-publi="plan-final" hidden aria-label="Publicidad"></aside>
 </main>
 
+<footer class="mu-pie">
+  <p>Pistas y remontes: OpenStreetMap, ODbL. Relieve y sol por ladera: Instituto Geográfico Nacional, MDT05, CC BY 4.0. Colas y estado de la nieve: estimación de COTA.</p>
+  <p class="mu-pie__legal">Prototipo. No sustituye al parte oficial de la estación ni a un boletín de aludes.</p>
+</footer>
+
 <script type="module" src="mundo/plan.js"></script>
 <script type="module" src="mundo/estacion.js"></script>
+<script type="module" src="mundo/conexion.js"></script>
 <script type="module" src="mundo/publicidad.js"></script>
 </body>
 </html>

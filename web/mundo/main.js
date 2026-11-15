@@ -262,8 +262,13 @@ function pintaTodo() {
                          : app.escenarios.find(e => e.id === app.fuente);
   // El titular dice de qué momento es la montaña: «ahora» sólo si lo es.
   $('cuandoTit').textContent = esc ? 'simulada' : app.offset === 0 ? 'ahora' : etiquetaHora(doc, i);
+  // La previsión se rehace cuatro veces al día: si lleva más de 13 h sin
+  // cambiar (dos pasadas perdidas, o el teléfono sin cobertura), se avisa con
+  // palabras, no sólo con el punto.
+  const vieja = !esc && doc.generado_en && Date.now() - new Date(doc.generado_en).getTime() > 13 * 3600000;
   ui.pintaEstado($('estadoDatos'), doc,
-    esc ? 'Datos del tiempo inventados' : `Actualizada ${haceCuanto(doc.generado_en)}`);
+    esc ? 'Datos del tiempo inventados'
+      : vieja ? `Datos de ${haceCuanto(doc.generado_en)}` : `Actualizada ${haceCuanto(doc.generado_en)}`, vieja);
   // Portada limpia (Javier, 2026-11-15): cómo se hace la previsión está en
   // Modelos. Aquí sólo se explica lo que no es previsión (un escenario).
   $('subtitulo').innerHTML = esc ? `${ui.sello('demo')} <b>${esc.titulo}</b>. ${esc.descripcion}` : '';

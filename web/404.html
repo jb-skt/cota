@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#10243A">
+<meta name="color-scheme" content="light">
+<title>COTA: página no encontrada</title>
+<meta name="description" content="La dirección no corresponde a ninguna página de COTA.">
+<!-- Sin indexar hasta completar responsable y contacto (ver abajo). -->
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@300;400;600&family=Instrument+Sans:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="/mundo/mundo.css">
+<link rel="icon" href="/icono.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/icono-180.png">
+</head>
+<body>
+<a class="mu-salta" href="#contenido">Saltar al contenido</a>
+
+<header class="mu-cabecera">
+  <a class="mu-marca" href="/" aria-label="COTA, volver a la estación">
+    <svg viewBox="2 15 200 105" aria-hidden="true">
+      <!-- Símbolo del libro de marca (cap. 03): cinco curvas de nivel que
+           dibujan la montaña. Líneas reforzadas por el tamaño pequeño
+           (cap. 16), el mismo símbolo que el icono de la web. -->
+      <g fill="none" stroke="currentColor" stroke-width="5.2"
+         stroke-linecap="round" stroke-linejoin="round">
+        <path d="M6 80C32 80 46 67 65 48c10-10 12-20 20-29 9-10 16 14 27 31 12 18 23 17 39 1 10-10 16-14 23-5l24 27"/>
+        <path d="M6 89c27-2 42-13 60-31 11-12 15-18 20-25 8-11 15 12 27 29 13 17 27 15 41 1 9-9 14-12 21-4l23 23"/>
+        <path d="M6 98c30-3 43-13 62-31 11-11 15-17 20-21 7-6 15 15 27 28 14 14 26 13 41 0 7-7 13-10 20-2l22 19"/>
+        <path d="M6 107c32-3 45-13 63-30 12-11 16-14 21-17 8-4 16 15 29 26 13 11 26 10 39-1 7-6 12-7 19 0l21 17"/>
+        <path d="M6 116c33-4 47-13 66-30 10-9 14-12 20-13 10-1 17 17 30 25 13 9 25 6 38-3 7-5 12-5 19 1l19 16"/>
+      </g>
+    </svg>
+    <span translate="no">COTA</span>
+    <small>Modelos</small>
+  </a>
+
+  <nav class="mu-nav" aria-label="Secciones">
+    <!-- El mismo menú que la portada (index.html). -->
+    <a href="/#hero">Estación</a>
+    <a href="/#hoy">El día</a>
+    <a href="/plan.html">Plan</a>
+    <a href="/#prevision">Previsión</a>
+    <a href="/modelos.html">Modelos</a>
+    <a href="/travesia.html">Travesía</a>
+    <a href="/planifica.html">Planifica tu travesía</a>
+  </nav>
+
+  <div class="mu-cabecera__dcha">
+    <!-- Esta página sólo existe para Baqueira; el buscador lleva a la
+         portada de la estación que se elija (mundo/estacion.js). -->
+    <form class="mu-buscador" role="search" id="buscador">
+      <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="4.6" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M10.4 10.4 L14 14" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+      <input id="campoBuscador" type="search" placeholder="Buscar estación…" aria-label="Buscar estación"
+             autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="buscaLista">
+      <ul class="mu-buscador__lista" id="buscaLista" role="listbox" aria-label="Estaciones" hidden></ul>
+    </form>
+  </div>
+</header>
+
+<main id="contenido" tabindex="-1" class="mu-legal">
+  <header class="mu-cap">
+    <p class="mu-cap__kick">Error 404</p>
+    <h1 class="mu-cap__tit">Esta página no existe</h1>
+    <p class="mu-cap__ent">La dirección no corresponde a ninguna página de COTA. Puede que el enlace esté mal copiado o que la página haya cambiado de sitio.</p>
+  </header>
+  <section>
+    <ul>
+      <li><a href="/">El tiempo en la estación</a>: condiciones por sector y cota, y la previsión a 14 días</li>
+      <li><a href="/plan.html">Plan del día</a>: recorrido por pistas y remontes según tu nivel y tu horario</li>
+      <li><a href="/modelos.html">Modelos</a>: qué prevé cada modelo y cuánto acierta COTA</li>
+      <li><a href="/travesia.html">Travesía</a> y <a href="/planifica.html">Planifica tu travesía</a></li>
+    </ul>
+  </section>
+</main>
+
+<footer class="mu-pie">
+  <p class="mu-pie__legal">Prototipo. No sustituye al parte oficial de la estación ni a un boletín de aludes.</p>
+</footer>
+
+<script type="module" src="/mundo/estacion.js"></script>
+<script type="module" src="/mundo/conexion.js"></script>
+</body>
+</html>
