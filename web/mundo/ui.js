@@ -53,33 +53,9 @@ export function teclasDeGrupo(raiz) {
 
 /* ---------------------------------------------------------------- iconos */
 
-const SOL = '<circle cx="12" cy="12" r="4.3" fill="#F2B01E"/><g stroke="#F2B01E" stroke-width="1.8" stroke-linecap="round"><path d="M12 2.6v2.3M12 19.1v2.3M2.6 12h2.3M19.1 12h2.3M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M18.7 5.3L17.1 6.9M6.9 17.1l-1.6 1.6"/></g>';
-const LUNA = '<path d="M16.6 14.8A6.7 6.7 0 0 1 9.3 5.2a7.1 7.1 0 1 0 8.5 9.8c-.4.1-.8.1-1.2-.2z" fill="#D7E6F2"/>';
-const NUBE = (c = '#9FB7CA', dx = 0, dy = 0, k = 1) =>
-  `<g transform="translate(${dx},${dy}) scale(${k})"><path d="M7.4 18.4h9.3a3.6 3.6 0 0 0 .5-7 5.1 5.1 0 0 0-9.8-1.3 3.65 3.65 0 0 0 0 8.3z" fill="${c}"/></g>`;
-
-const FORMAS = {
-  despejado: SOL,
-  noche: LUNA,
-  poco: `<g transform="translate(-3,-3) scale(.78)">${SOL}</g>${NUBE('#BBCDDC', 1, 2, .92)}`,
-  'noche-poco': `<g transform="translate(-2,-2) scale(.86)">${LUNA}</g>${NUBE('#BBCDDC', 1, 2, .92)}`,
-  intervalos: `<g transform="translate(-3,-3) scale(.72)">${SOL}</g>${NUBE('#A9BFD0', 1, 2, .95)}`,
-  nuboso: `${NUBE('#C2D3E0', -2, -3, .8)}${NUBE('#92ABC1', 1, 2, .95)}`,
-  cubierto: `${NUBE('#8AA3BA')}`,
-  niebla: `${NUBE('#B4C7D6', 0, -2, .92)}<g stroke="#8AA3BA" stroke-width="1.8" stroke-linecap="round"><path d="M4.5 19.8h15M7 22.4h10.5"/></g>`,
-  nieve: `${NUBE('#8FA8BD', 0, -2, .95)}<g fill="#2E6187"><circle cx="8.6" cy="20.4" r="1.15"/><circle cx="12.4" cy="22" r="1.15"/><circle cx="16.2" cy="20.2" r="1.15"/></g>`,
-  lluvia: `${NUBE('#8FA8BD', 0, -2, .95)}<g stroke="#2E6187" stroke-width="1.8" stroke-linecap="round"><path d="M8.6 19.8l-1 2.6M12.6 19.8l-1 2.6M16.6 19.8l-1 2.6"/></g>`,
-};
-FORMAS.aguanieve = FORMAS.lluvia;
-
-export function icono(id, tam = 24) {
-  return `<svg width="${tam}" height="${tam}" viewBox="0 0 24 24" aria-hidden="true">${
-    FORMAS[id] || NUBE('#C6D5E0')}</svg>`;
-}
-
 /** Icono que corresponde a una cota: manda lo que tapa la vista. */
 export function iconoCota(c, esNoche) {
-  if (c.tipoPrecip === 'nieve') return 'nieve';
+  if (c.tipoPrecip === 'nieve') return 'nevada';
   if (c.tipoPrecip === 'aguanieve') return 'aguanieve';
   if (c.tipoPrecip === 'lluvia') return 'lluvia';
   if (c.enNube) return 'niebla';
@@ -90,7 +66,7 @@ export function iconoCota(c, esNoche) {
 
 export function iconoSector(sector, esNoche) {
   const { alta, media, baja } = sector.cotas;
-  if (alta.tipoPrecip === 'nieve' || media.tipoPrecip === 'nieve') return 'nieve';
+  if (alta.tipoPrecip === 'nieve' || media.tipoPrecip === 'nieve') return 'nevada';
   if (baja.tipoPrecip === 'lluvia') return 'lluvia';
   if (sector.niebla && alta.enNube) return 'niebla';
   return iconoCota(alta, esNoche);
@@ -160,7 +136,7 @@ function coloca(sectores, pano, ancho) {
 
 /* Iconos lineales del libro de marca (§05 Iconografía: trazo 1,65 y
  * currentColor), copiados tal cual. El libro no tiene luna: de noche se
- * sigue usando el icono propio de arriba hasta que el libro la incluya. */
+ * usa una propia con el mismo trazo (abajo) hasta que el libro la incluya. */
 const LINEAL = {
   despejado: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.9 4.9l1.5 1.5m11.2 11.2 1.5 1.5M2 12h2m16 0h2M4.9 19.1l1.5-1.5M17.6 6.4l1.5-1.5"/>',
   poco: '<path d="M4 7V4m4 3H5m-1.8-3.8 1.9 1.9"/><path d="M8.5 11a4 4 0 0 1 6-4.5"/><path d="M8 20h10a4 4 0 0 0 .3-8 5.9 5.9 0 0 0-11.4.9A3.6 3.6 0 0 0 8 20Z"/>',
@@ -173,14 +149,28 @@ const LINEAL = {
   // Para el parte de la estación (§05: wind, snow, visibility, avalanche, contour).
   viento: '<path d="M3 8h12a3 3 0 1 0-3-3M2 12h18a3 3 0 1 1-3 3M4 17h9a3 3 0 1 1-3 3"/>',
   visibilidad: '<path d="M2 12s4-6 10-6 10 6 10 6-4 6-10 6S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/>',
+  // Más iconos del libro (§05), copiados tal cual: i-gust, i-snow-showers,
+  // i-droplet y los remontes por tipo (i-lift-chair, -gondola, -tbar, -carpet).
+  racha: '<path d="M2 7h14a3 3 0 1 0-3-3M3 12h19M7 17h13a3 3 0 1 1-3 3"/><path d="m3 12 3-2m-3 2 3 2"/>',
+  nevada: '<path d="M5 15h14a3.7 3.7 0 0 0 0-7.4A5.5 5.5 0 0 0 8.7 7 4 4 0 0 0 5 15Z"/><path d="M8 18v4m-2-2h4m6-2v4m-2-2h4"/>',
+  gota: '<path d="M12 2S5 10.5 5 15a7 7 0 0 0 14 0c0-4.5-7-13-7-13Z"/>',
+  'r-silla': '<path d="M1 3h22M12 3v8M6 12h12v4H6zM6 16v3m12-3v3M4 19h16"/>',
+  'r-cabina': '<path d="M2 5h20M12 5v4"/><path d="M6 10h12l2 9H4l2-9Z"/><path d="M8 10v5m8-5v5M5 16h14"/>',
+  'r-arrastre': '<path d="M1 3h22M12 3v12m-6 0h12m-10 0v4m8-4v4"/>',
+  'r-cinta': '<path d="M2 10h20v8H2z"/><path d="M6 10v8m4-8v8m4-8v8m4-8v8"/><path d="m5 4 4 0m-2-2 2 2-2 2"/>',
+  // La luna NO está en el libro. Dibujada con su trazo (1,65, currentColor)
+  // para que de noche el icono sea de la misma familia; antes salía uno de
+  // color, relleno, que no casaba con los demás. A cambiar por la del libro
+  // el día que la incluya.
+  noche: '<path d="M20.4 14.3A8.4 8.4 0 1 1 9.7 3.6a6.6 6.6 0 0 0 10.7 10.7Z"/>',
+  'noche-poco': '<path d="M11.6 2.4a4.4 4.4 0 0 0 4.6 6.3 4.3 4.3 0 0 1-1 .9M11.6 2.4A4.4 4.4 0 0 0 8.3 8"/><path d="M8 20h10a4 4 0 0 0 .3-8 5.9 5.9 0 0 0-11.4.9A3.6 3.6 0 0 0 8 20Z"/>',
   aludes: '<path d="m2 21 8-16 5 9 3-5 4 12Z"/><path d="m10 11 2 2-1 2 3 2"/><path d="m8 20 2-2 2 2"/>',
   relieve: '<path d="M2 19c5 0 6-9 10-9s5 9 10 9M2 15c5 0 6-9 10-9s5 9 10 9M2 11c5 0 6-9 10-9s5 9 10 9"/>',
 };
 LINEAL.intervalos = LINEAL.poco;
 
 export function iconoLineal(id, tam) {
-  const f = LINEAL[id];
-  if (!f) return icono(id, tam);
+  const f = LINEAL[id] || LINEAL.nuboso;
   return `<svg class="ico" width="${tam}" height="${tam}" viewBox="0 0 24 24" fill="none" stroke="currentColor"
     stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${f}</svg>`;
 }
@@ -209,7 +199,7 @@ function lineaParte(ps) {
  *   4. dos o tres cifras: rachas arriba, visibilidad y lo que cae.
  * La misma para la caja sobre la montaña y para la del teléfono. `pega`:
  * { id, texto } de prevision.js → factor(valoraSector), o null. */
-const ICONO_PEGA = { viento: 'viento', ojo: 'visibilidad', nieve: 'nieve', gota: 'lluvia', termo: 'nieve' };
+const ICONO_PEGA = { viento: 'racha', ojo: 'visibilidad', nieve: 'nieve', gota: 'gota', termo: 'nieve' };
 const grados = t => (t == null ? '—' : `${Math.round(t)}°`.replace('-', '−'));
 const coma = (v, d = 1) => String(Math.round(v * 10 ** d) / 10 ** d).replace('.', ',');
 
@@ -218,7 +208,7 @@ function cuerpoTarjeta(sec, luz, pega) {
   const racha = a.rachas ?? a.viento;
   const cae = a.tipoPrecip === 'nieve' ? ['nieve', `${coma(a.nieve ?? 0)} cm/h`, 'Nieve nueva por hora, en cota alta']
     : a.tipoPrecip === 'ninguna' ? null
-    : ['lluvia', `${coma(a.precipitacion ?? 0)} mm/h`, a.tipoPrecip === 'aguanieve' ? 'Aguanieve, en cota alta' : 'Lluvia, en cota alta'];
+    : ['gota', `${coma(a.precipitacion ?? 0)} mm/h`, a.tipoPrecip === 'aguanieve' ? 'Aguanieve, en cota alta' : 'Lluvia, en cota alta'];
   const dato = (ico, txt, titulo) => `<span class="mu-tj__dato" title="${esc(titulo)}">${iconoLineal(ico, 13)}<span class="mu-oculto">${esc(titulo)}: </span>${txt}</span>`;
   return `<span class="mu-tj__temp">${iconoLineal(iconoSector(sec, luz.esNoche), 22)}
       <b>${grados(a.temperatura)}</b><small>arriba</small>
@@ -226,7 +216,7 @@ function cuerpoTarjeta(sec, luz, pega) {
     <span class="mu-tj__que">${esc(sec.titular)}</span>
     ${pega && pega.id !== 'nada' ? `<span class="mu-tj__pega">${iconoLineal(ICONO_PEGA[pega.id] || 'viento', 13)}${esc(pega.texto)}</span>` : ''}
     <span class="mu-tj__datos">
-      ${racha == null ? '' : dato('viento', `<b>${Math.round(racha)}</b> km/h`, 'Rachas de viento en cota alta')}
+      ${racha == null ? '' : dato('racha', `<b>${Math.round(racha)}</b> km/h`, 'Rachas de viento en cota alta')}
       ${dato('visibilidad', esc(a.visibilidadCat.texto), 'Visibilidad en cota alta')}
       ${cae ? dato(cae[0], cae[1], cae[2]) : ''}
     </span>`;
@@ -448,6 +438,10 @@ function marca(clase, palabra) {
   return `<span class="mu-inv__m mu-inv__m--${clase}" title="${esc(palabra)}"><svg width="15" height="15" viewBox="0 0 24 24" fill="none"
     stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${TRAZO[clase]}</svg><span class="mu-oculto">${esc(palabra)}</span></span>`;
 }
+// El tipo de remonte por cómo lo nombra la estación (TSD y TS, telesilla; TC,
+// telecabina; TQ, telesquí; CT, cinta), con el icono del libro para cada uno.
+const iconoRemonte = nombre => iconoLineal(/^TC\b/.test(nombre) ? 'r-cabina' : /^TQ/.test(nombre) ? 'r-arrastre'
+  : /^CT\b/.test(nombre) ? 'r-cinta' : 'r-silla', 16);
 const marcaEstado = e => marca(e === 'abierto' ? 'si' : e === 'cerrado' ? 'no' : e === 'espera' ? 'medio' : 'nada', PALABRA.estado[e] || 'Sin datos');
 const marcaPisada = p => marca(p === 'pisada' ? 'si' : p === 'sin pisar' ? 'no' : p === 'pisada en parte' ? 'medio' : 'nada', PALABRA.pisado[p] || 'Sin dato');
 
@@ -505,7 +499,7 @@ function inventario(s, pano, op) {
   const porDif = (a, b) => (ORDEN_DIF.indexOf(a.dif) + 99) % 99 - (ORDEN_DIF.indexOf(b.dif) + 99) % 99
     || a.nombre.localeCompare(b.nombre, 'es', { numeric: true });
   const fila = (g, f) => `<li>
-      <span class="mu-inv__nom">${g.tipo === 'pista' ? marcaDif(f.dif) : ''}<span>${esc(f.nombre.replace(/\s*;\s*/g, ' y '))}${f.detalle && g.tipo !== 'pista'
+      <span class="mu-inv__nom">${g.tipo === 'pista' ? marcaDif(f.dif) : g.tipo === 'remonte' ? iconoRemonte(f.nombre) : ''}<span>${esc(f.nombre.replace(/\s*;\s*/g, ' y '))}${f.detalle && g.tipo !== 'pista'
         ? `<small>${esc(f.detalle)}</small>` : ''}${g.tipo === 'pista' ? `<span class="mu-oculto">, ${esc(f.detalle)}</span>` : ''}</span></span>
       ${marcaEstado(f.estado)}${g.tipo === 'pista' ? marcaPisada(f.pisado) : ''}</li>`;
   const columna = (g, filas, k) => `<div class="mu-inv__col">

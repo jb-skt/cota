@@ -64,3 +64,19 @@ export function enTemporada(fecha) {
   const md = fecha.slice(5, 10);
   return md >= TEMPORADA.desde || md <= TEMPORADA.hasta;
 }
+
+/* Horario: primera subida a las 9:00, última a las 16:30, remontes cerrados
+ * a las 17:00. Es el horario habitual de temporada, no el oficial del día.
+ * En minutos del día. Lo usan el plan (ruta.js) y la vida de la montaña. */
+export const ABRE = 9 * 60, ULTIMA_SUBIDA = 16 * 60 + 30, CIERRA = 17 * 60;
+
+/* Velocidad de línea de un remonte, m/s, por su tipo: desembragable (TSD) y
+ * telecabina 5, telesilla fijo (TS) 2,3, telesquí 3, telecuerda 2, cinta 0,6.
+ * Valores habituales, no los del fabricante de cada uno. */
+export function velocidadLinea(r) {
+  if (r.tipo === 'gondola') return 5;
+  if (r.tipo === 'chair_lift') return /^TSD/.test(r.nombre) ? 5 : 2.3;
+  if (r.tipo === 'magic_carpet') return 0.6;
+  if (r.tipo === 'rope_tow') return 2;
+  return 3;                                   // telesquís
+}

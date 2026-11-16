@@ -427,7 +427,9 @@ export class Mundo {
     this.laminaActual = elegida.fichero;
     const entra = this.imgs[1 - this.imgActiva];
     const sale = this.imgs[this.imgActiva];
-    const url = new URL(rutaZona(`relieve/${elegida.fichero}`), import.meta.url).href;
+    // Con la versión en la dirección la lámina se guarda para siempre (sw.js
+    // y vercel.json): al regenerarlas cambia la versión y se piden de nuevo.
+    const url = new URL(rutaZona(`relieve/${elegida.fichero}?v=${encodeURIComponent(this.laminas.generado_en || '1')}`), import.meta.url).href;
     const pintar = () => {
       entra.style.opacity = '1';
       sale.style.opacity = '0';

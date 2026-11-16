@@ -24,7 +24,13 @@ export const CATEGORIAS = {
 const base = p => new URL(p, import.meta.url).href;
 
 async function json(ruta) {
-  const r = await fetch(base(ruta), { cache: 'no-cache' });
+  // La portada adelanta estas peticiones desde el HTML (index.html), antes de
+  // que lleguen los módulos: si ya está pedida, se usa esa. Sólo vale una
+  // vez; las recargas de después piden de nuevo.
+  const url = base(ruta);
+  const adelantada = globalThis.__cota?.[url];
+  if (adelantada) { delete globalThis.__cota[url]; try { return await adelantada; } catch { /* se pide otra vez */ } }
+  const r = await fetch(url, { cache: 'no-cache' });
   if (!r.ok) throw new Error(`${ruta}: ${r.status}`);
   return r.json();
 }
@@ -137,36 +143,34 @@ export async function recargaPrevision(forzada = null) {
 /** Carga el paquete completo: geometría, previsión, nieve modelada y
  *  operativa. Si falla la meteorología se conserva el relieve y se dice que
  *  no hay datos, nunca se sustituye en silencio por demo. */
-export async function cargar(forzada = null) {
+export async function cargar(forzada = null, { pistas = true } = {}) {
   const est = estacionActual(forzada);
-  const panorama = rotulos(await json(`${est.dirZona}panorama.json`));
-  const resultado = { panorama, prevision: null, nieve: null, laminas: null, errorMeteo: null };
-  try {
+  const demoParte = new URLSearchParams(location.search).get('demo') === 'parte';
+  // Todo a la vez: antes cada fichero esperaba al anterior y la montaña
+  // tardaba un segundo largo más en salir (medido en producción: seis
+  // peticiones seguidas, de 2,65 a 3,7 s).
+  const [panorama, prevision, nieve, laminas, pistasSol, parte] = await Promise.all([
+    json(`${est.dirZona}panorama.json`),
     // La previsión sale del motor COTA (export_prevision.py), no de terceros.
-    resultado.prevision = rotulos(await json(`${est.datos}prevision.json`));
-  } catch (e) {
-    resultado.errorMeteo = e.message;
-  }
-  if (est.completa) {
-    try {
-      resultado.nieve = await json(`${est.datos}nieve_zonas.json`);
-    } catch { /* opcional */ }
-  }
-  // Láminas de relieve: una misma montaña con N estados de luz.
-  resultado.laminas = await json(`${est.dirZona}relieve/laminas.json`);
-  // Ladera y horizonte de cada pista (rutas_sol.py): base de la ruta del día.
-  if (est.completa) {
-    try {
-      resultado.pistasSol = await json(`${est.datos}pistas_sol.json`);
-    } catch { /* sin él no hay ruta, el resto de la página sigue */ }
-  }
-  // El parte de Baqueira (pipeline/parte.py). Hoy dice «pendiente de
-  // autorización»; con ?demo=parte se pinta uno inventado (parte.js). Las
-  // demás estaciones no tienen parte: null, y la web dice «sin parte».
-  resultado.parte = !est.completa ? null
-    : new URLSearchParams(location.search).get('demo') === 'parte'
-    ? parteDemo(panorama, resultado.pistasSol)
-    : await cargaParte(base(`${est.datos}parte.json`));
+    json(`${est.datos}prevision.json`).then(d => ({ d }), e => ({ error: e.message })),
+    est.completa ? json(`${est.datos}nieve_zonas.json`).catch(() => null) : null,
+    // Láminas de relieve: una misma montaña con N estados de luz.
+    json(`${est.dirZona}relieve/laminas.json`),
+    // Ladera y horizonte de cada pista (rutas_sol.py): la base del plan del
+    // día. La portada no las usa (130 KB): sólo las pide el plan, o el parte
+    // de demostración, que se inventa sobre ellas.
+    est.completa && (pistas || demoParte) ? json(`${est.datos}pistas_sol.json`).catch(() => null) : null,
+    // El parte de Baqueira (pipeline/parte.py). Hoy dice «pendiente de
+    // autorización»; con ?demo=parte se pinta uno inventado (parte.js). Las
+    // demás estaciones no tienen parte: null, y la web dice «sin parte».
+    est.completa && !demoParte ? cargaParte(base(`${est.datos}parte.json`)) : null,
+  ]);
+  const resultado = { panorama: rotulos(panorama), prevision: null, nieve, laminas, errorMeteo: null };
+  // Si falla la meteorología se conserva el relieve y se dice que no hay datos.
+  if (prevision.error) resultado.errorMeteo = prevision.error;
+  else resultado.prevision = rotulos(prevision.d);
+  if (pistasSol) resultado.pistasSol = pistasSol;
+  resultado.parte = est.completa && demoParte ? parteDemo(resultado.panorama, pistasSol) : parte;
   return resultado;
 }
 

@@ -16,8 +16,7 @@
  * prefers-reduced-motion nada se mueve.
  */
 
-import { espera, enTemporada } from './afluencia.js';
-import { ABRE, CIERRA, velocidadLinea } from './ruta.js';
+import { espera, enTemporada, ABRE, CIERRA, velocidadLinea } from './afluencia.js';
 import { valoraSector } from './prevision.js';
 
 const NS = 'http://www.w3.org/2000/svg';
@@ -28,9 +27,12 @@ const VEHICULO = {
   silla:    { d: 'M12 3v8M6 12h12v4H6zM6 16v3m12-3v3', o: [12, 3] },
   cabina:   { d: 'M12 5v4M6 10h12l2 9H4l2-9ZM8 10v5m8-5v5', o: [12, 5], relleno: 'M6 10h12l2 9H4l2-9Z' },
   arrastre: { d: 'M12 3v12m-6 0h12', o: [12, 3] },
+  // Del libro (§05), sin el cable: i-lift-platter e i-lift-jbar.
+  platillo: { d: 'M12 3v14M7 19a5 2 0 1 0 10 0 5 2 0 1 0-10 0', o: [12, 3] },
+  ancla:    { d: 'M12 3v12h5m-2 0v4', o: [12, 3] },
 };
 const TIPO = { chair_lift: 'silla', mixed_lift: 'silla', gondola: 'cabina', cable_car: 'cabina',
-               drag_lift: 'arrastre', 't-bar': 'arrastre', 'j-bar': 'arrastre', platter: 'arrastre' };
+               drag_lift: 'arrastre', 't-bar': 'arrastre', 'j-bar': 'ancla', platter: 'platillo' };
 const ESQUIADOR = 'm13 8-4 5 6 3 3 4M9 13l-4 4m7-7 5 2 3-1M2 21l20-4';
 const ESCALA = 0.55;   // 24 px del icono → 13 unidades del panorama
 

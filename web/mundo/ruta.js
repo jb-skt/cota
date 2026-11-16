@@ -25,7 +25,7 @@
 import { posicionSolar } from './meteo.js';
 import { instanteDe } from './datos.js';
 import { partes, valoraCota, valoraEstacion, diasDisponibles, sueloDelDia, puntosEsqui, NIVELES, DIA_ESQUI } from './prevision.js';
-import { espera } from './afluencia.js';
+import { espera, ABRE, ULTIMA_SUBIDA, CIERRA, velocidadLinea } from './afluencia.js';
 import { superficie, transmitanciaNubes, nubosidadEfectiva, ALBEDO_NUEVA, ALBEDO_DESCONOCIDA, REHIELO_C } from './balance.js';
 import { pestanasDia } from './ui.js';
 
@@ -110,7 +110,9 @@ const EXCEPCIONAL = 2.75;              // sólo polvo o polvo acumulado, con bue
 
 // Horario: primera subida a las 9:00, última a las 16:30, remontes cerrados
 // a las 17:00. Es el horario habitual de temporada, no el oficial del día.
-export const ABRE = 9 * 60, ULTIMA_SUBIDA = 16 * 60 + 30, CIERRA = 17 * 60;
+// (Viven en afluencia.js, que es ligero: la portada los necesita para los
+// esquiadores y los remontes sin cargar el plan entero.)
+export { ABRE, ULTIMA_SUBIDA, CIERRA, velocidadLinea };
 
 const CARAS = ['norte', 'este', 'sur', 'oeste'];
 const cara = ori => CARAS[Math.floor((((ori % 360) + 360 + 45) % 360) / 90)];
@@ -339,13 +341,6 @@ function estadoNieve(reg, p, b) {
  * habituales: desembragable (TSD) y telecabina 5 m/s, telesilla fijo (TS)
  * 2,3 m/s, telesquí 3 m/s, cinta 0,6 m/s. Sin cola: la cola va aparte
  * (afluencia.js). */
-export function velocidadLinea(r) {
-  if (r.tipo === 'gondola') return 5;
-  if (r.tipo === 'chair_lift') return /^TSD/.test(r.nombre) ? 5 : 2.3;
-  if (r.tipo === 'magic_carpet') return 0.6;
-  if (r.tipo === 'rope_tow') return 2;
-  return 3;                                   // telesquís
-}
 export function minSubida(r) {
   const largo = Math.hypot(metros(r.base, r.cima), r.z_cima - r.z_base);
   return 0.5 + largo / velocidadLinea(r) / 60;

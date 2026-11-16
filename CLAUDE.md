@@ -214,6 +214,22 @@ meteorológico), `docs/PARTE.md` (el parte de Baqueira, preparado y sin conectar
   archiva en la rama `verificacion`; `medicion/verificacion_meteoaran.py`
   mide las dos cotas de nieve. Medido: COTA la pone ~340 m más alta; la XEMA
   no decide quién acierta.
+- **Carga más rápida e iconos del libro** (2026-11-16, lo pidió Javier).
+  Carga: `datos.js → cargar` pide todo a la vez (antes, seis ficheros uno
+  tras otro); `index.html` adelanta datos y ráster desde el propio HTML
+  (`window.__cota`, que `json()` recoge una vez) y precarga los módulos
+  (`modulepreload`: si se añade un módulo a la portada o al plan, añadirlo
+  ahí); la portada ya no carga `ruta.js` ni `pistas_sol.json` (horario y
+  velocidad de línea viven en `afluencia.js`; `cargar(…, { pistas: false })`)
+  y pinta tarjetas, «El día» y previsión sin esperar al ráster del relieve
+  (`app.mundo` puede ser null hasta que llega). Láminas con `?v=`: caché
+  inmutable en `vercel.json` y copia primero en `sw.js`. Medido con 4G
+  simulada en teléfono: tarjetas de 10,3 a 5,2 s, montaña de 11,0 a 8,7 s,
+  1.646 → 1.427 KB. Iconos: fuera los de color propios (`ui.js → icono`);
+  todo es trazo del libro (§05): racha (`i-gust`), nevada
+  (`i-snow-showers`), gota, tipos de remonte en la lista del sector y en los
+  vehículos (`i-lift-platter`, `i-lift-jbar`). La luna no está en el libro:
+  propia con su mismo trazo.
 - **Tarjeta de sector de un vistazo** (2026-11-16, lo pidió Javier: «la mejor
   información pero muy to the point»). `ui.js → cuerpoTarjeta`, la misma
   sobre la montaña y en el teléfono: cielo con la temperatura arriba y en la

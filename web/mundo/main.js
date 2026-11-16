@@ -246,7 +246,7 @@ function pintaTodo() {
 
   // La nieve acumulada medida decide si el viento puede levantar nieve en
   // las crestas; los escenarios no la traen y sólo cuenta lo que nieva.
-  app.mundo.aplica(estado, luz, { nieveAcumuladaCm: doc.nieve_suelo?.cm ?? null });
+  app.mundo?.aplica(estado, luz, { nieveAcumuladaCm: doc.nieve_suelo?.cm ?? null });
   // Esquiadores del instante mirado y, encima, que el tiempo mande.
   const notaVida = app.vida.afluencia(fecha, doc.afluencia || null, estado);
   cedeAlTiempo($('escena'), estado);
@@ -635,7 +635,7 @@ async function inicia() {
   reloj();
   let paquete;
   try {
-    paquete = await cargar();
+    paquete = await cargar(null, { pistas: false });   // las pistas con su sol son del plan
   } catch (e) {
     $('subtitulo').innerHTML = `<span class="mu-sindato">No se ha podido cargar el relieve: ${e.message}</span>`;
     return;
@@ -658,10 +658,11 @@ async function inicia() {
   // a mano (1760/829); al cambiar el encuadre de cámara la imagen pasó a otra
   // proporción y, con object-fit: fill, las láminas se aplastaban.
   $('escenaWrap').style.setProperty('--prop', `${app.pano.ancho} / ${app.pano.alto}`);
-  app.sup = await new Superficie(app.pano)
+  // El ráster del relieve pesa 500 KB y sólo lo necesita el cielo (niebla a
+  // su altura, sombras, precipitación). No se espera por él: las tarjetas,
+  // «El día» y la previsión se pintan ya, y la montaña entra cuando llega.
+  const llegaRelieve = new Superficie(app.pano)
     .carga(new URL(`${rutaZona(app.pano.raster.fichero)}?v=${version}`, import.meta.url).href);
-  app.mundo = new Mundo($('escena'), app.pano, app.sup, paquete.laminas);
-  window.__mundo = app.mundo;   // sonda para ver_mundo.js / perfilado
 
 
   if (!app.prevision) {
@@ -686,8 +687,16 @@ async function inicia() {
   iniciaEditor();
   pintaControles();
   repinta();
-  app.mundo.arranca();
   vuelveAlAncla();
+  llegaRelieve.then(sup => {
+    app.sup = sup;
+    app.mundo = new Mundo($('escena'), app.pano, app.sup, paquete.laminas);
+    window.__mundo = app.mundo;   // sonda para ver_mundo.js / perfilado
+    repinta();
+    if (!document.hidden) app.mundo.arranca();
+  }).catch(e => {
+    $('subtitulo').innerHTML = `<span class="mu-sindato">No se ha podido cargar el relieve: ${e.message}</span>`;
+  });
 
   // Interacción de los resúmenes y el panel
   for (const id of ['resumenes', 'chipsSector']) {
@@ -725,8 +734,8 @@ async function inicia() {
   const zoom = activaZoom($('escenaWrap'), $('escena'), $('muZoom'), () => {
     // Al fijar un zoom cambia el tamaño de la escena: los lienzos del cielo
     // se rehacen a la medida nueva (las láminas y el SVG escalan solos).
-    app.mundo._redimensiona();
-    app.mundo._pinta(performance.now());
+    app.mundo?._redimensiona();
+    app.mundo?._pinta(performance.now());
   });
   const ajustaModo = () => {
     const estrecho = innerWidth < 1000;
@@ -754,8 +763,8 @@ async function inicia() {
 
   // No gastar batería pintando una pestaña que nadie ve.
   document.addEventListener('visibilitychange', () => {
-    if (document.hidden) app.mundo.para();
-    else app.mundo.arranca();
+    if (document.hidden) app.mundo?.para();
+    else app.mundo?.arranca();
   });
 
   $('fuentes').innerHTML =

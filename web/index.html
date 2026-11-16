@@ -11,6 +11,44 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@300;400;600&family=Instrument+Sans:wght@400;500;600;700&display=swap">
 <link rel="stylesheet" href="mundo/mundo.css">
+<!-- Carga: los módulos se piden todos a la vez (sin esto el navegador los
+     descubre en tres tandas, uno dentro de otro) y los datos de la montaña
+     salen ya, sin esperar a los módulos (datos.js → json los recoge). Si se
+     añade un módulo a la portada, añadirlo aquí. -->
+<link rel="modulepreload" href="mundo/main.js">
+<link rel="modulepreload" href="mundo/datos.js">
+<link rel="modulepreload" href="mundo/meteo.js">
+<link rel="modulepreload" href="mundo/panorama.js">
+<link rel="modulepreload" href="mundo/cielo.js">
+<link rel="modulepreload" href="mundo/zoom.js">
+<link rel="modulepreload" href="mundo/ui.js">
+<link rel="modulepreload" href="mundo/prevision.js">
+<link rel="modulepreload" href="mundo/semana.js">
+<link rel="modulepreload" href="mundo/vida.js">
+<link rel="modulepreload" href="mundo/parte.js">
+<link rel="modulepreload" href="mundo/afluencia.js">
+<link rel="modulepreload" href="mundo/estacion.js">
+<link rel="modulepreload" href="mundo/publicidad.js">
+<link rel="modulepreload" href="mundo/conexion.js">
+<link rel="modulepreload" href="mundo/propuesta.js">
+<script>
+(function () {
+  // Sólo en Baqueira, que es lo que abre la portada sin parámetros.
+  try { if (new URLSearchParams(location.search).get('estacion') || sessionStorage.getItem('cota.estacion')) return; } catch (e) { return; }
+  var pide = function (ruta) {
+    var url = new URL(ruta, location.href).href;
+    var p = fetch(url, { cache: 'no-cache' }).then(function (r) { if (!r.ok) throw new Error(ruta + ': ' + r.status); return r.json(); });
+    p.catch(function () {});            // quien la recoja verá el error; aquí no se pierde
+    (window.__cota = window.__cota || {})[url] = p;
+    return p;
+  };
+  pide('datos/prevision.json'); pide('datos/relieve/laminas.json'); pide('datos/nieve_zonas.json');
+  // El ráster del relieve (500 KB) es lo que más tarda: en cuanto se sabe su versión.
+  pide('datos/panorama.json').then(function (pano) {
+    if (pano && pano.raster) new Image().src = 'datos/' + pano.raster.fichero + '?v=' + encodeURIComponent(pano.generado_en || '1');
+  }, function () {});
+})();
+</script>
 <!-- Icono y miniatura para compartir (construccion/iconos.js; libro, cap. 16).
      og:url y og:image van con el dominio de producción: cambiarlos con el dominio propio. -->
 <link rel="icon" href="icono.svg" type="image/svg+xml">

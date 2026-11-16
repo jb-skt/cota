@@ -1082,6 +1082,7 @@ main:focus { outline: none; }
 .mu-inv .mu-inv__lista li { min-height: 34px; border-top: 1px solid #EDF2F6; font-size: 13px; }
 .mu-inv__nom { display: inline-flex; align-items: center; gap: 9px; min-width: 0; }
 .mu-inv__nom > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mu-inv__nom > .ico { flex: none; color: var(--acero); }
 .mu-inv__nom small { margin-left: 7px; font-size: 11px; color: var(--acero); }
 .mu-inv__dif { width: 9px; height: 9px; flex: none; display: inline-block; }
 .mu-inv__dif--circulo { border-radius: 50%; }

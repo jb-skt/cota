@@ -4,7 +4,8 @@
  * web va pidiendo a su propio dominio (páginas, módulos, datos y láminas del
  * relieve) y lo devuelve cuando la red no contesta.
  *
- * Regla: SIEMPRE la red primero. La copia sólo se usa si la red falla o tarda
+ * Regla: la red primero (salvo lo que lleva versión en la dirección, que no
+ * cambia: ver copiaPrimero). La copia sólo se usa si la red falla o tarda
  * más de ESPERA_MS; así nunca se enseña código ni previsión viejos habiendo
  * conexión, y un despliegue nuevo se ve a la primera. La página dice de
  * cuándo son los datos (la píldora del hero y mundo/conexion.js).
@@ -49,6 +50,18 @@ async function redPrimero(req) {
   }
 }
 
+/** Lo que lleva su versión en la dirección (`?v=`: el ráster y las láminas
+ *  del relieve, lo más pesado de la portada) no cambia nunca con esa
+ *  dirección: la copia primero y sin preguntar a la red. */
+async function copiaPrimero(req) {
+  const cache = await caches.open(CACHE);
+  const c = await cache.match(req);
+  if (c) return c;
+  const resp = await fetch(req);
+  if (resp && resp.ok && resp.type === 'basic') cache.put(req, resp.clone()).catch(() => {});
+  return resp;
+}
+
 self.addEventListener('fetch', e => {
   const req = e.request;
   if (req.method !== 'GET') return;
@@ -56,5 +69,5 @@ self.addEventListener('fetch', e => {
   if (url.origin !== self.location.origin) return;
   // Peticiones parciales (vídeo, descargas a trozos): no se guardan.
   if (req.headers.has('range')) return;
-  e.respondWith(redPrimero(req));
+  e.respondWith(url.pathname.includes('/datos/') && url.searchParams.has('v') ? copiaPrimero(req) : redPrimero(req));
 });
