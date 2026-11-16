@@ -187,6 +187,22 @@ manda y la infraestructura no compite con él.
   (9:00–17:00, el de `ruta.js`). Siempre bajan: la línea de la pista se filtra
   para que la y del dibujo sólo crezca y se suaviza con Chaikin; los virajes
   son un vaivén horizontal. No indican pistas abiertas, y la nota lo dice.
+- **Un solo reloj** (2026-11-16): la montaña va seis veces más deprisa que
+  la realidad (`ACELERA`) y a esa escala cada cosa lleva su velocidad. Los
+  remontes abiertos, la de línea de su tipo (la del plan del día,
+  `ruta.js → velocidadLinea`: desembragable y telecabina 5 m/s, silla fija
+  2,3, telesquí 3), con ida y vuelta como un cable: suben por un lado y bajan
+  vacíos por el otro. De los que suben, van ocupados más o menos según lo
+  lleno que esté su sector. Los esquiadores bajan a la velocidad de la
+  dificultad de su pista (verde 5 m/s con virajes anchos; roja 10; negra,
+  viraje corto), se reparten más por azules y rojas que por negras, uno de
+  cada tres baja acompañado, alguno para a media pista y, al acabar, tarda en
+  reaparecer lo que la cola y la subida. Convención de COTA.
+- **Cuánta gente por sector**: la cola media estimada de sus remontes (6 min
+  = a tope), por la hora del día (pico a media mañana, bajón al comer, salida
+  antes del cierre) y por el tiempo que hace allí (la nota de
+  `valoraSector`: con ventisca o niebla cerrada queda un tercio). A tope, un
+  esquiador por cada 3,2 pistas del sector; 90 figuras como mucho.
 - **La infraestructura cede al tiempo**: en un sector con precipitación,
   niebla, nube baja o alguna cota dentro de la nube, sus pistas, remontes,
   rótulos y vehículos bajan al 35 %.

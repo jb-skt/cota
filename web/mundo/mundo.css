@@ -189,6 +189,10 @@ main:focus { outline: none; }
    esquiadores diminutos. Sin halo: son detalle, no protagonistas. */
 .vi-veh { fill: none; stroke: var(--marino); stroke-width: 1.35; stroke-linecap: round; stroke-linejoin: round; }
 .vi-veh .vi-relleno { fill: #fff; }
+/* Vehículo que sube sin gente, y los que bajan de vuelta (siempre vacíos):
+   más tenues y de trazo fino; el que va ocupado es el que se ve. */
+.vi-veh--vacio, .vi-veh--vuelta { stroke-width: 1; opacity: .45; }
+.vi-veh--vuelta .vi-relleno { fill: none; }
 .vi-esq { color: var(--marino); }
 .vi-esq path, .vi-esq circle { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 /* Donde nieva, llueve o hay niebla, la infraestructura se apaga: manda el tiempo. */
@@ -1094,60 +1098,6 @@ main:focus { outline: none; }
 }
 @container (max-width: 499.9px) {
   .mu-inv__col + .mu-inv__col .mu-inv__cabcol { display: none; }
-}
-
-/* Dónde se esquía mejor (condiciones.js → pintaMejor). Sin escala de color
-   nueva (el libro no la define): la nota se lee en el número y en el largo de
-   la barra, en el azul de señal. */
-.mu-mejor { background: var(--carta); padding: 22px var(--gutter) 20px; border-bottom: 1px solid var(--linea); }
-.mu-mejor > * { max-width: 980px; }
-.mu-mejor__tit { margin: 4px 0 6px; font-family: var(--fuente-titulo); font-weight: 300; font-size: clamp(21px, 2.4vw, 28px); line-height: 1.15; color: var(--marino); letter-spacing: -.4px; }
-.mu-mejor__nota { margin: 0; display: flex; gap: 12px; align-items: baseline; font-size: 13.5px; line-height: 1.45; color: var(--piedra); }
-.mu-mejor__pts { flex: none; font-size: 26px; font-weight: 700; color: var(--marino); font-variant-numeric: tabular-nums; }
-.mu-mejor__pts small { font-size: 11.5px; font-weight: 600; color: var(--acero); }
-.mu-mejor__aviso { margin: 8px 0 0; font-size: 12.5px; color: var(--piedra); }
-.mu-mejor__hora { display: grid; grid-template-columns: 92px minmax(0, 1fr); gap: 6px 12px; align-items: center; margin: 14px 0 8px; }
-.mu-mejor__lista { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
-.mu-mejor__fila details { border: 1px solid var(--linea); border-radius: 10px; background: #fff; }
-.mu-mejor__fila summary { list-style: none; cursor: pointer; display: grid; align-items: center; gap: 4px 12px; padding: 9px 12px; min-height: 44px;
-  grid-template-columns: 22px minmax(120px, 1.1fr) minmax(0, 1.4fr) minmax(60px, 1fr) 34px; }
-.mu-mejor__fila summary::-webkit-details-marker { display: none; }
-.mu-mejor__n { width: 22px; height: 22px; border-radius: 50%; background: var(--marino); color: #fff; font-size: 11.5px; font-weight: 700; display: grid; place-items: center; }
-.mu-mejor__lugar b { font-size: 14.5px; color: var(--marino); }
-.mu-mejor__lugar small { display: block; font-size: 11.5px; color: var(--acero); }
-.mu-mejor__cotas { display: flex; gap: 10px; font-size: 11.5px; color: var(--acero); white-space: nowrap; }
-.mu-mejor__cotas i { font-style: normal; }
-.mu-mejor__cotas b { color: var(--piedra); font-variant-numeric: tabular-nums; }
-.mu-mejor__cotas i[data-mejor] { color: var(--marino); font-weight: 700; }
-.mu-mejor__cotas i[data-mejor] b { color: var(--marino); }
-.mu-mejor__barra { height: 6px; border-radius: 3px; background: #E4ECF2; overflow: hidden; }
-.mu-mejor__barra i { display: block; height: 100%; background: var(--senal); border-radius: 3px; }
-.mu-mejor__val { font-size: 18px; font-weight: 700; color: var(--marino); text-align: right; font-variant-numeric: tabular-nums; }
-.mu-mejor__porque { padding: 2px 12px 4px 46px; font-size: 13px; line-height: 1.5; color: var(--piedra); }
-.mu-mejor__porque p { margin: 0 0 8px; }
-.mu-mejor__comp { list-style: none; margin: 0 0 8px; padding: 0; display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 12px; }
-.mu-mejor__comp li { display: flex; gap: 6px; }
-.mu-mejor__comp b { color: var(--marino); font-variant-numeric: tabular-nums; }
-.mu-mejor__fiab { font-size: 12px; color: var(--acero); }
-.mu-mejor__ver { margin: 0; padding: 0 12px 10px 46px; }
-.mu-enlace { background: none; border: 0; padding: 6px 0; font: inherit; font-size: 13px; font-weight: 650; color: var(--senal); cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
-.mu-mejor__dia { margin: 12px 0 0; font-size: 13.5px; line-height: 1.5; color: var(--piedra); }
-.mu-mejor__pie { margin: 12px 0 0; display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; font-size: 11.5px; color: var(--acero); }
-.mu-mejor__plan { display: inline-flex; align-items: center; min-height: 40px; padding: 0 16px; border-radius: 9px; background: var(--marino); color: #fff; font-size: 13.5px; font-weight: 650; transition: transform var(--dur-pulsa) var(--ease-out); }
-.mu-mejor__plan:active { transform: scale(.97); }
-/* La nota en las tarjetas de la montaña y en las del teléfono */
-.mu-res__pts, .mu-chip-sec__pts { display: flex; flex-wrap: wrap; gap: 2px 8px; margin-top: 4px; padding-top: 4px; border-top: 1px solid var(--linea); font-size: 10.5px; color: var(--acero); }
-.mu-res__pts em, .mu-chip-sec__pts em { font-style: normal; font-weight: 700; color: var(--piedra); }
-.mu-res__pts b, .mu-chip-sec__pts b { color: var(--marino); font-variant-numeric: tabular-nums; }
-.mu-chip-sec__pts { font-size: 11.5px; }
-@media (max-width: 720px) {
-  .mu-mejor__fila summary { grid-template-columns: 22px minmax(0, 1fr) 34px; }
-  .mu-mejor__cotas { grid-column: 2 / 4; }
-  .mu-mejor__barra { grid-column: 2 / 4; grid-row: 3; }
-  .mu-mejor__val { grid-column: 3; grid-row: 1; }
-  .mu-mejor__hora { grid-template-columns: 64px minmax(0, 1fr); gap: 6px 8px; }
-  .mu-mejor__porque, .mu-mejor__ver { padding-left: 12px; }
-  .mu-mejor__nota { flex-direction: column; gap: 2px; }
 }
 
 /* Paso de una página a otra (Plan, Modelos, Travesía…): fundido corto en vez

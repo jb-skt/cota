@@ -214,6 +214,16 @@ meteorológico), `docs/PARTE.md` (el parte de Baqueira, preparado y sin conectar
   archiva en la rama `verificacion`; `medicion/verificacion_meteoaran.py`
   mide las dos cotas de nieve. Medido: COTA la pone ~340 m más alta; la XEMA
   no decide quién acierta.
+- **Esquiadores y remontes con un solo reloj** (2026-11-16, lo pidió Javier;
+  `web/mundo/vida.js`, `docs/PANORAMA.md` → «La vida de la estación»): todo a
+  6× la realidad; remontes a la velocidad de línea de su tipo y con ida y
+  vuelta, ocupados según la carga del sector; esquiadores con velocidad y
+  virajes de la dificultad de su pista, en grupos, con paradas y espera
+  arriba; gente por sector según cola estimada, hora y tiempo. Sigue valiendo
+  lo de siempre: remontes sólo con parte «abierto», esquiadores sólo en
+  temporada y horario, todo rotulado «estimado». Para verlo fuera de
+  temporada hay que servir la previsión con las fechas movidas a enero y
+  `?demo=parte` (así se probó, con Playwright).
 - **Pistas y remontes del sector, como los cuenta Baqueira** (2026-11-16, lo
   pidió Javier: «es de donde podremos beber la información»). `ui.js →
   inventario` (uno solo, con parte o sin él; sustituye a `inventarioParte` e

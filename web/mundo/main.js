@@ -22,8 +22,7 @@ import { construyeSVG, Superficie } from './panorama.js';
 import { Mundo } from './cielo.js';
 import { activaZoom } from './zoom.js';
 import * as ui from './ui.js';
-import { pintaDia, pintaPrevision, partes, marcaHoraPegas, diasDisponibles, sueloDelDia } from './prevision.js';
-import { condicionesDia, pintaMejor, notasSector } from './condiciones.js';
+import { pintaDia, pintaPrevision, partes, marcaHoraPegas } from './prevision.js';
 import { pintaSemana } from './semana.js';
 import { Vida, cedeAlTiempo } from './vida.js';
 import { vigencia, porSector, remontesAbiertos, resumenEstacion, cargaParte, PARTE_DIRECTO } from './parte.js';
@@ -45,7 +44,6 @@ const app = {
           // La tabla se ve siempre entera, sin botón para desplegarla.
           paso: 1, vista: 'tramos' },
   pistasSol: null,
-  mejorAbiertos: new Set(),     // sectores desplegados en «Dónde se esquía mejor»
 };
 
 function guardado(clave, defecto) {
@@ -250,21 +248,10 @@ function pintaTodo() {
   // las crestas; los escenarios no la traen y sólo cuenta lo que nieva.
   app.mundo.aplica(estado, luz, { nieveAcumuladaCm: doc.nieve_suelo?.cm ?? null });
   // Esquiadores del instante mirado y, encima, que el tiempo mande.
-  const notaVida = app.vida.afluencia(fecha, doc.afluencia || null);
+  const notaVida = app.vida.afluencia(fecha, doc.afluencia || null, estado);
   cedeAlTiempo($('escena'), estado);
-  // Dónde se esquía mejor (condiciones.js): el día de la hora mirada o, si ya
-  // no le quedan horas de esquí, el siguiente. Sólo con la previsión real y
-  // en la estación que tiene las pistas con su sol (sin ellas no hay nieve).
-  const cond = condicionesDeLaVista(doc, i);
-  const horaVista = cond && partes(doc.horas[i]).fecha === cond.fecha ? partes(doc.horas[i]).hora : null;
-  const notas = cond && horaVista != null
-    ? Object.fromEntries(app.pano.sectores.map(x => [x.id, notasSector(cond, horaVista, x.id)])) : null;
-  ui.pintaResumenes($('resumenes'), app.pano, estado, luz, app.sector, ps, notas);
-  ui.pintaChipsSector($('chipsSector'), app.pano, estado, luz, app.sector, ps, notas);
-  pintaMejor($('mejor'), cond, {
-    hora: horaVista, dia: cond?.dia, abiertos: app.mejorAbiertos,
-    alElegirHora: verHora, alElegirSector: id => seleccion(id),
-  });
+  ui.pintaResumenes($('resumenes'), app.pano, estado, luz, app.sector, ps);
+  ui.pintaChipsSector($('chipsSector'), app.pano, estado, luz, app.sector, ps);
   pintaBloquesPrevision(app.fuente === 'real' && !app.editor ? i : -1);
 
   // subtítulo: qué se está mirando y de dónde sale
@@ -391,21 +378,6 @@ function aparece(el) {
 function ponSectorPrev(id) {
   app.prev.sector = id;
   guarda('cota.vista.sector', id);
-}
-
-/** Las condiciones (puntuación y ranking) del día que se está mirando. */
-function condicionesDeLaVista(doc, i) {
-  if (app.fuente !== 'real' || app.editor || doc.origen === 'demo' || !app.pistasSol) return null;
-  const iAhora = indiceDeHora(doc, new Date());
-  const dias = diasDisponibles(doc, iAhora);
-  if (!dias.length) return null;
-  const vista = partes(doc.horas[i]);
-  // La hora mirada cuenta si a su día le quedan horas de esquí desde ella.
-  const dia = dias.find(d => d.fecha === vista.fecha && vista.hora < 17) || dias.find(d => d.fecha > vista.fecha) || dias[0];
-  const cond = condicionesDia(doc, app.pistasSol, normaliza, {
-    fecha: dia.fecha, iAhora, suelo: sueloDelDia(doc, dia.fecha, iAhora, normaliza), instanteDe,
-  });
-  return cond && { ...cond, dia };
 }
 
 /** Lleva el panorama a una hora concreta de la previsión y, si la montaña

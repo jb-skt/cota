@@ -339,7 +339,7 @@ function estadoNieve(reg, p, b) {
  * habituales: desembragable (TSD) y telecabina 5 m/s, telesilla fijo (TS)
  * 2,3 m/s, telesquí 3 m/s, cinta 0,6 m/s. Sin cola: la cola va aparte
  * (afluencia.js). */
-function velocidadLinea(r) {
+export function velocidadLinea(r) {
   if (r.tipo === 'gondola') return 5;
   if (r.tipo === 'chair_lift') return /^TSD/.test(r.nombre) ? 5 : 2.3;
   if (r.tipo === 'magic_carpet') return 0.6;
