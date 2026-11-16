@@ -190,24 +190,49 @@ export function iconoLineal(id, tam) {
  * naturaleza del dato, la temperatura y la altitud de la cota alta, y un
  * palito hasta el punto exacto de esa cota sobre el relieve. */
 /** Línea de apertura del parte en un resumen de sector: estado con su
- *  símbolo y las cifras. Sólo con parte vigente (o la demostración); sin él
+ *  símbolo y las pistas abiertas (con los remontes además la caja se
+ *  ensanchaba hasta pisar a la de al lado; están en el panel). Sólo con parte vigente (o la demostración); sin él
  *  no se añade nada: el «sin datos» ya lo dice el panel. */
 function lineaParte(ps) {
   if (!ps?.vig?.apertura) return '';
   return `<span class="mu-res__parte">${pastilla(ps.estado)}
-    <span>${ps.remontes.abiertos}/${ps.remontes.total} remontes, ${ps.pistas.abiertos}/${ps.pistas.total} pistas</span></span>`;
+    <span>${ps.pistas.abiertos}/${ps.pistas.total} pistas</span></span>`;
 }
 
-/** La puntuación de esquí del sector a la hora mirada, por cota
- *  (condiciones.js → notasSector). Sin número no se pinta nada. */
-function lineaNotas(n, clase) {
-  if (!n || n.alta == null) return '';
-  const una = (etq, v) => (v == null ? '' : `<span>${etq} <b>${v}</b></span>`);
-  return `<span class="${clase}" aria-label="Puntuación de esquí de 0 a 100: alta ${n.alta}, media ${n.media ?? 'sin dato'}, base ${n.baja ?? 'sin dato'}">
-    <em>Esquí</em>${una('Alta', n.alta)}${una('Media', n.media)}${una('Base', n.baja)}</span>`;
+/* La tarjeta de un sector, para leerla de un vistazo (2026-11-16). Cuatro
+ * cosas y nada más, siempre en el mismo sitio:
+ *   1. cielo y temperatura arriba y en la base (el tiempo cambia con la cota);
+ *   2. qué hace: el titular del sector («Nevada débil», «Niebla abajo, sol
+ *      arriba»);
+ *   3. lo que condiciona el esquí, si hay algo, con su icono («Viento
+ *      fuerte»); si no hay nada, no se pone nada;
+ *   4. dos o tres cifras: rachas arriba, visibilidad y lo que cae.
+ * La misma para la caja sobre la montaña y para la del teléfono. `pega`:
+ * { id, texto } de prevision.js → factor(valoraSector), o null. */
+const ICONO_PEGA = { viento: 'viento', ojo: 'visibilidad', nieve: 'nieve', gota: 'lluvia', termo: 'nieve' };
+const grados = t => (t == null ? '—' : `${Math.round(t)}°`.replace('-', '−'));
+const coma = (v, d = 1) => String(Math.round(v * 10 ** d) / 10 ** d).replace('.', ',');
+
+function cuerpoTarjeta(sec, luz, pega) {
+  const a = sec.cotas.alta, b = sec.cotas.baja;
+  const racha = a.rachas ?? a.viento;
+  const cae = a.tipoPrecip === 'nieve' ? ['nieve', `${coma(a.nieve ?? 0)} cm/h`, 'Nieve nueva por hora, en cota alta']
+    : a.tipoPrecip === 'ninguna' ? null
+    : ['lluvia', `${coma(a.precipitacion ?? 0)} mm/h`, a.tipoPrecip === 'aguanieve' ? 'Aguanieve, en cota alta' : 'Lluvia, en cota alta'];
+  const dato = (ico, txt, titulo) => `<span class="mu-tj__dato" title="${esc(titulo)}">${iconoLineal(ico, 13)}<span class="mu-oculto">${esc(titulo)}: </span>${txt}</span>`;
+  return `<span class="mu-tj__temp">${iconoLineal(iconoSector(sec, luz.esNoche), 22)}
+      <b>${grados(a.temperatura)}</b><small>arriba</small>
+      <span class="mu-tj__base"><b>${grados(b.temperatura)}</b><small>base</small></span></span>
+    <span class="mu-tj__que">${esc(sec.titular)}</span>
+    ${pega && pega.id !== 'nada' ? `<span class="mu-tj__pega">${iconoLineal(ICONO_PEGA[pega.id] || 'viento', 13)}${esc(pega.texto)}</span>` : ''}
+    <span class="mu-tj__datos">
+      ${racha == null ? '' : dato('viento', `<b>${Math.round(racha)}</b> km/h`, 'Rachas de viento en cota alta')}
+      ${dato('visibilidad', esc(a.visibilidadCat.texto), 'Visibilidad en cota alta')}
+      ${cae ? dato(cae[0], cae[1], cae[2]) : ''}
+    </span>`;
 }
 
-export function pintaResumenes(cont, pano, estado, luz, sel, parte = null, notas = null) {
+export function pintaResumenes(cont, pano, estado, luz, sel, parte = null, pegas = null) {
   const xs = coloca(pano.sectores, pano, cont.clientWidth);
   const demo = estado.origen === 'demo';
   // Todo lo de la portada es previsión: sólo se rotula lo que no lo es.
@@ -215,21 +240,14 @@ export function pintaResumenes(cont, pano, estado, luz, sel, parte = null, notas
   cont.innerHTML = pano.sectores.map(s => {
     const sec = estado.sectores[s.id];
     if (!sec) return '';
-    const a = sec.cotas.alta;
-    // signo menos tipográfico, como en la métrica del libro (−6°)
-    const temp = a.temperatura == null ? '—' : `${Math.round(a.temperatura)}°`.replace('-', '−');
     // La caja es un botón: abre el panel del sector, como la montaña.
     return `<div class="mu-res" data-sector="${s.id}" data-sel="${sel === s.id ? 'si' : 'no'}"
       style="left:${xs[s.id].toFixed(2)}%">
-      <button type="button" class="mu-res__caja" data-sector="${s.id}" aria-expanded="${sel === s.id}"
+      <button type="button" class="mu-res__caja mu-tj" data-sector="${s.id}" aria-expanded="${sel === s.id}"
         aria-controls="panelSector">
         <span class="mu-res__cab"><span class="mu-res__nom" translate="no">${esc(s.nombre)}</span>${natur}</span>
-        <span class="mu-res__met">${iconoLineal(iconoSector(sec, luz.esNoche), 22)}
-          <b>${temp}</b><span>a ${miles(a.m)} m</span></span>
-        <span class="mu-res__cond">${esc(sec.titular)}</span>
-        <span class="mu-res__det">${esc(a.viento_cat.texto)}, visibilidad ${esc(a.visibilidadCat.texto.toLowerCase())}</span>
+        ${cuerpoTarjeta(sec, luz, pegas?.[s.id])}
         ${lineaParte(parte?.[s.id])}
-        ${lineaNotas(notas?.[s.id], 'mu-res__pts')}
       </button>
       <i class="mu-res__palito" aria-hidden="true" hidden></i>
     </div>`;
@@ -238,23 +256,16 @@ export function pintaResumenes(cont, pano, estado, luz, sel, parte = null, notas
 }
 
 /** En pantalla estrecha los resúmenes no caben sobre el cielo sin pisarse:
- *  van debajo de la montaña, en una rejilla de dos por dos. Mismo dato
- *  (cota alta) y mismo comportamiento que el mapa: pulsar abre el sector. */
-export function pintaChipsSector(cont, pano, estado, luz, sel, parte = null, notas = null) {
+ *  van debajo de la montaña, en una rejilla de dos por dos. La misma tarjeta
+ *  y el mismo comportamiento que el mapa: pulsar abre el sector. */
+export function pintaChipsSector(cont, pano, estado, luz, sel, parte = null, pegas = null) {
   cont.innerHTML = pano.sectores.map(s => {
     const sec = estado.sectores[s.id];
     if (!sec) return '';
-    const a = sec.cotas.alta;
-    const temp = a.temperatura == null ? '—' : `${Math.round(a.temperatura)}°`.replace('-', '−');
-    return `<button type="button" class="mu-chip-sec" data-sector="${s.id}" aria-expanded="${sel === s.id}"
+    return `<button type="button" class="mu-chip-sec mu-tj" data-sector="${s.id}" aria-expanded="${sel === s.id}"
       aria-controls="panelSector">
       <span class="mu-chip-sec__nom" translate="no">${esc(s.nombre)}</span>
-      <span class="mu-chip-sec__met">${iconoLineal(iconoSector(sec, luz.esNoche), 20)}<b>${temp}</b>
-        <small>a ${String(a.m).replace(/\B(?=(\d{3})+(?!\d))/g, '.')} m</small></span>
-      <span class="mu-chip-sec__cond">${esc(sec.titular)}</span>
-      <span class="mu-chip-sec__det">${esc(a.viento_cat.texto)}${a.visibilidadCat.nivel != null && a.visibilidadCat.nivel < 3
-        ? `, visibilidad ${esc(a.visibilidadCat.texto.toLowerCase())}` : ''}</span>
-      ${lineaNotas(notas?.[s.id], 'mu-chip-sec__pts')}
+      ${cuerpoTarjeta(sec, luz, pegas?.[s.id])}
       ${parte?.[s.id]?.vig?.apertura ? `<span class="mu-chip-sec__parte mu-estado-txt--${parte[s.id].estado}">${iconoEstado(parte[s.id].estado, 13)}${ETQ[parte[s.id].estado]}, ${parte[s.id].remontes.abiertos}/${parte[s.id].remontes.total} rem.</span>` : ''}
     </button>`;
   }).join('');

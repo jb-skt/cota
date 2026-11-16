@@ -22,7 +22,7 @@ import { construyeSVG, Superficie } from './panorama.js';
 import { Mundo } from './cielo.js';
 import { activaZoom } from './zoom.js';
 import * as ui from './ui.js';
-import { pintaDia, pintaPrevision, partes, marcaHoraPegas } from './prevision.js';
+import { pintaDia, pintaPrevision, partes, marcaHoraPegas, valoraSector, factor } from './prevision.js';
 import { pintaSemana } from './semana.js';
 import { Vida, cedeAlTiempo } from './vida.js';
 import { vigencia, porSector, remontesAbiertos, resumenEstacion, cargaParte, PARTE_DIRECTO } from './parte.js';
@@ -250,8 +250,11 @@ function pintaTodo() {
   // Esquiadores del instante mirado y, encima, que el tiempo mande.
   const notaVida = app.vida.afluencia(fecha, doc.afluencia || null, estado);
   cedeAlTiempo($('escena'), estado);
-  ui.pintaResumenes($('resumenes'), app.pano, estado, luz, app.sector, ps);
-  ui.pintaChipsSector($('chipsSector'), app.pano, estado, luz, app.sector, ps);
+  // Lo que condiciona el esquí en cada sector a la hora mirada (el mismo
+  // condicionante de «El día»), para la tarjeta.
+  const pegas = Object.fromEntries(Object.values(estado.sectores).map(x => [x.id, factor(valoraSector(x))]));
+  ui.pintaResumenes($('resumenes'), app.pano, estado, luz, app.sector, ps, pegas);
+  ui.pintaChipsSector($('chipsSector'), app.pano, estado, luz, app.sector, ps, pegas);
   pintaBloquesPrevision(app.fuente === 'real' && !app.editor ? i : -1);
 
   // subtítulo: qué se está mirando y de dónde sale

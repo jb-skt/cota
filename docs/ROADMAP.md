@@ -75,12 +75,14 @@ sigue, por orden, y lo que espera una decisión.
   sesgo). Decide D-07, D-11, D-12 y D-14.
 
 - **Dónde se esquía mejor** (2026-11-15): puntuación de esquí de 0 a 100 por
-  sector, cota y hora, índice de fiabilidad, ranking y ventanas en la
-  portada, y el plan del día con la nota continua del tiempo y la comparación
+  sector, cota y hora, índice de fiabilidad, ranking y ventanas, y el plan
+  del día con la nota continua del tiempo y la comparación
   entre alternativas (`docs/MOTOR.md` → «Puntuación de esquí y ranking»).
   Versión inicial sin calibrar. Recupera una nota de calidad que el
   2026-10-27 se quitó de la portada («condicionante, no veredicto»): lo pidió
-  Javier; los condicionantes de «El día» y de la tabla siguen igual.
+  Javier; los condicionantes de «El día» y de la tabla siguen igual. El
+  2026-11-16 Javier lo sacó de la portada: no quiere el ranking a la vista
+  de inicio, sólo por detrás del plan del día (como mucho, dentro del plan).
 
 ## Siguientes pasos, por orden
 

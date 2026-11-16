@@ -214,6 +214,14 @@ meteorológico), `docs/PARTE.md` (el parte de Baqueira, preparado y sin conectar
   archiva en la rama `verificacion`; `medicion/verificacion_meteoaran.py`
   mide las dos cotas de nieve. Medido: COTA la pone ~340 m más alta; la XEMA
   no decide quién acierta.
+- **Tarjeta de sector de un vistazo** (2026-11-16, lo pidió Javier: «la mejor
+  información pero muy to the point»). `ui.js → cuerpoTarjeta`, la misma
+  sobre la montaña y en el teléfono: cielo con la temperatura arriba y en la
+  base, el titular del sector, el condicionante del esquí si lo hay (el de
+  «El día», `factor(valoraSector)`, en pastilla marina con su icono; si no
+  hay, nada) y dos o tres cifras con icono (rachas arriba, visibilidad y lo
+  que cae). Con parte, estado y pistas abiertas; los remontes, en el panel
+  (con ellos la caja pisaba a la de al lado). Sin la nota de 0 a 100.
 - **Esquiadores y remontes con un solo reloj** (2026-11-16, lo pidió Javier;
   `web/mundo/vida.js`, `docs/PANORAMA.md` → «La vida de la estación»): todo a
   6× la realidad; remontes a la velocidad de línea de su tipo y con ida y
@@ -239,9 +247,11 @@ meteorológico), `docs/PARTE.md` (el parte de Baqueira, preparado y sin conectar
   única fuente de nieve y tiempo por pista y hora (plan y ranking);
   `web/mundo/condiciones.js` hace las celdas sector × cota × hora, la
   fiabilidad (índice de datos y consenso, no probabilidad), el ranking, las
-  ventanas y pinta `#mejor` bajo la barra de «Momento». Las tarjetas de sector
-  llevan la nota por cota. El plan usa la nota continua del tiempo y enseña
-  nota media, comparación entre alternativas y «De qué depende». Sin nieve
+  ventanas. El plan usa la nota continua del tiempo y enseña
+  nota media, comparación entre alternativas y «De qué depende». **Fuera de
+  la portada (2026-11-16, Javier):** el bloque `#mejor` y la nota por cota de
+  las tarjetas de sector se quitaron; la portada vuelve a ser la de antes y
+  la puntuación queda por detrás, para el plan del día. Sin nieve
   acumulada, «Simulado». **Sin calibrar.** Sin escala de color nueva: número
   y barra. Reabre la nota de calidad descartada el 2026-10-27, a petición.
   Pruebas: `tests/condiciones.test.mjs` (11).
