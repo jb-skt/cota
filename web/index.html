@@ -30,7 +30,6 @@
 <link rel="modulepreload" href="mundo/estacion.js">
 <link rel="modulepreload" href="mundo/publicidad.js">
 <link rel="modulepreload" href="mundo/conexion.js">
-<link rel="modulepreload" href="mundo/propuesta.js">
 <script>
 (function () {
   // Sólo en Baqueira, que es lo que abre la portada sin parámetros.
@@ -237,19 +236,6 @@
        ventana flotante: al pulsar la tarjeta la página baja hasta aquí. -->
   <section class="mu-sector mu-panel" id="panelSector" hidden aria-labelledby="panelTitulo" tabindex="-1"></section>
 
-  <!-- Lo que distingue a COTA, en tres hechos (mundo/propuesta.js). El
-       acierto se rellena con lo medido; si no se puede leer, no sale. -->
-  <section class="mu-prop" id="propuesta" aria-labelledby="propTit">
-    <h2 class="mu-prop__tit" id="propTit">Cómo se hace esta previsión</h2>
-    <ul class="mu-prop__lista">
-      <li><b class="mu-prop__cifra">Por sector y por cota</b>
-        <span class="mu-prop__txt">Cada sector, a tres altitudes: arriba y abajo no hace el mismo tiempo.</span></li>
-      <li><b class="mu-prop__cifra">3 modelos, 1 previsión</b>
-        <span class="mu-prop__txt">GFS, IFS e ICON-EU, corregidos a la altitud real de cada punto.</span></li>
-      <li id="propAcierto" hidden></li>
-    </ul>
-  </section>
-
   <!-- Orden de lectura de quien va a esquiar: qué tal está el día y cuándo
        subir; las próximas horas en su cota; sector a sector; qué dicen los
        modelos; y el inventario de pistas al final. -->
@@ -282,6 +268,5 @@
 <script type="module" src="mundo/estacion.js"></script>
 <script type="module" src="mundo/conexion.js"></script>
 <script type="module" src="mundo/publicidad.js"></script>
-<script type="module" src="mundo/propuesta.js"></script>
 </body>
 </html>

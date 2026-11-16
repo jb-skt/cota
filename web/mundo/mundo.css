@@ -951,22 +951,6 @@ main:focus { outline: none; }
 .mu-chip-sec[aria-expanded="true"] { border-color: var(--senal); box-shadow: 0 0 0 1px var(--senal); }
 .mu-chip-sec__nom { font-size: 11px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; color: var(--acero); }
 
-/* «Cómo se hace esta previsión»: tres hechos en una franja, sin tarjetas. */
-.mu-prop { padding: 18px var(--gutter) 20px; background: var(--carta); border-bottom: 1px solid var(--linea); }
-.mu-prop__tit { margin: 0 0 10px; font-size: var(--tipo-label); letter-spacing: 1.4px; text-transform: uppercase; font-weight: 800; color: var(--acero); }
-.mu-prop__lista { list-style: none; margin: 0; padding: 0; display: grid; gap: 14px 32px; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); }
-.mu-prop__lista li { display: grid; gap: 3px; align-content: start; min-width: 0; }
-.mu-prop__lista li[hidden] { display: none; }
-.mu-prop__cifra { font-family: var(--fuente-titulo); font-weight: 400; font-size: 20px; line-height: 1.15; letter-spacing: -.2px; color: var(--marino); }
-.mu-prop__txt { font-size: 13.5px; line-height: 1.45; color: var(--piedra); max-width: 46ch; }
-.mu-prop__txt small { display: block; margin-top: 3px; font-size: 12px; color: var(--acero); }
-.mu-prop__txt a { color: var(--senal-texto, #1558C4); font-weight: 600; }
-@media (max-width: 560px) {
-  .mu-prop { padding: 14px var(--gutter) 16px; }
-  .mu-prop__lista { gap: 12px; }
-  .mu-prop__cifra { font-size: 18px; }
-}
-
 .mu-pie {
   background: #04101D; color: #93AEC4; padding: 18px var(--gutter);
   padding-bottom: calc(18px + env(safe-area-inset-bottom, 0px));

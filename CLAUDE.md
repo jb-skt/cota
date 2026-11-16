@@ -214,6 +214,11 @@ meteorológico), `docs/PARTE.md` (el parte de Baqueira, preparado y sin conectar
   archiva en la rama `verificacion`; `medicion/verificacion_meteoaran.py`
   mide las dos cotas de nieve. Medido: COTA la pone ~340 m más alta; la XEMA
   no decide quién acierta.
+- **Fuera de la portada «Cómo se hace esta previsión»** (2026-11-16, lo
+  pidió Javier): la franja de tres hechos con el acierto medido y
+  `mundo/propuesta.js` se quitan (recuperables de git, `05f302d`). Vuelve a
+  valer lo del 2026-11-15: cómo se hace la previsión y cuánto acierta, en
+  Modelos. El subtítulo del hero se queda.
 - **Carga más rápida e iconos del libro** (2026-11-16, lo pidió Javier).
   Carga: `datos.js → cargar` pide todo a la vez (antes, seis ficheros uno
   tras otro); `index.html` adelanta datos y ráster desde el propio HTML
