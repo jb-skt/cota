@@ -1,12 +1,12 @@
 {
  "global": {
-  "n": 21,
-  "dias": 11,
-  "diferencia_media_m": 340,
-  "diferencia_mediana_m": 295,
-  "diferencia_absoluta_media_m": 364,
+  "n": 22,
+  "dias": 12,
+  "diferencia_media_m": 350,
+  "diferencia_mediana_m": 309,
+  "diferencia_absoluta_media_m": 374,
   "cota_mas_alta_pct": 95,
-  "meteoaran_dentro_del_rango_de_cota_pct": 62
+  "meteoaran_dentro_del_rango_de_cota_pct": 59
  },
  "contra_lo_medido": {
   "n": 19,
@@ -27,13 +27,13 @@
    "meteoaran_dentro_del_rango_de_cota_pct": 56
   },
   "2": {
-   "n": 10,
-   "dias": 10,
-   "diferencia_media_m": 354,
-   "diferencia_mediana_m": 309,
-   "diferencia_absoluta_media_m": 354,
+   "n": 11,
+   "dias": 11,
+   "diferencia_media_m": 374,
+   "diferencia_mediana_m": 323,
+   "diferencia_absoluta_media_m": 374,
    "cota_mas_alta_pct": 100,
-   "meteoaran_dentro_del_rango_de_cota_pct": 60
+   "meteoaran_dentro_del_rango_de_cota_pct": 55
   },
   "3": {
    "n": 2,
@@ -764,8 +764,33 @@
    "cota_generada_en": "2026-11-14T05:53:00Z",
    "diferencia_m": 295,
    "dentro_del_rango_cota": true
+  },
+  {
+   "emitida": "2026-11-17",
+   "fecha": "2026-11-18",
+   "observado": null,
+   "compatible_meteoaran": null,
+   "compatible_cota": null,
+   "dia_de_prevision": 2,
+   "meteoaran": {
+    "min": 2300,
+    "max": 2300,
+    "medio": 2300.0,
+    "frases": [
+     "cota de nieve en los 2.300 metros"
+    ]
+   },
+   "cota": {
+    "mediana": 2874,
+    "min": 2721,
+    "max": 2996,
+    "pasos": 13
+   },
+   "cota_generada_en": "2026-11-17T05:05:00Z",
+   "diferencia_m": 574,
+   "dentro_del_rango_cota": false
   }
  ],
  "criterio": "Diferencia = cota de nieve de COTA (isocero − 200 m en Bonaigua, mediana de 6 a 18 UTC) menos el punto medio de la de MeteoAran. Positiva: COTA la pone más alta. «Dentro del rango»: el punto medio de MeteoAran cae entre la mínima y la máxima de COTA ese día, con 100 m de margen. Mide acuerdo, no acierto: nadie observa la cota de nieve.",
- "generado_en": "2026-11-17T05:07:07Z"
+ "generado_en": "2026-11-17T14:21:09Z"
 }
