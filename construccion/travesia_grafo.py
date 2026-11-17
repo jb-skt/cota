@@ -350,6 +350,10 @@ def main():
         por_tipo[n["tipo"]] = por_tipo.get(n["tipo"], 0) + 1
     print(f"{len(nudos)} nudos {por_tipo}, {len(tramos)} tramos con trazado, "
           f"{len(sin_trazado)} itinerarios sin trazado → {destino}")
+    # Las salidas del buscador de Travesía salen de este grafo: se rehacen con él.
+    if destino == DESTINO:
+        from construccion import travesia_zonas
+        travesia_zonas.main()
 
 
 if __name__ == "__main__":

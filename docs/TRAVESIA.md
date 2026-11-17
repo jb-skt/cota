@@ -12,6 +12,26 @@ tiempo estimado e itinerario de OSM si lo hay.
 boletín oficial: Centre de Lauegi d'Aran (https://lauegi.report/) e ICGC
 (https://bpa.icgc.cat/).
 
+## Buscador (2026-11-17)
+
+El campo de encima del mapa busca cimas (por su nombre o su alias), refugios
+y lugares, sin acentos y a medio escribir (`web/mundo/travesia_busca.js`).
+Los lugares son las **salidas** de los itinerarios de camptocamp (sus
+waypoints `access`, donde se suele dejar el coche) y los **pueblos** de OSM.
+Elegir un lugar abre su zona: las salidas cercanas (a 2,6 km de una salida,
+a 4 km de un pueblo) y, por cada una, las cimas de este mapa a las que llega
+algún itinerario reseñado que pasa por ella. Sin itinerarios, las cimas a
+menos de 5 km en línea recta, rotuladas así. Radios: convención COTA.
+
+Las salidas y sus cimas salen del grafo de Planifica:
+
+```bash
+.venv/bin/python -m construccion.travesia_zonas   # → web/datos/travesia_zonas.json
+```
+
+(`travesia_grafo` lo llama al acabar.) COTA no sabe si la carretera está
+abierta en invierno ni si se puede aparcar.
+
 ## Cómo se construye
 
 ```bash

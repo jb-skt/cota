@@ -93,9 +93,16 @@
 
   <div class="tr-cuerpo">
     <section class="tr-mapa-caja" aria-label="Mapa de cimas y caras">
+      <!-- Buscador: cima, refugio o lugar de salida (mundo/travesia_busca.js). -->
       <div class="tr-cimas">
-        <label for="selCima">Cima</label>
-        <select id="selCima" aria-label="Cima"></select>
+        <label for="campoCima">Buscar</label>
+        <div class="tr-busca" role="search">
+          <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="4.6" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M10.4 10.4 L14 14" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+          <input id="campoCima" type="search" placeholder="Cima, refugio o lugar (Beret, Vielha…)"
+                 autocomplete="off" spellcheck="false" role="combobox" aria-autocomplete="list"
+                 aria-expanded="false" aria-controls="listaCima">
+          <ul class="tr-busca__lista" id="listaCima" role="listbox" aria-label="Resultados" hidden></ul>
+        </div>
         <span class="tr-cimas-n" id="nCimas"></span>
       </div>
       <div class="tr-vista" id="vista" role="group" aria-label="Vista del mapa">

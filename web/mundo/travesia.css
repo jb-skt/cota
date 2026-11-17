@@ -17,10 +17,43 @@
 
 .tr-cimas { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 8px; }
 .tr-cimas label { font: 600 11px var(--fuente-datos); letter-spacing: 1.2px; text-transform: uppercase; color: var(--acero); }
-.tr-cimas select {
-  font: 600 14px var(--fuente-datos); color: var(--marino); background: var(--carta);
-  border: 1px solid var(--linea); border-radius: 8px; padding: 7px 10px; max-width: 100%;
+/* Buscador de cima, refugio o lugar (mundo/travesia_busca.js). La lista cae
+   sobre el mapa, dentro de su caja. */
+.tr-busca {
+  position: relative; display: flex; align-items: center; gap: 7px; flex: 0 1 360px; min-width: 0;
+  background: var(--carta); border: 1px solid var(--linea); border-radius: 8px; padding: 0 10px; height: 36px; color: var(--acero);
 }
+.tr-busca:focus-within { border-color: var(--senal); box-shadow: 0 0 0 3px rgba(27,110,243,.15); }
+.tr-busca svg { width: 14px; height: 14px; flex: none; }
+.tr-busca input {
+  flex: 1; min-width: 0; background: none; border: 0; outline: none; padding: 0;
+  font: 600 14px var(--fuente-datos); color: var(--marino);
+}
+.tr-busca input::placeholder { color: var(--acero); font-weight: 400; }
+.tr-busca__lista {
+  position: absolute; top: calc(100% + 6px); left: 0; z-index: 40; width: max(100%, 320px); max-width: calc(100vw - 2 * var(--gutter, 16px));
+  max-height: min(56vh, 430px); overflow-y: auto; overscroll-behavior: contain;
+  margin: 0; padding: 4px; list-style: none; background: var(--carta); color: var(--marino);
+  border: 1px solid var(--linea); border-radius: 8px; box-shadow: 0 8px 24px rgba(16,36,58,.18);
+}
+.tr-busca__lista[hidden] { display: none; }
+.tr-busca__lista [role="option"] { display: flex; align-items: center; gap: 9px; padding: 7px 9px; border-radius: 6px; cursor: pointer; }
+.tr-busca__lista [role="option"] span { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.tr-busca__lista [role="option"] b { font-size: 13.5px; font-weight: 650; }
+.tr-busca__lista [role="option"] small { font-size: 11.5px; color: var(--acero); }
+.tr-busca__lista [role="option"][aria-selected="true"] { background: #E6EEF4; }
+.tr-busca__grupo { font: 600 10.5px var(--fuente-datos); letter-spacing: 1.2px; text-transform: uppercase; color: var(--acero); padding: 9px 9px 3px; }
+.tr-busca__nada, .tr-busca__mas { font-size: 12px; color: var(--acero); padding: 8px 9px; }
+.tr-busca__mas { padding-top: 2px; }
+/* Iconos de cada grupo: los mismos que en el mapa. */
+.tr-busca__ico { flex: none; width: 16px; height: 16px; }
+.tr-busca__ico--cima { background: var(--marino); clip-path: polygon(50% 8%, 100% 92%, 0 92%); }
+.tr-busca__ico--refugio { background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-7 -8 14 14'%3E%3Cpath d='M-5.5 5V-1L0-6.5 5.5-1V5Z' fill='%23fff' stroke='%2310243A' stroke-width='1.4' stroke-linejoin='round'/%3E%3C/svg%3E") center / contain no-repeat; }
+.tr-busca__ico--zona, .tr-ref--salida {
+  display: inline-grid; place-items: center; width: 16px; height: 16px; border: 1.5px solid var(--marino); border-radius: 3px;
+  background: #fff; color: var(--marino); font: 800 10px/1 var(--fuente-datos); font-style: normal;
+}
+.tr-busca__ico--zona::before { content: "P"; }
 .tr-cimas-n { font-size: 12px; color: var(--acero); }
 
 .tr-mapa {
@@ -197,7 +230,9 @@ body.tr-armazon { display: flex; flex-direction: column; height: 100dvh; overflo
   .tr-armazon .tr-leyenda { max-height: 30%; overflow-y: auto; }
   .tr-armazon .tr-aviso { font-size: 12px; padding: 8px 12px; }
   .tr-armazon .tr-cuerpo { padding-bottom: env(safe-area-inset-bottom, 0px); }
-  .tr-leyenda label, .tr-zoom button, .tr-vista button, .tr-cimas select { min-height: 44px; }
+  .tr-leyenda label, .tr-zoom button, .tr-vista button { min-height: 44px; }
+  .tr-busca { height: 44px; }
+  .tr-busca input { font-size: 16px; }   /* con menos, iOS amplía la página */
 }
 
 /* Contraste AA (Fase 7): el antetítulo claro era para fondos oscuros; aquí
@@ -224,6 +259,22 @@ body.tr-armazon { display: flex; flex-direction: column; height: 100dvh; overflo
 .tr-ref { display: inline-block; width: 14px; height: 14px; vertical-align: -2px; margin-right: 4px;
   background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-7 -8 14 14'%3E%3Cpath d='M-5.5 5V-1L0-6.5 5.5-1V5Z' fill='%23fff' stroke='%2310243A' stroke-width='1.4' stroke-linejoin='round'/%3E%3C/svg%3E") center / contain no-repeat; }
 .tr-ref--cima { background: var(--marino); clip-path: polygon(50% 0, 100% 100%, 0 100%); }
+.tr-ref--salida { vertical-align: 0; margin-right: 4px; }
+
+/* Zona elegida en el buscador: salidas con la «P» de aparcamiento del plan
+   del día (mundo.css → .rt-parking) y sus cimas con el triángulo lleno. */
+#capaSVG .salida rect { fill: #fff; stroke: var(--marino); stroke-width: 1.6; }
+#capaSVG .salida text { fill: var(--marino); font-family: var(--fuente-datos); font-weight: 650; paint-order: stroke; stroke: rgba(255,255,255,.9); stroke-linejoin: round; }
+#capaSVG .salida text.p { font-weight: 800; text-anchor: middle; }
+#capaSVG .cima.is-zona path { fill: var(--marino); }
+#capaSVG .cima.is-zona.is-sel path { fill: var(--senal); stroke: var(--senal); }
+.tr3-salida { display: flex; align-items: center; gap: 4px; pointer-events: none; }
+.tr3-salida i { display: grid; place-items: center; width: 16px; height: 16px; border: 1.5px solid var(--marino); border-radius: 3px; background: #fff; color: var(--marino); font: 800 10px/1 var(--fuente-datos); font-style: normal; }
+.tr3-salida span { font: 600 11.5px var(--fuente-datos); color: var(--marino); background: rgba(255,255,255,.9); padding: 1px 6px; border-radius: 5px; white-space: nowrap; }
+.tr3-cima.is-zona span { background: var(--marino); color: #fff; }
+.tr3-cima.is-zona small { color: #fff; }
+.tr3-cima.is-zona { z-index: 1; }
+.tr3-cima.is-sel span { background: var(--senal); }
 .tr-refs { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
 .tr-refs button { width: 100%; text-align: left; font: inherit; background: var(--papel); border: 1px solid var(--linea); border-radius: 8px; padding: 8px 10px; min-height: 48px; cursor: pointer; display: grid; grid-template-columns: auto 1fr; column-gap: 6px; align-items: center; }
 .tr-refs button span { font-weight: 650; color: var(--marino); }
@@ -238,7 +289,7 @@ body.tr-armazon { display: flex; flex-direction: column; height: 100dvh; overflo
   .tr-armazon .tr-cimas-n { display: none; }
   .tr-armazon .tr-cimas { margin-bottom: 4px; }
   .tr-armazon .tr-cimas label { display: none; }
-  .tr-armazon .tr-cimas select { flex: 1; }
+  .tr-armazon .tr-busca { flex: 1; }
   .tr-armazon .tr-mapa-caja { gap: 4px; }
 }
 @media (min-width: 901px) {

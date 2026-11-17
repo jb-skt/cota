@@ -59,6 +59,24 @@ meteorológico), `docs/PARTE.md` (el parte de Baqueira, preparado y sin conectar
 
 ## Estado (2026-10-15)
 
+- **Buscador de Travesía** (2026-11-17, lo pidió Javier: «quiero decir beret
+  y que me lleve a esa zona para ver los picos»). El desplegable «Cima» es
+  ahora un campo donde se escribe una cima (también por su otro nombre:
+  «tuca» da Tuc des Molassi), un refugio o un lugar, en tres grupos (zonas y
+  salidas, cimas, refugios); sin acentos y a medio escribir
+  (`mundo/travesia_busca.js`, `tests/travesia_busca.test.mjs`). Una **zona**
+  es una salida de camptocamp (con las otras salidas a menos de 2,6 km: Plan
+  de Beret y l'Orri van juntas) o un pueblo (salidas a menos de 4 km): el
+  mapa la encuadra, pinta las salidas con la «P» del plan del día, rellena
+  el triángulo de sus cimas y el panel lista, salida por salida, las cimas a
+  las que llevan sus itinerarios reseñados, con enlace a Planifica desde esa
+  salida (`?ruta=<salida>|`). Si de ninguna sale un itinerario, las cimas en
+  línea recta y se dice. Cada cima enseña «Dónde se empieza». Las salidas
+  con sus cimas, en `web/datos/travesia_zonas.json` (8 KB, de
+  `construccion/travesia_zonas.py`, que `travesia_grafo` llama al acabar;
+  así Travesía no carga los 600 KB del grafo). `?zona=salida:<id>` o
+  `?zona=pueblo:<nombre>` abren una zona. COTA no sabe si el acceso está
+  abierto ni si se puede aparcar, y la ficha lo dice. Radios: convención COTA.
 - **Modelo revisado con un mes de datos (2026-11-14)**, `docs/COTA_MOUNTAIN_MODEL.md`
   §5.10–5.12. (1) La posición del sol de `construccion/solar.py` tenía el
   azimut reflejado norte-sur: la nieve por zona veía las caras sur en sombra
@@ -490,6 +508,7 @@ cd ~/Downloads/meteo-esqui
 python3 -m http.server 8420 --directory web        # servir la web → http://localhost:8420/
 .venv/bin/python -m unittest discover -s tests -t . # tests
 node --test tests/travesia_ruta.test.mjs              # lógica de Planifica tu travesía
+node --test tests/travesia_busca.test.mjs             # buscador de Travesía (cima, refugio o lugar)
 node --test tests/plan_dia.test.mjs                   # requisitos del plan del día (~45 s)
 node --test tests/condiciones.test.mjs                # puntuación, fiabilidad, ranking y ventanas
 node ver_mundo.js                                    # prueba visual (con el servidor arriba)

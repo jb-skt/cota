@@ -221,6 +221,27 @@ export class Vista3D {
   }
 
   /** Un punto, de cerca y en perspectiva. */
+  /** Cimas de la zona elegida en el buscador, marcadas, y sus salidas con la «P». */
+  async marcaZona(nombres, salidas) {
+    await this.listo;
+    const set = new Set(nombres);
+    for (const [n, el] of this.marcas || []) el.classList.toggle('is-zona', set.has(n));
+    for (const m of this.salidas || []) m.remove();
+    this.salidas = salidas.map(s => {
+      const el = document.createElement('div');
+      el.className = 'tr3-salida';
+      el.innerHTML = '<i>P</i><span></span>';
+      el.querySelector('span').textContent = s.nombre;
+      return new window.maplibregl.Marker({ element: el, anchor: 'left' }).setLngLat([s.lon, s.lat]).addTo(this.mapa);
+    });
+  }
+  /** Encuadra unos puntos [lat, lon] mirando desde el sur, algo inclinado. */
+  async encuadra(puntos) {
+    await this.listo;
+    const la = puntos.map(p => p[0]), lo = puntos.map(p => p[1]);
+    this.mapa.fitBounds([[Math.min(...lo), Math.min(...la)], [Math.max(...lo), Math.max(...la)]],
+      { padding: 70, maxZoom: 13.5, pitch: 50, bearing: 0, duration: 1600, essential: true });
+  }
   async vuelaA(lat, lon) {
     await this.listo;
     this.mapa.flyTo({ center: [lon, lat], zoom: 14, pitch: 60, duration: 1800, essential: true });
