@@ -1094,6 +1094,65 @@ el 80 % y la de COTA en el 87 %. La bibliografía sitúa la cota de nieve entre
 200 y 400 m bajo el isocero según la intensidad: la diferencia con MeteoAran
 cae en ese margen. Se revisa con el invierno.
 
+## 5.14 Con 39 días: la v1.1 aguanta, nada más fino gana y el viento (2026-11-22)
+
+Con 39 días (15-oct a 22-nov de 2026, 31.696 casos en siete termómetros),
+`medicion/consenso_fino.py` (→ `datos_cota/consenso_fino.json`) mide si se
+puede afinar el consenso. Tres validaciones, todas fuera de la muestra que
+fija los parámetros: **temporal** (ajuste hasta el 14-nov, medida del 15 al
+22, días que la v1.1 nunca vio), **rodante** (cada día con lo anterior) y
+**un termómetro fuera**, que es lo que pasaría en una cota de la estación,
+donde no hay termómetro.
+
+**Temperatura: la v1.1 se confirma.** En los ocho días nuevos falla 1,31 °C
+frente a 1,33 de la mediana y gana 5 de 8 días. Fue una semana difícil para
+todos (las cuatro anteriores, ~1,09). Ninguna corrección más fina gana a la
+global:
+
+| corrección del sesgo | temporal | rodante | un termómetro fuera |
+|---|---|---|---|
+| mediana (v1.0) | 1,331 °C | 1,173 | 1,169 |
+| **global (v1.1)** | **1,313** | **1,140** | **1,143** |
+| por franja de 3 h UTC | 1,312 | 1,143 | 1,164 |
+| lineal en la altitud | 1,315 | 1,143 | 1,163 |
+| franja + altitud | 1,314 | 1,147 | 1,184 |
+| por plazo | 1,316 | 1,139 | 1,144 |
+| últimos 14 días | 1,312 | 1,144 | 1,143 |
+
+Las diferencias del sesgo por hora y por sitio que señalaba §5.12 existen,
+pero no se trasladan: con un termómetro fuera, corregir por hora o altitud
+empeora. Los sesgos se mueven poco (GFS −0,38, IFS +0,28, ICON-EU +0,61 con
+todo el archivo; `SESGO_MEDIDO` dice −0,43, +0,26, +0,62): no se tocan.
+
+**Viento: la media de los tres gana a la mediana, sin significación firme.**
+Los modelos no se parecen: de media dan 8,2 km/h el GFS, 16,1 el IFS y 22,0 el
+ICON-EU, y lo observado es 15,0 (todo con `max(media, 0,72 · racha)`, la regla
+de las categorías «en cristiano»). La mediana que se publica es casi siempre
+el IFS. La media de los tres, sin parámetros:
+
+| viento | categoría, temporal | categoría, un termómetro fuera | error |
+|---|---|---|---|
+| mediana (lo publicado) | 45,1 % | 50,9 % | 7,4 km/h |
+| media de los tres | 47,0 % | 52,9 % | 6,8 km/h |
+
+Día a día gana 25 de 39 días y pierde 12 (+1,8 ± 0,9 puntos de acierto de
+categoría). Factores por modelo, regresión, cuantil a cuantil o el máximo de
+los tres no ganan a la media; el máximo multiplica las falsas ventiscas.
+**Decisión (Javier, 2026-11-22): seguir midiendo.** La verificación diaria
+mide la media al lado (`acierto.py`: `media_simple` en viento, `viento_media`
+por día) y se decide con el invierno (D-26).
+
+**La ventisca no se prevé.** Hubo 68 lecturas con 60 km/h o más (Ventisca),
+50 en Lac Redon y 18 en Espot, crestas expuestas. Ningún modelo pasó de
+60 km/h en ninguna (de media, 13 el GFS, 30 el IFS y 38 el ICON-EU, con 65
+medidos); al menos uno pasó de 40 en 40 de ellas. Los modelos suavizan las
+crestas, y un factor de exposición por sitio no vale donde no hay
+anemómetro. Hoy COTA no avisa de una ventisca real en una cresta: es un
+límite, no un fallo de código. Como mucho dirá «Viento fuerte».
+
+**Precipitación**: sin cambios respecto a §5.12; la regla de la web
+(mediana ≥ 0,2 mm en 3 h) sigue siendo de las mejores (índice de éxito 0,50).
+
 ## 6. Lo que NO hace, deliberadamente
 
 - **No descende precipitación ni nubosidad.** Un gradiente térmico está

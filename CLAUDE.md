@@ -551,6 +551,11 @@ permisos rotos).
   gana a la mediana fuera de muestra, 1,13 → 1,09 °C y ±2 °C del 85,0 al
   86,2 %. Sesgos: GFS −0,43, IFS +0,26, ICON-EU +0,62 °C (`consenso.SESGO_MEDIDO`).
   Lo de §5.5 (la media de GFS+ICON-EU empeora) era de 28 casos y dos modelos.
+- Con 39 días (§5.14, 2026-11-22): la v1.1 gana también en los días que no
+  vio; corregir el sesgo por hora, altitud, plazo o ventana reciente no gana a
+  la global. Viento: la media de los tres acierta ~2 puntos más que la
+  mediana publicada, sin ser firme aún; se mide a diario (D-26, Javier: seguir
+  midiendo). Ningún modelo prevé las ventiscas de las crestas (0 de 68).
 - Inversión térmica: frecuente en invierno (13,8 % de diciembre en valle).
 - Cota de nieve: la XEMA NO permite medirla (resultado negativo documentado).
   `cotaNieve = isocero − 200 m` sigue siendo convención.

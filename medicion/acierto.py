@@ -154,7 +154,8 @@ def acierto_precipitacion(vs: list[dict], variantes) -> dict:
 def resume_acierto(vs: list[dict], modelos, plazos) -> dict:
     """Tasa de acierto global y, para el consenso COTA, por plazo."""
     var_t = tuple(modelos) + ("cota_publicada", "cota_mediana", "media_simple")
-    var_vp = tuple(modelos) + ("cota_mediana",)
+    # media_simple: candidata para el viento publicado (§5.14), medida al lado
+    var_vp = tuple(modelos) + ("cota_mediana", "media_simple")
     r = {
         "criterio": {
             "temperatura": f"|error| ≤ {TOLERANCIA_C:g} °C (y ≤ {TOLERANCIA_FINA_C:g} °C)",
@@ -183,8 +184,11 @@ def _cota(sub: list[dict]) -> dict:
     """El acierto del consenso COTA en un subconjunto de casos."""
     # La temperatura, la publicada (v1.1 de cota/consenso.py); viento y
     # precipitación siguen siendo la mediana de los modelos.
+    # «viento_media»: la media de los tres, para decidir día a día si debe
+    # sustituir a la mediana en el viento publicado (§5.14).
     return {"temperatura": acierto_temperatura(sub, ("cota_publicada",))["cota_publicada"],
             "viento": acierto_viento(sub, ("cota_mediana",))["cota_mediana"],
+            "viento_media": acierto_viento(sub, ("media_simple",))["media_simple"],
             "precipitacion": acierto_precipitacion(sub, ("cota_mediana",))["cota_mediana"]}
 
 

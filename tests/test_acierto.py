@@ -78,6 +78,7 @@ class DeLaPrevisionArchivada(unittest.TestCase):
         self.assertIsNone(por_hora["2026-10-15T06:00:00Z"]["precip3h_cota_mediana"])
         self.assertEqual(por_hora["2026-10-15T09:00:00Z"]["precip3h_cota_mediana"], 1.5)
         self.assertAlmostEqual(por_hora["2026-10-15T09:00:00Z"]["viento_cota_mediana"], 7.2)
+        self.assertAlmostEqual(por_hora["2026-10-15T09:00:00Z"]["viento_media_simple"], 7.2)
 
     def test_de_punta_a_punta(self):
         cs = casos([self._registro()], AHORA)
@@ -91,6 +92,8 @@ class DeLaPrevisionArchivada(unittest.TestCase):
         a = resume_acierto(con, ("gfs_0p25", "ifs_oper_0p25", "icon_eu"), PLAZOS)
         self.assertEqual(a["precipitacion"]["cota_mediana"]["con_precipitacion"], 1)
         self.assertEqual(list(a["por_dia"]), ["2026-10-15"])
+        self.assertIn("media_simple", a["viento"])
+        self.assertIn("viento_media", a["por_dia"]["2026-10-15"])
         self.assertIn("calma", acierto_viento(con, ("cota_mediana",))["observado_por_categoria"])
 
         r = resume(vs)

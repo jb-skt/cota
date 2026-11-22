@@ -162,6 +162,10 @@ def _viento_y_precip(mods: dict, pub: dict, valida: str, t: datetime,
         vals = [fuera[f"{var}_{m}"] for m in modelos]
         fuera[f"{var}_cota_mediana"] = (None if any(v is None for v in vals)
                                         else round(statistics.median(vals), 2))
+        # La media de los tres, sólo para medirla al lado (§5.14): en viento
+        # los modelos difieren mucho y la mediana es casi siempre el IFS.
+        fuera[f"{var}_media_simple"] = (None if any(v is None for v in vals)
+                                        else round(statistics.fmean(vals), 2))
     return fuera
 
 
