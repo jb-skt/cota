@@ -1,228 +1,228 @@
 {
- "casos": 31836,
+ "casos": 32326,
  "dias": 40,
  "desde": "2026-10-15",
  "hasta": "2026-11-23",
  "suficiente_para_decidir": true,
  "global": {
   "gfs_0p25": {
-   "n": 31836,
-   "sesgo": -0.39,
+   "n": 32326,
+   "sesgo": -0.38,
    "mae": 1.31,
    "rmse": 1.74
   },
   "ifs_oper_0p25": {
-   "n": 31836,
+   "n": 32326,
    "sesgo": 0.27,
    "mae": 1.31,
    "rmse": 1.73
   },
   "icon_eu": {
-   "n": 31836,
+   "n": 32326,
    "sesgo": 0.61,
    "mae": 1.39,
    "rmse": 1.78
   },
   "cota_publicada": {
-   "n": 31836,
-   "sesgo": 0.01,
-   "mae": 1.13,
+   "n": 32326,
+   "sesgo": 0.02,
+   "mae": 1.14,
    "rmse": 1.49
   },
   "cota_mediana": {
-   "n": 31836,
+   "n": 32326,
    "sesgo": 0.13,
    "mae": 1.17,
    "rmse": 1.53
   },
   "media_simple": {
-   "n": 31836,
-   "sesgo": 0.16,
+   "n": 32326,
+   "sesgo": 0.17,
    "mae": 1.14,
    "rmse": 1.49
   },
   "cota_sin_aire_libre": {
-   "n": 31836,
-   "sesgo": -0.5,
+   "n": 32326,
+   "sesgo": -0.49,
    "mae": 1.57,
-   "rmse": 2.03
+   "rmse": 2.02
   }
  },
  "por_plazo": {
   "0-24 h": {
    "gfs_0p25": {
-    "n": 8725,
+    "n": 8858,
     "sesgo": -0.25,
-    "mae": 1.18,
+    "mae": 1.19,
     "rmse": 1.58
    },
    "ifs_oper_0p25": {
-    "n": 8725,
-    "sesgo": 0.3,
+    "n": 8858,
+    "sesgo": 0.31,
     "mae": 1.21,
-    "rmse": 1.59
+    "rmse": 1.6
    },
    "icon_eu": {
-    "n": 8725,
-    "sesgo": 0.63,
+    "n": 8858,
+    "sesgo": 0.64,
     "mae": 1.3,
     "rmse": 1.65
    },
    "cota_publicada": {
-    "n": 8725,
+    "n": 8858,
     "sesgo": 0.08,
-    "mae": 1.05,
+    "mae": 1.06,
     "rmse": 1.38
    },
    "cota_mediana": {
-    "n": 8725,
-    "sesgo": 0.18,
+    "n": 8858,
+    "sesgo": 0.19,
     "mae": 1.09,
     "rmse": 1.42
    },
    "media_simple": {
-    "n": 8725,
+    "n": 8858,
     "sesgo": 0.23,
     "mae": 1.07,
     "rmse": 1.4
    },
    "cota_sin_aire_libre": {
-    "n": 8725,
-    "sesgo": -0.4,
+    "n": 8858,
+    "sesgo": -0.39,
     "mae": 1.46,
-    "rmse": 1.89
+    "rmse": 1.88
    }
   },
   "24-48 h": {
    "gfs_0p25": {
-    "n": 8516,
-    "sesgo": -0.37,
-    "mae": 1.25,
+    "n": 8656,
+    "sesgo": -0.36,
+    "mae": 1.24,
     "rmse": 1.64
    },
    "ifs_oper_0p25": {
-    "n": 8516,
+    "n": 8656,
     "sesgo": 0.27,
     "mae": 1.23,
     "rmse": 1.62
    },
    "icon_eu": {
-    "n": 8516,
+    "n": 8656,
     "sesgo": 0.6,
     "mae": 1.31,
     "rmse": 1.67
    },
    "cota_publicada": {
-    "n": 8516,
+    "n": 8656,
     "sesgo": 0.02,
     "mae": 1.08,
     "rmse": 1.41
    },
    "cota_mediana": {
-    "n": 8516,
-    "sesgo": 0.12,
+    "n": 8656,
+    "sesgo": 0.13,
     "mae": 1.11,
     "rmse": 1.44
    },
    "media_simple": {
-    "n": 8516,
+    "n": 8656,
     "sesgo": 0.17,
-    "mae": 1.08,
+    "mae": 1.09,
     "rmse": 1.41
    },
    "cota_sin_aire_libre": {
-    "n": 8516,
-    "sesgo": -0.47,
+    "n": 8656,
+    "sesgo": -0.46,
     "mae": 1.48,
-    "rmse": 1.91
+    "rmse": 1.9
    }
   },
   "48-78 h": {
    "gfs_0p25": {
-    "n": 8531,
-    "sesgo": -0.48,
+    "n": 8657,
+    "sesgo": -0.47,
     "mae": 1.32,
-    "rmse": 1.75
+    "rmse": 1.74
    },
    "ifs_oper_0p25": {
-    "n": 8531,
-    "sesgo": 0.25,
+    "n": 8657,
+    "sesgo": 0.24,
     "mae": 1.29,
     "rmse": 1.68
    },
    "icon_eu": {
-    "n": 8531,
+    "n": 8657,
     "sesgo": 0.58,
     "mae": 1.37,
     "rmse": 1.75
    },
    "cota_publicada": {
-    "n": 8531,
-    "sesgo": -0.04,
+    "n": 8657,
+    "sesgo": -0.03,
     "mae": 1.12,
     "rmse": 1.46
    },
    "cota_mediana": {
-    "n": 8531,
+    "n": 8657,
     "sesgo": 0.09,
     "mae": 1.15,
     "rmse": 1.49
    },
    "media_simple": {
-    "n": 8531,
+    "n": 8657,
     "sesgo": 0.11,
     "mae": 1.12,
     "rmse": 1.45
    },
    "cota_sin_aire_libre": {
-    "n": 8531,
-    "sesgo": -0.57,
-    "mae": 1.58,
-    "rmse": 2.01
+    "n": 8657,
+    "sesgo": -0.56,
+    "mae": 1.57,
+    "rmse": 2.0
    }
   },
   "78-120 h": {
    "gfs_0p25": {
-    "n": 6064,
-    "sesgo": -0.48,
-    "mae": 1.57,
-    "rmse": 2.07
+    "n": 6155,
+    "sesgo": -0.47,
+    "mae": 1.56,
+    "rmse": 2.06
    },
    "ifs_oper_0p25": {
-    "n": 6064,
+    "n": 6155,
     "sesgo": 0.26,
     "mae": 1.6,
     "rmse": 2.08
    },
    "icon_eu": {
-    "n": 6064,
-    "sesgo": 0.63,
-    "mae": 1.66,
-    "rmse": 2.14
+    "n": 6155,
+    "sesgo": 0.64,
+    "mae": 1.67,
+    "rmse": 2.15
    },
    "cota_publicada": {
-    "n": 6064,
-    "sesgo": -0.01,
+    "n": 6155,
+    "sesgo": -0.0,
     "mae": 1.35,
     "rmse": 1.77
    },
    "cota_mediana": {
-    "n": 6064,
-    "sesgo": 0.11,
+    "n": 6155,
+    "sesgo": 0.13,
     "mae": 1.39,
     "rmse": 1.83
    },
    "media_simple": {
-    "n": 6064,
-    "sesgo": 0.14,
+    "n": 6155,
+    "sesgo": 0.15,
     "mae": 1.35,
     "rmse": 1.75
    },
    "cota_sin_aire_libre": {
-    "n": 6064,
-    "sesgo": -0.6,
-    "mae": 1.86,
-    "rmse": 2.37
+    "n": 6155,
+    "sesgo": -0.58,
+    "mae": 1.85,
+    "rmse": 2.36
    }
   }
  },
@@ -231,182 +231,182 @@
    "nombre": "Espot",
    "altitud_m": 2519,
    "gfs_0p25": {
-    "n": 4580,
-    "sesgo": -0.57,
+    "n": 4650,
+    "sesgo": -0.55,
     "mae": 1.01,
     "rmse": 1.31
    },
    "ifs_oper_0p25": {
-    "n": 4580,
-    "sesgo": 0.09,
-    "mae": 0.85,
-    "rmse": 1.14
-   },
-   "icon_eu": {
-    "n": 4580,
-    "sesgo": -0.09,
+    "n": 4650,
+    "sesgo": 0.11,
     "mae": 0.86,
     "rmse": 1.15
    },
+   "icon_eu": {
+    "n": 4650,
+    "sesgo": -0.07,
+    "mae": 0.87,
+    "rmse": 1.16
+   },
    "cota_publicada": {
-    "n": 4580,
-    "sesgo": -0.34,
-    "mae": 0.83,
+    "n": 4650,
+    "sesgo": -0.32,
+    "mae": 0.84,
     "rmse": 1.09
    },
    "cota_mediana": {
-    "n": 4580,
-    "sesgo": -0.17,
-    "mae": 0.8,
-    "rmse": 1.07
+    "n": 4650,
+    "sesgo": -0.15,
+    "mae": 0.81,
+    "rmse": 1.08
    },
    "media_simple": {
-    "n": 4580,
-    "sesgo": -0.19,
-    "mae": 0.79,
-    "rmse": 1.05
+    "n": 4650,
+    "sesgo": -0.17,
+    "mae": 0.8,
+    "rmse": 1.06
    },
    "cota_sin_aire_libre": {
-    "n": 4580,
-    "sesgo": -1.0,
-    "mae": 1.74,
-    "rmse": 2.2
+    "n": 4650,
+    "sesgo": -0.98,
+    "mae": 1.73,
+    "rmse": 2.19
    }
   },
   "Z5": {
    "nombre": "Certascan",
    "altitud_m": 2398,
    "gfs_0p25": {
-    "n": 4580,
+    "n": 4650,
     "sesgo": -0.31,
-    "mae": 1.24,
-    "rmse": 1.58
+    "mae": 1.23,
+    "rmse": 1.57
    },
    "ifs_oper_0p25": {
-    "n": 4580,
+    "n": 4650,
     "sesgo": 0.48,
-    "mae": 1.29,
-    "rmse": 1.65
+    "mae": 1.28,
+    "rmse": 1.64
    },
    "icon_eu": {
-    "n": 4580,
-    "sesgo": 0.49,
+    "n": 4650,
+    "sesgo": 0.5,
     "mae": 1.14,
     "rmse": 1.45
    },
    "cota_publicada": {
-    "n": 4580,
-    "sesgo": 0.07,
+    "n": 4650,
+    "sesgo": 0.08,
+    "mae": 1.05,
+    "rmse": 1.33
+   },
+   "cota_mediana": {
+    "n": 4650,
+    "sesgo": 0.14,
+    "mae": 1.11,
+    "rmse": 1.42
+   },
+   "media_simple": {
+    "n": 4650,
+    "sesgo": 0.23,
     "mae": 1.06,
     "rmse": 1.34
    },
-   "cota_mediana": {
-    "n": 4580,
-    "sesgo": 0.13,
-    "mae": 1.12,
-    "rmse": 1.43
-   },
-   "media_simple": {
-    "n": 4580,
-    "sesgo": 0.22,
-    "mae": 1.07,
-    "rmse": 1.35
-   },
    "cota_sin_aire_libre": {
-    "n": 4580,
-    "sesgo": -0.81,
-    "mae": 1.66,
-    "rmse": 2.11
+    "n": 4650,
+    "sesgo": -0.79,
+    "mae": 1.65,
+    "rmse": 2.09
    }
   },
   "Z1": {
    "nombre": "Bonaigua",
    "altitud_m": 2262,
    "gfs_0p25": {
-    "n": 4580,
-    "sesgo": -0.3,
+    "n": 4650,
+    "sesgo": -0.28,
     "mae": 1.12,
     "rmse": 1.46
    },
    "ifs_oper_0p25": {
-    "n": 4580,
-    "sesgo": -0.24,
+    "n": 4650,
+    "sesgo": -0.22,
     "mae": 1.16,
     "rmse": 1.52
    },
    "icon_eu": {
-    "n": 4580,
-    "sesgo": 0.93,
-    "mae": 1.58,
-    "rmse": 1.99
+    "n": 4650,
+    "sesgo": 0.95,
+    "mae": 1.6,
+    "rmse": 2.0
    },
    "cota_publicada": {
-    "n": 4580,
-    "sesgo": -0.03,
-    "mae": 1.06,
-    "rmse": 1.39
+    "n": 4650,
+    "sesgo": -0.01,
+    "mae": 1.07,
+    "rmse": 1.4
    },
    "cota_mediana": {
-    "n": 4580,
-    "sesgo": -0.01,
+    "n": 4650,
+    "sesgo": 0.01,
     "mae": 1.09,
-    "rmse": 1.41
+    "rmse": 1.42
    },
    "media_simple": {
-    "n": 4580,
-    "sesgo": 0.13,
+    "n": 4650,
+    "sesgo": 0.15,
     "mae": 1.07,
     "rmse": 1.39
    },
    "cota_sin_aire_libre": {
-    "n": 4580,
-    "sesgo": -0.44,
-    "mae": 1.36,
-    "rmse": 1.76
+    "n": 4650,
+    "sesgo": -0.42,
+    "mae": 1.35,
+    "rmse": 1.75
    }
   },
   "VS": {
    "nombre": "Lac Redon",
    "altitud_m": 2245,
    "gfs_0p25": {
-    "n": 4580,
-    "sesgo": 0.07,
+    "n": 4650,
+    "sesgo": 0.08,
     "mae": 1.09,
     "rmse": 1.4
    },
    "ifs_oper_0p25": {
-    "n": 4580,
+    "n": 4650,
     "sesgo": 1.07,
-    "mae": 1.51,
-    "rmse": 1.94
+    "mae": 1.5,
+    "rmse": 1.93
    },
    "icon_eu": {
-    "n": 4580,
-    "sesgo": 1.07,
-    "mae": 1.65,
+    "n": 4650,
+    "sesgo": 1.09,
+    "mae": 1.66,
     "rmse": 2.01
    },
    "cota_publicada": {
-    "n": 4580,
-    "sesgo": 0.57,
+    "n": 4650,
+    "sesgo": 0.58,
     "mae": 1.11,
     "rmse": 1.41
    },
    "cota_mediana": {
-    "n": 4580,
-    "sesgo": 0.51,
+    "n": 4650,
+    "sesgo": 0.53,
     "mae": 1.15,
     "rmse": 1.45
    },
    "media_simple": {
-    "n": 4580,
-    "sesgo": 0.74,
+    "n": 4650,
+    "sesgo": 0.75,
     "mae": 1.19,
-    "rmse": 1.48
+    "rmse": 1.49
    },
    "cota_sin_aire_libre": {
-    "n": 4580,
-    "sesgo": -0.32,
+    "n": 4650,
+    "sesgo": -0.29,
     "mae": 1.53,
     "rmse": 2.01
    }
@@ -415,44 +415,44 @@
    "nombre": "Sasseuva",
    "altitud_m": 2226,
    "gfs_0p25": {
-    "n": 4580,
-    "sesgo": -0.6,
+    "n": 4650,
+    "sesgo": -0.57,
     "mae": 1.19,
-    "rmse": 1.55
+    "rmse": 1.56
    },
    "ifs_oper_0p25": {
-    "n": 4580,
-    "sesgo": 0.46,
-    "mae": 1.2,
-    "rmse": 1.5
+    "n": 4650,
+    "sesgo": 0.48,
+    "mae": 1.21,
+    "rmse": 1.51
    },
    "icon_eu": {
-    "n": 4580,
-    "sesgo": 0.43,
-    "mae": 1.12,
-    "rmse": 1.44
+    "n": 4650,
+    "sesgo": 0.45,
+    "mae": 1.13,
+    "rmse": 1.45
    },
    "cota_publicada": {
-    "n": 4580,
-    "sesgo": -0.05,
-    "mae": 0.95,
-    "rmse": 1.26
+    "n": 4650,
+    "sesgo": -0.03,
+    "mae": 0.96,
+    "rmse": 1.27
    },
    "cota_mediana": {
-    "n": 4580,
-    "sesgo": 0.25,
-    "mae": 1.03,
-    "rmse": 1.33
+    "n": 4650,
+    "sesgo": 0.27,
+    "mae": 1.05,
+    "rmse": 1.35
    },
    "media_simple": {
-    "n": 4580,
-    "sesgo": 0.1,
-    "mae": 0.96,
-    "rmse": 1.25
+    "n": 4650,
+    "sesgo": 0.12,
+    "mae": 0.97,
+    "rmse": 1.26
    },
    "cota_sin_aire_libre": {
-    "n": 4580,
-    "sesgo": -1.1,
+    "n": 4650,
+    "sesgo": -1.06,
     "mae": 1.72,
     "rmse": 2.21
    }
@@ -461,45 +461,45 @@
    "nombre": "Bonabé",
    "altitud_m": 1691,
    "gfs_0p25": {
-    "n": 4356,
-    "sesgo": -0.42,
+    "n": 4426,
+    "sesgo": -0.45,
     "mae": 1.46,
     "rmse": 1.88
    },
    "ifs_oper_0p25": {
-    "n": 4356,
-    "sesgo": -0.23,
-    "mae": 1.43,
+    "n": 4426,
+    "sesgo": -0.26,
+    "mae": 1.44,
     "rmse": 1.89
    },
    "icon_eu": {
-    "n": 4356,
-    "sesgo": 0.97,
-    "mae": 1.54,
-    "rmse": 1.88
+    "n": 4426,
+    "sesgo": 0.94,
+    "mae": 1.53,
+    "rmse": 1.87
    },
    "cota_publicada": {
-    "n": 4356,
-    "sesgo": -0.03,
-    "mae": 1.22,
-    "rmse": 1.58
+    "n": 4426,
+    "sesgo": -0.06,
+    "mae": 1.23,
+    "rmse": 1.59
    },
    "cota_mediana": {
-    "n": 4356,
-    "sesgo": 0.06,
-    "mae": 1.27,
+    "n": 4426,
+    "sesgo": 0.03,
+    "mae": 1.28,
     "rmse": 1.65
    },
    "media_simple": {
-    "n": 4356,
-    "sesgo": 0.11,
-    "mae": 1.22,
+    "n": 4426,
+    "sesgo": 0.08,
+    "mae": 1.23,
     "rmse": 1.57
    },
    "cota_sin_aire_libre": {
-    "n": 4356,
-    "sesgo": 0.06,
-    "mae": 1.27,
+    "n": 4426,
+    "sesgo": 0.03,
+    "mae": 1.28,
     "rmse": 1.65
    }
   },
@@ -507,80 +507,80 @@
    "nombre": "Vielha - Elipòrt",
    "altitud_m": 1029,
    "gfs_0p25": {
-    "n": 4580,
+    "n": 4650,
     "sesgo": -0.59,
-    "mae": 2.09,
-    "rmse": 2.66
+    "mae": 2.07,
+    "rmse": 2.64
    },
    "ifs_oper_0p25": {
-    "n": 4580,
-    "sesgo": 0.22,
-    "mae": 1.75,
-    "rmse": 2.22
+    "n": 4650,
+    "sesgo": 0.21,
+    "mae": 1.74,
+    "rmse": 2.21
    },
    "icon_eu": {
-    "n": 4580,
-    "sesgo": 0.47,
-    "mae": 1.84,
-    "rmse": 2.29
+    "n": 4650,
+    "sesgo": 0.45,
+    "mae": 1.83,
+    "rmse": 2.28
    },
    "cota_publicada": {
-    "n": 4580,
-    "sesgo": -0.09,
+    "n": 4650,
+    "sesgo": -0.11,
+    "mae": 1.69,
+    "rmse": 2.13
+   },
+   "cota_mediana": {
+    "n": 4650,
+    "sesgo": 0.09,
     "mae": 1.7,
     "rmse": 2.14
    },
-   "cota_mediana": {
-    "n": 4580,
-    "sesgo": 0.11,
-    "mae": 1.71,
-    "rmse": 2.15
-   },
    "media_simple": {
-    "n": 4580,
-    "sesgo": 0.04,
-    "mae": 1.69,
-    "rmse": 2.11
+    "n": 4650,
+    "sesgo": 0.02,
+    "mae": 1.68,
+    "rmse": 2.1
    },
    "cota_sin_aire_libre": {
-    "n": 4580,
-    "sesgo": 0.11,
-    "mae": 1.71,
-    "rmse": 2.15
+    "n": 4650,
+    "sesgo": 0.09,
+    "mae": 1.7,
+    "rmse": 2.14
    }
   }
  },
  "por_acuerdo": {
   "coinciden": {
-   "n": 14345,
-   "sesgo": 0.15,
-   "mae": 1.02,
+   "n": 14689,
+   "sesgo": 0.16,
+   "mae": 1.03,
    "rmse": 1.34
   },
   "discrepan_algo": {
-   "n": 14853,
+   "n": 14994,
    "sesgo": 0.14,
    "mae": 1.23,
-   "rmse": 1.58
+   "rmse": 1.59
   },
   "discrepan": {
-   "n": 2638,
-   "sesgo": -0.07,
+   "n": 2643,
+   "sesgo": -0.06,
    "mae": 1.61,
    "rmse": 2.09
   }
  },
  "correlacion_de_errores": {
-  "gfs_0p25~ifs_oper_0p25": 0.702,
-  "gfs_0p25~icon_eu": 0.653,
-  "ifs_oper_0p25~icon_eu": 0.584
+  "gfs_0p25~ifs_oper_0p25": 0.703,
+  "gfs_0p25~icon_eu": 0.655,
+  "ifs_oper_0p25~icon_eu": 0.587
  },
  "lectura": {
   "mejor_modelo_solo": "gfs_0p25",
-  "cota_frente_al_mejor_solo_c": 0.18,
-  "publicada_frente_a_mediana_c": 0.04,
+  "cota_frente_al_mejor_solo_c": 0.17,
+  "publicada_frente_a_mediana_c": 0.03,
   "mediana_frente_a_media_c": -0.03,
-  "sesgo_gfs_c": -0.39,
+  "sesgo_gfs_c": -0.38,
   "aire_libre_frente_a_descenso_solo_c": 0.4
  },
  "acierto": {
@@ -592,230 +592,230 @@
   },
   "temperatura": {
    "gfs_0p25": {
-    "n": 31836,
-    "acierto_2c_pct": 79.2,
+    "n": 32326,
+    "acierto_2c_pct": 79.3,
     "acierto_1c_pct": 49.8
    },
    "ifs_oper_0p25": {
-    "n": 31836,
+    "n": 32326,
     "acierto_2c_pct": 78.6,
-    "acierto_1c_pct": 49.3
+    "acierto_1c_pct": 49.1
    },
    "icon_eu": {
-    "n": 31836,
+    "n": 32326,
     "acierto_2c_pct": 75.2,
-    "acierto_1c_pct": 44.9
+    "acierto_1c_pct": 44.8
    },
    "cota_publicada": {
-    "n": 31836,
+    "n": 32326,
     "acierto_2c_pct": 84.5,
-    "acierto_1c_pct": 55.4
+    "acierto_1c_pct": 55.2
    },
    "cota_mediana": {
-    "n": 31836,
-    "acierto_2c_pct": 83.4,
-    "acierto_1c_pct": 53.7
+    "n": 32326,
+    "acierto_2c_pct": 83.3,
+    "acierto_1c_pct": 53.5
    },
    "media_simple": {
-    "n": 31836,
-    "acierto_2c_pct": 84.4,
-    "acierto_1c_pct": 54.6
+    "n": 32326,
+    "acierto_2c_pct": 84.3,
+    "acierto_1c_pct": 54.4
    }
   },
   "viento": {
    "gfs_0p25": {
-    "n": 27440,
-    "acierto_categoria_pct": 45.5,
-    "a_una_categoria_pct": 89.4,
+    "n": 27860,
+    "acierto_categoria_pct": 45.3,
+    "a_una_categoria_pct": 89.3,
     "acierto_esquiable_pct": 99.8
    },
    "ifs_oper_0p25": {
-    "n": 27440,
-    "acierto_categoria_pct": 45.7,
-    "a_una_categoria_pct": 92.6,
+    "n": 27860,
+    "acierto_categoria_pct": 45.6,
+    "a_una_categoria_pct": 92.5,
     "acierto_esquiable_pct": 99.4
    },
    "icon_eu": {
-    "n": 27440,
-    "acierto_categoria_pct": 41.4,
-    "a_una_categoria_pct": 91.6,
+    "n": 27860,
+    "acierto_categoria_pct": 41.2,
+    "a_una_categoria_pct": 91.5,
     "acierto_esquiable_pct": 99.1
    },
    "cota_mediana": {
-    "n": 27440,
+    "n": 27860,
     "acierto_categoria_pct": 50.9,
     "a_una_categoria_pct": 95.2,
     "acierto_esquiable_pct": 99.7
    },
    "media_simple": {
-    "n": 27440,
+    "n": 27860,
     "acierto_categoria_pct": 52.2,
-    "a_una_categoria_pct": 95.1,
+    "a_una_categoria_pct": 95.2,
     "acierto_esquiable_pct": 99.8
    },
    "observado_por_categoria": {
-    "calma": 11358,
-    "flojo": 11420,
-    "moderado": 3932,
-    "fuerte": 662,
+    "calma": 11487,
+    "flojo": 11588,
+    "moderado": 4044,
+    "fuerte": 673,
     "muyfuerte": 68
    }
   },
   "precipitacion": {
    "gfs_0p25": {
-    "n": 24694,
-    "acierto_pct": 84.8,
-    "con_precipitacion": 3007,
-    "fallos": 1791,
-    "falsas_alarmas": 1954,
-    "secos_acertados": 17942,
-    "deteccion_pct": 62.7,
-    "falsa_alarma_pct": 39.4
+    "n": 25079,
+    "acierto_pct": 84.9,
+    "con_precipitacion": 3015,
+    "fallos": 1829,
+    "falsas_alarmas": 1970,
+    "secos_acertados": 18265,
+    "deteccion_pct": 62.2,
+    "falsa_alarma_pct": 39.5
    },
    "ifs_oper_0p25": {
-    "n": 23165,
-    "acierto_pct": 80.3,
-    "con_precipitacion": 3540,
-    "fallos": 1003,
-    "falsas_alarmas": 3566,
-    "secos_acertados": 15056,
-    "deteccion_pct": 77.9,
-    "falsa_alarma_pct": 50.2
+    "n": 23534,
+    "acierto_pct": 79.8,
+    "con_precipitacion": 3584,
+    "fallos": 1005,
+    "falsas_alarmas": 3744,
+    "secos_acertados": 15201,
+    "deteccion_pct": 78.1,
+    "falsa_alarma_pct": 51.1
    },
    "icon_eu": {
-    "n": 24570,
+    "n": 24955,
     "acierto_pct": 86.2,
-    "con_precipitacion": 3197,
-    "fallos": 1627,
-    "falsas_alarmas": 1769,
-    "secos_acertados": 17977,
-    "deteccion_pct": 66.3,
-    "falsa_alarma_pct": 35.6
+    "con_precipitacion": 3205,
+    "fallos": 1667,
+    "falsas_alarmas": 1780,
+    "secos_acertados": 18303,
+    "deteccion_pct": 65.8,
+    "falsa_alarma_pct": 35.7
    },
    "cota_mediana": {
-    "n": 23000,
+    "n": 23362,
     "acierto_pct": 85.7,
-    "con_precipitacion": 3244,
-    "fallos": 1297,
-    "falsas_alarmas": 1989,
-    "secos_acertados": 16470,
-    "deteccion_pct": 71.4,
-    "falsa_alarma_pct": 38.0
+    "con_precipitacion": 3254,
+    "fallos": 1333,
+    "falsas_alarmas": 2010,
+    "secos_acertados": 16765,
+    "deteccion_pct": 70.9,
+    "falsa_alarma_pct": 38.2
    },
    "media_simple": {
-    "n": 23000,
-    "acierto_pct": 83.7,
-    "con_precipitacion": 3652,
-    "fallos": 889,
-    "falsas_alarmas": 2871,
-    "secos_acertados": 15588,
-    "deteccion_pct": 80.4,
-    "falsa_alarma_pct": 44.0
+    "n": 23362,
+    "acierto_pct": 83.5,
+    "con_precipitacion": 3669,
+    "fallos": 918,
+    "falsas_alarmas": 2936,
+    "secos_acertados": 15839,
+    "deteccion_pct": 80.0,
+    "falsa_alarma_pct": 44.5
    }
   },
   "por_plazo": {
    "0-24 h": {
     "temperatura": {
-     "n": 8725,
-     "acierto_2c_pct": 86.6,
-     "acierto_1c_pct": 59.2
+     "n": 8858,
+     "acierto_2c_pct": 86.5,
+     "acierto_1c_pct": 59.0
     },
     "viento": {
-     "n": 7525,
+     "n": 7639,
      "acierto_categoria_pct": 54.4,
-     "a_una_categoria_pct": 97.4,
+     "a_una_categoria_pct": 97.5,
      "acierto_esquiable_pct": 99.7
     },
     "viento_media": {
-     "n": 7525,
-     "acierto_categoria_pct": 55.9,
+     "n": 7639,
+     "acierto_categoria_pct": 55.8,
      "a_una_categoria_pct": 97.3,
-     "acierto_esquiable_pct": 99.7
+     "acierto_esquiable_pct": 99.8
     },
     "precipitacion": {
-     "n": 8543,
+     "n": 8667,
      "acierto_pct": 87.5,
      "con_precipitacion": 1229,
-     "fallos": 380,
+     "fallos": 396,
      "falsas_alarmas": 685,
-     "secos_acertados": 6249,
-     "deteccion_pct": 76.4,
+     "secos_acertados": 6357,
+     "deteccion_pct": 75.6,
      "falsa_alarma_pct": 35.8
     }
    },
    "24-48 h": {
     "temperatura": {
-     "n": 8516,
+     "n": 8656,
      "acierto_2c_pct": 86.2,
-     "acierto_1c_pct": 57.3
+     "acierto_1c_pct": 57.2
     },
     "viento": {
-     "n": 7338,
+     "n": 7458,
      "acierto_categoria_pct": 52.5,
      "a_una_categoria_pct": 96.9,
      "acierto_esquiable_pct": 99.7
     },
     "viento_media": {
-     "n": 7338,
+     "n": 7458,
      "acierto_categoria_pct": 54.6,
-     "a_una_categoria_pct": 96.8,
+     "a_una_categoria_pct": 96.9,
      "acierto_esquiable_pct": 99.7
     },
     "precipitacion": {
-     "n": 8409,
+     "n": 8549,
      "acierto_pct": 84.7,
-     "con_precipitacion": 1201,
-     "fallos": 463,
-     "falsas_alarmas": 822,
-     "secos_acertados": 5923,
-     "deteccion_pct": 72.2,
-     "falsa_alarma_pct": 40.6
+     "con_precipitacion": 1203,
+     "fallos": 477,
+     "falsas_alarmas": 828,
+     "secos_acertados": 6041,
+     "deteccion_pct": 71.6,
+     "falsa_alarma_pct": 40.8
     }
    },
    "48-78 h": {
     "temperatura": {
-     "n": 8531,
+     "n": 8657,
      "acierto_2c_pct": 85.1,
-     "acierto_1c_pct": 55.2
+     "acierto_1c_pct": 55.1
     },
     "viento": {
-     "n": 7357,
+     "n": 7465,
      "acierto_categoria_pct": 51.5,
      "a_una_categoria_pct": 96.7,
      "acierto_esquiable_pct": 99.8
     },
     "viento_media": {
-     "n": 7357,
-     "acierto_categoria_pct": 52.5,
+     "n": 7465,
+     "acierto_categoria_pct": 52.6,
      "a_una_categoria_pct": 96.7,
      "acierto_esquiable_pct": 99.8
     },
     "precipitacion": {
-     "n": 6048,
-     "acierto_pct": 84.5,
-     "con_precipitacion": 814,
-     "fallos": 454,
-     "falsas_alarmas": 482,
-     "secos_acertados": 4298,
-     "deteccion_pct": 64.2,
-     "falsa_alarma_pct": 37.2
+     "n": 6146,
+     "acierto_pct": 84.4,
+     "con_precipitacion": 822,
+     "fallos": 460,
+     "falsas_alarmas": 497,
+     "secos_acertados": 4367,
+     "deteccion_pct": 64.1,
+     "falsa_alarma_pct": 37.7
     }
    },
    "78-120 h": {
     "temperatura": {
-     "n": 6064,
-     "acierto_2c_pct": 78.5,
-     "acierto_1c_pct": 47.6
+     "n": 6155,
+     "acierto_2c_pct": 78.4,
+     "acierto_1c_pct": 47.2
     },
     "viento": {
-     "n": 5220,
-     "acierto_categoria_pct": 42.9,
+     "n": 5298,
+     "acierto_categoria_pct": 42.7,
      "a_una_categoria_pct": 87.4,
      "acierto_esquiable_pct": 99.8
     },
     "viento_media": {
-     "n": 5220,
-     "acierto_categoria_pct": 43.3,
+     "n": 5298,
+     "acierto_categoria_pct": 43.1,
      "a_una_categoria_pct": 87.4,
      "acierto_esquiable_pct": 99.8
     },
@@ -1965,37 +1965,37 @@
    },
    "2026-11-23": {
     "temperatura": {
-     "n": 140,
-     "acierto_2c_pct": 97.9,
-     "acierto_1c_pct": 72.9
+     "n": 630,
+     "acierto_2c_pct": 84.9,
+     "acierto_1c_pct": 48.9
     },
     "viento": {
-     "n": 120,
-     "acierto_categoria_pct": 43.3,
-     "a_una_categoria_pct": 75.0,
+     "n": 540,
+     "acierto_categoria_pct": 48.0,
+     "a_una_categoria_pct": 92.4,
      "acierto_esquiable_pct": 100.0
     },
     "viento_media": {
-     "n": 120,
-     "acierto_categoria_pct": 35.0,
-     "a_una_categoria_pct": 78.3,
+     "n": 540,
+     "acierto_categoria_pct": 45.4,
+     "a_una_categoria_pct": 93.1,
      "acierto_esquiable_pct": 100.0
     },
     "precipitacion": {
-     "n": 77,
-     "acierto_pct": 48.1,
-     "con_precipitacion": 12,
-     "fallos": 21,
-     "falsas_alarmas": 19,
-     "secos_acertados": 25,
-     "deteccion_pct": 36.4,
-     "falsa_alarma_pct": 61.3
+     "n": 439,
+     "acierto_pct": 77.9,
+     "con_precipitacion": 22,
+     "fallos": 57,
+     "falsas_alarmas": 40,
+     "secos_acertados": 320,
+     "deteccion_pct": 27.8,
+     "falsa_alarma_pct": 64.5
     }
    }
   }
  },
  "largo": {
-  "casos": 63169,
+  "casos": 64156,
   "dias": 40,
   "desde": "2026-10-15",
   "hasta": "2026-11-23",
@@ -2007,135 +2007,135 @@
   "por_plazo": {
    "0-72 h": {
     "gfs_0p25": {
-     "n": 24094,
-     "sesgo": -0.35,
+     "n": 24479,
+     "sesgo": -0.34,
      "mae": 1.24,
      "rmse": 1.64
     },
     "ifs_oper_0p25": {
-     "n": 24094,
+     "n": 24479,
      "sesgo": 0.28,
      "mae": 1.24,
      "rmse": 1.62
     },
     "cota_publicada": {
-     "n": 24094,
+     "n": 24479,
      "sesgo": 0.05,
      "mae": 1.13,
      "rmse": 1.49
     },
     "cota_mediana": {
-     "n": 24094,
-     "sesgo": -0.04,
+     "n": 24479,
+     "sesgo": -0.03,
      "mae": 1.13,
      "rmse": 1.49
     }
    },
    "72-120 h": {
     "gfs_0p25": {
-     "n": 8020,
-     "sesgo": -0.5,
+     "n": 8132,
+     "sesgo": -0.49,
      "mae": 1.55,
-     "rmse": 2.05
-    },
-    "ifs_oper_0p25": {
-     "n": 8020,
-     "sesgo": 0.24,
-     "mae": 1.56,
      "rmse": 2.04
     },
+    "ifs_oper_0p25": {
+     "n": 8132,
+     "sesgo": 0.25,
+     "mae": 1.57,
+     "rmse": 2.05
+    },
     "cota_publicada": {
-     "n": 8020,
-     "sesgo": -0.04,
-     "mae": 1.37,
+     "n": 8132,
+     "sesgo": -0.03,
+     "mae": 1.38,
      "rmse": 1.81
     },
     "cota_mediana": {
-     "n": 8020,
-     "sesgo": -0.13,
+     "n": 8132,
+     "sesgo": -0.12,
      "mae": 1.37,
      "rmse": 1.82
     }
    },
    "120-168 h": {
     "gfs_0p25": {
-     "n": 7601,
-     "sesgo": 0.08,
-     "mae": 2.02,
+     "n": 7713,
+     "sesgo": 0.11,
+     "mae": 2.03,
      "rmse": 2.64
     },
     "ifs_oper_0p25": {
-     "n": 7601,
-     "sesgo": 0.72,
-     "mae": 2.24,
-     "rmse": 2.86
+     "n": 7713,
+     "sesgo": 0.76,
+     "mae": 2.27,
+     "rmse": 2.89
     },
     "cota_publicada": {
-     "n": 7601,
-     "sesgo": 0.49,
-     "mae": 1.91,
-     "rmse": 2.47
+     "n": 7713,
+     "sesgo": 0.52,
+     "mae": 1.94,
+     "rmse": 2.49
     },
     "cota_mediana": {
-     "n": 7601,
-     "sesgo": 0.4,
-     "mae": 1.9,
-     "rmse": 2.45
+     "n": 7713,
+     "sesgo": 0.43,
+     "mae": 1.92,
+     "rmse": 2.48
     }
    },
    "168-240 h": {
     "gfs_0p25": {
-     "n": 10644,
-     "sesgo": -0.13,
-     "mae": 2.89,
+     "n": 10798,
+     "sesgo": -0.1,
+     "mae": 2.9,
      "rmse": 3.74
     },
     "ifs_oper_0p25": {
-     "n": 10644,
-     "sesgo": 0.52,
-     "mae": 2.65,
+     "n": 10798,
+     "sesgo": 0.54,
+     "mae": 2.66,
      "rmse": 3.48
     },
     "cota_publicada": {
-     "n": 10644,
-     "sesgo": 0.28,
-     "mae": 2.43,
+     "n": 10798,
+     "sesgo": 0.31,
+     "mae": 2.44,
      "rmse": 3.17
     },
     "cota_mediana": {
-     "n": 10644,
-     "sesgo": 0.19,
+     "n": 10798,
+     "sesgo": 0.22,
      "mae": 2.43,
      "rmse": 3.16
     }
    },
    "240-348 h": {
     "gfs_0p25": {
-     "n": 12810,
-     "sesgo": -0.91,
-     "mae": 3.63,
-     "rmse": 4.53
+     "n": 13034,
+     "sesgo": -0.86,
+     "mae": 3.61,
+     "rmse": 4.51
     },
     "ifs_oper_0p25": {
-     "n": 12810,
-     "sesgo": 0.36,
-     "mae": 3.41,
-     "rmse": 4.28
+     "n": 13034,
+     "sesgo": 0.38,
+     "mae": 3.4,
+     "rmse": 4.27
     },
     "cota_publicada": {
-     "n": 12810,
-     "sesgo": -0.19,
-     "mae": 2.94,
-     "rmse": 3.72
+     "n": 13034,
+     "sesgo": -0.16,
+     "mae": 2.93,
+     "rmse": 3.7
     },
     "cota_mediana": {
-     "n": 12810,
-     "sesgo": -0.27,
+     "n": 13034,
+     "sesgo": -0.24,
      "mae": 2.94,
-     "rmse": 3.72
+     "rmse": 3.71
     }
    }
   }
  },
- "generado_en": "2026-11-23T03:45:44Z"
+ "generado_en": "2026-11-23T15:57:21Z"
 }
