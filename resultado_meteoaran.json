@@ -1,12 +1,12 @@
 {
  "global": {
-  "n": 26,
+  "n": 27,
   "dias": 14,
-  "diferencia_media_m": 406,
-  "diferencia_mediana_m": 330,
-  "diferencia_absoluta_media_m": 426,
+  "diferencia_media_m": 434,
+  "diferencia_mediana_m": 336,
+  "diferencia_absoluta_media_m": 453,
   "cota_mas_alta_pct": 96,
-  "meteoaran_dentro_del_rango_de_cota_pct": 54
+  "meteoaran_dentro_del_rango_de_cota_pct": 52
  },
  "contra_lo_medido": {
   "n": 23,
@@ -18,13 +18,13 @@
  },
  "por_dia_de_prevision": {
   "1": {
-   "n": 11,
-   "dias": 11,
-   "diferencia_media_m": 419,
-   "diferencia_mediana_m": 336,
-   "diferencia_absoluta_media_m": 466,
-   "cota_mas_alta_pct": 91,
-   "meteoaran_dentro_del_rango_de_cota_pct": 55
+   "n": 12,
+   "dias": 12,
+   "diferencia_media_m": 481,
+   "diferencia_mediana_m": 402,
+   "diferencia_absoluta_media_m": 524,
+   "cota_mas_alta_pct": 92,
+   "meteoaran_dentro_del_rango_de_cota_pct": 50
   },
   "2": {
    "n": 12,
@@ -933,8 +933,33 @@
    "cota_generada_en": "2026-11-23T03:45:00Z",
    "diferencia_m": 1178,
    "dentro_del_rango_cota": false
+  },
+  {
+   "emitida": "2026-11-24",
+   "fecha": "2026-11-24",
+   "observado": null,
+   "compatible_meteoaran": null,
+   "compatible_cota": null,
+   "dia_de_prevision": 1,
+   "meteoaran": {
+    "min": 1200,
+    "max": 1700,
+    "medio": 1450.0,
+    "frases": [
+     "cota de nieve que descenderá desde los 1.700 hasta los 1.200 metros"
+    ]
+   },
+   "cota": {
+    "mediana": 2613,
+    "min": 1934,
+    "max": 3001,
+    "pasos": 13
+   },
+   "cota_generada_en": "2026-11-24T06:57:00Z",
+   "diferencia_m": 1163,
+   "dentro_del_rango_cota": false
   }
  ],
  "criterio": "Diferencia = cota de nieve de COTA (isocero − 200 m en Bonaigua, mediana de 6 a 18 UTC) menos el punto medio de la de MeteoAran. Positiva: COTA la pone más alta. «Dentro del rango»: el punto medio de MeteoAran cae entre la mínima y la máxima de COTA ese día, con 100 m de margen. Mide acuerdo, no acierto: nadie observa la cota de nieve.",
- "generado_en": "2026-11-24T06:58:19Z"
+ "generado_en": "2026-11-24T15:50:20Z"
 }
