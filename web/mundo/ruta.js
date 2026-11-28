@@ -571,7 +571,7 @@ export function condicionesPistas(doc, normaliza, fecha, pistas, indices = null)
  */
 export function calculaRuta(doc, pano, sol, normaliza,
   { fecha, iAhora, nivel, inicio, afluencia, objetivo = 'A', desdeMin = null, durMin = null, sinNegras = false, sinComida = false, zonas = [],
-    cierres = null }) {
+    cierres = null, soloPisadas = false }) {
   // Restricciones obligatorias: nivel (y negras fuera si se pide), horario,
   // duración, tipo de remonte, volver al coche. Criterio que se optimiza:
   // A, el tiempo y la nieve en cada pista; B, kilómetros y variedad; C (sólo
@@ -591,8 +591,11 @@ export function calculaRuta(doc, pano, sol, normaliza,
   // en esos remontes ni se baja por esos tramos.
   g.cerrado = new Set(cierres?.remontes || []);
   const tramoCerrado = new Set(cierres?.tramos || []);
+  // «Sólo pistas pisadas»: fuera las abiertas que el parte da sin pisar o
+  // pisadas en parte. Los caminos y enlaces sin dificultad se quedan.
+  const sinPisar = new Set(soloPisadas ? cierres?.sinPisar || [] : []);
   const conector = t => !t.dif || t.dif === 'desconocida';
-  const permitido = t => !tramoCerrado.has(t.id) && (conector(t) || nv.dif.includes(t.dif));
+  const permitido = t => !tramoCerrado.has(t.id) && (conector(t) || (nv.dif.includes(t.dif) && !sinPisar.has(t.id)));
   const pistas = sol.pistas.filter(p => nv.dif.includes(p.dificultad));
   const entrada = ENTRADAS.find(e => e.id === inicio) || ENTRADAS[0];
   const parking = sol.remontes.find(r => r.nombre === entrada.remonte) ||
@@ -1172,14 +1175,19 @@ function guardaPlan(clave, ruta) {
 const claveDe = (doc, fecha, iAhora, nivel, inicio, afluencia, x = {}) =>
   [doc.generado_en, fecha, iAhora, nivel, inicio, afluencia?.generado_en,
    x.objetivo || 'A', x.desdeMin ?? '', x.durMin ?? '', x.sinNegras ? 1 : 0, x.sinComida ? 1 : 0, (x.zonas || []).join(','),
-   x.cierres?.firma ?? ''].join('|');
+   x.cierres?.firma ?? '', x.soloPisadas ? 1 : 0].join('|');
 /** Las opciones del plan que no son día, nivel ni aparcamiento. */
 /** El parte sólo vale para su día: los demás días el plan supone todo
  *  abierto. Con la estación entera cerrada no se quita nada: el plan sale
  *  rotulado «Simulado», como sin nieve. */
 const cierresDe = (op, fecha) => (op.parte && op.parte.fecha === fecha && !op.parte.estacionCerrada ? op.parte.cierres : null);
-const extras = (op, fecha) => ({ objetivo: op.objetivo || 'A', desdeMin: op.desdeMin ?? null, durMin: op.durMin ?? null,
-                                 sinNegras: !!op.sinNegras, sinComida: !!op.sinComida, zonas: op.zonas || [], cierres: cierresDe(op, fecha) });
+/** «Sólo pistas pisadas»: lo elegido, o sí para el principiante si no ha
+ *  elegido nada. Sólo vale con un parte de ese día que diga qué está pisado. */
+export const quierePisadas = (op, nivel = op.nivel) => op.soloPisadas ?? nivel === 'debutante';
+const hayPisado = (op, fecha) => !!(cierresDe(op, fecha) && op.parte.pisado);
+const extras = (op, fecha, nivel = op.nivel) => ({ objetivo: op.objetivo || 'A', desdeMin: op.desdeMin ?? null, durMin: op.durMin ?? null,
+                                 sinNegras: !!op.sinNegras, sinComida: !!op.sinComida, zonas: op.zonas || [], cierres: cierresDe(op, fecha),
+                                 soloPisadas: hayPisado(op, fecha) && quierePisadas(op, nivel) });
 
 function trabajador(doc, pano, sol) {
   if (calculador === false || typeof Worker === 'undefined') return null;
@@ -1216,7 +1224,7 @@ function pide(w, clave, op, urgente) {
 /** Lo que probablemente se pulse después, en ese orden. */
 function adelanta(w, doc, dias, fecha, op) {
   const pon = (f, nivel, inicio) => {
-    const x = extras(op, f);
+    const x = extras(op, f, nivel);
     pide(w, claveDe(doc, f, op.iAhora, nivel, inicio, op.afluencia, x),
       { fecha: f, iAhora: op.iAhora, nivel, inicio, afluencia: op.afluencia, ...x }, false);
   };
@@ -1226,7 +1234,7 @@ function adelanta(w, doc, dias, fecha, op) {
 }
 
 /** Lo que el plan sabe del parte, en una frase. */
-function avisoParte(parte, pt) {
+function avisoParte(parte, pt, soloPisadas = false) {
   if (!parte) return 'Sin parte oficial vigente: supone abiertas todas las pistas y remontes. No es un itinerario operativo confirmado.';
   if (!pt) return `El parte es del ${parte.fecha.split('-').reverse().join('/')}: para este día supone abiertas todas las pistas y remontes.`;
   const de = pt.demo ? 'el parte de demostración (inventado)' : `el parte de Baqueira de las ${pt.hora}`;
@@ -1237,11 +1245,37 @@ function avisoParte(parte, pt) {
   return `Con ${de}: ${fuera.length ? `fuera del plan ${fuera.join(' y ')}, cerrados o en espera` : 'todo lo que usa el plan está abierto'}.` +
     (pt.sinParte === 1 ? ' 1 remonte del mapa no sale en el parte: se supone abierto.'
       : pt.sinParte ? ` ${pt.sinParte} remontes del mapa no salen en el parte: se suponen abiertos.` : '') +
-    ' Puede cambiar durante el día.';
+    avisoPisado(pt, soloPisadas) + ' Puede cambiar durante el día.';
+}
+
+/** Sin nieve o con la estación cerrada: el titular y la nota del plan. */
+function tituloEspera(cerrada, suelo, pt) {
+  if (cerrada) return 'La estación no tiene ningún remonte abierto';
+  return suelo.estado === 'poca' ? 'Poca nieve acumulada para esquiar' : 'No hay nieve acumulada para esquiar';
+}
+function notaEspera(cerrada, suelo, pt, dia) {
+  if (cerrada) return `Según ${pt.demo ? 'el parte de demostración' : `el parte de Baqueira de las ${pt.hora}`}, no funciona ningún remonte. El plan del día saldrá cuando la estación abra.`;
+  const u = suelo.s?.umbrales_cm || { esquiable: 30 };
+  const nueva = Math.round(suelo.nueva || 0);
+  const cuando = !dia || dia.largo === 'hoy' ? 'a lo largo del día' : `hasta ${dia.largo}`;
+  return `El sensor de Bonaigua marca ${suelo.medido} cm de nieve acumulada${nueva >= 1 ? ` y la previsión suma ${nueva === 1 ? '1 cm más' : `unos ${nueva} cm más`} ${cuando}` : ''}; `
+    + `COTA cuenta ${u.esquiable} cm como mínimo para esquiar. `
+    + (suelo.estado === 'poca' ? 'Sin el parte de la estación no se sabe si hay nieve fabricada. ' : '')
+    + 'El plan del día saldrá cuando haya nieve.';
+}
+
+/** Lo que el plan hace con el pisado de las pistas, en una frase. */
+function avisoPisado(pt, soloPisadas) {
+  const ps = pt?.pisado;
+  if (!ps) return pt ? ' El parte no dice qué pistas están pisadas.' : '';
+  const n = (k, uno, varios) => (k === 1 ? `1 ${uno}` : `${k} ${varios}`);
+  const sinDato = ps.sinDato ? ` De ${n(ps.sinDato, 'pista abierta', 'pistas abiertas')} no dice si está pisada: se ${ps.sinDato === 1 ? 'deja' : 'dejan'} en el plan.` : '';
+  if (!soloPisadas) return ps.sinPisar ? ` ${n(ps.sinPisar, 'pista abierta está', 'pistas abiertas están')} sin pisar o pisadas en parte; el plan puede usarlas.` : ' Todas las pistas abiertas están pisadas.';
+  return (ps.sinPisar ? ` Sólo pistas pisadas: fuera ${n(ps.sinPisar, 'pista abierta sin pisar o pisada en parte', 'pistas abiertas sin pisar o pisadas en parte')}.` : ' Todas las pistas abiertas están pisadas.') + sinDato;
 }
 
 const MOVILIDAD = {
-  debutante: 'Principiante: verdes y azules, sin salir del sector donde aparcas.',
+  debutante: 'Principiante: verdes y azules, sin salir del sector donde aparcas y, si el parte dice cuáles, por pistas pisadas.',
   intermedio: 'Intermedio: azules y rojas (las verdes, sólo para moverte); cambias de sector cuando compensa.',
   experto: 'Avanzado: rojas y negras por toda la estación; las azules, sólo para cruzar. Con nieve nueva y buen tiempo, Plan C con itinerarios.',
 };
@@ -1325,16 +1359,19 @@ export function pintaRuta(cont, doc, pano, sol, normaliza, op) {
   // Pasadas las 16 h ya no da tiempo a un plan hoy: por defecto, mañana.
   const tarde = partes(doc.horas[op.iAhora]).hora >= 16 && dias[0].fecha === partes(doc.horas[op.iAhora]).fecha && dias[1];
   const fecha = dias.some(d => d.fecha === op.fecha) ? op.fecha : (tarde ? dias[1] : dias[0]).fecha;
-  // Sin nieve acumulada no hay recorrido que recomendar (prevision.js): el
-  // plan se calcula igual, con el tiempo real, pero se rotula «Simulado» y
-  // se dice que hoy no se puede esquiar (lo pidió Javier para verlo fuera de
-  // temporada).
+  // Sin nieve acumulada (o con la estación cerrada según su parte) no hay
+  // recorrido que proponer: el plan no se calcula y se dice que espera a que
+  // haya nieve (lo pidió Javier el 2026-11-28; antes enseñaba un recorrido
+  // «Simulado»). Con un parte de ese día que da pistas abiertas, se calcula.
   // El parte (parte.js → paraRuta) sólo cuenta el día que es suyo.
   const pt = op.parte && op.parte.fecha === fecha ? op.parte : null;
-  const suelo = sueloDelDia(doc, fecha, op.iAhora, normaliza,
-    pt && { fecha: pt.fecha, pistas: pt.estacionCerrada ? 0 : 1, hora: pt.hora });
+  const sueloDe = f => {
+    const p = op.parte && op.parte.fecha === f ? op.parte : null;
+    return sueloDelDia(doc, f, op.iAhora, normaliza, p && { fecha: p.fecha, pistas: p.estacionCerrada ? 0 : 1, hora: p.hora });
+  };
+  const suelo = sueloDe(fecha);
   const cerrada = !!pt?.estacionCerrada;
-  const simulado = cerrada || suelo.estado === 'sin_nieve' || suelo.estado === 'poca';
+  const esperando = cerrada || suelo.estado === 'sin_nieve' || suelo.estado === 'poca';
   const x = extras(op, fecha);
   // El Plan C (itinerarios) es sólo del avanzado que no evita las negras.
   const altIds = op.nivel === 'experto' && !x.sinNegras ? ['A', 'B', 'C'] : ['A', 'B'];
@@ -1359,12 +1396,12 @@ export function pintaRuta(cont, doc, pano, sol, normaliza, op) {
   cont.dataset.clave = clave;
   cont.dataset.claveOtra = otrasAlt.map(o => o.clave).join('\n');
   avisar = c => { if (c === null || c === cont.dataset.clave || cont.dataset.claveOtra.split('\n').includes(c)) op.alListo?.(); };
-  let ruta = planes.get(clave);
+  let ruta = esperando ? null : planes.get(clave);
   const w = ruta === undefined && !fallidas.has(clave) ? trabajador(doc, pano, sol) : null;
   const calculando = ruta === undefined && !!w;
   if (calculando) pide(w, clave, opCalculo, true);
   const otras = {};
-  for (const o of otrasAlt) {
+  for (const o of esperando ? [] : otrasAlt) {
     otras[o.id] = planes.get(o.clave);
     if (otras[o.id] === undefined && !fallidas.has(o.clave)) {
       const w2 = trabajador(doc, pano, sol);
@@ -1425,7 +1462,7 @@ export function pintaRuta(cont, doc, pano, sol, normaliza, op) {
   const nivelElegido = NIVELES_ESQUI.find(n => n.id === op.nivel) || NIVELES_ESQUI[1];
   const entradaElegida = ENTRADAS.find(e => e.id === op.inicio) || ENTRADAS[0];
   const elegido = [`${nivelElegido.etq}, desde ${entradaElegida.etq}, de ${hhmm(desde)} a ${hhmm(hasta)}`,
-    x.sinNegras && 'sin negras', x.sinComida && 'sin pausa para comer',
+    x.sinNegras && 'sin negras', x.soloPisadas && 'sólo pistas pisadas', x.sinComida && 'sin pausa para comer',
     x.zonas.length && `prefiero ${x.zonas.map(nombre).join(' y ')}`].filter(Boolean).join(', ');
 
   // Primero lo que elige la persona, en un formulario de una fila por
@@ -1454,18 +1491,23 @@ export function pintaRuta(cont, doc, pano, sol, normaliza, op) {
         </div>`)}
       ${fila('Preferencias', `<div class="rt-chips">
           <label class="rt-check"><input type="checkbox" id="rtNegras"${x.sinNegras ? ' checked' : ''}> Evitar pistas negras</label>
+          <label class="rt-check"><input type="checkbox" id="rtPisadas"${x.soloPisadas ? ' checked' : ''}${pt?.pisado && !cerrada ? '' : ' disabled'}
+            aria-describedby="rtPisadasAyuda"> Sólo pistas pisadas</label>
           <label class="rt-check"><input type="checkbox" id="rtComida"${x.sinComida ? ' checked' : ''}> Sin pausa para comer</label>
           <fieldset class="rt-zonas"><legend>Prefiero</legend>${ORDEN.map(id =>
             `<label class="rt-check"><input type="checkbox" data-zona="${id}"${x.zonas.includes(id) ? ' checked' : ''}> ${nombre(id)}</label>`).join('')}</fieldset>
-        </div>`)}
+        </div><small class="rt-ayuda" id="rtPisadasAyuda">${esc(pt?.pisado && !cerrada
+          ? `Pistas pisadas según ${pt.demo ? 'el parte de demostración' : `el parte de Baqueira de las ${pt.hora}`}.${op.soloPisadas == null && op.nivel === 'debutante' ? ' Para principiantes va marcado de entrada.' : ''}`
+          : `Qué pistas están pisadas lo dice el parte de la estación${op.parte ? ' de ese día' : ', que COTA aún no lee'}: sin él, el plan no puede elegirlas.`)}</small>`)}
       </div>
     </section>
     <header class="mu-cap rt-res">
-      <p class="mu-cap__kick">${simulado
-        ? '<span class="mu-natur mu-natur--sim">Simulado</span> Así sería con nieve'
+      <p class="mu-cap__kick">${esperando
+        ? (cerrada ? `<span class="mu-natur mu-natur--obs">${pt.demo ? 'Demo' : 'Parte'}</span> Sin plan por ahora`
+          : '<span class="mu-natur mu-natur--obs">Observado</span> Sin plan por ahora')
         : '<span class="mu-natur mu-natur--est">Estimado</span> Propuesta COTA'}</p>
-      <h2 class="mu-cap__tit">${calculando ? 'Calculando el plan…' : esc(ruta?.titular || (fallo ? 'No se ha podido calcular el plan' : 'Sin plan para este día'))}</h2>
-      ${simulado ? `<p class="pv-nota rt-simulado">${esc(`${cerrada ? `La estación no tiene ningún remonte abierto según ${pt.demo ? 'el parte de demostración' : `su parte de las ${pt.hora}`}` : suelo.estado === 'poca' ? 'Poca nieve para esquiar' : 'No hay nieve para esquiar'}. Este recorrido es una simulación con el tiempo previsto de ese día, como si la estación estuviera innivada y abierta: no es una recomendación para ir.`)}</p>` : ''}
+      <h2 class="mu-cap__tit">${esperando ? esc(tituloEspera(cerrada, suelo, pt))
+        : calculando ? 'Calculando el plan…' : esc(ruta?.titular || (fallo ? 'No se ha podido calcular el plan' : 'Sin plan para este día'))}</h2>
     </header></div>`;
 
   // Las dos alternativas, con objetivos distintos.
@@ -1544,7 +1586,7 @@ export function pintaRuta(cont, doc, pano, sol, normaliza, op) {
         <div><h3 class="rt-sub">De qué depende</h3>
           <p class="rt-nota-c">${esc(depende.join('. '))}.</p></div>
       </div>
-      <p class="rt-aviso">${esc(avisoParte(op.parte, pt))}</p>
+      <p class="rt-aviso">${esc(avisoParte(op.parte, pt, x.soloPisadas))}</p>
       ${avisoIt}
       ${op.alCompartir ? `<p class="rt-acciones"><button type="button" class="rt-ver" data-compartir="1">Compartir este plan</button>
         <span class="rt-compartido" role="status"></span></p>` : ''}
@@ -1555,7 +1597,7 @@ export function pintaRuta(cont, doc, pano, sol, normaliza, op) {
       <ul class="rt-limites">
         <li>Recorrido sobre la red de pistas, remontes y enlaces de OpenStreetMap: verificable, pero no oficial.</li>
         <li>Horas, subidas y bajadas estimadas; colas ${op.afluencia ? 'medidas' : 'estimadas, sin datos de afluencia'}; estado de la nieve estimado, sin validar.</li>
-        <li>No usa tu ubicación: para rehacerlo desde otro sitio u otra hora, cámbialos arriba. Se rehace solo cuando llega una previsión nueva (cada 6 h)${op.parte ? ' o un parte nuevo de la estación' : '; los cierres de remontes no, porque COTA no tiene el parte'}.</li>
+        <li>No usa tu ubicación: para rehacerlo desde otro sitio u otra hora, cámbialos arriba. Se rehace solo cuando llega una previsión nueva (cada 6 h)${op.parte ? ' o un parte nuevo de la estación' : '; los cierres de pistas y remontes y lo que está pisado no, porque COTA no tiene el parte'}.</li>
       </ul>`;
 
   const controles = () => {
@@ -1580,6 +1622,7 @@ export function pintaRuta(cont, doc, pano, sol, normaliza, op) {
     cont.querySelector('#rtComida').onchange = e => op.alCambiar({ sinComida: e.target.checked, sel: 0 });
     cont.querySelector('#rtDur').onchange = e => op.alCambiar({ durMin: e.target.value ? Number(e.target.value) : null, sel: 0 });
     cont.querySelector('#rtNegras').onchange = e => op.alCambiar({ sinNegras: e.target.checked, sel: 0 });
+    cont.querySelector('#rtPisadas').onchange = e => op.alCambiar({ soloPisadas: e.target.checked, sel: 0 });
     cont.querySelector('.rt-zonas').onchange = () => op.alCambiar({
       zonas: [...cont.querySelectorAll('.rt-zonas input:checked')].map(i => i.dataset.zona), sel: 0 });
     const alt = cont.querySelector('.rt-alt');
@@ -1600,9 +1643,25 @@ export function pintaRuta(cont, doc, pano, sol, normaliza, op) {
     };
   };
 
+  const foco = focoDe(cont);
+  if (esperando) {
+    // El primer día de la previsión con nieve suficiente, si lo hay.
+    const conNieve = dias.find(d => d.fecha > fecha && sueloDe(d.fecha).estado === 'hay');
+    cont.classList.remove('rt-calculando');
+    cont.innerHTML = `${cabecera}
+      <div role="tabpanel" id="ruta-panel" aria-labelledby="ruta-dia-${fecha}" class="rt-espera">
+        <p class="pv-nota">${esc(notaEspera(cerrada, suelo, pt, dias.find(d => d.fecha === fecha)))}</p>
+        ${conNieve ? `<p class="pv-nota">Con la nieve prevista, ${esc(conNieve.largo)} podría haber suficiente.</p>
+          <p class="rt-acciones"><button type="button" class="rt-ver" data-otrodia="${conNieve.fecha}">Ver el plan ${esc(conNieve.largo.startsWith('el ') ? `del ${conNieve.largo.slice(3)}` : `de ${conNieve.largo}`)}</button></p>` : ''}
+      </div>`;
+    controles();
+    cont.querySelector('[data-otrodia]')?.addEventListener('click', e => op.alCambiar({ fecha: e.currentTarget.dataset.otrodia, sel: 0 }));
+    devuelveFoco(cont, foco);
+    cont.dataset.pintada = '';
+    return;
+  }
   // Mientras llega el plan nuevo, el anterior se queda donde está, atenuado:
   // vaciar la sección haría saltar la página entera.
-  const foco = focoDe(cont);
   if (calculando) {
     const panel = cont.querySelector('#ruta-panel');
     const cab = cont.querySelector('.rt-cabecera');

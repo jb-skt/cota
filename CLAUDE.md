@@ -432,8 +432,8 @@ meteorológico), `docs/PARTE.md` (el parte de Baqueira, preparado y sin conectar
   pisado y dos sensores en Baqueira (1800 y 2500). COTA lo replica en el panel
   (`ui.js → parteSector`, columnas Pisada y Estado en `inventarioParte`) y en
   «La estación hoy» (km pisados). Sus JSON dan 200 a un navegador y 403 a
-  cualquier otro `User-Agent`, sin CORS: no se finge un navegador; el candado
-  D-05 sigue. Ver con `?demo=parte`.
+  cualquier otro `User-Agent`, sin CORS; el candado D-05
+  sigue. Ver con `?demo=parte`.
 - **Parte de Baqueira preparado y sin conectar** (2026-10-28, `docs/PARTE.md`):
   `cota/parte.py` (normaliza, cruza con OSM, filtra sensores),
   `pipeline/parte.py` (en `actualiza.sh`; `--archiva` en el workflow) y
@@ -442,7 +442,7 @@ meteorológico), `docs/PARTE.md` (el parte de Baqueira, preparado y sin conectar
   baqueira_parte` PENDIENTE; mientras, `parte.json` dice
   `pendiente_autorizacion`, no se pide nada a la estación y la apertura es
   «sin datos». Ver con `?demo=parte` (parte inventado, rotulado «Demo»).
-  Fuera de su web la estación responde 403: no saltarse el bloqueo.
+  Fuera de su web la estación responde 403 a lo que no es un navegador.
 - **Ahora mismo · Observado** (2026-10-22; la sección se quitó de la portada el
   2026-10-27 y `ahora.js` se borró el 2026-11-15, recuperable de git): lo que mide la XEMA en Bonaigua (y Lac Redon, Sasseuva, Bonabé),
   pedido por el NAVEGADOR al portal de datos abiertos cada 10 min, sin pasar
@@ -460,11 +460,24 @@ meteorológico), `docs/PARTE.md` (el parte de Baqueira, preparado y sin conectar
   nieve_suelo` es la mediana de 12 h del sensor de nieve de Bonaigua (XEMA,
   `pipeline/observado.py → nieve_en_suelo`). Menos de 10 cm = sin nieve
   (ruido medido del sensor); menos de 30 cm = poca (convención). En esos dos
-  casos «El día en la estación» dice que no se puede esquiar y el plan del día
-  enseña el recorrido rotulado «Simulado · así sería con nieve», con el aviso
-  de que no hay nieve (desde el 2026-10-23, lo pidió Javier para verlo fuera
-  de temporada) (`prevision.js → sueloDelDia`). Para días futuros suma
-  la nieve prevista. «Sin datos» no cuenta como «sin nieve».
+  casos «El día en la estación» dice que no se puede esquiar (`prevision.js →
+  sueloDelDia`). Para días futuros suma la nieve prevista. «Sin datos» no
+  cuenta como «sin nieve». **El plan del día no se calcula** sin nieve, con
+  poca o con la estación cerrada según su parte: dice cuánta nieve marca el
+  sensor, que el plan saldrá cuando la haya y, si la previsión trae nieve
+  suficiente otro día, lleva a ese día (2026-11-28, lo pidió Javier; del
+  2026-10-23 a entonces enseñaba un recorrido «Simulado»). Con un parte de
+  ese día que da remontes abiertos, se calcula aunque el sensor marque poca.
+  Fuera de temporada se ve el plan con `?demo=parte` antes de las 16 h.
+- **Sólo pistas pisadas** (2026-11-28, lo pidió Javier: «para los
+  principiantes les vendrá mejor pistas pisadas»). `parte.js → paraRuta`
+  devuelve además `pisado` (tramos de las pistas abiertas sin pisar o
+  pisadas en parte; un tramo compartido con una pisada se queda) y el plan
+  tiene la preferencia «Sólo pistas pisadas» (`ruta.js → quierePisadas`,
+  `soloPisadas` en `calculaRuta`, `plan_pisadas` en la URL, guardada en
+  `cota.ruta.prefs`): marcada de entrada para el principiante, a elegir para
+  todos. Sólo vale con el parte de ese día; sin él, la casilla sale
+  desactivada y explica que COTA aún no lee el parte (D-05).
 - **Verificación automática** (desde el 2026-10-15): cada actualización
   archiva lo que dice cada modelo en los 7 termómetros de la XEMA en la rama
   `verificacion` y mide el consenso contra la observación

@@ -167,6 +167,22 @@ function estadosOsm(parte, tipo) {
   return salida;
 }
 
+/** Pisado de cada trazado de OSM, de las pistas que el parte da por
+ *  abiertas. Si dos pistas del parte caen en el mismo trazado, pisada si lo
+ *  está alguna. */
+function pisadosOsm(parte) {
+  const salida = new Map();
+  const peso = { pisada: 3, 'pisada en parte': 2, 'sin pisar': 1 };
+  for (const e of parte?.elementos || []) {
+    if (e.tipo !== 'pista' || e.estado !== 'abierto' || !peso[e.pisado]) continue;
+    for (const o of e.osm || []) {
+      const k = clave(o.nombre, o.sector), ya = salida.get(k);
+      if (!ya || peso[e.pisado] > peso[ya]) salida.set(k, e.pisado);
+    }
+  }
+  return salida;
+}
+
 /** Estado agregado de un sector: abierto si funciona algún remonte. */
 function agregado(elementos) {
   const r = elementos.filter(e => e.tipo === 'remonte').map(e => e.estado);
@@ -245,9 +261,25 @@ export function paraRuta(parte, vig, sol) {
   const sinParte = sol.remontes.filter(r => !er.has(clave(r.nombre, r.sector))).length;
   const entradas = parte.elementos.filter(e => e.tipo === 'aparcamiento' && e.entrada && cierra(e.estado)).map(e => e.entrada);
   const abiertos = parte.elementos.filter(e => e.tipo === 'remonte' && e.estado === 'abierto').length;
+  // Lo pisado, sólo entre las pistas abiertas: «pisada en parte» no cuenta
+  // como pisada (lo que busca un principiante es la pista entera acondicionada).
+  const pp = pisadosOsm(parte);
+  const abiertas = sol.pistas.filter(p => !cierra(ep.get(clave(p.nombre, p.sector))));
+  const sinPisar = abiertas.filter(p => ['sin pisar', 'pisada en parte'].includes(pp.get(clave(p.nombre, p.sector))));
+  const pisado = pp.size ? {
+    // Un tramo que comparten una pista pisada y otra sin pisar se queda.
+    tramos: (() => {
+      const pisados = new Set(abiertas.filter(p => pp.get(clave(p.nombre, p.sector)) === 'pisada').flatMap(p => p.tramos));
+      return [...new Set(sinPisar.flatMap(p => p.tramos))].filter(t => !pisados.has(t));
+    })(),
+    sinPisar: sinPisar.length,
+    sinDato: abiertas.filter(p => !pp.has(clave(p.nombre, p.sector))).length,
+  } : null;
   return {
     fecha: vig.fecha, hora: vig.hora, demo: !!vig.demo,
-    cierres: { remontes, tramos, firma: `${vig.hora}:${remontes.join('.')}:${tramos.length}` },
+    cierres: { remontes, tramos, sinPisar: pisado?.tramos || [],
+               firma: `${vig.hora}:${remontes.join('.')}:${tramos.length}:${pisado?.tramos.length ?? '-'}` },
+    pisado,
     cerrados: { remontes: remontes.length, pistas: pistas.length },
     remontesCerrados: sol.remontes.filter(r => remontes.includes(r.id)).map(r => r.nombre),
     sinParte, entradasCerradas: entradas, estacionCerrada: abiertos === 0,

@@ -11,7 +11,7 @@
 
 import { cargar, indiceDeHora, PILOTO } from './datos.js';
 import { normaliza } from './meteo.js';
-import { pintaRuta, ENTRADAS, NIVELES_ESQUI, ORDEN, ABRE, CIERRA } from './ruta.js';
+import { pintaRuta, quierePisadas, ENTRADAS, NIVELES_ESQUI, ORDEN, ABRE, CIERRA } from './ruta.js';
 import * as ui from './ui.js';
 import { vigencia, paraRuta } from './parte.js';
 
@@ -37,6 +37,8 @@ const plan = {
   durMin: null,        // null: hasta el cierre
   sinNegras: !!prefs.sinNegras,
   sinComida: !!prefs.sinComida,
+  // null: lo de cada nivel (sí para el principiante); true o false, lo elegido.
+  soloPisadas: typeof prefs.soloPisadas === 'boolean' ? prefs.soloPisadas : null,
   zonas: Array.isArray(prefs.zonas) ? prefs.zonas.filter(z => ORDEN.includes(z)) : [],
 };
 
@@ -58,6 +60,7 @@ function leeURL() {
   if (Number.isInteger(dur) && dur >= 30 && dur <= 8 * 60) plan.durMin = dur;
   if (q.has('plan_sin_negras')) plan.sinNegras = q.get('plan_sin_negras') === '1';
   if (q.has('plan_sin_comer')) plan.sinComida = q.get('plan_sin_comer') === '1';
+  if (q.has('plan_pisadas')) plan.soloPisadas = q.get('plan_pisadas') === '1';
   if (q.has('plan_zonas')) plan.zonas = q.get('plan_zonas').split(',').filter(z => ORDEN.includes(z));
   const etapa = Number(q.get('etapa'));
   if (Number.isInteger(etapa) && (etapa > 0 || etapa === -1)) plan.sel = etapa;   // -1: todos cerrados
@@ -74,6 +77,7 @@ function escribeURL() {
   pon('plan_dur', plan.durMin == null ? null : String(plan.durMin));
   pon('plan_sin_negras', plan.sinNegras ? '1' : null);
   pon('plan_sin_comer', plan.sinComida ? '1' : null);
+  pon('plan_pisadas', plan.soloPisadas == null ? null : plan.soloPisadas ? '1' : '0');
   pon('plan_zonas', plan.zonas.length ? plan.zonas.join(',') : null);
   pon('etapa', plan.sel ? String(plan.sel) : null);
   // La demostración del parte (?demo=parte) se conserva al cambiar opciones.
@@ -92,6 +96,7 @@ function enlaceCompleto(fecha, desdeMin) {
     plan_sin_negras: plan.sinNegras ? '1' : '0', plan_sin_comer: plan.sinComida ? '1' : '0', plan_zonas: plan.zonas.join(','),
   });
   if (plan.durMin != null) q.set('plan_dur', String(plan.durMin));
+  q.set('plan_pisadas', quierePisadas(plan) ? '1' : '0');
   return `${location.origin}${location.pathname}?${q}`;
 }
 
@@ -154,9 +159,10 @@ async function inicia() {
         if (v.inicio) { plan.inicio = v.inicio; guarda('cota.ruta.inicio', v.inicio); }
         if (v.nivel) { plan.nivel = v.nivel; guarda('cota.ruta.nivel', v.nivel); }
         if (v.sel != null) plan.sel = v.sel;
-        for (const k of ['objetivo', 'desdeMin', 'durMin', 'sinNegras', 'sinComida', 'zonas']) if (k in v) plan[k] = v[k];
-        if ('sinNegras' in v || 'sinComida' in v || 'zonas' in v) {
-          guarda('cota.ruta.prefs', JSON.stringify({ sinNegras: plan.sinNegras, sinComida: plan.sinComida, zonas: plan.zonas }));
+        for (const k of ['objetivo', 'desdeMin', 'durMin', 'sinNegras', 'sinComida', 'soloPisadas', 'zonas']) if (k in v) plan[k] = v[k];
+        if ('sinNegras' in v || 'sinComida' in v || 'soloPisadas' in v || 'zonas' in v) {
+          guarda('cota.ruta.prefs', JSON.stringify({ sinNegras: plan.sinNegras, sinComida: plan.sinComida, zonas: plan.zonas,
+            ...(plan.soloPisadas != null ? { soloPisadas: plan.soloPisadas } : {}) }));
         }
         recalcula = !!v.recalcula;
         escribeURL();

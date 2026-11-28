@@ -1184,6 +1184,7 @@ main:focus { outline: none; }
 }
 .rt-check:has(input:checked) { border-color: var(--senal); background: var(--hielo); color: var(--marino); }
 .rt-check input { width: 18px; height: 18px; margin: 0; accent-color: var(--senal); }
+.rt-check:has(input:disabled) { color: var(--acero); cursor: default; opacity: .6; }
 @media (pointer: coarse) { .rt-check, .rt-campo input, .rt-campo select, .rt-ver { min-height: 44px; } }
 /* Lo elegido, en una línea, y «Cambiar»: sólo en el teléfono, donde el
    formulario entero ocupaba la primera pantalla y el plan quedaba debajo. */

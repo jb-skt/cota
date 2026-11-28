@@ -413,17 +413,27 @@ async function estado(pagina) {
   {
     const pp = await navegador.newPage({ viewport: { width: 1440, height: 900 } });
     await pp.goto(URL + 'plan.html', { waitUntil: 'networkidle' });
-    await pp.waitForFunction(() => document.querySelector('#ruta .rt-linea'), null, { timeout: 30000 }).catch(() => {});
+    await pp.waitForFunction(() => document.querySelector('#ruta .rt-linea, #ruta .rt-espera:not([aria-busy]) p'), null, { timeout: 30000 }).catch(() => {});
     const plan1 = await pp.evaluate(() => ({
       linea: !!document.querySelector('#ruta .rt-linea'), mapa: !!document.querySelector('#ruta .rt-mapa'),
       boton: !!document.querySelector('#ruta button[data-completo]'),
       alt: [...document.querySelectorAll('.rt-alt__b b')].map(b => b.textContent),
       horario: ['rtDesde', 'rtHasta', 'rtDur'].every(id => document.getElementById(id)),
+      pisadas: !!document.getElementById('rtPisadas'),
+      espera: document.querySelector('#ruta .rt-espera:not([aria-busy])') ? document.querySelector('.rt-res .mu-cap__tit')?.textContent : null,
     }));
-    if (plan1.linea && plan1.mapa && !plan1.boton) ok('el plan sale completo (etapas y mapa), sin botón para desplegarlo');
-    else mal(`plan: etapas ${plan1.linea}, mapa ${plan1.mapa}, botón de desplegar ${plan1.boton}`);
-    if (plan1.alt.length === 2 && /^Plan A/.test(plan1.alt[0]) && /^Plan B/.test(plan1.alt[1])) ok(`alternativas: ${plan1.alt.join(' | ')}`);
-    else mal(`alternativas del plan: ${plan1.alt.join(' | ')}`);
+    // Sin nieve acumulada (o con la estación cerrada) el plan no se calcula:
+    // lo dice y espera a que la haya.
+    if (plan1.espera) {
+      if (/nieve acumulada|remonte abierto/.test(plan1.espera) && !plan1.linea && !plan1.alt.length) ok(`sin nieve, el plan espera: «${plan1.espera}»`);
+      else mal(`plan en espera: ${JSON.stringify(plan1)}`);
+    } else {
+      if (plan1.linea && plan1.mapa && !plan1.boton) ok('el plan sale completo (etapas y mapa), sin botón para desplegarlo');
+      else mal(`plan: etapas ${plan1.linea}, mapa ${plan1.mapa}, botón de desplegar ${plan1.boton}`);
+      if (plan1.alt.length === 2 && /^Plan A/.test(plan1.alt[0]) && /^Plan B/.test(plan1.alt[1])) ok(`alternativas: ${plan1.alt.join(' | ')}`);
+      else mal(`alternativas del plan: ${plan1.alt.join(' | ')}`);
+    }
+    if (plan1.pisadas) ok('se puede elegir «Sólo pistas pisadas»'); else mal('falta la opción de pistas pisadas');
     if (plan1.horario) ok('se elige cuándo se empieza, a qué hora se acaba o cuánto tiempo'); else mal('falta el horario del plan');
     // Mañana: hoy no se puede empezar antes de la hora que es.
     await pp.click('#ruta .pv-dias button:last-child');
