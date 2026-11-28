@@ -8,7 +8,7 @@ Qué hace en cada actualización:
   2. Consulta cada municipio de `cota/meteocat.py → MUNICIPIOS` sólo
      si su última respuesta tiene `espera_h` horas o más y al cupo mensual le
      quedan más de su `reserva`. Con las cuatro actualizaciones del workflow
-     (05:10, 11:40, 17:10, 23:10 UTC): Naut Aran 2 al día y Vielha 1, 93 en
+     (05:10, 09:35, 11:40, 17:10, 23:10 UTC): Naut Aran 2 al día y Vielha 1, 93 en
      un mes de 31 días, de las 100 del cupo. Si a ese ritmo fuera a sobrar
      cupo a fin de mes (`sobra_cupo`), se consulta en cada actualización.
      Mirar el cupo no gasta consulta.

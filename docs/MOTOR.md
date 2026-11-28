@@ -22,8 +22,9 @@ medicion.verificacion_consenso    → verificacion/resultado.json             (r
 ```
 
 Todo lo primero lo hace `./actualiza.sh`, y lo ejecuta solo el workflow
-`.github/workflows/prevision.yml` cuatro veces al día (05:10, 11:40, 17:10 y 23:10 UTC,
-una por pasada de los modelos),
+`.github/workflows/prevision.yml` cinco veces al día (05:10, 09:35, 11:40, 17:10 y 23:10 UTC:
+una por pasada de los modelos, más la de las 09:35 para tener antes el IFS 00Z, que
+sale completo hacia las 07:35 UTC, con el ICON-EU 06Z ya entero, hacia las 09:25),
 que además despliega en Vercel. Cada ejecución arranca con la base vacía: sólo
 hacen falta las últimas pasadas.
 
@@ -50,7 +51,8 @@ data.ecmwf.int y de opendata.dwd.de) y en la documentación del ECMWF:
 Consecuencias: desde 120 h sólo quedan GFS e IFS. Del IFS sólo se ingieren
 las pasadas 00/12Z (decisión de Javier, 2026-10-15): con las de 06/18Z, desde
 144 h quedaría sólo el GFS, y con un modelo no se publica. El precio: en las
-actualizaciones de 05:10 y 17:10 UTC el IFS tiene hasta 6 h más que los otros. El ICON-EU es horario hasta 78 h y COTA lo baja cada 3 h: posible
+actualizaciones de 05:10 y 17:10 UTC el IFS tiene hasta 6 h más que los otros
+(desde el 2026-11-28, la de las 09:35 UTC trae el IFS 00Z sin esperar a las 11:40). El ICON-EU es horario hasta 78 h y COTA lo baja cada 3 h: posible
 mejora aparte.
 
 Una pasada del GFS cuenta como publicada sólo cuando están su paso 0 **y**

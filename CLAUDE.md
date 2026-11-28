@@ -200,7 +200,10 @@ meteorológico), `docs/PARTE.md` (el parte de Baqueira, preparado y sin conectar
   relieve del modelo se mezclan con el aire libre (850–700 hPa).
   `docs/COTA_MOUNTAIN_MODEL.md` §5.9.
 - **Automático**: `.github/workflows/prevision.yml` corre `./actualiza.sh` a
-  las 05:10, 11:40, 17:10 y 23:10 UTC y despliega en Vercel (secreto `VERCEL_TOKEN`).
+  las 05:10, 09:35, 11:40, 17:10 y 23:10 UTC y despliega en Vercel (secreto
+  `VERCEL_TOKEN`). La de las 09:35 (2026-11-28, la pidió Javier) trae el IFS
+  00Z unas dos horas antes; no antes de las 09:30 UTC, porque el ICON-EU 06Z
+  termina hacia las 09:25 y se daría por publicado con sólo el paso 0.
   Si la comprobación falla no publica.
 - **Plan del día** (`web/mundo/ruta.js`): búsqueda en haz subida a subida
   sobre el grafo pistas–remontes de OSM (`construccion/rutas_sol.py` →
