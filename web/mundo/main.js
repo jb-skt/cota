@@ -6,7 +6,7 @@
  */
 
 import { cargar, recargaPrevision, indiceDeHora, instanteDe, escenarios, operativaReal, operativaDemo,
-  rutaZona, estacionActual,
+  rutaZona, estacionActual, estacionDePagina,
          documentoDemo, PRESETS, PERILLAS_DEFECTO } from './datos.js';
 
 // El plan del día vive en su propia página: los enlaces viejos a la
@@ -15,6 +15,18 @@ import { cargar, recargaPrevision, indiceDeHora, instanteDe, escenarios, operati
   const q = new URLSearchParams(location.search);
   if (location.hash === '#ruta' || ['plan', 'aparco', 'etapa', 'nivel'].some(k => q.has(k))) {
     location.replace(`plan.html${location.search}`);
+  } else if (!estacionDePagina()) {
+    // Formigal y Panticosa tienen su página (formigal.html, panticosa.html):
+    // la portada con `?estacion=…` (enlaces viejos) o con esa estación
+    // elegida en esta visita lleva allí, para que cada estación tenga una
+    // sola dirección.
+    const est = estacionActual();
+    const pagina = est.zonas[est.zona].pagina;
+    if (pagina) {
+      q.delete('estacion'); q.delete('zona');
+      const s = q.toString();
+      location.replace(`${pagina}${s ? `?${s}` : ''}${location.hash}`);
+    }
   }
 }
 import { normaliza, luzDe } from './meteo.js';
@@ -387,7 +399,7 @@ function ponSectorPrev(id) {
  *  ha quedado fuera de la pantalla, sube hasta ella. */
 function verHora(k) {
   app.fuente = 'real';
-  app.editor = false; $('editor').hidden = true;
+  cierraEditor();
   app.offset = k - indiceDeHora(app.prevision, new Date());
   pintaControles();
   repinta();
@@ -415,16 +427,16 @@ function segmentado(cont, opciones, activo, alPulsar) {
 function controles() {
   segmentado($('segTiempo'), SALTOS, app.offset, v => {
     app.offset = Number(v);
-    app.editor = false; $('editor').hidden = true;
+    cierraEditor();
     if (app.fuente !== 'real') app.fuente = 'real';
     pintaControles();
     repinta();
   });
   const ops = [{ id: 'real', etq: 'Datos reales' },
                ...app.escenarios.map(e => ({ id: e.id, etq: e.titulo }))];
-  segmentado($('segEscenario'), ops, app.fuente, v => {
+  if ($('segEscenario')) segmentado($('segEscenario'), ops, app.fuente, v => {
     app.fuente = v;
-    app.editor = false; $('editor').hidden = true;
+    cierraEditor();
     pintaControles();
     repinta();
   });
@@ -445,6 +457,7 @@ function pintaControles() {
     b.setAttribute('aria-pressed', String(Number(b.dataset.v) === app.offset && real));
     b.disabled = !real;
   }
+  if (!$('demo')) return;
   for (const b of $('segEscenario').children) {
     b.setAttribute('aria-pressed', String(b.dataset.v === app.fuente && !app.editor));
   }
@@ -501,7 +514,23 @@ function leeEditor() {
   repinta();
 }
 
+/** Las herramientas de demostración (`#demo`, `#editor`) sólo existen con
+ *  ?demo o sin previsión (index.html las guarda en <template>): sin ellas, lo
+ *  que las toca no hace nada. */
+function ponDemo() {
+  for (const id of ['plantillaDemo', 'plantillaEditor']) {
+    const t = $(id);
+    if (t) t.replaceWith(t.content.cloneNode(true));
+  }
+}
+
+function cierraEditor() {
+  app.editor = false;
+  if ($('editor')) $('editor').hidden = true;
+}
+
 function iniciaEditor() {
+  if (!$('editor')) return;
   $('edSector').innerHTML = '<option value="todos">Todos los sectores</option>' +
     app.pano.sectores.map(s => `<option value="${s.id}">${s.nombre}</option>`).join('');
   $('edSector').addEventListener('change', e => {
@@ -513,8 +542,7 @@ function iniciaEditor() {
   }
   $('edHora').addEventListener('input', leeEditor);
   $('edReset').addEventListener('click', () => {
-    app.editor = false;
-    $('editor').hidden = true;
+    cierraEditor();
     pintaControles();
     repinta();
   });
@@ -602,7 +630,7 @@ function cierraPanel() {
  *  cabecera (estacion.js). */
 function pintaEstacion(est) {
   const nombre = est.zonas[est.zona].nombre;
-  document.title = `COTA: ${nombre} ahora`;
+  document.title = `COTA: el tiempo en ${nombre} por sector y cota`;
   // Con un index.html viejo en la caché del navegador no existe.
   if ($('nombreEstacion')) $('nombreEstacion').textContent = nombre;
   if (!est.completa) {
@@ -681,7 +709,10 @@ async function inicia() {
   // ?demo=parte es otra demostración (el parte inventado, parte.js): no abre
   // los escenarios del tiempo.
   const qDemo = new URLSearchParams(location.search).get('demo');
-  $('demo').hidden = (qDemo === null || qDemo === 'parte') && !!app.prevision;
+  if ((qDemo !== null && qDemo !== 'parte') || !app.prevision) {
+    ponDemo();
+    $('demo').hidden = false;
+  }
   leeURL();
   controles();
   iniciaEditor();

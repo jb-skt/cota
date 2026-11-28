@@ -1,0 +1,6 @@
+# COTA. Todo se puede rastrear: el buscador necesita también /datos/ y
+# /mundo/ para pintar la página como la ve quien la visita.
+User-agent: *
+Allow: /
+
+Sitemap: https://cotameteo.es/sitemap.xml

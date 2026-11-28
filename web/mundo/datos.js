@@ -88,11 +88,13 @@ export const ESTACIONES = {
     zonas: {
       formigal: {
         nombre: 'Formigal', datos: '../datos/formigal-panticosa/formigal/', lat: 42.775, lon: -0.405,
+        pagina: 'formigal.html',
         region: 'Valle de Tena, Huesca', alias: ['Formigal-Panticosa', 'Aramón', 'Sallent de Gállego'],
         sectores: { sextas: 'Sextas y Tres Hombres', izas: 'Izas-Sarrios', anayet: 'Anayet', portalet: 'Portalet' },
       },
       panticosa: {
         nombre: 'Panticosa', datos: '../datos/formigal-panticosa/panticosa/', lat: 42.706, lon: -0.270,
+        pagina: 'panticosa.html',
         region: 'Valle de Tena, Huesca', alias: ['Formigal-Panticosa', 'Aramón'],
         sectores: { panticosa: 'Panticosa' },
       },
@@ -110,15 +112,29 @@ try {
   for (const k of Object.keys(localStorage)) if (k === 'cota.estacion' || k.startsWith('cota.zona.')) localStorage.removeItem(k);
 } catch { /* sin almacenamiento */ }
 
-/** Estación y zona de esta visita: la de la URL (`?estacion=…&zona=…`) o, si
- *  no hay, la elegida en esta visita. Sin ninguna, Baqueira. Las
- *  páginas que sólo existen para Baqueira (el plan) la piden con `forzada`. */
+/** La estación y la zona que lleva fijas la página en sus `<meta name="cota:…">`.
+ *  Sólo las tienen las páginas propias de cada zona (formigal.html,
+ *  panticosa.html), que genera `pipeline/paginas_estacion.mjs` a partir de
+ *  index.html para que el buscador tenga una dirección por estación. */
+export function estacionDePagina() {
+  try {
+    const lee = n => document.querySelector(`meta[name="cota:${n}"]`)?.content || null;
+    const id = lee('estacion');
+    return id ? { id, zona: lee('zona') } : null;
+  } catch { return null; }        // en Node (pruebas) no hay documento
+}
+
+/** Estación y zona de esta visita: la que lleva fija la página; si no, la de
+ *  la URL (`?estacion=…&zona=…`) o la elegida en esta visita. Sin ninguna,
+ *  Baqueira. Las páginas que sólo existen para Baqueira (el plan) la piden
+ *  con `forzada`. */
 export function estacionActual(forzada = null) {
   const q = new URLSearchParams(location.search);
-  let id = forzada || q.get('estacion') || leeGuardado('cota.estacion') || PILOTO;
+  const fija = forzada ? null : estacionDePagina();
+  let id = forzada || fija?.id || q.get('estacion') || leeGuardado('cota.estacion') || PILOTO;
   if (!ESTACIONES[id]) id = PILOTO;
   const est = ESTACIONES[id];
-  let zona = q.get('zona') || leeGuardado(`cota.zona.${id}`);
+  let zona = fija?.zona || q.get('zona') || leeGuardado(`cota.zona.${id}`);
   if (!est.zonas[zona]) zona = Object.keys(est.zonas)[0];
   const z = est.zonas[zona];
   return { id, zona, ...est, dirZona: z.datos, lat: z.lat, lon: z.lon };

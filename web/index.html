@@ -5,8 +5,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <meta name="theme-color" content="#10243A">
 <meta name="color-scheme" content="light">
-<title>COTA: Baqueira Beret ahora</title>
+<title>COTA: el tiempo en Baqueira Beret por sector y cota</title>
 <meta name="description" content="Previsión del tiempo por sector y cota en Baqueira Beret, nieve acumulada y plan del día por pistas y remontes.">
+<link rel="canonical" href="https://cotameteo.es/">
+<script type="application/ld+json" id="datosEstructurados">
+{"@context":"https://schema.org","@graph":[{"@type":"WebSite","@id":"https://cotameteo.es/#web","name":"COTA","url":"https://cotameteo.es/","inLanguage":"es-ES"},{"@type":"WebPage","name":"El tiempo en Baqueira Beret por sector y cota","url":"https://cotameteo.es/","inLanguage":"es-ES","isPartOf":{"@id":"https://cotameteo.es/#web"},"about":{"@type":"SkiResort","name":"Baqueira Beret","address":{"@type":"PostalAddress","addressRegion":"Val d'Aran, Lleida","addressCountry":"ES"},"geo":{"@type":"GeoCoordinates","latitude":42.70,"longitude":0.96}}}]}
+</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@300;400;600&family=Instrument+Sans:wght@400;500;600;700&display=swap">
@@ -33,6 +37,8 @@
 <script>
 (function () {
   // Sólo en Baqueira, que es lo que abre la portada sin parámetros.
+  // Las páginas de otras estaciones (formigal.html…) llevan <meta name="cota:estacion">.
+  if (document.querySelector('meta[name="cota:estacion"]')) return;
   try { if (new URLSearchParams(location.search).get('estacion') || sessionStorage.getItem('cota.estacion')) return; } catch (e) { return; }
   var pide = function (ruta) {
     var url = new URL(ruta, location.href).href;
@@ -49,17 +55,17 @@
 })();
 </script>
 <!-- Icono y miniatura para compartir (construccion/iconos.js; libro, cap. 16).
-     og:url y og:image van con el dominio de producción: cambiarlos con el dominio propio. -->
+     og:url, og:image y canonical van con el dominio propio (cotameteo.es). -->
 <link rel="icon" href="icono.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icono-180.png">
 <link rel="manifest" href="manifest.webmanifest">
 <meta property="og:type" content="website">
 <meta property="og:locale" content="es_ES">
 <meta property="og:site_name" content="COTA">
-<meta property="og:title" content="COTA: Baqueira Beret ahora">
+<meta property="og:title" content="COTA: el tiempo en Baqueira Beret por sector y cota">
 <meta property="og:description" content="Previsión del tiempo por sector y cota en Baqueira Beret, nieve acumulada y plan del día por pistas y remontes.">
-<meta property="og:url" content="https://web-six-tan-25.vercel.app/">
-<meta property="og:image" content="https://web-six-tan-25.vercel.app/compartir.jpg">
+<meta property="og:url" content="https://cotameteo.es/">
+<meta property="og:image" content="https://cotameteo.es/compartir.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="Símbolo y nombre de COTA junto al relieve de Baqueira Beret">
@@ -170,7 +176,10 @@
     </div>
     <!-- Herramientas de demostración: útiles para enseñar el motor, pero no
          es lo que viene a buscar quien mira el tiempo, y son datos
-         inventados. Fuera de la portada: sólo con ?demo (main.js). -->
+         inventados. Fuera de la portada: sólo con ?demo (main.js). Van en
+         <template> para que su texto («datos inventados») no forme parte de
+         la página que lee el buscador: main.js las pone sólo cuando hacen falta. -->
+    <template id="plantillaDemo">
     <details class="mu-demo" id="demo" hidden>
       <summary>Escenarios de demostración <small>datos inventados</small></summary>
       <div class="mu-demo__cuerpo">
@@ -186,9 +195,11 @@
         </div>
       </div>
     </details>
+    </template>
     <p class="mu-barra__nota" id="subtitulo"></p>
   </div>
 
+  <template id="plantillaEditor">
   <div class="mu-editor" id="editor" hidden>
     <p class="mu-editor__aviso">
       <b>Modo de demostración.</b> Todo lo que se ajuste aquí son valores inventados.
@@ -229,6 +240,7 @@
     </div>
     <button class="mu-seg__solo" id="edReset" type="button">Restablecer</button>
   </div>
+  </template>
 
   <!-- El sector elegido en una tarjeta (hero o rejilla del teléfono), con
        todo su detalle: tres cotas, nieve, parte de la estación, pistas y
