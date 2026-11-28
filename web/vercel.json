@@ -1,4 +1,17 @@
 {
+  "redirects": [
+    {
+      "source": "/(.*)",
+      "has": [
+        {
+          "type": "host",
+          "value": "web-six-tan-25.vercel.app"
+        }
+      ],
+      "destination": "https://cotameteo.es/$1",
+      "permanent": true
+    }
+  ],
   "headers": [
     {
       "source": "/datos/(.*)",

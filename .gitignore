@@ -78,3 +78,10 @@ web/data.json
 
 .vercel
 registros/
+
+# --- páginas generadas al publicar (pipeline/paginas_estacion.mjs) ---------
+# Salen de index.html en cada actualización: versionarlas sería tener dos
+# copias de la portada que se separan.
+web/formigal.html
+web/panticosa.html
+web/sitemap.xml

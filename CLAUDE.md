@@ -59,6 +59,20 @@ meteorológico), `docs/PARTE.md` (el parte de Baqueira, preparado y sin conectar
 
 ## Estado (2026-10-15)
 
+- **Dominio propio y SEO** (2026-11-28, lo pidió Javier: «desbancar a
+  infonieve»; rama `seo-dominio`). Dominio `https://cotameteo.es` en todos los
+  `canonical` y `og:`; `web/vercel.json` redirige web-six-tan-25.vercel.app al
+  dominio (por eso la rama no se publica hasta que el dominio responda).
+  `web/robots.txt`. Una página por zona fuera de Baqueira (`formigal.html`,
+  `panticosa.html`, `pagina` en `datos.js → ESTACIONES`) que genera
+  `pipeline/paginas_estacion.mjs` desde index.html en cada `actualiza.sh`,
+  con `web/sitemap.xml` (no se versionan); llevan `<meta name="cota:estacion">`
+  (`datos.js → estacionDePagina`) y la portada con `?estacion=` o con otra
+  estación elegida lleva a su página. Título `COTA: el tiempo en <zona> por
+  sector y cota`, JSON-LD (`SkiResort`). Los escenarios de demostración y el
+  editor van en `<template>` y sólo se ponen con `?demo` o sin previsión.
+  Pruebas: `tests/paginas_estacion.test.mjs`.
+
 - **Buscador de Travesía** (2026-11-17, lo pidió Javier: «quiero decir beret
   y que me lleve a esa zona para ver los picos»). El desplegable «Cima» es
   ahora un campo donde se escribe una cima (también por su otro nombre:
@@ -409,7 +423,7 @@ meteorológico), `docs/PARTE.md` (el parte de Baqueira, preparado y sin conectar
   (`main.js → vuelveAlAncla`); la estación elegida vale sólo en la visita
   (`sessionStorage`), la portada abre en Baqueira; favicon, iconos, miniatura
   para compartir y manifest (`construccion/iconos.js`, libro cap. 16; las
-  `og:` llevan el dominio de Vercel); en el teléfono el buscador es una lupa,
+  `og:` llevan el dominio propio desde el 2026-11-28); en el teléfono el buscador es una lupa,
   el menú se desvanece por la derecha y el titular del hero cabe en una
   línea; el selector de «pegas» se quita cuando nada cambia en el día.
 - **Parte como lo enseña la estación** (2026-11-14, `docs/PARTE.md` → «Visto el
@@ -514,6 +528,7 @@ node --test tests/travesia_ruta.test.mjs              # lógica de Planifica tu 
 node --test tests/travesia_busca.test.mjs             # buscador de Travesía (cima, refugio o lugar)
 node --test tests/plan_dia.test.mjs                   # requisitos del plan del día (~45 s)
 node --test tests/condiciones.test.mjs                # puntuación, fiabilidad, ranking y ventanas
+node --test tests/paginas_estacion.test.mjs           # páginas de estación, sitemap y dominio
 node ver_mundo.js                                    # prueba visual (con el servidor arriba)
 ./actualiza.sh                                       # previsión fresca en local
 gh workflow run prevision.yml --repo jb-skt/cota     # actualizar y publicar ya

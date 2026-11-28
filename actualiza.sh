@@ -70,3 +70,8 @@ if ! { "$PY" -m pipeline.export_prevision --estacion formigal-panticosa \
   echo "::warning::La previsión de Formigal-Panticosa ha fallado en esta actualización."
   rm -f "$formigal"
 fi
+
+# Una página por estación para el buscador (formigal.html, panticosa.html)
+# y el mapa del sitio, sacados de index.html (pipeline/paginas_estacion.mjs).
+# Si falla, la previsión se publica igual, sin esas páginas.
+node pipeline/paginas_estacion.mjs || echo "::warning::Las páginas de estación no se han podido generar."

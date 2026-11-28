@@ -488,7 +488,7 @@ async function estado(pagina) {
     anchoDoc: document.documentElement.scrollWidth, ventana: window.innerWidth,
     sectores: !!document.getElementById('sectores'),
     menu: [...document.querySelectorAll('.mu-nav a')].map(a => a.textContent.trim()).join(' · '),
-    demo: !document.getElementById('demo').hidden,
+    demo: !!document.getElementById('demo') && !document.getElementById('demo').hidden,
     modelos: !!document.querySelector('[data-cota-modelos]'),
     enlaceModelos: !!document.querySelector('.mu-nav a[href="modelos.html"]'),
     enlaces: document.querySelectorAll('.mu-nav a').length,
@@ -580,8 +580,9 @@ async function estado(pagina) {
   await pf.waitForSelector('#buscaLista:not([hidden]) [role="option"]');
   const opcion = await pf.textContent('#buscaLista [role="option"]');
   await Promise.all([pf.waitForNavigation({ waitUntil: 'networkidle' }), pf.press('#campoBuscador', 'Enter')]);
-  const trasBuscar = await pf.evaluate(() => [location.search, document.title]);
-  if (/Anayet/.test(opcion) && /zona=formigal/.test(trasBuscar[0]) && /sector=anayet/.test(trasBuscar[0])) ok(`buscador: «anay» → ${trasBuscar[0]}`);
+  // Formigal tiene su página (formigal.html) desde que cada estación tiene dirección propia.
+  const trasBuscar = await pf.evaluate(() => [location.pathname + location.search, document.title]);
+  if (/Anayet/.test(opcion) && /formigal\.html/.test(trasBuscar[0]) && /sector=anayet/.test(trasBuscar[0])) ok(`buscador: «anay» → ${trasBuscar[0]}`);
   else mal(`buscador: «anay» dio «${opcion}» y ${JSON.stringify(trasBuscar)}`);
   // …y escribir «baq» devuelve a Baqueira, sin parámetros en la dirección.
   await pf.fill('#campoBuscador', 'baq');

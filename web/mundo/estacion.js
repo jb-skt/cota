@@ -20,14 +20,19 @@ function guarda(clave, valor) {
   try { sessionStorage.setItem(clave, valor); } catch { /* modo privado: sin memoria */ }
 }
 
-/** Dirección de la portada de una estación, zona y sector. */
+/** Dirección de la portada de una estación, zona y sector. Las zonas con
+ *  página propia (`pagina` en ESTACIONES: formigal.html, panticosa.html) van
+ *  a ella; Baqueira, a la portada. */
 export function urlEstacion(id, zona = null, sector = null) {
+  const zonas = ESTACIONES[id].zonas;
+  const z = zonas[zona] ? zona : Object.keys(zonas)[0];
+  const pagina = zonas[z].pagina || '';
   const q = new URLSearchParams();
-  if (id !== PILOTO) q.set('estacion', id);
-  if (zona && Object.keys(ESTACIONES[id].zonas).length > 1) q.set('zona', zona);
+  if (!pagina && id !== PILOTO) q.set('estacion', id);
+  if (!pagina && zona && Object.keys(zonas).length > 1) q.set('zona', zona);
   if (sector) q.set('sector', sector);
   const s = q.toString();
-  return `./${s ? `?${s}` : ''}`;
+  return `./${pagina}${s ? `?${s}` : ''}`;
 }
 
 export function vaA(id, zona = null, sector = null) {
