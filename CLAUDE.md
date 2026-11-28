@@ -469,6 +469,18 @@ meteorológico), `docs/PARTE.md` (el parte de Baqueira, preparado y sin conectar
   2026-10-23 a entonces enseñaba un recorrido «Simulado»). Con un parte de
   ese día que da remontes abiertos, se calcula aunque el sensor marque poca.
   Fuera de temporada se ve el plan con `?demo=parte` antes de las 16 h.
+- **Formigal: la nieve acumulada sale del parte de la estación** (2026-11-28,
+  `docs/PARTE.md` → «Formigal-Panticosa»): sin sensor abierto, decir «sin
+  datos» era falso, porque Aramón publica el espesor en su parte
+  (`cota/parte_aramon.py`, `pipeline/parte_aramon.py` en `actualiza.sh` antes
+  de exportar Formigal, `export_prevision.py → nieve_formigal`). Fuente
+  `cota/registro.py → aramon_parte` APROBADA por Javier el mismo día (sin
+  licencia publicada; si Aramón pide otra cosa, vuelve a PENDIENTE y la web
+  dice «Sin sensor de nieve abierto: el espesor lo da el parte de la
+  estación»). Siempre enlaza el parte (`prevision.js → sinDatoNieve`,
+  `enlaceParte`). Con la estación cerrada, «Estación cerrada según su parte del…» (su «0/0» no es una
+  medida); abierta, el máximo del parte con su hora. Pruebas:
+  `tests/test_parte_aramon.py`.
 - **Sólo pistas pisadas** (2026-11-28, lo pidió Javier: «para los
   principiantes les vendrá mejor pistas pisadas»). `parte.js → paraRuta`
   devuelve además `pisado` (tramos de las pistas abiertas sin pisar o

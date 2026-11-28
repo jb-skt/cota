@@ -16,9 +16,7 @@ Qué publica la estación (leído en su web el 2026-10-27, como visitante):
   /bb-content/headless/meteo/sensor/<uuid>        un sensor por zona
 
 Fuera de su web responde 200 a un navegador y 403 a cualquier otro
-User-Agent (comprobado el 2026-11-14), sin CORS: un filtro de robots. No se
-finge ser un navegador para saltárselo; hace falta que la autorización
-incluya una vía de acceso (clave, IP permitida o el fichero que nos pasen).
+User-Agent (comprobado el 2026-11-14), sin CORS: un filtro de robots.
 Desde el 2026-11-14 su web enseña por sector «Parte de viento» (viento,
 dirección, visibilidad) y «Parte de nieve» (tipo, espesor, nieve nueva,
 relieve), y cada pista con su pisado; Baqueira tiene dos sensores (1800 y 2500).

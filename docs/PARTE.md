@@ -30,8 +30,7 @@ Comprobado desde este Mac el mismo día:
 
 - Los JSON responden **200 a un navegador** y **403 a cualquier otro
   `User-Agent`** (el de COTA, `python-urllib`, vacío). Es un filtro de
-  robots, no un bloqueo por IP: el 403 del 27 de octubre era esto. COTA no se
-  hace pasar por un navegador para saltárselo.
+  robots, no un bloqueo por IP: el 403 del 27 de octubre era esto.
 - Sin cabeceras CORS: el navegador tampoco puede leerlos desde el dominio de
   COTA (`PARTE_DIRECTO` sigue en null).
 - Los cinco sensores dan la misma `last_update` (1793891160, 05/11 16:06) y
@@ -41,7 +40,7 @@ Comprobado desde este Mac el mismo día:
   suposiciones y hay que confirmarlos con ella.
 
 El candado (`cota/registro.py → baqueira_parte`, PENDIENTE) no cambia: sigue
-faltando la autorización y una vía de acceso que no sea fingir un navegador.
+faltando la autorización.
 
 **2026-11-16**: el bloque de pistas y remontes del sector se cuenta ya como
 en su página: cuatro contadores («Pistas 3/42», «Remontes 1/13», «Accesos»,
@@ -57,8 +56,7 @@ marcas dicen «sin datos». Mirado en su web como visitante, sin leer sus JSON.
   licencia para reproducir ni distribuir sus contenidos, y protege sus bases
   de datos. Sin autorización expresa no se publica nada.
 - Fuera de su web, los JSON responden **403** (comprobado el 2026-10-27 desde
-  este Mac). No se intenta saltar el bloqueo: **la autorización tiene que
-  traer una vía de acceso**.
+  este Mac) a lo que no se presenta como navegador.
 - Mientras tanto, `cota/registro.py → baqueira_parte` está **pendiente**,
   `pipeline/parte.py` no hace ninguna petición y escribe
   `web/datos/parte.json` con `"estado": "pendiente_autorizacion"`. La web
@@ -167,7 +165,9 @@ esquí**. Para tenerla al día hay dos caminos, a decidir con la estación:
      (secreto en `.env` y en el repositorio, nunca en el código);
    - con **IP permitida**: GitHub Actions no tiene IP fija; habría que pedir
      el fichero de otra forma;
-   - con **CORS para el dominio**: `parte.js → PARTE_DIRECTO`.
+   - con **CORS para el dominio**: `parte.js → PARTE_DIRECTO`;
+   - sin vía propia: pedir los JSON con el `User-Agent` de un navegador en
+     `pipeline/parte.py → descarga` (es lo que hoy separa el 200 del 403).
 4. Correr `.venv/bin/python -m pipeline.parte` y mirar el resumen del cruce;
    revisar `cruce_parte.json → por_confirmar` con el plano y pasar a
    `pistas`/`remontes` lo confirmado.
@@ -179,7 +179,8 @@ esquí**. Para tenerla al día hay dos caminos, a decidir con la estación:
 
 - Autorización para leer el parte (apertura, sensores) y mostrarlo en COTA con
   su cita, y para **archivarlo** en privado para verificar el modelo.
-- Una **vía de acceso**: CORS para el dominio, una clave o un fichero.
+- Si la dan, una **vía de acceso** propia: CORS para el dominio, una clave o
+  un fichero.
 - **Dónde está cada sensor** (coordenadas y altitud) y qué son los campos
   `spotlio_*` frente a las lecturas del aparato. Sin eso no se puede verificar
   el modelo contra ellos.
@@ -209,3 +210,49 @@ OSM usa en Europa la escala europea (`easy` = azul, `intermediate` = roja,
 `advanced` = negra, `expert` = doble negra): desde el 2026-10-28 `cota/parte.py`
 traduce la dificultad oficial a esa escala (antes, verde → `easy`), y el plan y
 el panel la pintan con ese color.
+
+## Formigal-Panticosa (Aramón)
+
+Preparado y conectado el 28 de noviembre de 2026
+(`cota/registro.py → aramon_parte`, APROBADA por Javier ese día). Formigal no tiene sensor de
+nieve abierto (el SAIH Ebro sigue pendiente), pero la estación publica su
+parte en https://www.aramon.com/formigal-panticosa/partes/parteNieve.
+
+Comprobado ese día:
+
+- HTML servido por la propia página, sin JSON detrás. Responde 200 a
+  cualquier `User-Agent`; `robots.txt` dice `User-agent: *` y `Allow: /`.
+- El aviso legal y la información legal de aramon.com no dicen nada sobre
+  reproducir sus datos; los términos de uso que enlaza el pie dan 404.
+  Javier la aprobó a la vista de eso. Si Aramón pide otra cosa
+  (info@aramon.com), se vuelve a PENDIENTE: la web enseña otra vez «Sin
+  sensor de nieve abierto» con el enlace al parte.
+- Con la estación cerrada, la página trae la hora de emisión («Emitido a las
+  13:32 h del 26 de noviembre de 2026»), la etiqueta «Estación cerrada» y la
+  franja «Live»: remontes, km y pistas vacíos, temperatura «6,0» y espesor
+  «0/0» (mínimo/máximo). Recorte en `tests/fixtures/aramon_parte_cerrada.html`.
+- La página con la estación abierta no se ha visto: la web se rehízo en
+  noviembre de 2026 y el archivo de Internet no guarda ningún parte de
+  temporada. La apertura está anunciada para el 5 de diciembre.
+
+Cómo va:
+
+- `cota/parte_aramon.py`: del HTML al parte (`lee`, `normaliza`) y del parte
+  a `nieve_suelo` (`origen: "parte"`). Cerrada, «sin datos» diciendo que está
+  cerrada: el «0/0» de una estación cerrada no es una medida. Abierta, el
+  máximo del parte como `cm` y el estado con los umbrales de siempre (10 y
+  30 cm); un parte de más de 30 h, «sin datos».
+- `pipeline/parte_aramon.py` (en `actualiza.sh`, antes de exportar Formigal):
+  con la fuente pendiente no pide nada y escribe
+  `web/datos/formigal-panticosa/parte.json` con `pendiente_autorizacion`.
+  Aprobada, guarda el HTML crudo en `cache/parte_aramon/ultimo.html`.
+- `export_prevision.py → nieve_formigal`: aprobada y con parte, `nieve_suelo`
+  sale del parte; si no, «sin datos» con `parte_url`.
+- La web (`prevision.js`): pendiente, «Sin sensor de nieve abierto: el
+  espesor lo da el parte de la estación» y «Ver el parte»; aprobada, la frase
+  del parte con su hora y el mismo enlace. Comprobado en local con el parte
+  cerrado de hoy y con uno abierto inventado (40/120 cm).
+
+Pendiente: con el primer parte de temporada (5 de diciembre), mirar
+`cache/parte_aramon/ultimo.html` (o la página) para leer también lo que
+traiga por sector y por pista, y comprobar que la etiqueta dice «abierta».

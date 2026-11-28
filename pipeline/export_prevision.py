@@ -64,7 +64,8 @@ from zoneinfo import ZoneInfo
 from cota import consenso as C
 from cota.descenso import gradiente_local, temperatura_en_punto
 from cota.estaciones import catalogo
-from cota.registro import FUENTES
+from cota import parte_aramon as PA
+from cota.registro import APROBADA, FUENTES
 from cota.escritura import escribe_json
 from pipeline.export_modelos import MODELOS, PROVEEDOR, PERFIL, ultimas_pasadas
 from pipeline.observado import nieve_en_suelo, observado
@@ -355,14 +356,41 @@ def destino_de(estacion: str) -> Path:
     return DESTINO if estacion == PILOTO else RAIZ / "web" / "datos" / estacion / "prevision.json"
 
 
+# El parte oficial de cada estación sin sensor abierto: la web lo enlaza
+# cuando COTA no puede dar el espesor (prevision.js → sueloDelDia).
+PARTES_OFICIALES = {"formigal-panticosa": PA.URL}
+
+
 def sin_observacion(estacion) -> dict:
     """`nieve_suelo` de una estación sin sensor de nieve abierto: «sin datos».
-    Mismas claves que `pipeline/observado.py → nieve_en_suelo`."""
+    Mismas claves que `pipeline/observado.py → nieve_en_suelo`, más
+    `parte_url`: el parte oficial, que sí da el espesor."""
+    url = PARTES_OFICIALES.get(estacion.id)
     return {"estacion": None, "fuente": None, "umbrales_cm": None,
             "metodo": (f"{estacion.nombre} no tiene todavía una estación de observación "
-                       "abierta que COTA pueda usar (cota/registro.py). Sin sensor no se "
-                       "da espesor de nieve acumulada."),
-            "lecturas": 0, "cm": None, "estado": "sin_datos", "hasta": None}
+                       "abierta que COTA pueda usar (cota/registro.py)."
+                       + (" El espesor lo da el parte de la estación." if url else
+                          " Sin sensor no se da espesor de nieve acumulada.")),
+            "lecturas": 0, "cm": None, "estado": "sin_datos", "hasta": None,
+            "parte_url": url}
+
+
+PARTE_FORMIGAL = RAIZ / "web" / "datos" / "formigal-panticosa" / "parte.json"
+
+
+def nieve_formigal(estacion, ahora: datetime) -> dict:
+    """La nieve acumulada de Formigal: del parte de la estación si la fuente
+    está aprobada y el parte sirve (pipeline/parte_aramon.py lo escribe
+    antes); si no, «sin datos» con el enlace al parte."""
+    if FUENTES["aramon_parte"].estado == APROBADA and PARTE_FORMIGAL.exists():
+        try:
+            n = PA.nieve_suelo(json.loads(PARTE_FORMIGAL.read_text()), ahora)
+        except (ValueError, KeyError) as e:
+            print(f"  parte de Formigal ilegible: {e}")
+            n = None
+        if n:
+            return n
+    return sin_observacion(estacion)
 
 
 def main(estacion: str = PILOTO) -> None:
@@ -548,7 +576,8 @@ def main(estacion: str = PILOTO) -> None:
         salida = {"estacion": {"id": est.id, "nombre": est.nombre,
                                "fuente": est.fuente}, **salida}
         salida["observado"] = None
-        salida["nieve_suelo"] = sin_observacion(est)
+        salida["nieve_suelo"] = (nieve_formigal(est, ahora) if est.id == "formigal-panticosa"
+                                 else sin_observacion(est))
     escribe_json(destino, salida, separators=(",", ":"))
     print(f"Guardado {destino.relative_to(RAIZ)} · {len(sectores)} sectores · "
           f"{n} horas ({salida['horas'][0]} → {salida['horas'][-1]}) · "

@@ -400,6 +400,42 @@ FUENTES: dict[str, Fuente] = {
             "`nieve_suelo` «sin datos» (pipeline/export_prevision.py)."),
     ),
 
+    # Aprobada por Javier el 2026-11-28 («Sí, apruébala»), sin licencia
+    # publicada que lo prohíba ni la permita: si Aramón pide otra cosa, se
+    # vuelve a PENDIENTE y la web enseña otra vez el enlace al parte.
+    "aramon_parte": Fuente(
+        provider_id="aramon_parte",
+        cita="Parte de nieve de Formigal-Panticosa (Aramón)",
+        nombre="Parte de nieve de Formigal-Panticosa (espesor, apertura)",
+        organismo="Aramón Montañas de Aragón, S.A. (Formigal, S.A.U.)",
+        url_base="https://www.aramon.com/formigal-panticosa/partes/parteNieve",
+        licencia=("Sin licencia publicada: el aviso legal y la información legal de "
+                  "aramon.com no dicen nada sobre reproducir sus datos; la página de "
+                  "términos de uso que enlaza el pie da 404 (2026-11-28)"),
+        estado=APROBADA,
+        atribucion_requerida="Citar el parte de la estación y enlazarlo.",
+        redistribucion="Sin condiciones publicadas: por confirmar con Aramón (info@aramon.com).",
+        autenticacion=("Ninguna: HTML servido por la propia página (sin JSON detrás), "
+                       "200 a cualquier User-Agent; robots.txt «User-agent: * / Allow: /» "
+                       "(comprobado el 2026-11-28)."),
+        formato=("HTML: «Emitido a las HH:MM h del D de mes de AAAA», etiqueta de "
+                 "estado (abierta/cerrada) y la franja «Live» (remontes, km, pistas, "
+                 "temperatura, espesor de nieve mín./máx.)"),
+        actualizacion="Diaria en temporada; cerrada, cuando cambia algo (el 26-nov-2026 fue el último)",
+        verificado_en="2026-11-28",
+        evidencia=("Página del parte leída el 2026-11-28 en el navegador y con curl "
+                   "(tests/fixtures/aramon_parte_cerrada.html); robots.txt; "
+                   "https://www.aramon.com/aviso-legal.html e informacion-legal.html. "
+                   "Aprobada por Javier el 2026-11-28 a la vista de todo ello."),
+        notas=("Es lo que sustituye a «sin datos» en la nieve acumulada de Formigal "
+               "mientras no haya sensor abierto (saih_ebro). Lector en "
+               "cota/parte_aramon.py, descarga en pipeline/parte_aramon.py, uso en "
+               "pipeline/export_prevision.py → nieve_formigal. Una petición por "
+               "actualización (tres al día). Con la estación abierta la "
+               "página aún no se ha visto: el lector sólo lee la cabecera y la "
+               "franja «Live», y la descarga guarda el HTML crudo para completarlo."),
+    ),
+
     # ------------------------------------------- PENDIENTES DE AUTORIZACIÓN
     # Preparada y sin conectar (D-05). El día que Baqueira autorice: pasar
     # `estado` a APROBADA, poner en `evidencia` el texto de la autorización y
@@ -419,9 +455,7 @@ FUENTES: dict[str, Fuente] = {
                         "reproducir ni distribuir, y protege sus bases de datos."),
         autenticacion=("Ninguna desde su web. Fuera de ella responde 200 a un "
                        "navegador y 403 a cualquier otro User-Agent (comprobado "
-                       "el 2026-11-14; el 403 del 2026-10-27 era esto), sin CORS. "
-                       "COTA no finge ser un navegador: la autorización tiene que "
-                       "traer una vía de acceso."),
+                       "el 2026-11-14; el 403 del 2026-10-27 era esto), sin CORS."),
         formato="JSON (Spotlio): resumen, cuatro zonas y cinco sensores (Baqueira tiene 1800 y 2500)",
         actualizacion="Continua en temporada; la estación da la hora de su última sincronización",
         verificado_en="2026-11-14",

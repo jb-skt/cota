@@ -363,7 +363,10 @@ function proximaPrecip(doc, iDesde, normaliza) {
  *  de nieve natural marque poca (nieve producida, pistas pisadas). */
 export function sueloDelDia(doc, fecha, iAhora, normaliza, parteHoy = null) {
   const s = doc.nieve_suelo;
-  const abierta = parteHoy?.fecha === fecha && parteHoy.pistas > 0;
+  // Sin sensor, la nieve puede salir del parte de la estación (Formigal,
+  // `origen: "parte"`): si ese día la da por abierta, hay nieve en pista.
+  const abiertaParte = s?.origen === 'parte' && s.parte?.abierta === true && s.hasta?.slice(0, 10) === fecha;
+  const abierta = (parteHoy?.fecha === fecha && parteHoy.pistas > 0) || abiertaParte;
   if (!s || s.cm == null) {
     return abierta ? { estado: 'hay', cm: null, medido: null, nueva: 0, s, parte: parteHoy }
                    : { estado: 'sin_datos', cm: null, medido: null, nueva: 0, s };
@@ -377,7 +380,44 @@ export function sueloDelDia(doc, fecha, iAhora, normaliza, parteHoy = null) {
   const cm = s.cm + nueva, u = s.umbrales_cm;
   const estado = cm < u.sin_nieve ? 'sin_nieve' : cm < u.esquiable ? 'poca' : 'hay';
   return { estado: abierta ? 'hay' : estado, cm: Math.round(cm), medido: s.cm, nueva, s,
-           parte: abierta && estado !== 'hay' ? parteHoy : null };
+           parte: abierta && estado !== 'hay' && !abiertaParte ? parteHoy : null };
+}
+
+/** De dónde sale la nieve acumulada, dicho en una frase: el sensor (XEMA de
+ *  Bonaigua) o el parte de la estación (Formigal, cota/parte_aramon.py). */
+export function fuenteNieve(s) {
+  return s?.origen === 'parte' ? 'el parte de la estación' : `el sensor de ${s?.estacion?.nombre || 'Bonaigua'}`;
+}
+
+/** «26 de noviembre a las 13:32» de un «2026-11-26T13:32». */
+function emitidoLegible(iso) {
+  const [f, h] = (iso || '').split('T');
+  const [, m, d] = (f || '').split('-').map(Number);
+  const MES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto',
+               'septiembre', 'octubre', 'noviembre', 'diciembre'];
+  return m && d ? `${d} de ${MES[m - 1]}${h ? ` a las ${h}` : ''}` : '';
+}
+
+/** Sin espesor que dar, lo que se sabe: la estación cerrada según su parte,
+ *  un parte sin espesor o que la estación no tiene sensor abierto pero sí
+ *  parte (que se enlaza aparte). */
+function sinDatoNieve(s) {
+  if (s?.origen === 'parte') {
+    return s.parte?.abierta === false
+      ? `Estación cerrada según su parte del ${emitidoLegible(s.parte.emitido)}`
+      : `El parte de la estación del ${emitidoLegible(s.parte?.emitido)} no da espesor de nieve`;
+  }
+  if (s && s.estacion === null) {
+    return s.parte_url ? 'Sin sensor de nieve abierto: el espesor lo da el parte de la estación'
+                       : 'La estación no tiene un sensor de nieve abierto que COTA pueda usar';
+  }
+  return 'El sensor de nieve no ha dado lecturas';
+}
+
+/** El enlace al parte oficial, si la estación lo tiene. */
+function enlaceParte(s) {
+  const url = s?.parte?.url || s?.parte_url;
+  return url ? ` <a href="${esc(url)}" target="_blank" rel="noopener">Ver el parte</a>` : '';
 }
 
 /** La frase que leería un amigo que conoce la estación. Sin nieve en el
@@ -385,13 +425,16 @@ export function sueloDelDia(doc, fecha, iAhora, normaliza, parteHoy = null) {
 function titular(r, dia, suelo) {
   const cuando = dia.largo === 'hoy' ? 'Hoy' : dia.largo[0].toUpperCase() + dia.largo.slice(1);
   if (suelo.estado === 'sin_nieve') {
-    return `${cuando}, sin nieve acumulada: el sensor de Bonaigua marca menos de 10 cm.`;
+    return suelo.s?.origen === 'parte'
+      ? `${cuando}, sin nieve acumulada: el parte de la estación da menos de 10 cm.`
+      : `${cuando}, sin nieve acumulada: ${fuenteNieve(suelo.s)} marca menos de 10 cm.`;
   }
   if (suelo.estado === 'poca') {
-    return `${cuando}, poca nieve acumulada: menos de 30 cm en el sensor de Bonaigua. Sin el parte no se sabe si hay nieve fabricada.`;
+    return suelo.s?.origen === 'parte'
+      ? `${cuando}, poca nieve acumulada: menos de 30 cm según el parte de la estación.`
+      : `${cuando}, poca nieve acumulada: menos de 30 cm en ${fuenteNieve(suelo.s)}. Sin el parte no se sabe si hay nieve fabricada.`;
   }
-  const sinDato = suelo.estado !== 'sin_datos' ? ''
-    : suelo.s && suelo.s.estacion === null ? ' Sin sensor de nieve en la estación.' : ' Sin datos del sensor de nieve.';
+  const sinDato = suelo.estado !== 'sin_datos' ? '' : ` ${sinDatoNieve(suelo.s)}.`;
   return titularTiempo(r, cuando) + sinDato;
 }
 
@@ -490,11 +533,14 @@ export function pintaDia(cont, doc, pano, normaliza, op) {
     ? `${suelo.parte.pistas} pistas abiertas según ${suelo.parte.demo ? 'el parte de demostración' : `el parte de las ${suelo.parte.hora}`}: hay nieve en pista${suelo.cm != null ? `, aunque el sensor de nieve natural de ${suelo.s?.estacion?.nombre || 'Bonaigua'} marque ${suelo.cm} cm` : ''}`
     : suelo.cm != null && suelo.s?.estacion
     ? `Medida en ${suelo.s.estacion.nombre} (${miles(suelo.s.estacion.m)} m)${suelo.nueva >= 1 ? ', más la prevista' : ''}`
-    : suelo.s && suelo.s.estacion === null
-    ? 'La estación no tiene un sensor de nieve abierto que COTA pueda usar'
-    : 'El sensor de nieve no ha dado lecturas';
+    : suelo.cm != null && suelo.s?.origen === 'parte'
+    ? `Según el parte de la estación del ${emitidoLegible(suelo.s.parte?.emitido)}${suelo.nueva >= 1 ? ', más la prevista' : ''}`
+    : suelo.s?.origen === 'parte' && suelo.estado === 'hay'
+    ? 'Estación abierta según su parte de hoy'
+    : sinDatoNieve(suelo.s);
+  const nieveDondeHtml = esc(nieveDonde) + enlaceParte(suelo.s);
   const franjaPie = sinNieve
-    ? nieveDonde
+    ? nieveDondeHtml
     : r.buena
     ? (r.buena.n === r.horas.length ? 'En cota media y alta de todos los sectores' : `${r.buena.n} h seguidas sin viento, niebla ni precipitación${r.motivo ? `; el resto, ${r.motivo}` : ''}`)
     : r.pasable ? `${r.motivo ? `${r.motivo[0].toUpperCase()}${r.motivo.slice(1)} el resto del día` : 'El resto del día, más condicionantes'}` : `${r.motivo ? `${r.motivo[0].toUpperCase()}${r.motivo.slice(1)}` : 'Condicionantes'} todo el día`;
@@ -531,7 +577,7 @@ export function pintaDia(cont, doc, pano, normaliza, op) {
         <div class="pv-franja__val">${franjaTxt}</div>
         <div class="pv-dato__pie">${franjaPie}</div>
       </div>
-      ${sinNieve ? '' : dato(IC.nieve, 'Nieve acumulada', suelo.cm == null ? 'Sin dato' : `${suelo.cm} cm`, esc(nieveDonde))}
+      ${sinNieve ? '' : dato(IC.nieve, 'Nieve acumulada', suelo.cm == null ? 'Sin dato' : `${suelo.cm} cm`, nieveDondeHtml)}
       ${dato(IC.termo, 'Temperatura', r.tAlta ? `${grados(r.tAlta[0])} a ${grados(r.tAlta[1])}` : '—',
              `En cotas altas; en la base, ${r.tBaja ? `${grados(r.tBaja[0])} a ${grados(r.tBaja[1])}` : '—'}`)}
       ${dato(IC.viento, 'Rachas arriba', r.racha ? `${Math.round(r.racha.kmh)} km/h` : '—',
