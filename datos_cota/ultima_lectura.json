@@ -1,0 +1,264 @@
+{
+ "casos": 32336,
+ "publicaciones": 201,
+ "dias": 45,
+ "desde": "2026-10-15",
+ "hasta": "2026-11-28",
+ "corte_temporal": "2026-11-15",
+ "retraso_h": 1.0,
+ "termometros": {
+  "VS": "Lac Redon",
+  "YN": "Vielha - Elipòrt",
+  "YT": "Bonabé",
+  "Z1": "Bonaigua",
+  "Z5": "Certascan",
+  "Z6": "Sasseuva",
+  "Z7": "Espot"
+ },
+ "medida": {
+  "correlacion_e0_propio_otros": 0.22,
+  "propio": {
+   "por_plazo": {
+    "0-3 h": {
+     "alfa": 0.8,
+     "n": 168,
+     "mae_v11": 1.235,
+     "mae_corregido": 0.76
+    },
+    "3-6 h": {
+     "alfa": 0.59,
+     "n": 377,
+     "mae_v11": 1.12,
+     "mae_corregido": 0.905
+    },
+    "6-9 h": {
+     "alfa": 0.39,
+     "n": 377,
+     "mae_v11": 1.14,
+     "mae_corregido": 1.061
+    },
+    "9-12 h": {
+     "alfa": 0.34,
+     "n": 377,
+     "mae_v11": 1.169,
+     "mae_corregido": 1.163
+    },
+    "12-18 h": {
+     "alfa": 0.25,
+     "n": 732,
+     "mae_v11": 1.229,
+     "mae_corregido": 1.201
+    },
+    "18-24 h": {
+     "alfa": 0.23,
+     "n": 733,
+     "mae_v11": 1.213,
+     "mae_corregido": 1.2
+    },
+    "24-36 h": {
+     "alfa": 0.16,
+     "n": 1474,
+     "mae_v11": 1.204,
+     "mae_corregido": 1.217
+    },
+    "36-48 h": {
+     "alfa": 0.12,
+     "n": 1465,
+     "mae_v11": 1.254,
+     "mae_corregido": 1.256
+    },
+    "48-60 h": {
+     "alfa": 0.07,
+     "n": 1481,
+     "mae_v11": 1.22,
+     "mae_corregido": 1.212
+    },
+    "60-79 h": {
+     "alfa": 0.03,
+     "n": 1633,
+     "mae_v11": 1.315,
+     "mae_corregido": 1.313
+    }
+   },
+   "mae_0_12h": {
+    "v11": 1.155,
+    "corregido": 1.006
+   },
+   "gana_dias_0_12h": "12/14",
+   "por_termometro_0_12h": {
+    "VS": {
+     "v11": 1.194,
+     "corregido": 0.909
+    },
+    "YN": {
+     "v11": 1.844,
+     "corregido": 1.638
+    },
+    "YT": {
+     "v11": 1.159,
+     "corregido": 1.004
+    },
+    "Z1": {
+     "v11": 1.113,
+     "corregido": 1.012
+    },
+    "Z5": {
+     "v11": 0.896,
+     "corregido": 0.848
+    },
+    "Z6": {
+     "v11": 1.081,
+     "corregido": 0.897
+    },
+    "Z7": {
+     "v11": 0.798,
+     "corregido": 0.736
+    }
+   }
+  },
+  "otros_termometros": {
+   "por_plazo": {
+    "0-3 h": {
+     "alfa": 0.17,
+     "n": 168,
+     "mae_v11": 1.235,
+     "mae_corregido": 1.23
+    },
+    "3-6 h": {
+     "alfa": 0.17,
+     "n": 377,
+     "mae_v11": 1.12,
+     "mae_corregido": 1.12
+    },
+    "6-9 h": {
+     "alfa": 0.07,
+     "n": 377,
+     "mae_v11": 1.14,
+     "mae_corregido": 1.138
+    },
+    "9-12 h": {
+     "alfa": 0.09,
+     "n": 377,
+     "mae_v11": 1.169,
+     "mae_corregido": 1.17
+    },
+    "12-18 h": {
+     "alfa": -0.04,
+     "n": 732,
+     "mae_v11": 1.229,
+     "mae_corregido": 1.23
+    },
+    "18-24 h": {
+     "alfa": -0.02,
+     "n": 733,
+     "mae_v11": 1.213,
+     "mae_corregido": 1.212
+    },
+    "24-36 h": {
+     "alfa": 0.1,
+     "n": 1474,
+     "mae_v11": 1.204,
+     "mae_corregido": 1.215
+    },
+    "36-48 h": {
+     "alfa": 0.09,
+     "n": 1465,
+     "mae_v11": 1.254,
+     "mae_corregido": 1.26
+    },
+    "48-60 h": {
+     "alfa": -0.06,
+     "n": 1481,
+     "mae_v11": 1.22,
+     "mae_corregido": 1.219
+    },
+    "60-79 h": {
+     "alfa": -0.02,
+     "n": 1633,
+     "mae_v11": 1.315,
+     "mae_corregido": 1.314
+    }
+   },
+   "mae_0_12h": {
+    "v11": 1.155,
+    "corregido": 1.154
+   },
+   "gana_dias_0_12h": "5/14",
+   "por_termometro_0_12h": {
+    "VS": {
+     "v11": 1.194,
+     "corregido": 1.186
+    },
+    "YN": {
+     "v11": 1.844,
+     "corregido": 1.865
+    },
+    "YT": {
+     "v11": 1.159,
+     "corregido": 1.152
+    },
+    "Z1": {
+     "v11": 1.113,
+     "corregido": 1.113
+    },
+    "Z5": {
+     "v11": 0.896,
+     "corregido": 0.879
+    },
+    "Z6": {
+     "v11": 1.081,
+     "corregido": 1.076
+    },
+    "Z7": {
+     "v11": 0.798,
+     "corregido": 0.808
+    }
+   }
+  },
+  "sesgo_por_regimen": {
+   "VS": {
+    "noche_despejada_calma": -0.65,
+    "noche_cubierta": 0.67,
+    "dia_despejado": 0.13,
+    "dia_cubierto": 0.98
+   },
+   "YN": {
+    "noche_despejada_calma": 0.53,
+    "noche_cubierta": -0.55,
+    "dia_despejado": 1.73,
+    "dia_cubierto": -0.71
+   },
+   "YT": {
+    "noche_despejada_calma": -0.59,
+    "noche_cubierta": -0.0,
+    "dia_despejado": -0.46,
+    "dia_cubierto": 0.13
+   },
+   "Z1": {
+    "noche_despejada_calma": -0.75,
+    "noche_cubierta": -0.06,
+    "dia_despejado": -0.13,
+    "dia_cubierto": 0.55
+   },
+   "Z5": {
+    "noche_despejada_calma": -0.29,
+    "noche_cubierta": 0.16,
+    "dia_despejado": -0.96,
+    "dia_cubierto": -0.08
+   },
+   "Z6": {
+    "noche_despejada_calma": 0.14,
+    "noche_cubierta": 0.2,
+    "dia_despejado": -0.27,
+    "dia_cubierto": -0.24
+   },
+   "Z7": {
+    "noche_despejada_calma": -0.37,
+    "noche_cubierta": -0.38,
+    "dia_despejado": -0.43,
+    "dia_cubierto": -0.41
+   }
+  }
+ },
+ "generado_en": "2026-11-28T11:09:10Z"
+}

@@ -166,6 +166,20 @@ def validacion() -> dict:
     except (OSError, KeyError, ValueError):
         pass
     try:
+        # La banda que se dibuja: la del consenso, medida sobre el archivo
+        # (§5.15). Se enseña la cobertura rodante (cada día con la tabla de
+        # los anteriores), que es fuera de muestra.
+        b = json.loads((EVIDENCIA / "banda_consenso.json").read_text())
+        fuera["banda"] = {
+            "casos": b["medida"]["rodante"]["n"], "dias": b["dias"],
+            "cobertura_pct": b["medida"]["rodante"]["cobertura_pct"],
+            "objetivo_pct": round(100 * b["objetivo_cobertura"]),
+            "semiancho_min_c": min(min(f) for f in b["medida"]["tabla_c"]),
+            "semiancho_max_c": max(max(f) for f in b["medida"]["tabla_c"]),
+        }
+    except (OSError, KeyError, ValueError):
+        pass
+    try:
         c = json.loads((EVIDENCIA / "comparativa_pipelines.json").read_text())
         d = c["cara_a_cara"]["cota_vs_mismo_modelo"]
         fuera["frente_a_open_meteo"] = {
@@ -231,7 +245,9 @@ def main() -> None:
                  "modelos_con_precipitacion", "viento", "racha", "nubosidad",
                  "miembros")}
         for i, h in enumerate(claves_h):
-            c = C.consenso(por_hora_modelo.get(h, {}))
+            # la banda medida depende del plazo desde la publicación (§5.15)
+            c = C.consenso(por_hora_modelo.get(h, {}),
+                           plazo_h=max(0.0, (horas[i] - ahora).total_seconds() / 3600))
             cota["temperatura"][i] = c["temperatura"]
             cota["incertidumbre"][i] = c["incertidumbre"]
             cota["precipitacion"][i] = c["precipitacion"]

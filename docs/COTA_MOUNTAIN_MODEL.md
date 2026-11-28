@@ -1153,6 +1153,78 @@ límite, no un fallo de código. Como mucho dirá «Viento fuerte».
 **Precipitación**: sin cambios respecto a §5.12; la regla de la web
 (mediana ≥ 0,2 mm en 3 h) sigue siendo de las mejores (índice de éxito 0,50).
 
+## 5.15 Con 45 días: la banda de incertidumbre, medida, y la última lectura (2026-11-28)
+
+Con 45 días de archivo (15-oct a 28-nov, 36.013 casos en siete termómetros,
+`verificacion/resultado.json`) la v1.1 sigue por delante: error medio 1,15 °C
+frente a 1,18 de la mediana, ±2 °C del 83,9 % frente al 82,9 %. Los sesgos
+apenas se mueven (GFS −0,41, IFS +0,25, ICON-EU +0,58 con todo el archivo;
+`SESGO_MEDIDO` dice −0,43, +0,26, +0,62): no se tocan. En viento, la media de
+los tres acierta la categoría el 51,7 % frente al 50,5 % de la mediana (D-26
+sigue midiéndose).
+
+### La banda de Modelos venía ancha y no decía cuándo fiarse
+
+La banda azul de Modelos era la mediana de la incertidumbre de cada modelo
+(`descenso.incertidumbre_total`, ±2,1 °C de media y casi constante). Se
+validó en §5.1 con 637 casos de un solo modelo, el GFS bajado a la cota
+(error medio 1,66 °C), y ahí contenía lo medido el 70 % de las veces. Pero se
+dibuja alrededor del consenso, que falla bastante menos. Medida sobre el
+archivo (`medicion/banda_consenso.py` → `datos_cota/banda_consenso.json`,
+36.230 casos hasta 120 h):
+
+| la banda anterior contenía lo medido | |
+|---|---|
+| en total | 85,0 % (la web decía «siete de cada diez») |
+| modelos que coinciden (≤ 1,5 °C) | 89,2 % |
+| modelos que discrepan (> 3,5 °C) | 69,4 % (57,2 % del 15 al 28-nov) |
+
+Es decir, sobraba anchura cuando los modelos coinciden y faltaba cuando
+discrepan, que es cuando hace falta. **La banda nueva** (`consenso.BANDA_MEDIDA`,
+`incertidumbre_consenso`) es el cuantil 68 % del error del consenso por plazo
+y por desacuerdo entre los tres modelos (los umbrales de la franja de
+acuerdo):
+
+| plazo | coinciden | discrepan algo | discrepan |
+|---|---|---|---|
+| 0–24 h | ±1,1 °C | ±1,4 | ±1,8 |
+| 24–48 h | ±1,2 | ±1,4 | ±1,9 |
+| 48–78 h | ±1,2 | ±1,4 | ±1,9 |
+| 78 h y más | ±1,4 | ±1,6 | ±2,2 |
+
+Fuera de la muestra que la fija: **rodante** (cada día con la tabla de los
+anteriores) 66,9 %, que es lo que enseña Modelos; **un termómetro fuera**,
+64–80 % en los de montaña y 47 % en Vielha (el valle, ver abajo);
+**temporal** (tabla hasta el 14-nov, medida del 15 al 28) 60,5 %, porque esas
+dos semanas fueron más difíciles para todos. La cobertura varía mucho de un
+día a otro (28–86 %): es una cifra de conjunto, no una promesa para cada día.
+Con dos modelos, o sin plazo, se sigue usando la de cada modelo. La
+verificación diaria mide la cobertura de la banda publicada (`banda` en
+`resultado.json`, y aparte los días desde el 29-nov, todos fuera de muestra).
+
+### La última lectura corrige el termómetro, no la cota de al lado
+
+Al publicar, la XEMA ya midió hace una hora. Si el consenso fallaba entonces,
+¿sigue fallando igual? (`medicion/ultima_lectura.py` →
+`datos_cota/ultima_lectura.json`; ajuste hasta el 14-nov, medida del 15 al 28.)
+En el propio termómetro, sí y mucho: queda el 80 % del error en las tres
+primeras horas, el 59 % de 3 a 6 h y el 34 % hacia las 12 h, y corregirlo baja
+el error de 1,24 a 0,76 °C en las tres primeras horas y de 1,16 a 1,01 en las
+doce primeras (gana 12 de 14 días). Pero el error es local: el de un
+termómetro y la media de los otros correlacionan 0,22, y corregir con los
+otros no cambia nada (1,155 → 1,154 °C, gana 5 de 14). Las cotas de la
+estación están a 1,4–9 km del termómetro más cercano (Bonaigua, a 1,4 km de
+Bonaigua baja), sin termómetro propio: **no se aplica**. Con el parte de
+Baqueira (sus dos sensores, D-05) se podría corregir la previsión de esos dos
+puntos en sus primeras horas.
+
+El sesgo por régimen confirma que lo que queda es del sitio: con noche
+despejada y en calma el consenso va frío en las crestas (−0,75 °C en Bonaigua,
+−0,65 en Lac Redon) y cálido en Vielha (+0,53; +1,73 de día despejado). Con
+signos opuestos según el relieve, una corrección por régimen haría falta
+dársela a cada cota por su posición en el relieve, y eso no se puede validar
+con siete termómetros.
+
 ## 6. Lo que NO hace, deliberadamente
 
 - **No descende precipitación ni nubosidad.** Un gradiente térmico está

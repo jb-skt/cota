@@ -556,6 +556,12 @@ permisos rotos).
   la global. Viento: la media de los tres acierta ~2 puntos más que la
   mediana publicada, sin ser firme aún; se mide a diario (D-26, Javier: seguir
   midiendo). Ningún modelo prevé las ventiscas de las crestas (0 de 68).
+- Con 45 días (§5.15, 2026-11-28): la **banda de Modelos** es ahora la medida
+  sobre el consenso (`consenso.BANDA_MEDIDA`, ±1,1 °C si coinciden a ±2,2 si
+  discrepan a más de 78 h), con el 67 % dentro fuera de muestra; la anterior,
+  ±2,1 °C fija, contenía el 85 % y la web decía 70 %. La última lectura de la
+  XEMA corrige su propio termómetro (0–3 h: 1,24 → 0,76 °C) pero no las cotas
+  sin termómetro (correlación 0,22 entre sitios): no se aplica.
 - Inversión térmica: frecuente en invierno (13,8 % de diciembre en valle).
 - Cota de nieve: la XEMA NO permite medirla (resultado negativo documentado).
   `cotaNieve = isocero − 200 m` sigue siendo convención.

@@ -53,6 +53,27 @@ class Consenso(unittest.TestCase):
         self.assertIsNone(r["temperatura"])
         self.assertEqual(r["acuerdo"]["nivel"], "sin_datos")
 
+    def test_banda_medida_se_ensancha_con_el_plazo_y_el_desacuerdo(self):
+        """§5.15: la banda del consenso es la medida, no la de un modelo solo."""
+        b = C.incertidumbre_consenso
+        self.assertEqual(b(1.0, 3), C.BANDA_MEDIDA[0][0])
+        self.assertEqual(b(2.0, 30), C.BANDA_MEDIDA[1][1])
+        self.assertEqual(b(5.0, 100), C.BANDA_MEDIDA[3][2])
+        self.assertLess(b(1.0, 3), b(5.0, 3))
+        self.assertLessEqual(b(1.0, 3), b(1.0, 100))
+        self.assertIsNone(b(1.0, None))
+        self.assertIsNone(b(1.0, -1))
+
+    def test_consenso_usa_la_banda_medida_con_tres_modelos_y_plazo(self):
+        tres = {"a": {"temperatura": 3.0, "incertidumbre": 2.1},
+                "b": {"temperatura": 4.0, "incertidumbre": 2.1},
+                "c": {"temperatura": 4.5, "incertidumbre": 2.1}}
+        self.assertEqual(C.consenso(tres, plazo_h=6)["incertidumbre"], C.BANDA_MEDIDA[0][0])
+        # sin plazo, o con dos modelos, la de cada modelo como antes
+        self.assertEqual(C.consenso(tres)["incertidumbre"], 2.1)
+        dos = {k: v for k, v in tres.items() if k != "c"}
+        self.assertEqual(C.consenso(dos, plazo_h=6)["incertidumbre"], 2.1)
+
     def test_umbrales_de_acuerdo(self):
         self.assertEqual(C.acuerdo_temperatura([4.0, 5.0, 5.5]).nivel, "coinciden")
         self.assertEqual(C.acuerdo_temperatura([4.0, 6.0, 7.0]).nivel, "discrepan_algo")

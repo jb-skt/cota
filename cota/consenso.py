@@ -52,6 +52,24 @@ DISCREPAN_C = 3.5
 # mediana sin corregir al lado). Un modelo sin sesgo medido no se corrige.
 SESGO_MEDIDO = {"gfs_0p25": -0.43, "ifs_oper_0p25": 0.26, "icon_eu": 0.62}
 
+# ------------------------------------------------- banda de incertidumbre
+# Semiancho (°C) de la banda que contiene lo medido COBERTURA_BANDA de las
+# veces alrededor de la temperatura de COTA, por plazo (filas: hasta 24, 48,
+# 78 h y más) y por desacuerdo entre los tres modelos (columnas: coinciden,
+# discrepan algo, discrepan; los umbrales de la franja de acuerdo). Medida con
+# el archivo de verificación, 45 días del 15-oct al 28-nov de 2026
+# (`medicion/banda_consenso.py`, docs/COTA_MOUNTAIN_MODEL.md §5.15). Antes era
+# la mediana de la incertidumbre de cada modelo (±2,1 °C casi siempre), que
+# se validó para un modelo solo: alrededor del consenso contenía lo medido el
+# 85 % de las veces y no se ensanchaba cuando los modelos discrepan.
+COBERTURA_BANDA = 0.68
+BANDA_PLAZOS_H = (24, 48, 78)
+BANDA_DISPERSION_C = (COINCIDEN_C, DISCREPAN_C)
+BANDA_MEDIDA = ((1.1, 1.4, 1.8),
+                (1.2, 1.4, 1.9),
+                (1.2, 1.4, 1.9),
+                (1.4, 1.6, 2.2))
+
 # ------------------------------------------------------------- precipitación
 # Un modelo «ve precipitación» por encima de esto. Por debajo es ruido
 # numérico del modelo, no algo que moje.
@@ -117,6 +135,16 @@ def fase(temp_c: float | None) -> str | None:
     return "lluvia"
 
 
+def incertidumbre_consenso(dispersion: float | None, plazo_h: float | None) -> float | None:
+    """Semiancho medido de la banda (BANDA_MEDIDA) para tres modelos que se
+    separan `dispersion` °C a `plazo_h` horas de la publicación."""
+    if dispersion is None or plazo_h is None or plazo_h < 0:
+        return None
+    i = sum(plazo_h >= x for x in BANDA_PLAZOS_H)
+    j = sum(dispersion > x for x in BANDA_DISPERSION_C)
+    return BANDA_MEDIDA[i][j]
+
+
 def temperatura_consenso(temps: dict[str, float]) -> float | None:
     """Media de los modelos corregidos de su sesgo medido; si aun así
     discrepan más de DISCREPAN_C, su mediana (§5.12)."""
@@ -128,12 +156,15 @@ def temperatura_consenso(temps: dict[str, float]) -> float | None:
     return statistics.fmean(corr)
 
 
-def consenso(por_modelo: dict[str, dict[str, float | None]]) -> dict:
+def consenso(por_modelo: dict[str, dict[str, float | None]],
+             plazo_h: float | None = None) -> dict:
     """Consenso COTA en un instante y un punto.
 
     `por_modelo` = {modelo: {temperatura, incertidumbre, precipitacion,
     viento, racha, nubosidad}} con lo que cada uno tenga. Los ausentes no
-    cuentan: no se interpola ni se rellena.
+    cuentan: no se interpola ni se rellena. Con `plazo_h` (horas desde la
+    publicación) y los tres modelos, la incertidumbre es la banda medida del
+    consenso; si no, la mediana de la de cada modelo.
     """
     def col(clave):
         return {m: v.get(clave) for m, v in por_modelo.items()
@@ -144,7 +175,9 @@ def consenso(por_modelo: dict[str, dict[str, float | None]]) -> dict:
     # El acuerdo se mide sobre lo que dice cada modelo, sin corregir: es lo
     # que la verificación ha medido con sus umbrales.
     ac = acuerdo_temperatura(list(temps.values()))
-    inc = mediana(list(col("incertidumbre").values()))
+    inc = (incertidumbre_consenso(ac.dispersion, plazo_h) if ac.n >= 3 else None)
+    if inc is None:
+        inc = mediana(list(col("incertidumbre").values()))
 
     precips = col("precipitacion")
     p = mediana(list(precips.values()))

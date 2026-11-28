@@ -136,10 +136,15 @@ sigue, por orden, y lo que espera una decisión.
    precisión que afirmar. Viento y precipitación ya se verifican (tasa de
    acierto, `medicion/acierto.py`, en la web desde el 15 de octubre); falta
    el primer episodio con precipitación para que ese acierto diga algo.
-4b. **Lo que dejó abierto la v1.3**: recalibrar la banda de incertidumbre
-   (con la mezcla contiene la observación el 81 % de las veces en invierno,
-   más ancha que una desviación típica) y atacar el valle (Vielha, ~2 °C de
-   error en invierno, inversión). La media de los tres sigue ganando a la
+4b. **Lo que dejó abierto la v1.3**: la banda de incertidumbre, **hecho el
+   2026-11-28** (§5.15: medida sobre el consenso por plazo y desacuerdo; la
+   anterior contenía lo medido el 85 % y no se ensanchaba al discrepar los
+   modelos; la nueva, el 67 % fuera de muestra; revisarla con el invierno en
+   `resultado.json → banda`). Queda el valle (Vielha, ~2 °C de error en
+   invierno, inversión): el sesgo por régimen cambia de signo entre valle y
+   cresta y no se puede trasladar a las cotas. La última lectura de la XEMA
+   corrige mucho su termómetro en las primeras 6 h pero nada a los demás
+   (§5.15): sólo serviría con sensores en la estación (D-05). La media de los tres sigue ganando a la
    mediana también con la mezcla: entra en D-11/D-12.
 5. **Météo-France AROME (1,3 km)**: falta `METEOFRANCE_CLIENT_SECRET` en
    `.env` para OAuth2 (`cota/oauth.py` ya está). Es la vía para bajar del

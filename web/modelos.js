@@ -38,7 +38,7 @@ const ModelosPantalla = (() => {
   // Lo que hay que saber para leer cada gráfico. Corto, y sin prometer más
   // de lo que el dato sostiene.
   const NOTA = {
-    temperatura: 'La banda azul es la incertidumbre <b>medida</b> de COTA: el dato real cae dentro unas siete veces de cada diez. La franja inferior dice si los modelos coinciden entre sí.',
+    temperatura: 'La banda azul es la incertidumbre <b>medida</b> de COTA: el dato real cae dentro unas dos de cada tres veces. Es más estrecha cuando los modelos coinciden y más ancha cuando discrepan o la fecha queda lejos. La franja inferior dice si los modelos coinciden entre sí.',
     precipitacion: 'La fase sale de la temperatura en la cota: nieve hasta +0,5 °C (convención), lluvia desde +1,5 °C (<b>medido</b>: por encima no se acumuló nieve en cinco inviernos de la XEMA). Cada barra es la precipitación del intervalo que acaba a esa hora.',
     viento: 'Viento medio a 10 m <b>en la celda del modelo</b>: no se ajusta por cota ni por exposición, porque no hay base medida para hacerlo. En una cresta puede ser bastante más fuerte.',
     nubosidad: 'Nubosidad total de la celda del modelo, de 0 a 100 %. No dice a qué altura están las nubes: una capa baja puede dejar las cimas al sol.',
@@ -529,7 +529,9 @@ const ModelosPantalla = (() => {
     const datos = [];
     if (d) datos.push(`<div class="mo-dato"><b>−${d.mejora_pct} %</b><span>de error al bajar cada modelo a la cota real</span><small>${ent(d.casos)} comparaciones con ${d.estaciones} estaciones de la red XEMA; error medio de ${num(d.mae_crudo_c, 2)} a ${num(d.mae_cota_c, 2)} °C</small></div>`);
     if (o) datos.push(`<div class="mo-dato"><b>${o.gana_cota} de ${o.casos}</b><span>veces acierta más que Open-Meteo partiendo del mismo modelo</span><small>Mismo GFS, misma hora y mismo termómetro: ${num(o.mae_cota_c, 2)} °C de error medio frente a ${num(o.mae_open_meteo_mismo_modelo_c, 2)}</small></div>`);
-    if (d) datos.push(`<div class="mo-dato"><b>${ent(d.cobertura_banda_pct)} %</b><span>de las veces el dato real cae dentro de la banda</span><small>Está medida para que contenga la observación unas dos de cada tres veces</small></div>`);
+    const b = v.banda;
+    if (b) datos.push(`<div class="mo-dato"><b>${ent(b.cobertura_pct)} %</b><span>de las veces el dato real cae dentro de la banda</span><small>Medida en ${b.dias} días de archivo con los termómetros de la XEMA, cada día con lo aprendido en los anteriores: ±${num(b.semiancho_min_c, 1)} °C si los modelos coinciden, hasta ±${num(b.semiancho_max_c, 1)} °C si discrepan</small></div>`);
+    else if (d) datos.push(`<div class="mo-dato"><b>${ent(d.cobertura_banda_pct)} %</b><span>de las veces el dato real cae dentro de la banda</span><small>Está medida para que contenga la observación unas dos de cada tres veces</small></div>`);
     return `<section class="mo-porque" aria-labelledby="mo-porque-t">
       <div class="mo-kick">MODELO COTA</div>
       <h3 id="mo-porque-t">Tres pasos que hace COTA y no hace un modelo solo</h3>

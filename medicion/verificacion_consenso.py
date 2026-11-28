@@ -59,7 +59,7 @@ import time
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
-from cota.consenso import acuerdo_temperatura, temperatura_consenso
+from cota.consenso import acuerdo_temperatura, incertidumbre_consenso, temperatura_consenso
 from cota.descenso import gradiente_local, temperatura_en_cota
 from cota.escritura import escribe_json
 from medicion.acierto import (anade_observacion, informe_acierto, resume_acierto,
@@ -248,6 +248,23 @@ def _bloque(sub: list[dict]) -> dict:
     return {v: _estadistica([c[f"error_{v}"] for c in sub]) for v in VARIANTES}
 
 
+def cobertura_banda(cs: list[dict]) -> dict:
+    """Cuántas veces cae lo medido dentro de la banda que publica Modelos
+    (`consenso.BANDA_MEDIDA`, medida para contenerlo dos de cada tres veces,
+    §5.15). Los días posteriores al 28-nov son fuera de muestra."""
+    def bloque(sub):
+        dentro = [abs(c["error_cota_publicada"]) <= incertidumbre_consenso(
+                      max(c[m] for m in MODELOS) - min(c[m] for m in MODELOS), c["plazo_h"])
+                  for c in sub]
+        return {"n": len(dentro),
+                "cobertura_pct": round(100 * sum(dentro) / len(dentro), 1) if dentro else None}
+    r = {"total": bloque(cs)}
+    for a, b, nombre in PLAZOS:
+        r[nombre] = bloque([c for c in cs if a <= c["plazo_h"] < b])
+    r["desde_2026-11-29"] = bloque([c for c in cs if c["valida"][:10] >= "2026-11-29"])
+    return r
+
+
 def resume(cs: list[dict]) -> dict:
     if not cs:
         return {"casos": 0, "error": "todavía no hay casos con observación"}
@@ -273,6 +290,8 @@ def resume(cs: list[dict]) -> dict:
         sub = [c for c in cs if c["acuerdo"] == nivel]
         if sub:
             r["por_acuerdo"][nivel] = _estadistica([c["error_cota_mediana"] for c in sub])
+
+    r["banda"] = cobertura_banda(cs)
 
     correl = {}
     for i, a in enumerate(MODELOS):
@@ -354,6 +373,9 @@ def informe(r: dict) -> str:
     L.append("\nError de COTA según lo que la web dice del acuerdo entre modelos:")
     for nivel, e in r["por_acuerdo"].items():
         L.append(f"  {nivel:15s} MAE {e['mae']:.2f}  (n={e['n']})")
+    bd = r.get("banda", {})
+    L.append("\nBanda de Modelos (medida para el 68 %): lo medido cae dentro el "
+             + "  ".join(f"{k} {v['cobertura_pct']} %" for k, v in bd.items() if v.get("n")))
     L.append("\nMAE por termómetro")
     for codigo, e in sorted(r["por_estacion"].items(), key=lambda kv: -kv[1]["altitud_m"]):
         L.append(f"  {codigo:3s} {e['nombre'][:16]:16s} {e['altitud_m']:5.0f} m  " +
