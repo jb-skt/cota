@@ -65,6 +65,9 @@ find datos_cota/cache_http -type f -mtime +2 -delete 2>/dev/null || true
 # Nunca bloquea Baqueira. Si no pasa la comprobación se borra y la portada
 # de Formigal dice que no hay previsión: mejor eso que una rota o de otro día.
 formigal=web/datos/formigal-panticosa/prevision.json
+# Su nieve acumulada sale del parte de la estación (pipeline/parte_aramon.py),
+# que va antes. Mientras la fuente esté pendiente no pide nada.
+"$PY" -m pipeline.parte_aramon || echo "::warning::El parte de Formigal-Panticosa no se ha podido actualizar."
 if ! { "$PY" -m pipeline.export_prevision --estacion formigal-panticosa \
        && "$PY" -m pipeline.comprueba_publicacion --estacion formigal-panticosa; }; then
   echo "::warning::La previsión de Formigal-Panticosa ha fallado en esta actualización."

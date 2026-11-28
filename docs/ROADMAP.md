@@ -112,15 +112,15 @@ sigue, por orden, y lo que espera una decisión.
    (34/36 remontes y 101/132 pistas), filtro de sensores, archivo para
    verificar y todos los visuales (hero, panel, «La estación hoy», plan,
    vehículos), con candado en el registro de fuentes. Se ve con
-   `?demo=parte`. Fuera de su web la estación responde 403: la autorización
-   tiene que traer una vía de acceso.
+   `?demo=parte`. Fuera de su web la estación responde 403 a lo que no es un
+   navegador.
    **2026-11-14**: la web de la estación ya publica el parte de pretemporada
    («Parte de viento» y «Parte de nieve» por sector, con escalas de cinco
    puntos y relieve; cada pista con su pisado; dos sensores en Baqueira) y
    COTA lo replica en el panel y en «La estación hoy» (`docs/PARTE.md` →
    «Visto el 14 de noviembre»). Sus JSON dan 200 a un navegador y 403 a
-   cualquier otro `User-Agent`, sin CORS: no se finge un navegador. Sigue
-   haciendo falta pedirles acceso. Revisión de usabilidad previa al
+   cualquier otro `User-Agent`, sin CORS. Sigue haciendo falta su
+   autorización (aviso legal, §5). Revisión de usabilidad previa al
    lanzamiento en `docs/REVISION_USABILIDAD_2026-11-14.md`.
 3. **Afluencia real.** El módulo `web/mundo/afluencia.js` está listo para
    colas medidas por remonte y hora en `prevision.json → afluencia`. Falta la
