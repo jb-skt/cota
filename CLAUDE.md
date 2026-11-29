@@ -59,6 +59,20 @@ meteorológico), `docs/PARTE.md` (el parte de Baqueira, preparado y sin conectar
 
 ## Estado (2026-10-15)
 
+- **Webcams** (2026-11-29, lo pidió Javier; rama `webcams`): página
+  `web/webcams.html` (`mundo/webcams.js`, `mundo/webcams.css`) con las 18
+  cámaras que publica baqueira.es/es/webcams, por sector de COTA (El Bosque,
+  de Baqueira 1500, va en Baqueira) y entrada «Webcams» en el menú (oculta
+  fuera de Baqueira). Las imágenes no se copian: el navegador las pide al S3
+  de la estación (fotos fijas, ~700 KB, hora impresa; el S3 no da CORS) y a
+  Roundshot (cuatro panorámicas de 360°: se sigue la redirección de
+  `backend.roundshot.com/cams/<id>` y la dirección trae la hora de Madrid).
+  Se renuevan cada 10 min con la página a la vista. El visor de 360° se abre
+  en otra pestaña: en un iframe ponía su aviso de cookies de terceros.
+  **Pendiente de Javier**: son imágenes de Baqueira («todos los derechos
+  reservados», aviso legal §5, como el parte D-05); se enlazan y se citan,
+  pero no hay autorización ni entrada en `cota/registro.py`.
+
 - **Dominio propio y SEO** (2026-11-28, lo pidió Javier: «desbancar a
   infonieve»; rama `seo-dominio`). Dominio `https://cotameteo.es` en todos los
   `canonical` y `og:`; `web/vercel.json` redirige web-six-tan-25.vercel.app al

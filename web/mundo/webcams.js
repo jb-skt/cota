@@ -1,0 +1,242 @@
+/* COTA · webcams de Baqueira Beret (web/webcams.html).
+ *
+ * Lo pidió Javier el 2026-11-29. Son las 18 cámaras que la estación enseña en
+ * https://www.baqueira.es/es/webcams (mirado ese día), agrupadas por los
+ * sectores de COTA. Las imágenes no se copian: las pide el navegador a sus
+ * servidores.
+ *
+ * Dos tipos:
+ *  - Foto fija: un JPG en el S3 de la estación («…-large.jpg», 4779×2688,
+ *    ~700 KB; sólo hay otra versión, «-mini», de 160×90). Se suben todas a la
+ *    vez y llevan la hora impresa. El S3 no da CORS, así que la página no
+ *    puede leer su fecha: por eso la hora no se repite debajo.
+ *  - Panorámica de 360° (Roundshot): `backend.roundshot.com/cams/<id>`
+ *    redirige a la última toma (cada 10 minutos), cuya dirección lleva la
+ *    fecha y la hora de Madrid («…/2026-11-29-13-50-00_full.jpg»). Roundshot
+ *    sí da CORS: se sigue la redirección, se lee la hora y se pinta la
+ *    versión «_quarter» (~512 px de alto, ~160 KB). El visor de 360° es su
+ *    página (`baqueira.roundshot.com/<nombre>`) y se abre en otra pestaña:
+ *    dentro de COTA ponía su aviso de cookies, que son de terceros y la
+ *    política de privacidad no recoge.
+ *
+ * Mientras la página está a la vista se renuevan cada 10 minutos; al volver
+ * a la pestaña, si ha pasado ese rato.
+ */
+
+const S3 = 'https://baqueira-static.s3.eu-south-2.amazonaws.com/webcams/miniaturas/';
+const RS = 'https://backend.roundshot.com/cams/';
+const VISOR = 'https://baqueira.roundshot.com/';
+const CADA_MS = 10 * 60 * 1000;
+
+/** Orden de los sectores, el de prevision.json (de oeste a este). */
+export const SECTORES = [
+  { id: 'beret', nombre: 'Beret' },
+  { id: 'baciver', nombre: 'Baciver' },
+  { id: 'baqueira', nombre: 'Baqueira' },
+  { id: 'bonaigua', nombre: 'Bonaigua' },
+];
+
+/** Las cámaras, con el nombre que les da la estación (sin el «Sector - »
+ *  de las panorámicas, que aquí ya dice la cabecera). «El Bosque» está en
+ *  Baqueira 1500, que la estación agrupa aparte y COTA cuenta en Baqueira. */
+export const CAMARAS = [
+  { sector: 'beret', nombre: 'Blanhiblar', rs: '0f71ec4e12c4b7f799dbdb4a84156818', visor: 'blanhiblar' },
+  { sector: 'beret', nombre: 'Orri', s3: '2-Beret-orri_pos18' },
+  { sector: 'beret', nombre: 'Superior TSD Blanhiblar', s3: '3-Beret-beret_blanhiblar_2245_pos2' },
+  { sector: 'beret', nombre: 'Dossau y Clòt der Os', s3: '4-Beret-beret_blanhiblar_2245_pos18' },
+  { sector: 'beret', nombre: 'Snowpark Era Marmòta', s3: '5-Beret-beret_snowpark_pos4' },
+
+  { sector: 'baciver', nombre: 'Superior Saumet', s3: '1-Baciver-saumet_2380_pos1' },
+  { sector: 'baciver', nombre: 'Saumet 2', s3: '2-Baciver-saumet_2380_pos2' },
+
+  { sector: 'baqueira', nombre: 'El Bosque', rs: '0f395c647a170e7e11461120641b0719', visor: 'bosque' },
+  { sector: 'baqueira', nombre: 'Superior TSD Mirador', s3: '1-Baqueira-baqueira_2300_pos1' },
+  { sector: 'baqueira', nombre: 'Baqueira 1500', s3: '2-Baqueira-baqueira_1500_pos3' },
+  { sector: 'baqueira', nombre: 'Superior TSD Jorge Jordana', s3: '3-Baqueira-baqueira2500_pos7' },
+  { sector: 'baqueira', nombre: 'Baqueira 1800', s3: '5-Baqueira-orri_casteras_pos15' },
+
+  { sector: 'bonaigua', nombre: 'Teso dera Mina', rs: '75c0371d5b6f20c1b2e7fe208f6f1f67', visor: 'teso' },
+  { sector: 'bonaigua', nombre: 'Bonaigua', rs: 'c269fcba03aaa7510a3cef70902a2a84', visor: 'bonaigua' },
+  { sector: 'bonaigua', nombre: 'Bonaigua 2070', s3: '1-Bonaigua-bonaigua_2000_pos1' },
+  { sector: 'bonaigua', nombre: 'Superior TSD Teso dera Mina', s3: '2-Bonaigua-teso_2500_pos3' },
+  { sector: 'bonaigua', nombre: 'TS Cap del Port', s3: '3-Bonaigua-bonaigua_2000_pos5' },
+  { sector: 'bonaigua', nombre: 'Bonaigua 2000', s3: '4-Bonaigua-bonaigua_2000_pos9' },
+];
+
+const MESES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+
+/** Fecha y hora de Madrid de una toma de Roundshot, leídas de su dirección.
+ *  null si la dirección no las trae. */
+export function horaRoundshot(url) {
+  const m = /(\d{4})-(\d{2})-(\d{2})-(\d{2})-(\d{2})-\d{2}_[a-z]+\.jpg/.exec(url || '');
+  if (!m) return null;
+  return { fecha: `${m[1]}-${m[2]}-${m[3]}`, dia: +m[3], mes: +m[2], hora: `${m[4]}:${m[5]}` };
+}
+
+/** «Imagen de las 13:50», o con el día si no es de hoy (en Madrid). */
+export function textoHora(t, hoy) {
+  if (!t) return 'Sin hora';
+  return t.fecha === hoy ? `Imagen de las ${t.hora}` : `Imagen del ${t.dia} ${MESES[t.mes - 1]}, ${t.hora}`;
+}
+
+/** La fecha de hoy en Madrid, AAAA-MM-DD. */
+function hoyMadrid() {
+  return new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Madrid', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+}
+
+/** La foto fija con un parámetro que cambia cada 10 minutos: el S3 no manda
+ *  Cache-Control y el navegador podría enseñar la de antes. */
+const urlFija = (c, tam = 'large') => `${S3}${c.s3}-${tam}.jpg?t=${Math.floor(Date.now() / CADA_MS)}`;
+
+/** Última toma de una panorámica: sigue la redirección de Roundshot. */
+async function ultimaToma(c) {
+  const r = await fetch(`${RS}${c.rs}?t=${Date.now()}`, { method: 'HEAD', cache: 'no-store' });
+  if (!r.ok || !/_full\.jpg$/.test(r.url)) throw new Error(`Roundshot ${r.status}`);
+  return r.url;
+}
+
+const esc = s => String(s).replace(/[&<>"]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
+const idCam = c => `cam-${c.rs || c.s3}`;
+const $ = id => document.getElementById(id);
+
+function htmlCamara(c, sector) {
+  const nom = esc(c.nombre);
+  const alt = esc(`Webcam ${c.nombre}, sector ${sector}`);
+  if (c.rs) {
+    return `<figure class="wc-cam wc-cam--pano" id="${idCam(c)}">
+      <div class="wc-cam__tira" tabindex="0" aria-label="${esc(`Panorámica de 360° de ${c.nombre}; se desplaza de lado`)}">
+        <img alt="${alt}" width="2938" height="512" decoding="async" hidden>
+      </div>
+      <figcaption class="wc-cam__pie">
+        <span class="wc-cam__nom">${nom}</span>
+        <span class="wc-cam__tipo">Panorámica de 360°</span>
+        <span class="wc-cam__hora" data-hora>Buscando la última imagen…</span>
+        <a class="wc-boton" href="${VISOR}${c.visor}/" target="_blank" rel="noopener">Ver en 360°</a>
+      </figcaption>
+    </figure>`;
+  }
+  return `<figure class="wc-cam" id="${idCam(c)}">
+    <button type="button" class="wc-cam__foto" data-abre="${idCam(c)}" aria-label="${esc(`Ampliar ${c.nombre}`)}">
+      <img alt="${alt}" width="4779" height="2688" loading="lazy" decoding="async" src="${urlFija(c)}">
+    </button>
+    <figcaption class="wc-cam__pie"><span class="wc-cam__nom">${nom}</span></figcaption>
+  </figure>`;
+}
+
+function pinta() {
+  const lista = $('wcLista');
+  lista.innerHTML = SECTORES.map(s => {
+    const camaras = CAMARAS.filter(c => c.sector === s.id);
+    const panos = camaras.filter(c => c.rs), fijas = camaras.filter(c => !c.rs);
+    return `<section class="wc-sector" id="${s.id}" aria-labelledby="wc-t-${s.id}">
+      <h2 class="wc-sector__tit" id="wc-t-${s.id}">${s.nombre}</h2>
+      ${panos.map(c => htmlCamara(c, s.nombre)).join('')}
+      <div class="wc-rejilla">${fijas.map(c => htmlCamara(c, s.nombre)).join('')}</div>
+    </section>`;
+  }).join('');
+  $('wcSectores').innerHTML = SECTORES.map(s => `<a href="#${s.id}">${s.nombre}</a>`).join('');
+  for (const img of lista.querySelectorAll('.wc-cam img')) img.addEventListener('error', () => fallo(img));
+}
+
+/** Si una imagen no llega, se dice en su sitio (con la hora que ya hubiera). */
+function fallo(img) {
+  const fig = img.closest('.wc-cam');
+  fig.classList.add('wc-cam--sin');
+  const hora = fig.querySelector('[data-hora]');
+  if (hora) hora.textContent = 'No se ha podido cargar. Se vuelve a intentar en 10 minutos.';
+  if (!fig.querySelector('.wc-cam__error')) {
+    const p = document.createElement('p');
+    p.className = 'wc-cam__error';
+    p.textContent = 'No se ha podido cargar la imagen. Se vuelve a intentar en 10 minutos.';
+    (fig.querySelector('.wc-cam__foto, .wc-cam__tira')).after(p);
+  }
+}
+
+function recupera(fig) {
+  fig.classList.remove('wc-cam--sin');
+  fig.querySelector('.wc-cam__error')?.remove();
+}
+
+/** Cambia la imagen sólo cuando la nueva ya está descargada: sin parpadeo. */
+function cambia(img, src) {
+  if (img.getAttribute('src') === src) return;
+  const nueva = new Image();
+  nueva.onload = () => { img.src = src; img.hidden = false; recupera(img.closest('.wc-cam')); };
+  nueva.onerror = () => fallo(img);
+  nueva.src = src;
+}
+
+const ultima = new Map();   // id de la cámara → dirección _full de la última toma
+
+async function renuevaPanoramica(c) {
+  const fig = $(idCam(c));
+  const hora = fig.querySelector('[data-hora]');
+  try {
+    const full = await ultimaToma(c);
+    ultima.set(idCam(c), full);
+    hora.textContent = textoHora(horaRoundshot(full), hoyMadrid());
+    cambia(fig.querySelector('img'), full.replace(/_full\.jpg$/, '_quarter.jpg'));
+  } catch {
+    fallo(fig.querySelector('img'));
+  }
+}
+
+let renovada = 0;
+function renueva() {
+  renovada = Date.now();
+  for (const c of CAMARAS) {
+    if (c.rs) renuevaPanoramica(c);
+    else {
+      const img = $(idCam(c)).querySelector('img');
+      const u = urlFija(c);
+      // Las que aún no se han cargado (fuera de pantalla) cambian de dirección
+      // sin descargar nada: «loading=lazy» ya las pedirá al llegar.
+      if (img.complete && img.naturalWidth) cambia(img, u);
+      else if (img.getAttribute('src') !== u) img.src = u;
+    }
+  }
+}
+
+/* --------------------------------------------------------------- ampliar */
+
+function abre(id) {
+  const c = CAMARAS.find(x => idCam(x) === id && x.s3);
+  if (!c) return;
+  const dlg = $('wcDlg'), cuerpo = $('wcDlgCuerpo');
+  const sector = SECTORES.find(s => s.id === c.sector).nombre;
+  $('wcDlgTit').textContent = `${c.nombre} (${sector})`;
+  cuerpo.innerHTML = `<img class="wc-dlg__img" alt="${esc(`Webcam ${c.nombre}, sector ${sector}`)}" src="${urlFija(c)}">`;
+  dlg.showModal();
+}
+
+function cierra() {
+  const dlg = $('wcDlg');
+  if (dlg.open) dlg.close();
+}
+
+function inicia() {
+  pinta();
+  renueva();
+  // Con «webcams.html#beret» el navegador busca el ancla antes de que exista.
+  const ancla = SECTORES.find(s => `#${s.id}` === location.hash);
+  if (ancla) {
+    history.scrollRestoration = 'manual';
+    $(ancla.id).scrollIntoView({ behavior: 'instant' });
+  }
+  document.addEventListener('click', e => {
+    const b = e.target.closest('[data-abre]');
+    if (b) abre(b.dataset.abre);
+  });
+  const dlg = $('wcDlg');
+  $('wcDlgCerrar').addEventListener('click', cierra);
+  // Pulsar fuera de la ventana (en el fondo) la cierra.
+  dlg.addEventListener('click', e => { if (e.target === dlg) cierra(); });
+  // Al cerrar se vacía: la foto grande no se queda en memoria.
+  dlg.addEventListener('close', () => { $('wcDlgCuerpo').innerHTML = ''; });
+  setInterval(() => { if (document.visibilityState === 'visible') renueva(); }, CADA_MS);
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible' && Date.now() - renovada > CADA_MS) renueva();
+  });
+}
+
+if (typeof document !== 'undefined' && document.getElementById('wcLista')) inicia();

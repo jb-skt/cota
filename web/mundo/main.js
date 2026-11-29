@@ -626,7 +626,7 @@ function cierraPanel() {
 
 /** Lo que cambia de una estación a otra fuera de los datos: el nombre (el del
  *  panorama: Formigal o Panticosa) y los enlaces a lo que sólo existe para
- *  Baqueira (plan, modelos y travesía; ROADMAP, paso 7). Se elige en la
+ *  Baqueira (plan, webcams, modelos y travesía; ROADMAP, paso 7). Se elige en la
  *  cabecera (estacion.js). */
 function pintaEstacion(est) {
   const nombre = est.zonas[est.zona].nombre;
@@ -634,7 +634,7 @@ function pintaEstacion(est) {
   // Con un index.html viejo en la caché del navegador no existe.
   if ($('nombreEstacion')) $('nombreEstacion').textContent = nombre;
   if (!est.completa) {
-    for (const a of document.querySelectorAll('.mu-nav a[href="plan.html"], .mu-nav a[href="modelos.html"], .mu-nav a[href="travesia.html"], .mu-nav a[href="planifica.html"]')) a.hidden = true;
+    for (const a of document.querySelectorAll('.mu-nav a[href="plan.html"], .mu-nav a[href="webcams.html"], .mu-nav a[href="modelos.html"], .mu-nav a[href="travesia.html"], .mu-nav a[href="planifica.html"]')) a.hidden = true;
   }
 }
 
