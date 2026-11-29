@@ -42,6 +42,7 @@ concurrency:
 # (`verificacion`). Nada de este workflow escribe en `main`.
 permissions:
   contents: write
+  actions: read     # «¿hace poco que se actualizó?» (paso Puntualidad)
 
 jobs:
   actualiza:
@@ -51,20 +52,47 @@ jobs:
       VERCEL_ORG_ID: team_qdQh9ibnjOCtaxLhsIJQZbKp
       VERCEL_PROJECT_ID: prj_tRUthrUIo5HjDfPKMXYBvE31V4hG
     steps:
+      # El cron de GitHub llega tarde (de 2 a 5 h, medido del 21 al 29 de
+      # noviembre de 2026) y a veces no llega: las horas buenas las dispara un
+      # cron externo con workflow_dispatch (docs/PUNTUALIDAD.md). El de aquí
+      # queda de reserva: si ya hubo una actualización buena hace menos de
+      # 75 min, no repite.
+      - name: Puntualidad
+        id: puntual
+        if: github.event_name == 'schedule'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          ultima=$(gh api "repos/${{ github.repository }}/actions/workflows/prevision.yml/runs?status=success&per_page=1" \
+                   -q '.workflow_runs[0].updated_at' || true)
+          if [ -n "$ultima" ]; then
+            hace=$(( ($(date -u +%s) - $(date -u -d "$ultima" +%s)) / 60 ))
+            echo "Última actualización buena: $ultima (hace $hace min)"
+            if [ "$hace" -lt 75 ]; then
+              echo "salta=true" >> "$GITHUB_OUTPUT"
+              echo "::notice::Actualizada hace $hace min: este cron llega tarde y no repite."
+            fi
+          fi
+
       - uses: actions/checkout@v4
+        if: steps.puntual.outputs.salta != 'true'
 
       - uses: actions/setup-python@v5
+        if: steps.puntual.outputs.salta != 'true'
         with:
           python-version: "3.13"
           cache: pip
 
       - name: Dependencias
+        if: steps.puntual.outputs.salta != 'true'
         run: pip install -r requirements.txt
 
       - name: Pruebas
+        if: steps.puntual.outputs.salta != 'true'
         run: python -m unittest discover -s tests -t .
 
       - name: Ingesta, exportación y comprobación
+        if: steps.puntual.outputs.salta != 'true'
         env:
           PYTHON: python
         run: ./actualiza.sh
@@ -74,6 +102,7 @@ jobs:
       # acumulan pasadas para verificar el consenso (D-07, D-11, D-12). No
       # bloquea la publicación: si falla, la web sale igual y queda el aviso.
       - name: Archivo de verificación
+        if: steps.puntual.outputs.salta != 'true'
         continue-on-error: true
         env:
           PYTHON: python
@@ -120,7 +149,7 @@ jobs:
           fi
 
       - name: Registros de la ingesta
-        if: always()
+        if: steps.puntual.outputs.salta != 'true' && (always())
         uses: actions/upload-artifact@v4
         with:
           name: registros
@@ -128,6 +157,7 @@ jobs:
           retention-days: 7
 
       - name: Publicar en Vercel
+        if: steps.puntual.outputs.salta != 'true'
         env:
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
         run: |

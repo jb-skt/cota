@@ -219,6 +219,11 @@ meteorológico), `docs/PARTE.md` (el parte de Baqueira, preparado y sin conectar
   00Z unas dos horas antes; no antes de las 09:30 UTC, porque el ICON-EU 06Z
   termina hacia las 09:25 y se daría por publicado con sólo el paso 0.
   Si la comprobación falla no publica.
+  **El cron de GitHub llega de 2 a 5 h tarde y a veces no llega** (el
+  29-nov-2026 la web estuvo 8 h sin actualizar): las horas las dispara un
+  cron externo con `workflow_dispatch` y el de GitHub queda de reserva; si
+  hubo una actualización buena hace menos de 75 min, el paso «Puntualidad»
+  no repite. Cómo montarlo y comprobarlo: `docs/PUNTUALIDAD.md`.
 - **Plan del día** (`web/mundo/ruta.js`): búsqueda en haz subida a subida
   sobre el grafo pistas–remontes de OSM (`construccion/rutas_sol.py` →
   `web/datos/pistas_sol.json`), con sol por ladera (horizonte real del MDT05),
