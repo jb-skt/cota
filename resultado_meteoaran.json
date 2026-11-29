@@ -9,10 +9,10 @@
   "meteoaran_dentro_del_rango_de_cota_pct": 52
  },
  "contra_lo_medido": {
-  "n": 26,
-  "dias": 14,
-  "meteoaran_compatible_pct": 81,
-  "cota_compatible_pct": 85,
+  "n": 29,
+  "dias": 15,
+  "meteoaran_compatible_pct": 83,
+  "cota_compatible_pct": 86,
   "cota_dice_lluvia_donde_nevaba": 4,
   "meteoaran_dice_lluvia_donde_nevaba": 0
  },
@@ -1015,9 +1015,15 @@
   {
    "emitida": "2026-11-27",
    "fecha": "2026-11-29",
-   "observado": null,
-   "compatible_meteoaran": null,
-   "compatible_cota": null,
+   "observado": {
+    "lluvia_hasta_m": null,
+    "nieve_desde_m": 2226,
+    "estaciones": {
+     "Z6": "nieve (2226 m)"
+    }
+   },
+   "compatible_meteoaran": true,
+   "compatible_cota": true,
    "dia_de_prevision": 3,
    "meteoaran": {
     "min": 1500,
@@ -1040,9 +1046,15 @@
   {
    "emitida": "2026-11-28",
    "fecha": "2026-11-29",
-   "observado": null,
-   "compatible_meteoaran": null,
-   "compatible_cota": null,
+   "observado": {
+    "lluvia_hasta_m": null,
+    "nieve_desde_m": 2226,
+    "estaciones": {
+     "Z6": "nieve (2226 m)"
+    }
+   },
+   "compatible_meteoaran": true,
+   "compatible_cota": true,
    "dia_de_prevision": 2,
    "meteoaran": {
     "min": 1900,
@@ -1065,9 +1077,15 @@
   {
    "emitida": "2026-11-29",
    "fecha": "2026-11-29",
-   "observado": null,
-   "compatible_meteoaran": null,
-   "compatible_cota": null,
+   "observado": {
+    "lluvia_hasta_m": null,
+    "nieve_desde_m": 2226,
+    "estaciones": {
+     "Z6": "nieve (2226 m)"
+    }
+   },
+   "compatible_meteoaran": true,
+   "compatible_cota": true,
    "dia_de_prevision": 1,
    "meteoaran": {
     "min": 1900,
@@ -1089,5 +1107,5 @@
   }
  ],
  "criterio": "Diferencia = cota de nieve de COTA (isocero − 200 m en Bonaigua, mediana de 6 a 18 UTC) menos el punto medio de la de MeteoAran. Positiva: COTA la pone más alta. «Dentro del rango»: el punto medio de MeteoAran cae entre la mínima y la máxima de COTA ese día, con 100 m de margen. Mide acuerdo, no acierto: nadie observa la cota de nieve.",
- "generado_en": "2026-11-29T17:16:03Z"
+ "generado_en": "2026-11-29T19:37:36Z"
 }
