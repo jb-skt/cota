@@ -21,37 +21,39 @@ de las 09:35 ni la de las 11:40.
    desplegar. Si el externo falla, el de GitHub sigue actualizando, aunque
    tarde.
 
-## Montar el cron externo (cron-job.org, gratis)
+## El cron externo (cron-job.org, montado el 29 de noviembre de 2026)
 
-Lo hace Javier: hay que crear una cuenta y un token, y nadie más debe ver
-el token.
+En la cuenta de cron-job.org de Javier hay tres trabajos, todos con zona
+horaria **UTC** (las horas de `prevision.yml`, que explica por qué cada una):
 
-**1. Token de GitHub** (github.com → Settings → Developer settings →
-Personal access tokens → Fine-grained tokens → Generate new token):
+| Trabajo | Programación |
+|---|---|
+| COTA previsión 05:10 17:10 23:10 UTC | `10 5,17,23 * * *` |
+| COTA previsión 09:35 UTC | `35 9 * * *` |
+| COTA previsión 11:40 UTC | `40 11 * * *` |
 
-- Nombre: `cota-cron`. Caducidad: la más larga que deje (y apuntarla).
-- Repository access: *Only select repositories* → `jb-skt/cota`.
-- Permissions → Repository → **Actions: Read and write**. Nada más.
+Los tres hacen lo mismo:
 
-**2. Cinco trabajos en cron-job.org** (cuenta gratuita), uno por hora, con
-la zona horaria **UTC**: 05:10, 09:35, 11:40, 17:10 y 23:10 (las mismas que
-`prevision.yml`, que explica por qué cada una). En cada trabajo:
+- POST a `https://api.github.com/repos/jb-skt/cota/actions/workflows/prevision.yml/dispatches`
+- Cabeceras: `Accept: application/vnd.github+json`,
+  `X-GitHub-Api-Version: 2022-11-28`, `Content-Type: application/json` y
+  `Authorization: Bearer <token>`.
+- Cuerpo: `{"ref":"main"}`. GitHub responde **204** sin cuerpo.
+- Avisos por correo si falla y cuando vuelve a funcionar.
 
-- URL: `https://api.github.com/repos/jb-skt/cota/actions/workflows/prevision.yml/dispatches`
-- Método: **POST**
-- Cabeceras:
-  - `Authorization: Bearer <el token>`
-  - `Accept: application/vnd.github+json`
-  - `X-GitHub-Api-Version: 2022-11-28`
-- Cuerpo: `{"ref":"main"}`
-- Avisos: activar el correo cuando falle.
+El token es de grano fino, `cota-cron`: sólo `jb-skt/cota`, sólo
+**Actions: Read and write** (más Metadata de lectura, obligatorio).
+**Caduca el 28 de noviembre de 2027**: antes de esa fecha, generar otro y
+cambiarlo en los tres trabajos (cron-job.org avisará por correo cuando
+empiecen a fallar con 401).
 
-GitHub responde **204** sin cuerpo cuando lo acepta. «Test run» en
-cron-job.org debe dar 204 y, en segundos, aparecer una ejecución
-`workflow_dispatch` en Actions.
+Probado el mismo día: el trabajo de las 09:35, programado a las 12:36 UTC
+para la prueba, arrancó la ejecución `workflow_dispatch` en 15 s
+(«Successful (1.92 s)» en cron-job.org) y terminó bien. El «Test run» de
+cron-job.org pide una verificación anti-robots.
 
-**3. Comprobar al día siguiente**: `gh run list --limit 10` debe enseñar
-las cinco `workflow_dispatch` a su hora y, como mucho, alguna `schedule`
+**Comprobar**: `gh run list --limit 10` debe enseñar las cinco
+`workflow_dispatch` de cada día a su hora y, como mucho, alguna `schedule`
 que termina en un minuto con el aviso «este cron llega tarde y no repite».
 
 ## Coste
