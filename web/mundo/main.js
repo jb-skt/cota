@@ -634,7 +634,7 @@ function pintaEstacion(est) {
   // Con un index.html viejo en la caché del navegador no existe.
   if ($('nombreEstacion')) $('nombreEstacion').textContent = nombre;
   if (!est.completa) {
-    for (const a of document.querySelectorAll('.mu-nav a[href="plan.html"], .mu-nav a[href="webcams.html"], .mu-nav a[href="modelos.html"], .mu-nav a[href="travesia.html"], .mu-nav a[href="planifica.html"]')) a.hidden = true;
+    for (const a of document.querySelectorAll('.mu-nav a[href="plan.html"], .mu-nav a[href="webcams.html"], .mu-nav a[href="modelos.html"], .mu-nav a[href="travesia.html"]')) a.hidden = true;
   }
 }
 

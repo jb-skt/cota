@@ -59,6 +59,16 @@ meteorológico), `docs/PARTE.md` (el parte de Baqueira, preparado y sin conectar
 
 ## Estado (2026-10-15)
 
+- **Menú de seis entradas** (2026-11-30, lo pidió Javier: reducir los títulos
+  de arriba para la usabilidad). Hoy, Previsión, Plan, Webcams, Travesía y
+  Modelos. Fuera «Estación» (hacía lo mismo que el logo); «El día» pasa a
+  «Hoy»; «Planifica tu travesía» sale del menú y se llega desde Travesía (la
+  entrada «Travesía» queda marcada en las dos páginas; en escritorio, frase
+  bajo el título; en el teléfono, «Planificar una travesía hasta aquí» de cada
+  cima). Antes eran 8 y en el teléfono medían 661 px en 375 (tres escondidas);
+  ahora 347 px y caben sin recorrer la tira (`mundo.css`, padding 4 px y
+  mínimo 44 px por entrada). En escritorio a 1.024 px ya no se corta el reloj.
+
 - **Webcams** (2026-11-29, lo pidió Javier; rama `webcams`): página
   `web/webcams.html` (`mundo/webcams.js`, `mundo/webcams.css`) con las 18
   cámaras que publica baqueira.es/es/webcams, por sector de COTA (El Bosque,

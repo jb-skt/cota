@@ -511,13 +511,13 @@ async function estado(pagina) {
   else mal(`la página desborda: ${m.anchoDoc} px en una ventana de ${m.ventana}`);
   if (!m.sectores) ok('sin «Sector a sector»: el detalle de cada sector, en su panel');
   else mal('sigue la sección «Sector a sector»');
-  if (m.menu === 'Estación · El día · Plan · Previsión · Webcams · Modelos · Travesía · Planifica tu travesía') ok(`menú: ${m.menu}`);
+  if (m.menu === 'Hoy · Previsión · Plan · Webcams · Travesía · Modelos') ok(`menú: ${m.menu}`);
   else mal(`menú inesperado: ${m.menu}`);
   if (!m.demo) ok('sin escenarios de demostración en la portada');
   else mal('los escenarios de demostración siguen en la portada');
   if (!m.modelos && m.enlaceModelos) ok('«Modelos» fuera de la portada, enlazada en el menú');
   else mal('«Modelos» sigue en la portada o falta su enlace');
-  if (m.enlaces <= 8) ok(`${m.enlaces} enlaces en el menú`); else mal(`${m.enlaces} enlaces en el menú`);
+  if (m.enlaces <= 6) ok(`${m.enlaces} enlaces en el menú`); else mal(`${m.enlaces} enlaces en el menú`);
   if (m.chips === 4) ok('los cuatro sectores se ven bajo la montaña en el teléfono'); else mal(`${m.chips} sectores bajo la montaña en móvil`);
   if (!m.detalle) ok('«Pistas y remontes» ya no es una sección aparte'); else mal('sigue la sección «Pistas y remontes»');
   await movil.screenshot({ path: path.join(SALIDA, 'movil.png'), fullPage: false });

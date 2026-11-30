@@ -972,11 +972,13 @@ main:focus { outline: none; }
   .mu-cabecera > .mu-marca, .mu-cabecera__dcha { min-height: 54px; }
   .mu-nav {
     order: 3; flex-basis: calc(100% + 2 * var(--gutter)); margin: 0 calc(-1 * var(--gutter));
-    padding: 0 var(--gutter); overflow-x: auto; scrollbar-width: none; gap: 4px;
+    padding: 0 var(--gutter); overflow-x: auto; scrollbar-width: none; gap: 0;
     border-top: 1px solid #1E3B58;
   }
   .mu-nav::-webkit-scrollbar { display: none; }
-  .mu-nav a { padding: 11px 9px; font-size: 13px; }
+  /* Seis entradas: en un teléfono de 375 px caben sin recorrer la tira; cada
+     una con al menos 44 px de ancho para el dedo. */
+  .mu-nav a { padding: 11px 4px; min-width: 44px; text-align: center; font-size: 13px; }
   /* Si el menú sigue a la derecha, el borde se desvanece: se ve que hay más
      (estacion.js → bordeMenu pone data-fin al llegar al final). */
   .mu-nav:not([data-fin]) { -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 56px), transparent);
@@ -1035,6 +1037,11 @@ main:focus { outline: none; }
   .mu-notas { max-width: 78%; }
   .mu-escena__nota { font-size: 9.5px; }
   .mu-panel { left: 10px; right: 10px; width: auto; }
+}
+
+/* En el teléfono las seis entradas se reparten todo el ancho. */
+@media (max-width: 520px) {
+  .mu-nav a { flex: 1 0 auto; }
 }
 
 /* Pistas y remontes del sector (ui.js → inventario), contados como en el
