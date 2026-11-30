@@ -73,6 +73,14 @@ meteorológico), `docs/PARTE.md` (el parte de Baqueira, preparado y sin conectar
   como el parte D-05): se enlazan y se citan, sin autorización expresa ni
   entrada en `cota/registro.py`. **Javier decidió publicarla así el
   2026-11-30.** Si la estación pide otra cosa, se quita la entrada del menú.
+  **Ritmo de las imágenes, midiéndose** (desde el 2026-11-30 13:07 hasta el
+  2026-12-07 13:07, Madrid; lo pidió Javier): `medicion/webcams_ritmo.py
+  sondea` corre en el Mac (nohup + caffeinate) y apunta cada 2 min la subida
+  (Last-Modified, ETag) y la hora de toma del EXIF de cada foto fija y la
+  toma de cada panorámica en `cache/webcams_ritmo/`; `analiza --guarda`
+  escribe `datos_cota/webcams_ritmo.json`. Primera vuelta: las 14 fijas se
+  subieron a la vez (13:00) con tomas de 12:25 a 13:09; la de Snowpark tiene
+  el reloj adelantado.
 
 - **Dominio propio y SEO** (2026-11-28, lo pidió Javier: «desbancar a
   infonieve»; rama `seo-dominio`). Dominio `https://cotameteo.es` en todos los
