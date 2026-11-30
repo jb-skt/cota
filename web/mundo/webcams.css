@@ -1,0 +1,93 @@
+/* COTA · Webcams (web/webcams.html).
+   Sólo tokens del libro de marca (mundo.css :root). Libro, cap. 05: la
+   fotografía de una estación concreta va aparte y sin datos encima; el
+   nombre y la hora, debajo de la imagen, nunca sobre ella. */
+
+.wc { padding: 30px var(--gutter) 34px; max-width: calc(1240px + 2 * var(--gutter)); }
+.wc .mu-cap { margin-bottom: 8px; }
+.wc .mu-cap__tit { font-size: var(--tipo-h1); }
+
+.wc-sectores { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 16px; }
+.wc-sectores a {
+  display: inline-flex; align-items: center; min-height: 36px; padding: 0 14px;
+  border: 1px solid var(--linea); border-radius: 999px; background: var(--carta);
+  color: var(--marino); font-size: 13px; font-weight: 600; text-decoration: none;
+  transition: border-color var(--dur-corta) var(--ease-out), transform var(--dur-pulsa) var(--ease-out);
+}
+.wc-sectores a:active { transform: scale(.97); }
+@media (hover: hover) and (pointer: fine) { .wc-sectores a:hover { border-color: var(--senal); } }
+@media (pointer: coarse) { .wc-sectores a { min-height: 44px; } }
+
+.wc-cargando { color: var(--apagado); font-size: 14px; }
+
+.wc-sector { padding-top: 26px; scroll-margin-top: 72px; }
+.wc-sector + .wc-sector { margin-top: 10px; border-top: 1px solid var(--linea); }
+.wc-sector__tit {
+  margin: 0 0 14px; font-family: var(--fuente-titulo); font-weight: 300; color: var(--marino);
+  font-size: var(--tipo-h2); line-height: 1.12; letter-spacing: -.5px;
+}
+
+.wc-rejilla { display: grid; gap: 16px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); }
+
+/* ------------------------------------------------------------ una cámara */
+.wc-cam {
+  margin: 0; background: var(--carta); border: 1px solid var(--linea); border-radius: 12px;
+  overflow: hidden; min-width: 0;
+}
+.wc-cam--pano { margin-bottom: 16px; }
+
+.wc-cam__foto {
+  display: block; width: 100%; padding: 0; border: 0; background: var(--hielo); cursor: zoom-in;
+  aspect-ratio: 16 / 9; overflow: hidden;
+}
+.wc-cam__foto img { display: block; width: 100%; height: 100%; object-fit: cover; transition: transform var(--dur-panel) var(--ease-out); }
+@media (hover: hover) and (pointer: fine) { .wc-cam__foto:hover img { transform: scale(1.02); } }
+.wc-cam__foto:focus-visible { outline-offset: -3px; border-radius: 0; }
+
+/* La panorámica es una tira de 360°: se ve a su altura y se desplaza de lado. */
+.wc-cam__tira {
+  height: clamp(170px, 22vw, 256px); overflow-x: auto; overflow-y: hidden; background: var(--hielo);
+  overscroll-behavior-x: contain; scrollbar-width: thin;
+}
+.wc-cam__tira img { display: block; height: 100%; width: auto; max-width: none; }
+.wc-cam__tira:focus-visible { outline-offset: -3px; border-radius: 0; }
+
+.wc-cam__pie {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px;
+  padding: 10px 14px 11px; font-size: 13px; line-height: 1.35;
+}
+.wc-cam__nom { font-weight: 600; color: var(--marino); }
+.wc-cam__tipo, .wc-cam__hora { color: var(--acero); }
+.wc-cam__hora { font-variant-numeric: tabular-nums; }
+.wc-cam--pano .wc-boton { margin-left: auto; }
+
+.wc-cam__error { margin: 0; padding: 18px 14px; background: var(--hielo); color: var(--piedra); font-size: 13px; }
+.wc-cam--sin .wc-cam__foto, .wc-cam--sin .wc-cam__tira { display: none; }
+
+.wc-boton {
+  display: inline-flex; align-items: center; text-decoration: none;
+  border: 1px solid var(--senal); background: var(--carta); color: var(--senal);
+  font: 600 13px/1 var(--fuente-datos); padding: 9px 14px; border-radius: 8px;
+  transition: background var(--dur-corta) var(--ease-out), transform var(--dur-pulsa) var(--ease-out);
+}
+.wc-boton:active { transform: scale(.97); }
+@media (hover: hover) and (pointer: fine) { .wc-boton:hover { background: var(--hielo); } }
+@media (pointer: coarse) { .wc-boton { min-height: 44px; } }
+
+.wc-fuente { margin: 26px 0 0; font-size: 12.5px; color: var(--apagado); max-width: 70ch; }
+.wc-fuente a { color: var(--senal); }
+
+/* ------------------------------------------------------------- ampliada */
+.wc-dlg {
+  width: min(1240px, calc(100vw - 24px)); max-height: calc(100dvh - 24px);
+  padding: 0; border: 0; border-radius: 14px; background: var(--carta); color: var(--texto);
+  box-shadow: 0 24px 60px -22px rgba(7, 23, 41, .45);
+}
+.wc-dlg::backdrop { background: rgba(4, 16, 29, .72); }
+.wc-dlg[open] { display: flex; flex-direction: column; animation: wc-entra var(--dur-panel) var(--ease-out); }
+@keyframes wc-entra { from { opacity: 0; transform: scale(.98); } }
+@media (prefers-reduced-motion: reduce) { .wc-dlg[open] { animation: none; } }
+.wc-dlg__cab { display: flex; align-items: center; gap: 12px; padding: 12px 14px 12px 18px; }
+.wc-dlg__tit { margin: 0; font-size: 15px; font-weight: 600; color: var(--marino); }
+.wc-dlg__cuerpo { min-height: 0; background: var(--marino); line-height: 0; }
+.wc-dlg__img { display: block; width: 100%; height: auto; max-height: calc(100dvh - 90px); object-fit: contain; }

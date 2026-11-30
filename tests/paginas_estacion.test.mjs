@@ -53,7 +53,7 @@ test('el mapa del sitio lista las páginas públicas y no las de noindex', () =>
   const s = lee('sitemap.xml');
   const locs = [...s.matchAll(/<loc>([^<]+)<\/loc>/g)].map(m => m[1]);
   assert.equal(locs[0], `${origen}/`);
-  for (const f of ['formigal.html', 'panticosa.html', 'modelos.html', 'plan.html', 'travesia.html', 'planifica.html']) {
+  for (const f of ['formigal.html', 'panticosa.html', 'modelos.html', 'plan.html', 'webcams.html', 'travesia.html', 'planifica.html']) {
     assert.ok(locs.includes(`${origen}/${f}`), f);
   }
   for (const f of ['index.html', '404.html', 'privacidad.html']) assert.ok(!locs.includes(`${origen}/${f}`), f);
