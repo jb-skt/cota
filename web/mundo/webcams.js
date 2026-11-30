@@ -20,7 +20,8 @@
  *    política de privacidad no recoge.
  *
  * Mientras la página está a la vista se renuevan cada 10 minutos; al volver
- * a la pestaña, si ha pasado ese rato.
+ * a la pestaña, si ha pasado ese rato. La web no dice cada cuánto (lo pidió
+ * Javier el 2026-11-30).
  */
 
 const S3 = 'https://baqueira-static.s3.eu-south-2.amazonaws.com/webcams/miniaturas/';
@@ -143,11 +144,11 @@ function fallo(img) {
   const fig = img.closest('.wc-cam');
   fig.classList.add('wc-cam--sin');
   const hora = fig.querySelector('[data-hora]');
-  if (hora) hora.textContent = 'No se ha podido cargar. Se vuelve a intentar en 10 minutos.';
+  if (hora) hora.textContent = 'No se ha podido cargar. Se volverá a intentar.';
   if (!fig.querySelector('.wc-cam__error')) {
     const p = document.createElement('p');
     p.className = 'wc-cam__error';
-    p.textContent = 'No se ha podido cargar la imagen. Se vuelve a intentar en 10 minutos.';
+    p.textContent = 'No se ha podido cargar la imagen. Se volverá a intentar.';
     (fig.querySelector('.wc-cam__foto, .wc-cam__tira')).after(p);
   }
 }

@@ -67,7 +67,8 @@ meteorológico), `docs/PARTE.md` (el parte de Baqueira, preparado y sin conectar
   de la estación (fotos fijas, ~700 KB, hora impresa; el S3 no da CORS) y a
   Roundshot (cuatro panorámicas de 360°: se sigue la redirección de
   `backend.roundshot.com/cams/<id>` y la dirección trae la hora de Madrid).
-  Se renuevan cada 10 min con la página a la vista. El visor de 360° se abre
+  Se renuevan cada 10 min con la página a la vista; la web no lo dice
+  (Javier, 2026-11-30: ningún texto de cada cuánto se renuevan). El visor de 360° se abre
   en otra pestaña: en un iframe ponía su aviso de cookies de terceros.
   Son imágenes de Baqueira («todos los derechos reservados», aviso legal §5,
   como el parte D-05): se enlazan y se citan, sin autorización expresa ni
