@@ -69,9 +69,10 @@ meteorológico), `docs/PARTE.md` (el parte de Baqueira, preparado y sin conectar
   `backend.roundshot.com/cams/<id>` y la dirección trae la hora de Madrid).
   Se renuevan cada 10 min con la página a la vista. El visor de 360° se abre
   en otra pestaña: en un iframe ponía su aviso de cookies de terceros.
-  **Pendiente de Javier**: son imágenes de Baqueira («todos los derechos
-  reservados», aviso legal §5, como el parte D-05); se enlazan y se citan,
-  pero no hay autorización ni entrada en `cota/registro.py`.
+  Son imágenes de Baqueira («todos los derechos reservados», aviso legal §5,
+  como el parte D-05): se enlazan y se citan, sin autorización expresa ni
+  entrada en `cota/registro.py`. **Javier decidió publicarla así el
+  2026-11-30.** Si la estación pide otra cosa, se quita la entrada del menú.
 
 - **Dominio propio y SEO** (2026-11-28, lo pidió Javier: «desbancar a
   infonieve»; rama `seo-dominio`). Dominio `https://cotameteo.es` en todos los
