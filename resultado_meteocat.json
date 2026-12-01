@@ -1,97 +1,97 @@
 {
- "casos": 1133,
+ "casos": 1135,
  "dias": 39,
  "desde": "2026-10-22",
  "hasta": "2026-12-01",
  "suficiente_para_decidir": true,
  "global": {
   "meteocat": {
-   "n": 1133,
-   "sesgo": 1.11,
+   "n": 1135,
+   "sesgo": 1.12,
    "mae": 1.72,
    "rmse": 2.15
   },
   "cota": {
-   "n": 1133,
+   "n": 1135,
    "sesgo": 0.14,
    "mae": 1.64,
    "rmse": 2.04
   },
   "media": {
-   "n": 1133,
+   "n": 1135,
    "sesgo": 0.63,
    "mae": 1.59,
    "rmse": 1.96
   },
   "gana_meteocat": 500,
-  "gana_cota": 631
+  "gana_cota": 633
  },
  "noche": {
   "meteocat": {
-   "n": 551,
+   "n": 552,
    "sesgo": 1.2,
    "mae": 1.73,
    "rmse": 2.1
   },
   "cota": {
-   "n": 551,
+   "n": 552,
    "sesgo": 0.18,
    "mae": 1.52,
    "rmse": 1.9
   },
   "media": {
-   "n": 551,
+   "n": 552,
    "sesgo": 0.69,
    "mae": 1.53,
    "rmse": 1.86
   },
   "gana_meteocat": 211,
-  "gana_cota": 340
+  "gana_cota": 341
  },
  "dia": {
   "meteocat": {
-   "n": 582,
-   "sesgo": 1.03,
+   "n": 583,
+   "sesgo": 1.04,
    "mae": 1.71,
    "rmse": 2.19
   },
   "cota": {
-   "n": 582,
-   "sesgo": 0.1,
+   "n": 583,
+   "sesgo": 0.11,
    "mae": 1.75,
    "rmse": 2.16
   },
   "media": {
-   "n": 582,
+   "n": 583,
    "sesgo": 0.57,
    "mae": 1.64,
    "rmse": 2.06
   },
   "gana_meteocat": 289,
-  "gana_cota": 291
+  "gana_cota": 292
  },
  "por_plazo": {
   "0-24 h": {
    "meteocat": {
-    "n": 514,
-    "sesgo": 1.03,
+    "n": 516,
+    "sesgo": 1.04,
     "mae": 1.63,
-    "rmse": 2.05
+    "rmse": 2.06
    },
    "cota": {
-    "n": 514,
+    "n": 516,
     "sesgo": 0.08,
     "mae": 1.63,
-    "rmse": 2.03
+    "rmse": 2.02
    },
    "media": {
-    "n": 514,
+    "n": 516,
     "sesgo": 0.56,
     "mae": 1.53,
     "rmse": 1.9
    },
    "gana_meteocat": 245,
-   "gana_cota": 269
+   "gana_cota": 271
   },
   "24-48 h": {
    "meteocat": {
@@ -138,7 +138,7 @@
    "gana_cota": 61
   }
  },
- "generado_en": "2026-12-01T17:17:11Z",
+ "generado_en": "2026-12-01T23:16:04Z",
  "municipio": "252430",
  "estacion": "YN",
  "nota": "Temperatura de Meteocat sin alterar; COTA, el consenso publicado bajada a la cota de YN. Datos de Meteocat: sólo uso interno, no se publican desde aquí."
