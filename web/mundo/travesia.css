@@ -130,6 +130,7 @@
 
 .tr-pie { margin-top: 26px; font-size: 12px; color: var(--acero); border-top: 1px solid var(--linea); padding-top: 12px; }
 .tr-pie p { margin: 4px 0; }
+.tr-pie a { color: var(--senal); }
 
 /* Itinerarios: libro de marca, «itinerario no confirmado = línea ámbar
    discontinua». El elegido, continuo y más grueso. */

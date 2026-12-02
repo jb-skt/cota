@@ -958,6 +958,8 @@ main:focus { outline: none; }
 }
 .mu-pie p { margin: 0 0 6px; }
 .mu-pie__legal { color: #6D879A; }
+.mu-pie a { text-decoration: underline; text-underline-offset: 2px; }
+.mu-pie a:hover { color: #fff; }
 
 /* Las secciones de la navegación: entre 1.000 y 1.280 px no caben con el
    lema, así que cede él. */

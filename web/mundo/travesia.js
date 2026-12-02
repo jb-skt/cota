@@ -894,7 +894,8 @@ function pintaPie() {
   const m = st.tr.metodo;
   $('pie').innerHTML = `<p><b>Piloto.</b> Cimas elegidas por COTA entre las de OpenStreetMap; caras calculadas sobre el relieve.</p>
     <p>Montaña: ${esc(m.montana)}. Caras: ${esc(m.caras)}. Sol: ${esc(m.sol)}. Pendientes: ${esc(m.pendientes)} (colores habituales de los mapas de aludes; no están en el libro de marca).</p>
-    <p>${st.tr.fuentes.map(f => esc(sinPunto(f).replace(' — ', ', '))).join('. ')}. Tiempo: motor COTA (GFS, IFS e ICON-EU)${st.prev ? `, generado ${esc(st.prev.generado_en)}` : ''}.</p>`;
+    <p>${st.tr.fuentes.map(f => esc(sinPunto(f).replace(' — ', ', '))).join('. ')}. Tiempo: motor COTA (GFS, IFS e ICON-EU)${st.prev ? `, generado ${esc(st.prev.generado_en)}` : ''}.</p>
+    <p><a href="/privacidad.html">Política de privacidad</a>.</p>`;
 }
 
 inicia();

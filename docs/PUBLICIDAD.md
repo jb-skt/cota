@@ -22,9 +22,9 @@ Javier con sus datos.
   botón «No consentir» en todos los países, porque la AEPD pide que rechazar
   sea tan fácil como aceptar.
 - Anuncios automáticos **desactivados** (paso 7).
-- **Pendiente de Javier:** `web/privacidad.html` sigue con el nombre del
-  responsable y el correo de contacto sin rellenar, lleva `noindex` y no
-  está enlazada desde el pie. El mensaje de consentimiento ya enlaza a ella.
+- Política de privacidad completa (responsable Javier García, contacto
+  cotameteo@gmail.com), indexable, en el mapa del sitio y enlazada desde el
+  pie de todas las páginas.
 
 ## Google Ads no, AdSense sí
 
