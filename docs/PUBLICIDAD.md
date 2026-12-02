@@ -14,6 +14,17 @@ Javier con sus datos.
   `google-adsense-account` de `web/index.html` llevan el ID nuevo.
 - Los `BLOQUES` siguen en `null`: hasta que AdSense apruebe el sitio no hay
   bloques que crear, y los huecos siguen ocultos.
+- Sitio **verificado** con la metaetiqueta y **revisión solicitada** el 2 de
+  diciembre (estado «Preparando»). Cuando AdSense lo apruebe, siguen los
+  pasos 6 y 8 de abajo.
+- Mensaje de consentimiento RGPD **publicado** (paso 5): idioma por defecto
+  español, nombre «COTA», enlace a `https://cotameteo.es/privacidad.html` y
+  botón «No consentir» en todos los países, porque la AEPD pide que rechazar
+  sea tan fácil como aceptar.
+- Anuncios automáticos **desactivados** (paso 7).
+- **Pendiente de Javier:** `web/privacidad.html` sigue con el nombre del
+  responsable y el correo de contacto sin rellenar, lleva `noindex` y no
+  está enlazada desde el pie. El mensaje de consentimiento ya enlaza a ella.
 
 ## Google Ads no, AdSense sí
 
