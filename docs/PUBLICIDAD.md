@@ -4,6 +4,17 @@ Preparado el 14 de noviembre de 2026, a petición de Javier. La web ya tiene
 los huecos y el código; falta la cuenta de AdSense, que sólo puede abrir
 Javier con sus datos.
 
+## Estado de la cuenta (2 de diciembre de 2026)
+
+- Cuenta nueva de AdSense, abierta por Javier con su otro correo: **ID de
+  editor `pub-7650511227252633`**, con cotameteo.es dado de alta y los datos
+  de pago completos. La cuenta antigua (`pub-3878334570711786`, la de
+  AdSense para YouTube) tiene una retención de pagos y no se usa en COTA.
+- `CLIENTE` en `web/mundo/publicidad.js`, `web/ads.txt` y la metaetiqueta
+  `google-adsense-account` de `web/index.html` llevan el ID nuevo.
+- Los `BLOQUES` siguen en `null`: hasta que AdSense apruebe el sitio no hay
+  bloques que crear, y los huecos siguen ocultos.
+
 ## Google Ads no, AdSense sí
 
 - **Google Ads** es para **anunciarse**: se paga para que COTA salga en

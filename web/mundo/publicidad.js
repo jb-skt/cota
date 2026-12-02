@@ -23,7 +23,7 @@
 
 // El identificador de editor de AdSense: «ca-pub-» y 16 cifras. Lo da
 // AdSense → Cuenta → Información de la cuenta. No es secreto: va en la página.
-export const CLIENTE = null;
+export const CLIENTE = 'ca-pub-7650511227252633';
 
 // Un bloque de anuncio por hueco: el número de «data-ad-slot» que da AdSense
 // al crear el bloque (Anuncios → Por bloque de anuncios → Display). Un hueco
