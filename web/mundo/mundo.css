@@ -1130,34 +1130,6 @@ main:focus { outline: none; }
 .pv-franja--buena, .pv-franja--regular, .pv-franja--mala { background: var(--carta); border-color: var(--linea); }
 .pv-chip--fac { background: none; display: inline-flex; align-items: center; }
 
-/* ===================================================== textos (marketing)
-   Mensaje principal: una franja, hasta que se usa o se cierra. En el
-   teléfono sólo el lema y las dos acciones: no desplaza el mapa. */
-.mu-bienvenida {
-  flex: none; position: relative; display: flex; align-items: center; gap: 6px 18px; flex-wrap: wrap;
-  padding: 10px 56px 10px var(--gutter); background: var(--hielo); border-bottom: 1px solid var(--linea);
-}
-.mu-bienvenida p { margin: 0; }
-.mu-bienvenida__tit { font-family: var(--fuente-titulo); font-weight: 400; font-size: 19px; color: var(--marino); letter-spacing: -.2px; }
-.mu-bienvenida__sub { font-size: 13.5px; color: var(--piedra); max-width: 62ch; }
-.mu-bienvenida__cta { display: flex; gap: 8px; margin-left: auto !important; }
-.mu-bienvenida__b, .mu-bienvenida__b2 {
-  display: inline-flex; align-items: center; min-height: 40px; padding: 0 14px; border-radius: 9px;
-  font-size: 13px; font-weight: 650;
-}
-.mu-bienvenida__b { background: var(--marino); color: #fff; }
-.mu-bienvenida__b2 { color: var(--senal-texto, #1558C4); border: 1px solid #C9D9EA; background: #fff; }
-.mu-bienvenida__x { position: absolute; right: 10px; top: 50%; transform: translateY(-50%); }
-@media (max-width: 999px) {
-  /* Una sola fila: lema, la acción principal y cerrar. */
-  .mu-bienvenida { padding: 4px 52px 4px 12px; gap: 8px; flex-wrap: nowrap; }
-  .mu-bienvenida__sub, .mu-bienvenida__b2 { display: none !important; }
-  .mu-bienvenida__tit { font-size: 15px; flex: 1; min-width: 0; line-height: 1.2; }
-  .mu-bienvenida__cta { margin-left: 0 !important; flex: none; }
-  .mu-bienvenida__b { min-height: 44px; font-size: 12.5px; padding: 0 10px; }
-}
-@media (pointer: coarse) { .mu-bienvenida__b, .mu-bienvenida__b2 { min-height: 48px; } }
-
 /* ============================================================ Plan del día
    (plan.html). Primero lo que eliges, en una tarjeta con una fila por
    pregunta (etiqueta a la izquierda, controles alineados en una columna);
