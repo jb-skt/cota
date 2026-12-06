@@ -4,24 +4,27 @@ Preparado el 14 de noviembre de 2026, a petición de Javier. La web ya tiene
 los huecos y el código; falta la cuenta de AdSense, que sólo puede abrir
 Javier con sus datos.
 
-## Estado de la cuenta (2 de diciembre de 2026)
+## Estado de la cuenta (6 de diciembre de 2026)
 
-- Cuenta nueva de AdSense, abierta por Javier con su otro correo: **ID de
-  editor `pub-7650511227252633`**, con cotameteo.es dado de alta y los datos
-  de pago completos. La cuenta antigua (`pub-3878334570711786`, la de
-  AdSense para YouTube) tiene una retención de pagos y no se usa en COTA.
+- COTA pasa a la cuenta principal de Javier: **ID de editor
+  `pub-3878334570711786`**, la misma de AdSense para YouTube. Javier eliminó
+  la cuenta que se abrió el 2 de diciembre con su otro correo
+  (`pub-7650511227252633`). La retención de pagos que tenía la principal ya
+  no aparece en Pagos → AdSense (España) el 6 de diciembre.
 - `CLIENTE` en `web/mundo/publicidad.js`, `web/ads.txt` y la metaetiqueta
-  `google-adsense-account` de `web/index.html` llevan el ID nuevo.
+  `google-adsense-account` de `web/index.html` llevan el ID de la cuenta
+  principal.
 - Los `BLOQUES` siguen en `null`: hasta que AdSense apruebe el sitio no hay
   bloques que crear, y los huecos siguen ocultos.
-- Sitio **verificado** con la metaetiqueta y **revisión solicitada** el 2 de
-  diciembre (estado «Preparando»). Cuando AdSense lo apruebe, siguen los
-  pasos 6 y 8 de abajo.
-- Mensaje de consentimiento RGPD **publicado** (paso 5): idioma por defecto
-  español, nombre «COTA», enlace a `https://cotameteo.es/privacidad.html` y
-  botón «No consentir» en todos los países, porque la AEPD pide que rechazar
-  sea tan fácil como aceptar.
-- Anuncios automáticos **desactivados** (paso 7).
+- cotameteo.es dado de alta el 6 de diciembre («Debe revisarse»). Falta
+  publicar el ID nuevo, verificar con la metaetiqueta y pedir la revisión.
+  Cuando AdSense lo apruebe, siguen los pasos 6 y 8 de abajo.
+- El mensaje de consentimiento RGPD (paso 5) y los anuncios automáticos
+  apagados (paso 7) se configuraron en la cuenta eliminada: **hay que
+  repetirlos en esta**. El mensaje llevaba español por defecto, nombre
+  «COTA», enlace a `https://cotameteo.es/privacidad.html` y botón «No
+  consentir» en todos los países, porque la AEPD pide que rechazar sea tan
+  fácil como aceptar.
 - Política de privacidad completa (responsable Javier García, contacto
   cotameteo@gmail.com), indexable, en el mapa del sitio y enlazada desde el
   pie de todas las páginas.
