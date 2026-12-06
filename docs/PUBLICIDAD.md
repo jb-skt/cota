@@ -19,9 +19,9 @@ Javier con sus datos.
 - Sitio **verificado** con la metaetiqueta y **revisión solicitada** el 6 de
   diciembre (estado «Preparando»). Cuando AdSense lo apruebe, siguen los
   pasos 6 y 8 de abajo.
-- Anuncios automáticos **desactivados** (paso 7), comprobado el 6 de
-  diciembre. La «Optimización automática» está **activada**: falta decidir si
-  se apaga.
+- Anuncios automáticos (paso 7) y «Optimización automática»
+  **desactivados** el 6 de diciembre, para que Google no pruebe anuncios
+  fuera de los cuatro huecos.
 - Mensaje de consentimiento RGPD **publicado** (paso 5) el 6 de diciembre.
   Google había creado uno por defecto, en inglés y sin «No consentir»; se
   ajustó: idioma por defecto español, nombre «COTA», enlace a
