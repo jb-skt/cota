@@ -16,15 +16,19 @@ Javier con sus datos.
   principal.
 - Los `BLOQUES` siguen en `null`: hasta que AdSense apruebe el sitio no hay
   bloques que crear, y los huecos siguen ocultos.
-- cotameteo.es dado de alta el 6 de diciembre («Debe revisarse»). Falta
-  publicar el ID nuevo, verificar con la metaetiqueta y pedir la revisión.
-  Cuando AdSense lo apruebe, siguen los pasos 6 y 8 de abajo.
-- El mensaje de consentimiento RGPD (paso 5) y los anuncios automáticos
-  apagados (paso 7) se configuraron en la cuenta eliminada: **hay que
-  repetirlos en esta**. El mensaje llevaba español por defecto, nombre
-  «COTA», enlace a `https://cotameteo.es/privacidad.html` y botón «No
-  consentir» en todos los países, porque la AEPD pide que rechazar sea tan
-  fácil como aceptar.
+- Sitio **verificado** con la metaetiqueta y **revisión solicitada** el 6 de
+  diciembre (estado «Preparando»). Cuando AdSense lo apruebe, siguen los
+  pasos 6 y 8 de abajo.
+- Anuncios automáticos **desactivados** (paso 7), comprobado el 6 de
+  diciembre. La «Optimización automática» está **activada**: falta decidir si
+  se apaga.
+- Mensaje de consentimiento RGPD **publicado** (paso 5) el 6 de diciembre.
+  Google había creado uno por defecto, en inglés y sin «No consentir»; se
+  ajustó: idioma por defecto español, nombre «COTA», enlace a
+  `https://cotameteo.es/privacidad.html` y botón «No consentir» en todos los
+  países, porque la AEPD pide que rechazar sea tan fácil como aceptar.
+  «Optimizar mensaje de solicitud de consentimiento» sigue activado, como
+  viene por defecto.
 - Política de privacidad completa (responsable Javier García, contacto
   cotameteo@gmail.com), indexable, en el mapa del sitio y enlazada desde el
   pie de todas las páginas.
