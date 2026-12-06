@@ -27,8 +27,11 @@ Javier con sus datos.
   ajustó: idioma por defecto español, nombre «COTA», enlace a
   `https://cotameteo.es/privacidad.html` y botón «No consentir» en todos los
   países, porque la AEPD pide que rechazar sea tan fácil como aceptar.
-  «Optimizar mensaje de solicitud de consentimiento» sigue activado, como
-  viene por defecto.
+  Javier lo quiere **lo más pequeño posible**: todos los textos a 0,85em (el
+  mínimo de AdSense; el cuerpo no baja más) y «Optimizar mensaje de solicitud
+  de consentimiento» activado, porque es lo que permite a Google enseñar a
+  parte de los visitantes una nota pequeña que no bloquea la página. No se
+  puede fijar esa nota para todos: si se desactiva, sale siempre el grande.
 - Política de privacidad completa (responsable Javier García, contacto
   cotameteo@gmail.com), indexable, en el mapa del sitio y enlazada desde el
   pie de todas las páginas.
