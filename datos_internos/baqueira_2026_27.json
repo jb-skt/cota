@@ -1,0 +1,525 @@
+{
+ "nota": "Cambios de la temporada 2026-27 que OpenStreetMap aún no tiene (consultado el 2026-12-07). Los aplica construccion/pistas_geojson.py sobre los ficheros de OSM. Cada añadido se salta solo si OSM ya trae una vía con ese nombre (y, si sustituye a otra, cuando la de OSM sea la nueva: ver «hasta_osm»). precision_m: error estimado del trazado. Cifras oficiales: nota de prensa de la estación del 2026-11-05 (nevasport.com/noticias/art/71544) y 71653 (cintas).",
+ "temporada": "2026-27",
+ "consultado": "2026-12-07",
+ "quitar_remontes": {
+  "157676936": "TQ Rabadà, desmontado el 2026-04-07",
+  "259939620": "CT Carreretes 1, trasladada",
+  "259939621": "CT Carreretes 2, trasladada",
+  "259939622": "CT Bosque antigua",
+  "149658913": "TSD Mirador de 1990, sustituido"
+ },
+ "quitar_pistas": {
+  "329167888": "Rabadá BIS y baby: zona de debutantes reubicada",
+  "333578939": "Lebre (trazado anterior): repartida entre Lebre y Chicòia"
+ },
+ "renombrar": {
+  "259942652": "CT Era Escaleta 1",
+  "995851440": "TQ Pla de Beret",
+  "1582434215": "Teso dera Mina"
+ },
+ "dificultad": {
+  "333573679": [
+   "freeride",
+   "Pasarells pasa a itinerario"
+  ],
+  "334579738": [
+   "freeride",
+   "Garia pasa a itinerario"
+  ],
+  "334579732": [
+   "freeride",
+   "Orri de Tredòs pasa a itinerario"
+  ],
+  "1582457357": [
+   "freeride",
+   "Orri de Tredòs pasa a itinerario"
+  ]
+ },
+ "remontes": [
+  {
+   "nombre": "TSD Mirador",
+   "subtipo": "chair_lift",
+   "plazas": 6,
+   "hasta_osm": "aerialway:occupancy=6",
+   "precision_m": 20,
+   "oficial": {
+    "largo_m": 2441,
+    "desnivel_m": 620,
+    "llegada_m": 2469
+   },
+   "fuente": "Plano del proyecto publicado en nevasport.com/noticias/art/69808, georreferenciado con el Mirador anterior (OSM); llegada contrastada en sus dos planos (6 m) y base ajustada a la longitud oficial. Las dos estaciones se ven en Sentinel-2 del 2026-09-21.",
+   "coordenadas": [
+    [
+     0.94704,
+     42.699645
+    ],
+    [
+     0.949285,
+     42.699016
+    ],
+    [
+     0.95153,
+     42.698388
+    ],
+    [
+     0.953775,
+     42.697759
+    ],
+    [
+     0.95602,
+     42.697131
+    ],
+    [
+     0.958265,
+     42.696503
+    ],
+    [
+     0.96051,
+     42.695874
+    ],
+    [
+     0.962755,
+     42.695245
+    ],
+    [
+     0.965,
+     42.694617
+    ],
+    [
+     0.967245,
+     42.693989
+    ],
+    [
+     0.96949,
+     42.69336
+    ],
+    [
+     0.971735,
+     42.692732
+    ],
+    [
+     0.973979,
+     42.692103
+    ]
+   ]
+  },
+  {
+   "nombre": "CT Rabadà",
+   "subtipo": "magic_carpet",
+   "precision_m": 12,
+   "oficial": {
+    "largo_m": 161
+   },
+   "fuente": "Sentinel-2 (Copernicus), 2026-09-21 frente a 2025-09/10: movimiento de tierras visible",
+   "coordenadas": [
+    [
+     0.947068,
+     42.70032
+    ],
+    [
+     0.948646,
+     42.699465
+    ]
+   ]
+  },
+  {
+   "nombre": "CT Pastors",
+   "subtipo": "magic_carpet",
+   "precision_m": 12,
+   "oficial": {
+    "largo_m": 151
+   },
+   "fuente": "Sentinel-2 (Copernicus), 2026-09-21 frente a 2025-09/10: movimiento de tierras visible",
+   "coordenadas": [
+    [
+     0.948746,
+     42.699395
+    ],
+    [
+     0.950203,
+     42.698521
+    ]
+   ]
+  },
+  {
+   "nombre": "CT Bosque",
+   "subtipo": "magic_carpet",
+   "precision_m": 12,
+   "oficial": {
+    "largo_m": 119
+   },
+   "fuente": "Sentinel-2 (Copernicus), 2026-09-21 frente a 2025-09/10: movimiento de tierras visible",
+   "coordenadas": [
+    [
+     0.946286,
+     42.69846
+    ],
+    [
+     0.946117,
+     42.699519
+    ]
+   ]
+  },
+  {
+   "nombre": "CT Era Escaleta 2",
+   "subtipo": "magic_carpet",
+   "precision_m": 40,
+   "fuente": "plano de pistas 2026-27 de la estación (posición y conexiones); Sentinel-2 (Copernicus), 2026-09-21 frente a 2025-09/10: movimiento de tierras visible",
+   "coordenadas": [
+    [
+     0.967911,
+     42.727545
+    ],
+    [
+     0.968801,
+     42.727587
+    ]
+   ]
+  }
+ ],
+ "pistas": [
+  {
+   "nombre": "Chicòia",
+   "dificultad": "intermediate",
+   "precision_m": 15,
+   "oficial": {
+    "largo_m": 557
+   },
+   "fuente": "Tramo bajo de la antigua Lebre de OSM (way/333578939): 557 m desde Dera Cascada acaban donde Sentinel-2 enseña la bifurcación; plano de pistas 2026-27 de la estación (posición y conexiones)",
+   "coordenadas": [
+    [
+     0.954302,
+     42.7009259
+    ],
+    [
+     0.954066,
+     42.7011152
+    ],
+    [
+     0.9539373,
+     42.7012413
+    ],
+    [
+     0.9538192,
+     42.7012807
+    ],
+    [
+     0.9535939,
+     42.7013832
+    ],
+    [
+     0.9534116,
+     42.7015803
+    ],
+    [
+     0.9532399,
+     42.7017223
+    ],
+    [
+     0.9531111,
+     42.7019233
+    ],
+    [
+     0.9529556,
+     42.7019824
+    ],
+    [
+     0.9526659,
+     42.7020258
+    ],
+    [
+     0.9523923,
+     42.702085
+    ],
+    [
+     0.9522314,
+     42.7021796
+    ],
+    [
+     0.9520383,
+     42.7023609
+    ],
+    [
+     0.951931,
+     42.7025028
+    ],
+    [
+     0.9517271,
+     42.7025974
+    ],
+    [
+     0.9514053,
+     42.7027236
+    ],
+    [
+     0.9510727,
+     42.7028024
+    ],
+    [
+     0.9505899,
+     42.7029365
+    ],
+    [
+     0.9502036,
+     42.7030705
+    ],
+    [
+     0.9499354,
+     42.7031809
+    ],
+    [
+     0.9496672,
+     42.7032834
+    ],
+    [
+     0.9494204,
+     42.7034095
+    ],
+    [
+     0.9491307,
+     42.703512
+    ],
+    [
+     0.9488411,
+     42.7036382
+    ],
+    [
+     0.9487143,
+     42.7036683
+    ]
+   ]
+  },
+  {
+   "nombre": "Lebre",
+   "dificultad": "easy",
+   "precision_m": 30,
+   "fuente": "Tramo alto de la antigua Lebre de OSM; curva de abajo en Sentinel-2 (obra de 2025); final hasta Dera Cascada según el plano de pistas 2026-27 de la estación (posición y conexiones)",
+   "coordenadas": [
+    [
+     0.9567208,
+     42.699372
+    ],
+    [
+     0.9563083,
+     42.6997353
+    ],
+    [
+     0.9560508,
+     42.6999876
+    ],
+    [
+     0.955847,
+     42.7001453
+    ],
+    [
+     0.9556324,
+     42.7003267
+    ],
+    [
+     0.9554929,
+     42.7004765
+    ],
+    [
+     0.955332,
+     42.7005632
+    ],
+    [
+     0.9550745,
+     42.7006421
+    ],
+    [
+     0.9548492,
+     42.7006815
+    ],
+    [
+     0.9544737,
+     42.7008234
+    ],
+    [
+     0.9543,
+     42.700926
+    ],
+    [
+     0.953575,
+     42.701048
+    ],
+    [
+     0.953471,
+     42.701245
+    ],
+    [
+     0.954051,
+     42.701435
+    ],
+    [
+     0.954445,
+     42.701712
+    ],
+    [
+     0.954401,
+     42.701937
+    ],
+    [
+     0.953909,
+     42.702045
+    ],
+    [
+     0.953107,
+     42.701923
+    ],
+    [
+     0.952394,
+     42.702081
+    ],
+    [
+     0.952066,
+     42.70239
+    ],
+    [
+     0.952536,
+     42.702939
+    ],
+    [
+     0.953133,
+     42.703355
+    ],
+    [
+     0.953337,
+     42.703854
+    ],
+    [
+     0.953178,
+     42.704598
+    ]
+   ]
+  },
+  {
+   "nombre": "Parpalhòla",
+   "dificultad": "intermediate",
+   "precision_m": 30,
+   "oficial": {
+    "largo_m": 430
+   },
+   "fuente": "plano de pistas 2026-27 de la estación (posición y conexiones); Sentinel-2 (Copernicus), 2026-09-21 frente a 2025-09/10: movimiento de tierras visible",
+   "coordenadas": [
+    [
+     0.958697,
+     42.700483
+    ],
+    [
+     0.958348,
+     42.700701
+    ],
+    [
+     0.957977,
+     42.700857
+    ],
+    [
+     0.957364,
+     42.700936
+    ],
+    [
+     0.956808,
+     42.701124
+    ],
+    [
+     0.956251,
+     42.701366
+    ],
+    [
+     0.955633,
+     42.70159
+    ],
+    [
+     0.955078,
+     42.70176
+    ],
+    [
+     0.954587,
+     42.70185
+    ],
+    [
+     0.954494,
+     42.701713
+    ]
+   ]
+  },
+  {
+   "nombre": "Rabadà",
+   "dificultad": "novice",
+   "precision_m": 30,
+   "fuente": "plano de pistas 2026-27 de la estación (posición y conexiones): baja junto a la cinta Rabadà",
+   "coordenadas": [
+    [
+     0.948802,
+     42.699558
+    ],
+    [
+     0.947993,
+     42.700021
+    ],
+    [
+     0.947248,
+     42.700413
+    ]
+   ]
+  },
+  {
+   "nombre": "Pastors",
+   "dificultad": "novice",
+   "precision_m": 30,
+   "fuente": "plano de pistas 2026-27 de la estación (posición y conexiones): baja junto a la cinta Pastors",
+   "coordenadas": [
+    [
+     0.950358,
+     42.69865
+    ],
+    [
+     0.94961,
+     42.699122
+    ],
+    [
+     0.948802,
+     42.699558
+    ]
+   ]
+  },
+  {
+   "nombre": "Gireta",
+   "dificultad": "novice",
+   "precision_m": 40,
+   "fuente": "plano de pistas 2026-27 de la estación (posición y conexiones): baja al sur del telesquí Pla de Beret",
+   "coordenadas": [
+    [
+     0.969756,
+     42.727884
+    ],
+    [
+     0.969065,
+     42.727727
+    ],
+    [
+     0.968457,
+     42.727653
+    ],
+    [
+     0.967723,
+     42.727676
+    ],
+    [
+     0.967107,
+     42.727836
+    ],
+    [
+     0.966466,
+     42.728041
+    ]
+   ]
+  }
+ ],
+ "por_confirmar": [
+  "CT Carreretes sigue en la lista de remontes de la estación, pero su plano no la dibuja: no se pinta.",
+  "Mirador, Salida Cara Norte y Vista Ruda se han remodelado sobre su mismo recorrido: se deja el trazado de OSM."
+ ]
+}

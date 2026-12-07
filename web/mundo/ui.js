@@ -514,6 +514,10 @@ function inventario(s, pano, op) {
   };
   const cifra = g => `${g.abiertos == null ? '–' : g.abiertos}/${g.total}`;
   const pisadas = ps?.vig.apertura && ps.pistas?.pisadas != null ? `${ps.pistas.pisadas} de ${ps.pistas.abiertos} pistas abiertas, pisadas. ` : '';
+  // Lo estrenado esta temporada que OSM aún no tiene (pistas_geojson.py).
+  const nuevos = [...pano.remontes, ...pano.pistas].filter(x => x.aprox && x.sector === s.id).map(x => x.nombre);
+  const aprox = nuevos.length
+    ? ` Trazado aproximado, según el plano de la estación e imágenes de satélite: ${esc([...new Set(nuevos)].join(', ').replace(/, ([^,]*)$/, ' y $1'))}.` : '';
   const pie = ps
     ? `${pisadas}${esc(ps.vig.texto)} Nombres, dificultad y estado son los de la estación${
         ps.sinTrazado ? `; ${ps.sinTrazado} sin trazado en OpenStreetMap, que no se dibujan ni entran en el plan` : ''}.`
@@ -534,7 +538,7 @@ function inventario(s, pano, op) {
     <p class="mu-inv__ley" aria-hidden="true">${(hayApertura
       ? [['si', 'Abierto o pisada'], ['no', 'Cerrado o sin pisar'], ['medio', 'En espera o en parte'], ['nada', 'Sin datos']]
       : [['nada', 'Sin datos']]).map(([c, t]) => `<span>${marca(c, t)}${t}</span>`).join('')}</p>
-    <p class="mu-cota__ref">${pie}</p>
+    <p class="mu-cota__ref">${pie}${aprox}</p>
   </section>`;
 }
 

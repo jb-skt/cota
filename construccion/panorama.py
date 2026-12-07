@@ -149,6 +149,11 @@ def _densifica(coords, paso_m=10.0):
     return salida
 
 
+def _aprox(f) -> dict:
+    """Trazado que no es de OSM (pistas_geojson.py → NOVEDADES): la web lo dice."""
+    return {"aprox": True} if f["properties"].get("aprox") else {}
+
+
 def mide_encuadre(remontes, pistas, proyecta, visible, vs, us, alto_img, relieve_px):
     """Cuánto tapa el relieve a lo que el esquiador busca, con este encuadre.
 
@@ -571,6 +576,7 @@ def main():
                      int(round(float(z[i_cima])))],
             "base_ll": [round(c[i_base][0], 5), round(c[i_base][1], 5)],
             "cima_ll": [round(c[i_cima][0], 5), round(c[i_cima][1], 5)],
+            **_aprox(f),
         })
     print(f"Remontes proyectados: {len(sal_remontes)} de {len(remontes)}")
 
@@ -585,7 +591,7 @@ def main():
         lat_m = float(np.mean([p[1] for p in c]))
         sal_pistas.append({"osm": k_osm, "nombre": f["properties"]["nombre"],
                            "dificultad": f["properties"]["dificultad"],
-                           "sector": sector_de(lon_m, lat_m), "l": segs})
+                           "sector": sector_de(lon_m, lat_m), "l": segs, **_aprox(f)})
     print(f"Pistas proyectadas: {len(sal_pistas)} de {len(pistas)}")
 
     if "--medir" in sys.argv:

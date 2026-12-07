@@ -4,13 +4,14 @@
     "pla de baqueira 1": ["Pla de Baqueira Azul"],
     "pla de baqueira 2": ["Pla de Baqueira"],
     "salida cara nord": ["Sortida Cara Nord"],
-    "rabada": ["Rabadá BIS;Rabadá baby"],
+    "torn de baciver": ["Torn de Baciver 1"],
     "pales der arias": ["Pales der Arias 1"],
     "audi ski kronos": ["AUDI Ski chrono"],
     "cresta de bonaigua": ["Cresta de la Bonaigua"]
   },
   "remontes": {
-    "tcd cap del port": []
+    "tcd cap del port": [],
+    "tq fernandez ochoa": ["TQ Fdez. Ochoa"]
   },
   "aparcamientos": {
     "parking 1500": "baqueira",
@@ -26,11 +27,10 @@
       "ta baciver": "¿Es «Ta TQ Baciver» de OSM?",
       "stadium fdez ochoa": "¿Es «Slalom Beret» de OSM?",
       "funpark": "¿Es el «Snowpark» que OSM pone en Baciver?",
-      "lebre 2": "OSM no tiene una segunda Lebre."
+      "lebre 2": "Ya no está en la lista de la estación (2026-12-07)."
     },
     "remontes": {
-      "tq fernandez ochoa": "¿Es el «TQ Stadium» de OSM (Beret, 1.844–2.228 m)?",
-      "tq pla de beret": "¿Es el «Telesquí Beret» de OSM (Beret, 1.838–1.875 m)?"
+      "ct carreretes": "Sigue en la lista de la estación, pero su plano 2026-27 no la dibuja."
     }
   }
 }
