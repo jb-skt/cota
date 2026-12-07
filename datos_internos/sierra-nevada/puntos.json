@@ -1,0 +1,460 @@
+{
+ "estacion": "sierra-nevada",
+ "fuente_coordenadas": "OpenStreetMap (ODbL), estaciones de remonte",
+ "fuente_altitud": "IGN MDT05 (CC BY 4.0), muestreado en el nodo de la estación",
+ "fuente_sectores": "Zonas del parte de la estación (sierranevada.es, 2026-12-07); reparto de remontes de COTA (construccion/estacion_sierra_nevada.py → SECTOR_DE)",
+ "criterio": "alta = la llegada más alta del sector; baja = la base más baja; media = la estación más cercana al punto medio",
+ "fuera": [
+  "way/251023073 Alfombra Maitena",
+  "way/259250345 Alfombra Mirlo Blanco (actividades)"
+ ],
+ "sectores": [
+  {
+   "id": "laguna",
+   "nombre": "Laguna",
+   "remontes": 2,
+   "cotas": {
+    "alta": {
+     "lat": 37.05499,
+     "lon": -3.36856,
+     "m": 3301,
+     "ref": "Telesilla Laguna · llegada",
+     "osm": "way/147147438"
+    },
+    "media": {
+     "lat": 37.06532,
+     "lon": -3.39216,
+     "m": 2860,
+     "ref": "Telesilla Dílar · llegada",
+     "osm": "way/147148042"
+    },
+    "baja": {
+     "lat": 37.05895,
+     "lon": -3.39379,
+     "m": 2604,
+     "ref": "Telesilla Dílar · base",
+     "osm": "way/147148042"
+    }
+   }
+  },
+  {
+   "id": "dilar",
+   "nombre": "Loma Dílar",
+   "remontes": 6,
+   "cotas": {
+    "alta": {
+     "lat": 37.06586,
+     "lon": -3.3924,
+     "m": 2856,
+     "ref": "Telesilla Emilio Reyes · llegada",
+     "osm": "way/147065683"
+    },
+    "media": {
+     "lat": 37.07464,
+     "lon": -3.39479,
+     "m": 2605,
+     "ref": "Telesilla Montebajo · base",
+     "osm": "way/251023018"
+    },
+    "baja": {
+     "lat": 37.08674,
+     "lon": -3.40197,
+     "m": 2310,
+     "ref": "Telesquí El Puente I · base",
+     "osm": "way/1590808341"
+    }
+   }
+  },
+  {
+   "id": "borreguiles",
+   "nombre": "Borreguiles",
+   "remontes": 3,
+   "cotas": {
+    "alta": {
+     "lat": 37.06304,
+     "lon": -3.37829,
+     "m": 2915,
+     "ref": "Telesilla Alhambra · llegada",
+     "osm": "way/140608505"
+    },
+    "media": {
+     "lat": 37.06488,
+     "lon": -3.38701,
+     "m": 2801,
+     "ref": "Telesilla Emile Allais · llegada",
+     "osm": "way/140608497"
+    },
+    "baja": {
+     "lat": 37.07074,
+     "lon": -3.38851,
+     "m": 2686,
+     "ref": "Telesilla Emile Allais · base",
+     "osm": "way/140608497"
+    }
+   }
+  },
+  {
+   "id": "veleta",
+   "nombre": "Veleta",
+   "remontes": 3,
+   "cotas": {
+    "alta": {
+     "lat": 37.05704,
+     "lon": -3.36929,
+     "m": 3284,
+     "ref": "Telesquí Zayas · llegada",
+     "osm": "way/140608507"
+    },
+    "media": {
+     "lat": 37.06276,
+     "lon": -3.37859,
+     "m": 2913,
+     "ref": "Telesquí Zayas · base",
+     "osm": "way/140608507"
+    },
+    "baja": {
+     "lat": 37.07668,
+     "lon": -3.38916,
+     "m": 2553,
+     "ref": "Telesilla Stadium · base",
+     "osm": "way/140608492"
+    }
+   }
+  },
+  {
+   "id": "parador",
+   "nombre": "Parador y Río",
+   "remontes": 5,
+   "cotas": {
+    "alta": {
+     "lat": 37.07141,
+     "lon": -3.38898,
+     "m": 2689,
+     "ref": "Telecabina Al-Ándalus · llegada",
+     "osm": "way/140608490"
+    },
+    "media": {
+     "lat": 37.09575,
+     "lon": -3.39113,
+     "m": 2385,
+     "ref": "Telesilla Virgen de las Nieves · base",
+     "osm": "way/140616286"
+    },
+    "baja": {
+     "lat": 37.09255,
+     "lon": -3.39948,
+     "m": 2138,
+     "ref": "Telecabina Al-Ándalus · base",
+     "osm": "way/140608490"
+    }
+   }
+  }
+ ],
+ "remontes": [
+  {
+   "osm": "way/140608490",
+   "nombre": "Telecabina Al-Ándalus",
+   "tipo": "gondola",
+   "sector": "parador",
+   "base": {
+    "lat": 37.09255,
+    "lon": -3.39948,
+    "m": 2138
+   },
+   "cima": {
+    "lat": 37.07141,
+    "lon": -3.38898,
+    "m": 2689
+   }
+  },
+  {
+   "osm": "way/140608492",
+   "nombre": "Telesilla Stadium",
+   "tipo": "chair_lift",
+   "sector": "veleta",
+   "base": {
+    "lat": 37.07668,
+    "lon": -3.38916,
+    "m": 2553
+   },
+   "cima": {
+    "lat": 37.06409,
+    "lon": -3.37257,
+    "m": 3051
+   }
+  },
+  {
+   "osm": "way/140608496",
+   "nombre": "Telesilla Borreguiles I",
+   "tipo": "chair_lift",
+   "sector": "borreguiles",
+   "base": {
+    "lat": 37.07067,
+    "lon": -3.38895,
+    "m": 2688
+   },
+   "cima": {
+    "lat": 37.06553,
+    "lon": -3.38881,
+    "m": 2787
+   }
+  },
+  {
+   "osm": "way/140608497",
+   "nombre": "Telesilla Emile Allais",
+   "tipo": "chair_lift",
+   "sector": "borreguiles",
+   "base": {
+    "lat": 37.07074,
+    "lon": -3.38851,
+    "m": 2686
+   },
+   "cima": {
+    "lat": 37.06488,
+    "lon": -3.38701,
+    "m": 2801
+   }
+  },
+  {
+   "osm": "way/140608502",
+   "nombre": "Telesilla Veleta",
+   "tipo": "chair_lift",
+   "sector": "veleta",
+   "base": {
+    "lat": 37.07097,
+    "lon": -3.38715,
+    "m": 2679
+   },
+   "cima": {
+    "lat": 37.0625,
+    "lon": -3.37375,
+    "m": 3028
+   }
+  },
+  {
+   "osm": "way/140608505",
+   "nombre": "Telesilla Alhambra",
+   "tipo": "chair_lift",
+   "sector": "borreguiles",
+   "base": {
+    "lat": 37.06745,
+    "lon": -3.38528,
+    "m": 2766
+   },
+   "cima": {
+    "lat": 37.06304,
+    "lon": -3.37829,
+    "m": 2915
+   }
+  },
+  {
+   "osm": "way/140608507",
+   "nombre": "Telesquí Zayas",
+   "tipo": "t-bar",
+   "sector": "veleta",
+   "base": {
+    "lat": 37.06276,
+    "lon": -3.37859,
+    "m": 2913
+   },
+   "cima": {
+    "lat": 37.05704,
+    "lon": -3.36929,
+    "m": 3284
+   }
+  },
+  {
+   "osm": "way/140614269",
+   "nombre": "Telecabina Borreguiles",
+   "tipo": "gondola",
+   "sector": "parador",
+   "base": {
+    "lat": 37.09359,
+    "lon": -3.39899,
+    "m": 2147
+   },
+   "cima": {
+    "lat": 37.0719,
+    "lon": -3.38813,
+    "m": 2688
+   }
+  },
+  {
+   "osm": "way/140616286",
+   "nombre": "Telesilla Virgen de las Nieves",
+   "tipo": "chair_lift",
+   "sector": "parador",
+   "base": {
+    "lat": 37.09575,
+    "lon": -3.39113,
+    "m": 2385
+   },
+   "cima": {
+    "lat": 37.08358,
+    "lon": -3.38269,
+    "m": 2654
+   }
+  },
+  {
+   "osm": "way/140616287",
+   "nombre": "Telesilla Monachil",
+   "tipo": "chair_lift",
+   "sector": "dilar",
+   "base": {
+    "lat": 37.0835,
+    "lon": -3.40598,
+    "m": 2375
+   },
+   "cima": {
+    "lat": 37.06736,
+    "lon": -3.39361,
+    "m": 2822
+   }
+  },
+  {
+   "osm": "way/140670411",
+   "nombre": "Telesilla Parador I",
+   "tipo": "chair_lift",
+   "sector": "parador",
+   "base": {
+    "lat": 37.09371,
+    "lon": -3.39877,
+    "m": 2147
+   },
+   "cima": {
+    "lat": 37.09404,
+    "lon": -3.39267,
+    "m": 2318
+   }
+  },
+  {
+   "osm": "way/140670413",
+   "nombre": "Telesilla Jara",
+   "tipo": "chair_lift",
+   "sector": "parador",
+   "base": {
+    "lat": 37.09193,
+    "lon": -3.39979,
+    "m": 2138
+   },
+   "cima": {
+    "lat": 37.08317,
+    "lon": -3.40535,
+    "m": 2378
+   }
+  },
+  {
+   "osm": "way/147065683",
+   "nombre": "Telesilla Emilio Reyes",
+   "tipo": "chair_lift",
+   "sector": "dilar",
+   "base": {
+    "lat": 37.06821,
+    "lon": -3.39088,
+    "m": 2734
+   },
+   "cima": {
+    "lat": 37.06586,
+    "lon": -3.3924,
+    "m": 2856
+   }
+  },
+  {
+   "osm": "way/147065687",
+   "nombre": "Telesilla Loma Dílar",
+   "tipo": "chair_lift",
+   "sector": "dilar",
+   "base": {
+    "lat": 37.0834,
+    "lon": -3.40703,
+    "m": 2367
+   },
+   "cima": {
+    "lat": 37.08063,
+    "lon": -3.40506,
+    "m": 2427
+   }
+  },
+  {
+   "osm": "way/147147438",
+   "nombre": "Telesilla Laguna",
+   "tipo": "chair_lift",
+   "sector": "laguna",
+   "base": {
+    "lat": 37.05892,
+    "lon": -3.3933,
+    "m": 2605
+   },
+   "cima": {
+    "lat": 37.05499,
+    "lon": -3.36856,
+    "m": 3301
+   }
+  },
+  {
+   "osm": "way/147148042",
+   "nombre": "Telesilla Dílar",
+   "tipo": "chair_lift",
+   "sector": "laguna",
+   "base": {
+    "lat": 37.05895,
+    "lon": -3.39379,
+    "m": 2604
+   },
+   "cima": {
+    "lat": 37.06532,
+    "lon": -3.39216,
+    "m": 2860
+   }
+  },
+  {
+   "osm": "way/251023018",
+   "nombre": "Telesilla Montebajo",
+   "tipo": "chair_lift",
+   "sector": "dilar",
+   "base": {
+    "lat": 37.07464,
+    "lon": -3.39479,
+    "m": 2605
+   },
+   "cima": {
+    "lat": 37.07578,
+    "lon": -3.39621,
+    "m": 2651
+   }
+  },
+  {
+   "osm": "way/1590808326",
+   "nombre": "Telesquí El Puente II",
+   "tipo": "t-bar",
+   "sector": "dilar",
+   "base": {
+    "lat": 37.07981,
+    "lon": -3.40086,
+    "m": 2500
+   },
+   "cima": {
+    "lat": 37.07532,
+    "lon": -3.39681,
+    "m": 2659
+   }
+  },
+  {
+   "osm": "way/1590808341",
+   "nombre": "Telesquí El Puente I",
+   "tipo": "t-bar",
+   "sector": "dilar",
+   "base": {
+    "lat": 37.08674,
+    "lon": -3.40197,
+    "m": 2310
+   },
+   "cima": {
+    "lat": 37.07852,
+    "lon": -3.39854,
+    "m": 2557
+   }
+  }
+ ],
+ "generado_en": "2026-12-07T22:52:38Z"
+}

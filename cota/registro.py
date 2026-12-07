@@ -467,6 +467,33 @@ FUENTES: dict[str, Fuente] = {
                "ninguna petición y la web dice «sin datos»."),
     ),
 
+    # Sin lector. Los datos del parte sólo están en una API cuyo robots.txt
+    # cierra el paso a los programas: la web enlaza el parte y ya está.
+    "sierranevada_parte": Fuente(
+        provider_id="sierranevada_parte",
+        cita="Parte de nieve de Sierra Nevada (Cetursa)",
+        nombre="Parte de nieve de Sierra Nevada (espesor, apertura por zona)",
+        organismo="Cetursa Sierra Nevada, S.A.",
+        url_base="https://sierranevada.es/es/invierno/la-estacion/en-directo/parte-nieve/",
+        licencia="Sin licencia: aviso legal de la web, «Propiedad intelectual e industrial»",
+        estado=PENDIENTE,
+        atribucion_requerida="Por definir en la autorización.",
+        redistribucion=("Prohibida sin autorización previa por escrito: el aviso legal la pide "
+                        "para reproducir, usar, explotar o distribuir sus contenidos."),
+        autenticacion=("Ninguna para quien visita la página. El HTML llega sin valores: los "
+                       "pide el navegador a umb.sierranevada.es, cuyo robots.txt prohíbe "
+                       "todo salvo /media/."),
+        formato="JSON de su API (no se usa)",
+        actualizacion="Diaria en temporada",
+        verificado_en="2026-12-07",
+        evidencia=("https://sierranevada.es/es/legales/aviso-legal/ y los robots.txt de "
+                   "sierranevada.es y umb.sierranevada.es, leídos el 2026-12-07. "
+                   "Pendiente de pedir autorización a Cetursa (sierranevada@cetursa.es)."),
+        notas=("El mismo aviso legal alcanza a sus webcams: web/mundo/webcams.js las tiene "
+               "con `imagenes: false`. Con la autorización hay que escribir el lector "
+               "(como cota/parte_aramon.py) y pedir a Cetursa por dónde leerlo."),
+    ),
+
     # Previsión local de la Val d'Aran (D-24, docs/METEOARAN.md). Gente del
     # valle pidió que COTA la use; MeteoAran lo autorizó el 2026-11-14.
     "meteoaran": Fuente(

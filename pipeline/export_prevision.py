@@ -358,7 +358,8 @@ def destino_de(estacion: str) -> Path:
 
 # El parte oficial de cada estación sin sensor abierto: la web lo enlaza
 # cuando COTA no puede dar el espesor (prevision.js → sueloDelDia).
-PARTES_OFICIALES = {"formigal-panticosa": PA.URL}
+PARTES_OFICIALES = {"formigal-panticosa": PA.URL,
+                    "sierra-nevada": FUENTES["sierranevada_parte"].url_base}
 
 
 def sin_observacion(estacion) -> dict:

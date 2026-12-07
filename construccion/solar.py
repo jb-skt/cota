@@ -461,8 +461,10 @@ def calibrar(zona, datos, dias):
 
 def exportar():
     """Precalcula sol y sombra por zona para que la app no tenga que pensar."""
-    terreno = Terreno()
-    lugares = json.loads((RAIZ / "datos_internos" / "lugares.geojson").read_text())
+    from construccion.escenario import actual
+    esc = actual()                       # COTA_ESCENARIO; sin ella, Baqueira
+    terreno = Terreno(esc.mosaico)
+    lugares = json.loads((esc.internos / "lugares.geojson").read_text())
     hoy = datetime.now(timezone.utc).date()
     salida = {"generado_en": ahora_utc_iso(),
               "fuente_relieve": "IGN MDT05 (5 m)",
@@ -488,7 +490,7 @@ def exportar():
         print(f"  {z.nombre:26s} {round(z.altitud):4d} m  "
               f"{z.pendiente:4.1f}° hacia {_rumbo(z.orientacion):2s}  "
               f"sol hoy: {dias[str(hoy)]['horas_sol']:.1f} h")
-    destino = RAIZ / "datos_internos" / "solar_zonas.json"
+    destino = esc.internos / "solar_zonas.json"
     escribe_json(destino, salida, separators=(",", ":"))
     print(f"\nGuardado {destino} ({destino.stat().st_size/1024:.0f} KB)")
 

@@ -4,7 +4,7 @@
  * una ficha nunca puede contradecir al mapa: leen el mismo objeto.
  */
 
-import { CATEGORIAS } from './datos.js';
+import { CATEGORIAS, estacionActual } from './datos.js';
 import { pastilla, iconoEstado, ETQ, puntos } from './parte.js';
 
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c =>
@@ -123,7 +123,9 @@ function coloca(sectores, pano, ancho) {
   const minGap = Math.min(27, (230 / Math.max(360, ancho)) * 100);
   const pos = sectores.map(s => ({ id: s.id, x: (s.cx / pano.ancho) * 100 }));
   pos.sort((a, b) => a.x - b.x);
-  for (let k = 0; k < 4; k++) {
+  // Con cinco sectores apilados (Sierra Nevada) cuatro vueltas no bastaban.
+  const vueltas = pos.length > 4 ? 40 : 4;
+  for (let k = 0; k < vueltas; k++) {
     for (let i = 1; i < pos.length; i++) {
       const falta = minGap - (pos[i].x - pos[i - 1].x);
       if (falta > 0) { pos[i - 1].x -= falta / 2; pos[i].x += falta / 2; }
@@ -440,8 +442,8 @@ function marca(clase, palabra) {
 }
 // El tipo de remonte por cómo lo nombra la estación (TSD y TS, telesilla; TC,
 // telecabina; TQ, telesquí; CT, cinta), con el icono del libro para cada uno.
-const iconoRemonte = nombre => iconoLineal(/^TC\b/.test(nombre) ? 'r-cabina' : /^TQ/.test(nombre) ? 'r-arrastre'
-  : /^CT\b/.test(nombre) ? 'r-cinta' : 'r-silla', 16);
+const iconoRemonte = nombre => iconoLineal(/^(TC\b|Telecabina)/.test(nombre) ? 'r-cabina' : /^(TQ|Telesqu)/.test(nombre) ? 'r-arrastre'
+  : /^(CT\b|Alfombra)/.test(nombre) ? 'r-cinta' : 'r-silla', 16);
 const marcaEstado = e => marca(e === 'abierto' ? 'si' : e === 'cerrado' ? 'no' : e === 'espera' ? 'medio' : 'nada', PALABRA.estado[e] || 'Sin datos');
 const marcaPisada = p => marca(p === 'pisada' ? 'si' : p === 'sin pisar' ? 'no' : p === 'pisada en parte' ? 'medio' : 'nada', PALABRA.pisado[p] || 'Sin dato');
 
@@ -522,7 +524,7 @@ function inventario(s, pano, op) {
     ? `${pisadas}${esc(ps.vig.texto)} Nombres, dificultad y estado son los de la estación${
         ps.sinTrazado ? `; ${ps.sinTrazado} sin trazado en OpenStreetMap, que no se dibujan ni entran en el plan` : ''}.`
     : op.origen === 'demo' ? 'Escenario de demostración: todo abierto. Trazados de OpenStreetMap.'
-    : 'Inventario de OpenStreetMap. Qué está abierto y qué está pisado lo dice el parte de la estación; COTA lo enseñará aquí cuando Baqueira autorice a leerlo. Hasta entonces, «sin datos», que no es «cerrado».';
+    : `Inventario de OpenStreetMap. Qué está abierto y qué está pisado lo dice el parte de la estación; ${estacionActual().tiene.includes('parte') ? 'COTA lo enseñará aquí cuando Baqueira autorice a leerlo' : 'COTA todavía no lo lee'}. Hasta entonces, «sin datos», que no es «cerrado».`;
   return `<section class="mu-lista mu-lista--panel mu-inv" aria-label="Pistas y remontes">
     <div class="mu-lista__cab">
       <h3>Pistas y remontes</h3>

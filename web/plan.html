@@ -75,8 +75,8 @@
   </nav>
 
   <div class="mu-cabecera__dcha">
-    <!-- Esta página sólo existe para Baqueira; el buscador lleva a la
-         portada de la estación que se elija (mundo/estacion.js). -->
+    <!-- Baqueira o, con ?estacion=…, otra que tenga esta sección; el buscador
+         lleva a la portada de la estación que se elija (mundo/estacion.js). -->
     <form class="mu-buscador" role="search" id="buscador">
       <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="4.6" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M10.4 10.4 L14 14" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
       <input id="campoBuscador" type="search" placeholder="Buscar estación…" aria-label="Buscar estación"
@@ -89,7 +89,7 @@
 <main id="contenido" tabindex="-1" class="pl-main">
   <header class="pl-cab">
     <h1>Tu día de esquí, según el tiempo</h1>
-    <p>Recorrido por pistas y remontes según tu nivel, tu horario y la previsión</p>
+    <p id="planEntrada">Recorrido por las pistas y remontes de Baqueira Beret según tu nivel, tu horario y la previsión</p>
   </header>
   <!-- El plan (ruta.js → pintaRuta): día, nivel, punto de partida, horario,
        preferencias y las dos alternativas, con el recorrido completo. -->

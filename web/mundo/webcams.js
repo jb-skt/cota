@@ -1,4 +1,4 @@
-/* COTA · webcams de Baqueira Beret (web/webcams.html).
+/* COTA · webcams de Baqueira Beret y Sierra Nevada (web/webcams.html).
  *
  * Lo pidió Javier el 2026-11-29. Son las 18 cámaras que la estación enseña en
  * https://www.baqueira.es/es/webcams (mirado ese día), agrupadas por los
@@ -22,7 +22,15 @@
  * Mientras la página está a la vista se renuevan cada 10 minutos; al volver
  * a la pestaña, si ha pasado ese rato. La web no dice cada cuánto (lo pidió
  * Javier el 2026-11-30).
+ *
+ * Sierra Nevada (2026-12-07): las 21 cámaras de su página. Su aviso legal pide
+ * autorización escrita para usar sus contenidos, así que con `imagenes: false`
+ * COTA no carga ninguna: dice qué cámaras hay en cada sector y enlaza a la
+ * página de la estación. Con la autorización, `imagenes: true` y añadir los
+ * servidores de Feratel a la política de privacidad.
  */
+
+import { estacionCon } from './datos.js';
 
 const S3 = 'https://baqueira-static.s3.eu-south-2.amazonaws.com/webcams/miniaturas/';
 const RS = 'https://backend.roundshot.com/cams/';
@@ -30,7 +38,7 @@ const VISOR = 'https://baqueira.roundshot.com/';
 const CADA_MS = 10 * 60 * 1000;
 
 /** Orden de los sectores, el de prevision.json (de oeste a este). */
-export const SECTORES = [
+const SECTORES_BAQUEIRA = [
   { id: 'beret', nombre: 'Beret' },
   { id: 'baciver', nombre: 'Baciver' },
   { id: 'baqueira', nombre: 'Baqueira' },
@@ -40,7 +48,7 @@ export const SECTORES = [
 /** Las cámaras, con el nombre que les da la estación (sin el «Sector - »
  *  de las panorámicas, que aquí ya dice la cabecera). «El Bosque» está en
  *  Baqueira 1500, que la estación agrupa aparte y COTA cuenta en Baqueira. */
-export const CAMARAS = [
+const CAMARAS_BAQUEIRA = [
   { sector: 'beret', nombre: 'Blanhiblar', rs: '0f71ec4e12c4b7f799dbdb4a84156818', visor: 'blanhiblar' },
   { sector: 'beret', nombre: 'Orri', s3: '2-Beret-orri_pos18' },
   { sector: 'beret', nombre: 'Superior TSD Blanhiblar', s3: '3-Beret-beret_blanhiblar_2245_pos2' },
@@ -63,6 +71,47 @@ export const CAMARAS = [
   { sector: 'bonaigua', nombre: 'TS Cap del Port', s3: '3-Bonaigua-bonaigua_2000_pos5' },
   { sector: 'bonaigua', nombre: 'Bonaigua 2000', s3: '4-Bonaigua-bonaigua_2000_pos9' },
 ];
+
+/** Sierra Nevada: nombres de la estación; el sector, de COTA. `url`: la foto
+ *  fija que enseña su página (720×405; Pradollano, 1925×1080). */
+const FERATEL = 'https://wtvhspt.feratel.com/hotspot/37/';
+const CAMARAS_NEVADA = [
+  { sector: 'parador', nombre: 'Pradollano (2.100 m)', url: 'https://recursos.sierranevada.es/_extras/fotos_camaras/pradollano/snap_c1.jpg' },
+  { sector: 'parador', nombre: 'Universiada', url: `${FERATEL}15113/2.jpeg` },
+  { sector: 'parador', nombre: 'Zona Parador', url: `${FERATEL}15113/5.jpeg` },
+  { sector: 'parador', nombre: 'El Río', url: `${FERATEL}15114/5.jpeg` },
+  { sector: 'parador', nombre: 'Mirlo Blanco', url: `${FERATEL}15114/0.jpeg` },
+  { sector: 'parador', nombre: 'Trineo Mirlo', url: `${FERATEL}15114/1.jpeg` },
+  { sector: 'parador', nombre: 'Roscos y trineos', url: `${FERATEL}15114/2.jpeg` },
+  { sector: 'veleta', nombre: 'Telesilla Veleta superior (3.030 m)', url: `${FERATEL}15112/0.jpeg` },
+  { sector: 'borreguiles', nombre: 'Desde Borreguiles (2.625 m)', url: `${FERATEL}15111/1.jpeg` },
+  { sector: 'borreguiles', nombre: 'Jardín alpino y alfombras', url: `${FERATEL}15111/4.jpeg` },
+  { sector: 'borreguiles', nombre: 'Pistas Granados y Morillas (2.800 m)', url: `${FERATEL}15111/2.jpeg` },
+  { sector: 'borreguiles', nombre: 'Pistas Rebeco y Zorro (2.900 m)', url: `${FERATEL}15111/3.jpeg` },
+  { sector: 'borreguiles', nombre: 'Vistas a Borreguiles', url: `${FERATEL}15112/1.jpeg` },
+  { sector: 'dilar', nombre: 'Pista La Visera (2.750 m)', url: `${FERATEL}15111/0.jpeg` },
+  { sector: 'dilar', nombre: 'Zona Montebajo', url: `${FERATEL}15113/0.jpeg` },
+  { sector: 'dilar', nombre: 'Prado de las Monjas', url: `${FERATEL}15113/1.jpeg` },
+  { sector: 'dilar', nombre: 'Pista Villén', url: `${FERATEL}15113/3.jpeg` },
+  { sector: 'laguna', nombre: 'Telesilla Laguna inferior', url: `${FERATEL}15110/2.jpeg` },
+  { sector: 'laguna', nombre: 'La Trucha y Laguna', url: `${FERATEL}15110/4.jpeg` },
+  { sector: 'laguna', nombre: 'Pista Artesillas', url: `${FERATEL}15110/1.jpeg` },
+  // Su página repite aquí la imagen del telesilla Laguna; sin dirección propia.
+  { sector: 'laguna', nombre: 'Tajos de la Virgen', url: null },
+];
+
+const ESTACIONES_WC = {
+  'baqueira-beret': { imagenes: true, sectores: SECTORES_BAQUEIRA, camaras: CAMARAS_BAQUEIRA },
+  'sierra-nevada': {
+    imagenes: false, nombre: 'Sierra Nevada', pagina: 'https://sierranevada.es/es/invierno/la-estacion/en-directo/webcams/',
+    sectores: [{ id: 'parador', nombre: 'Parador y Río' }, { id: 'veleta', nombre: 'Veleta' }, { id: 'borreguiles', nombre: 'Borreguiles' },
+               { id: 'dilar', nombre: 'Loma Dílar' }, { id: 'laguna', nombre: 'Laguna' }],
+    camaras: CAMARAS_NEVADA,
+  },
+};
+const EST = ESTACIONES_WC[typeof location === 'undefined' ? 'baqueira-beret' : estacionCon('webcams').id];
+export const SECTORES = EST.sectores;
+export const CAMARAS = EST.imagenes ? EST.camaras.filter(c => c.rs || c.s3 || c.url) : EST.camaras;
 
 const MESES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
 
@@ -87,7 +136,7 @@ function hoyMadrid() {
 
 /** La foto fija con un parámetro que cambia cada 10 minutos: el S3 no manda
  *  Cache-Control y el navegador podría enseñar la de antes. */
-const urlFija = (c, tam = 'large') => `${S3}${c.s3}-${tam}.jpg?t=${Math.floor(Date.now() / CADA_MS)}`;
+const urlFija = c => `${c.url || `${S3}${c.s3}-large.jpg`}?t=${Math.floor(Date.now() / CADA_MS)}`;
 
 /** Última toma de una panorámica: sigue la redirección de Roundshot. */
 async function ultimaToma(c) {
@@ -97,7 +146,7 @@ async function ultimaToma(c) {
 }
 
 const esc = s => String(s).replace(/[&<>"]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
-const idCam = c => `cam-${c.rs || c.s3}`;
+const idCam = c => `cam-${c.rs || c.s3 || c.url.replace(/\W+/g, '-')}`;
 const $ = id => document.getElementById(id);
 
 function htmlCamara(c, sector) {
@@ -201,7 +250,7 @@ function renueva() {
 /* --------------------------------------------------------------- ampliar */
 
 function abre(id) {
-  const c = CAMARAS.find(x => idCam(x) === id && x.s3);
+  const c = CAMARAS.find(x => idCam(x) === id && !x.rs);
   if (!c) return;
   const dlg = $('wcDlg'), cuerpo = $('wcDlgCuerpo');
   const sector = SECTORES.find(s => s.id === c.sector).nombre;
@@ -215,7 +264,28 @@ function cierra() {
   if (dlg.open) dlg.close();
 }
 
+/** Sin permiso para las imágenes: qué cámaras hay y dónde verlas. */
+function pintaLista() {
+  $('wcLista').innerHTML = `<p class="wc-permiso">COTA no enseña aquí las imágenes: ${EST.nombre} pide autorización escrita para usarlas. Se ven en directo en su página.
+      <a class="wc-boton" href="${EST.pagina}" target="_blank" rel="noopener">Ver las webcams de ${EST.nombre}</a></p>
+    <div class="wc-nombres">${SECTORES.map(s => `<section id="${s.id}" aria-labelledby="wc-t-${s.id}">
+      <h2 class="wc-sector__tit" id="wc-t-${s.id}">${s.nombre}</h2>
+      <ul>${CAMARAS.filter(c => c.sector === s.id).map(c => `<li>${esc(c.nombre)}</li>`).join('')}</ul></section>`).join('')}</div>`;
+  $('wcSectores').hidden = true;
+}
+
+/** Los textos de la página, que nacen con los de Baqueira. */
+function textos() {
+  document.title = `COTA: Webcams de ${EST.nombre}`;
+  document.querySelector('.wc .mu-cap__kick').textContent = EST.nombre;
+  $('wcEntrada').textContent = `Las ${CAMARAS.length} cámaras de la estación, por sector.`;
+  document.querySelector('.wc-fuente').innerHTML = `${EST.imagenes ? 'Imágenes' : 'Lista de cámaras'} de <a href="${EST.pagina}" rel="noopener" target="_blank">${EST.nombre}</a>${EST.imagenes ? ', que es su autora' : ''}.`;
+  document.querySelector('.mu-pie p').textContent = `Webcams: ${EST.nombre}.`;
+}
+
 function inicia() {
+  if (EST.nombre) textos();
+  if (!EST.imagenes) { pintaLista(); return; }
   pinta();
   renueva();
   // Con «webcams.html#beret» el navegador busca el ancla antes de que exista.

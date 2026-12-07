@@ -66,6 +66,69 @@ class FormigalEnElCatalogo(unittest.TestCase):
             self.assertIsNone(p.altitud_m)
 
 
+class SierraNevadaEnElCatalogo(unittest.TestCase):
+
+    def setUp(self):
+        self.e = catalogo()["sierra-nevada"]
+
+    def test_cinco_sectores_con_tres_cotas_medidas_y_en_orden(self):
+        self.assertEqual(len(self.e.sectores), 5)
+        self.assertEqual(len(self.e.puntos), 15)
+        for p in self.e.puntos:
+            with self.subTest(p=p.id):
+                self.assertEqual(p.fuente_altitud, "IGN MDT05 (5 m)")
+                self.assertIn("OpenStreetMap way/", p.fuente_coordenada)
+                # La estación anuncia de 2.100 a 3.300 m.
+                self.assertTrue(2090 <= p.altitud_m <= 3310, p.altitud_m)
+        for sector, _ in self.e.sectores:
+            z = {p.exposicion: p.altitud_m for p in self.e.puntos if p.sector == sector}
+            with self.subTest(sector=sector):
+                self.assertGreater(z["alta"], z["media"])
+                self.assertGreater(z["media"], z["base"])
+
+    def test_la_ingesta_comun_ya_baja_sus_puntos(self):
+        objetivo = set(puntos_objetivo())
+        for p in self.e.puntos:
+            self.assertIn((round(p.lat, 5), round(p.lon, 5)), objetivo)
+
+    def test_el_parte_no_se_lee_sin_permiso(self):
+        """Su aviso legal pide autorización escrita: sólo se enlaza."""
+        self.assertEqual(FUENTES["sierranevada_parte"].estado, PENDIENTE)
+        from pipeline.export_prevision import sin_observacion
+        self.assertIsNone(sin_observacion(self.e)["cm"])
+
+
+class NovedadesDeBaqueira(unittest.TestCase):
+    """La temporada 2026-27 encima de OSM (datos_internos/baqueira_2026_27.json)."""
+
+    def setUp(self):
+        from construccion.pistas_geojson import NOVEDADES
+        self.nov = json.loads(NOVEDADES.read_text())
+        crudo = json.loads((RAIZ / "datos_internos" / "osm_remontes_raw.json").read_text())
+        self.osm = crudo["elements"]
+
+    def aplica(self, elementos):
+        from construccion.pistas_geojson import aplica_novedades
+        return aplica_novedades(elementos, "remonte", self.nov)
+
+    def test_el_mirador_viejo_sale_y_entra_uno_nuevo(self):
+        salida = self.aplica(self.osm)
+        ids = {str(e["id"]) for e in salida}
+        self.assertFalse(ids & set(self.nov["quitar_remontes"]))
+        nuevos = [e for e in salida if e.get("aprox")]
+        self.assertEqual([e["tags"]["name"] for e in nuevos],
+                         [n["nombre"] for n in self.nov["remontes"]])
+
+    def test_si_osm_ya_trae_el_nuevo_no_se_duplica(self):
+        n = self.nov["remontes"][0]
+        clave, _, valor = n["hasta_osm"].partition("=")
+        ya = {"id": 1, "tags": {"name": n["nombre"], clave: valor}, "geometry": []}
+        salida = self.aplica(self.osm + [ya])
+        iguales = [e for e in salida if e["tags"].get("name") == n["nombre"] and
+                   (e.get("aprox") or e["id"] == 1)]
+        self.assertEqual([e["id"] for e in iguales], [1])
+
+
 class ExportacionPorEstacion(unittest.TestCase):
 
     def test_baqueira_no_cambia_de_sitio(self):

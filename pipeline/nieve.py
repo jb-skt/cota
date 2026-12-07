@@ -86,6 +86,7 @@ from cota.escritura import escribe_json
 
 RAIZ = Path(__file__).resolve().parent.parent
 DIR_DATOS = RAIZ / "web" / "datos"
+PILOTO = "baqueira-beret"
 
 # FACTORES DE FUSIÓN · fijados, no ajustados en cada ejecución.
 #
@@ -609,7 +610,7 @@ def calibrar_multiestacion(codigos=ESTACIONES_NIEVE, verbose=True):
     return informe
 
 
-def exportar():
+def exportar(estacion: str = PILOTO):
     """Estado de la nieve por zona y hora con el balance de energía en la
     superficie (cota/balance_nieve.py), sobre la previsión del motor COTA y el
     sol real de cada ladera con las nubes previstas descontadas.
@@ -630,11 +631,13 @@ def exportar():
     from cota.consenso import fase as fase_en
     from construccion import solar as S
 
-    solar = json.loads((RAIZ / "datos_internos" / "solar_zonas.json").read_text())
+    internos, datos = ((RAIZ / "datos_internos", DIR_DATOS) if estacion == PILOTO else
+                       (RAIZ / "datos_internos" / estacion, DIR_DATOS / estacion))
+    solar = json.loads((internos / "solar_zonas.json").read_text())
     # La previsión sale del motor COTA (export_prevision.py), la misma que
     # pinta la app.
-    prev = json.loads((DIR_DATOS / "prevision.json").read_text())
-    pano = json.loads((DIR_DATOS / "panorama.json").read_text())
+    prev = json.loads((datos / "prevision.json").read_text())
+    pano = json.loads((datos / "panorama.json").read_text())
     sector_de = {l["nombre"]: l["sector"] for l in pano.get("lugares", [])}
 
     def cotas_de(z):
@@ -759,7 +762,7 @@ def exportar():
               f"{est['estado']:13s} sup {est['t_superficie']:+5.1f} °C  "
               f"fusión 24 h {est['fusion_24h_mm']:5.1f} mm  sol hoy {est['energia_sol_hoy_kwh']:.1f} kWh/m²")
 
-    destino = DIR_DATOS / "nieve_zonas.json"
+    destino = datos / "nieve_zonas.json"
     escribe_json(destino, salida, separators=(",", ":"))
     print(f"\nGuardado {destino}")
 
@@ -784,7 +787,7 @@ if __name__ == "__main__":
         # producción cambiaba de parámetros sin que nadie lo decidiera y según
         # qué hubiera en la caché. Los factores están fijados y declarados en
         # la cabecera del módulo.
-        exportar()
+        exportar(sys.argv[sys.argv.index("--estacion") + 1] if "--estacion" in sys.argv else PILOTO)
     elif "--multiestacion" in sys.argv:
         calibrar_multiestacion()
     else:

@@ -256,3 +256,11 @@ Cómo va:
 Pendiente: con el primer parte de temporada (5 de diciembre), mirar
 `cache/parte_aramon/ultimo.html` (o la página) para leer también lo que
 traiga por sector y por pista, y comprobar que la etiqueta dice «abierta».
+
+## Sierra Nevada (Cetursa)
+
+Fuente `sierranevada_parte`, PENDIENTE y sin lector (`cota/registro.py`): el
+aviso legal pide autorización escrita para reproducir o usar sus contenidos
+y el robots.txt de su API sólo permite `/media/`. La web dice que no hay
+sensor de nieve abierto y enlaza el parte:
+https://sierranevada.es/es/invierno/la-estacion/en-directo/parte-nieve/

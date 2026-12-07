@@ -11,7 +11,7 @@
  * un sector) y se recuerda mientras dura la visita.
  */
 
-import { ESTACIONES, PILOTO } from './datos.js';
+import { ESTACIONES, PILOTO, estacionActual } from './datos.js';
 
 // Sólo mientras dura la visita (sessionStorage): desde el 2026-11-14 la
 // portada abre siempre en Baqueira, la estación piloto, y quien eligió otra
@@ -135,10 +135,33 @@ function bordeMenu(nav = document.querySelector('.mu-nav')) {
   }
   nav.addEventListener('scroll', mira, { passive: true });
   addEventListener('resize', mira, { passive: true });
-  // Fuera de Baqueira la portada esconde entradas del menú (main.js).
+  // Fuera de Baqueira se esconden entradas del menú (menuDeEstacion).
   new MutationObserver(mira).observe(nav, { subtree: true, attributes: true, attributeFilter: ['hidden'] });
   mira();
 }
 
+const SECCION = { 'plan.html': 'plan', 'webcams.html': 'webcams', 'modelos.html': 'modelos', 'travesia.html': 'travesia' };
+
+/** El menú de la estación que se está mirando: fuera las secciones que no
+ *  tiene, y las demás con `?estacion=…`, para que el enlace valga también en
+ *  otra pestaña. Si la página abierta no existe para esa estación (Travesía,
+ *  hoy sólo en la Val d'Aran), enseña Baqueira y el menú se queda igual. */
+function menuDeEstacion(nav = document.querySelector('.mu-nav')) {
+  const est = estacionActual();
+  if (!nav || est.id === PILOTO) return;
+  const aqui = SECCION[nav.querySelector('[aria-current="page"]')?.getAttribute('href')];
+  if (aqui && !est.tiene.includes(aqui)) return;
+  const portada = urlEstacion(est.id, est.zona);
+  for (const a of nav.querySelectorAll('a')) {
+    const href = a.getAttribute('href'), seccion = SECCION[href];
+    if (seccion && !est.tiene.includes(seccion)) a.hidden = true;
+    else if (seccion) a.href = `${href}?estacion=${est.id}`;
+    else if (href.startsWith('./#')) a.href = portada + href.slice(2);
+  }
+  const marca = document.querySelector('.mu-marca[href="./"]');
+  if (marca) marca.href = portada;
+}
+
 iniciaBuscador();
 bordeMenu();
+menuDeEstacion();

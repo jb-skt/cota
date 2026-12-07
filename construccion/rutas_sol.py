@@ -17,11 +17,13 @@ Reutiliza el modelo de `solar.py`, validado contra la irradiancia medida en
 Bonaigua (Z1). El horizonte va cada 10° (36 direcciones) en vez de cada 5°:
 para decidir «sol o sombra» a escala de hora sobra, y el fichero pesa la mitad.
 
-Entrada:  datos_internos/pistas.geojson, web/datos/panorama.json, cache/dem/
-Salida:   web/datos/pistas_sol.json
+Entrada:  pistas.geojson, remontes.geojson, bosque.json, panorama.json y el
+          mosaico del MDT05 del escenario (construccion/escenario.py)
+Salida:   pistas_sol.json, junto al panorama (Baqueira: web/datos/)
 
 Uso:
   .venv/bin/python -m construccion.rutas_sol
+  COTA_ESCENARIO=sierra-nevada .venv/bin/python -m construccion.rutas_sol
 """
 from __future__ import annotations
 
@@ -31,14 +33,16 @@ from collections import defaultdict
 from pathlib import Path
 
 from cota.escritura import ahora_utc_iso, escribe_json
+from construccion.escenario import actual
 from construccion.solar import Terreno
 
 RAIZ = Path(__file__).resolve().parent.parent
-PISTAS = RAIZ / "datos_internos" / "pistas.geojson"
-REMONTES = RAIZ / "datos_internos" / "remontes.geojson"
-BOSQUE = RAIZ / "datos_internos" / "bosque.json"
-PANORAMA = RAIZ / "web" / "datos" / "panorama.json"
-DESTINO = RAIZ / "web" / "datos" / "pistas_sol.json"
+ESC = actual()
+PISTAS = ESC.internos / "pistas.geojson"
+REMONTES = ESC.internos / "remontes.geojson"
+BOSQUE = ESC.bosque
+PANORAMA = ESC.salida / "panorama.json"
+DESTINO = ESC.salida / "pistas_sol.json"
 
 N_AZIMUTES = 36
 
@@ -112,7 +116,9 @@ def grafo(terreno, pano):
             "id": len(remontes), "osm": k, "nombre": f["properties"].get("nombre") or "Remonte",
             "tipo": f["properties"].get("subtipo", ""),
             "pano": i_pano,
-            "sector": pano["remontes"][i_pano]["sector"] if i_pano is not None else None,
+            **({"rapido": True} if f["properties"].get("rapido") else {}),
+            "sector": (pano["remontes"][i_pano]["sector"] if i_pano is not None
+                       else f["properties"].get("sector")),
             "base": [round(c[ib][1], 5), round(c[ib][0], 5)], "z_base": round(zs[ib]),
             "cima": [round(c[ic][1], 5), round(c[ic][0], 5)], "z_cima": round(zs[ic]),
         })
@@ -142,7 +148,7 @@ def grafo(terreno, pano):
 
     P = np.array([(p[0], p[1], p[2]) for p in puntos])
     ids = np.array([p[3] for p in puntos])
-    cos = math.cos(math.radians(42.7))
+    cos = math.cos(math.radians(ESC.lat0))
 
     def cerca(lat, lon, radio):
         d = np.hypot((P[:, 0] - lat) * 111320.0, (P[:, 1] - lon) * 111320.0 * cos)
@@ -186,7 +192,7 @@ def grafo(terreno, pano):
 
 
 def main() -> None:
-    terreno = Terreno()
+    terreno = Terreno(ESC.mosaico)
     pano = json.loads(PANORAMA.read_text())
     remontes, tramos = grafo(terreno, pano)
     bosque = [an for an in json.loads(BOSQUE.read_text())["poligonos"] if len(an) > 2]
@@ -221,7 +227,10 @@ def main() -> None:
         # El más frecuente; en empate, el primero en orden alfabético. Con
         # max(set(...)) el empate lo decidía el orden del set, que cambia de
         # una ejecución a otra, y el plan del día también.
-        sector = sorted(set(sectores), key=lambda x: (-sectores.count(x), x))[0]
+        # Si la pista trae el suyo (Sierra Nevada: la zona de la estación), es ése.
+        propios = [feats[t["osm"]]["properties"].get("sector") for t in ts]
+        sector = next((s for s in propios if s), None) or \
+            sorted(set(sectores), key=lambda x: (-sectores.count(x), x))[0]
 
         # Ladera: media vectorial de la orientación en cada vértice, pesada
         # por la pendiente. Una pista que atraviesa en diagonal sigue bajando

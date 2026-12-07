@@ -24,7 +24,7 @@
 
 import { posicionSolar } from './meteo.js';
 import { instanteDe } from './datos.js';
-import { partes, valoraCota, valoraEstacion, diasDisponibles, sueloDelDia, puntosEsqui, NIVELES, DIA_ESQUI } from './prevision.js';
+import { partes, valoraCota, valoraEstacion, diasDisponibles, sueloDelDia, fuenteNieve, puntosEsqui, NIVELES, DIA_ESQUI } from './prevision.js';
 import { espera, ABRE, ULTIMA_SUBIDA, CIERRA, velocidadLinea } from './afluencia.js';
 import { superficie, transmitanciaNubes, nubosidadEfectiva, ALBEDO_NUEVA, ALBEDO_DESCONOCIDA, REHIELO_C } from './balance.js';
 import { pestanasDia } from './ui.js';
@@ -32,21 +32,47 @@ import { pestanasDia } from './ui.js';
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c =>
   ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const RAD = Math.PI / 180;
+const mayuscula = s => s.charAt(0).toUpperCase() + s.slice(1);
 
 /* ------------------------------------------------------------ parámetros */
 
-// Orden de los sectores sobre el terreno, de oeste a este.
-export const ORDEN = ['beret', 'baciver', 'baqueira', 'bonaigua'];
-const NOMBRE_SECTOR = { beret: 'Beret', baciver: 'Baciver', baqueira: 'Baqueira', bonaigua: 'Bonaigua' };
-
-// Dónde se aparca y qué remonte se coge al llegar. Orri es el aparcamiento
-// entre Baqueira y Beret, en la base común de Jorge Jordana y Jesús Serra.
-export const ENTRADAS = [
-  { id: 'baqueira', etq: 'Baqueira 1500', remonte: 'TC Baqueira I', sector: 'baqueira' },
-  { id: 'orri', etq: 'Orri', remonte: 'TSD Jorge Jordana', sector: 'baqueira' },
-  { id: 'beret', etq: 'Beret 1850', remonte: 'TSD Dera Reina', sector: 'beret' },
-  { id: 'bonaigua', etq: 'Bonaigua', remonte: 'TSD Bonaigua', sector: 'bonaigua' },
-];
+/* Lo propio de cada estación con plan: los sectores (en el orden del terreno),
+ * y las entradas: dónde se aparca y qué remonte se coge al llegar. `quedate`:
+ * el sector donde esquía el principiante, si no es el de la entrada;
+ * `sinPrincipiante`: por qué desde ahí no hay plan para él.
+ * Baqueira: Orri es el aparcamiento entre Baqueira y Beret, en la base común
+ * de Jorge Jordana y Jesús Serra. Sierra Nevada: en Pradollano no hay pistas
+ * de debutantes; se sube en telecabina a Borreguiles y se baja igual. */
+const ESTACION_PLAN = {
+  'baqueira-beret': {
+    nombres: { beret: 'Beret', baciver: 'Baciver', baqueira: 'Baqueira', bonaigua: 'Bonaigua' },
+    entradas: [
+      { id: 'baqueira', etq: 'Baqueira 1500', remonte: 'TC Baqueira I', sector: 'baqueira' },
+      { id: 'orri', etq: 'Orri', remonte: 'TSD Jorge Jordana', sector: 'baqueira' },
+      { id: 'beret', etq: 'Beret 1850', remonte: 'TSD Dera Reina', sector: 'beret' },
+      { id: 'bonaigua', etq: 'Bonaigua', remonte: 'TSD Bonaigua', sector: 'bonaigua' },
+    ],
+  },
+  'sierra-nevada': {
+    nombres: { parador: 'Parador y Río', veleta: 'Veleta', borreguiles: 'Borreguiles', dilar: 'Loma Dílar', laguna: 'Laguna' },
+    entradas: [
+      { id: 'pradollano', etq: 'Pradollano', remonte: 'Telecabina Al-Ándalus', sector: 'parador', quedate: 'borreguiles' },
+      { id: 'penones', etq: 'Los Peñones', remonte: 'Telesilla Virgen de las Nieves', sector: 'parador',
+        sinPrincipiante: 'Desde Los Peñones el telesilla no deja en la zona de principiantes, que está en Borreguiles. Sal de Pradollano y sube en telecabina.' },
+    ],
+  },
+};
+export let ORDEN, ENTRADAS;
+let NOMBRE_SECTOR, estacionPlan;
+/** Elige la estación del plan. La llaman la página (plan.js) y el cálculo
+ *  aparte (ruta_calculo.js), cada uno en su hilo. */
+export function usaEstacion(id) {
+  estacionPlan = id;
+  NOMBRE_SECTOR = ESTACION_PLAN[id].nombres;
+  ORDEN = Object.keys(NOMBRE_SECTOR);
+  ENTRADAS = ESTACION_PLAN[id].entradas;
+}
+usaEstacion('baqueira-beret');
 
 /* Cada nivel esquía unas pistas, baja a un ritmo y se mueve de una manera:
  *   · el debutante no sale del sector donde aparca,
@@ -349,7 +375,7 @@ export function minSubida(r) {
 const minTramo = (t, velocidad) => (t.largo_m || 0) / (velocidad * (RITMO_DIF[t.dif] ?? 0.9)) / 60 + 0.2;
 const minBajada = t => minTramo(t, 4.2);       // para los desplazamientos
 
-const metros = (a, b) => Math.hypot((a[0] - b[0]) * 111320, (a[1] - b[1]) * 111320 * Math.cos(42.7 * RAD));
+const metros = (a, b) => Math.hypot((a[0] - b[0]) * 111320, (a[1] - b[1]) * 111320 * Math.cos(a[0] * RAD));
 
 function grafoDe(sol) {
   // A pie: bases y llegadas a menos de 200 m y 40 m de desnivel son el mismo
@@ -610,6 +636,7 @@ export function calculaRuta(doc, pano, sol, normaliza,
   if (!indices.length || !parking) return null;
   if (g.cerrado.has(parking.id)) return { regimen: null, items: [], nivel: nv, resumen: null,
     titular: `El primer remonte desde ${entrada.etq}, ${parking.nombre}, está cerrado según el parte. Elige otro punto de partida.` };
+  if (nv.sinSalir && entrada.sinPrincipiante) return { regimen: null, items: [], nivel: nv, resumen: null, titular: entrada.sinPrincipiante };
   const { reg, porHora } = condicionesPistas(doc, normaliza, fecha, pistas, indices);
   if (!porHora.size) return null;
   // ¿Están bien los itinerarios algún rato del día? Y si no, por qué.
@@ -638,13 +665,14 @@ export function calculaRuta(doc, pano, sol, normaliza,
     titular: 'Con esa hora de inicio y esa duración no da tiempo a esquiar antes del cierre (17:00).' };
 
   // Remontes que se pueden usar y sus bajadas para este nivel.
-  const usable = r => !g.cerrado.has(r.id) && !(nv.sinSalir && r.sector !== entrada.sector) &&
+  const suSector = entrada.quedate || entrada.sector;      // el del principiante
+  const usable = r => !g.cerrado.has(r.id) && !(nv.sinSalir && r.sector !== suSector && !(entrada.quedate && r.id === parking.id)) &&
     r.tipo !== 'rope_tow' && (r.tipo !== 'magic_carpet' || nv.id === 'debutante');
   const desde = new Map();
   for (const r of sol.remontes) {
     if (!usable(r)) continue;
     let b = bajadas(g, r.id, permitido, nv.velocidad, interes);
-    if (nv.sinSalir) b = b.filter(x => g.remonte[x.fin].sector === entrada.sector);
+    if (nv.sinSalir) b = b.filter(x => g.remonte[x.fin].sector === suSector);
     if (b.length) desde.set(r.id, b);
   }
 
@@ -1208,7 +1236,7 @@ function trabajador(doc, pano, sol) {
   if (versionDatos !== doc.generado_en) {
     versionDatos = doc.generado_en;
     pedidos.clear();
-    calculador.postMessage({ tipo: 'datos', version: versionDatos, doc, pano, sol });
+    calculador.postMessage({ tipo: 'datos', version: versionDatos, estacion: estacionPlan, doc, pano, sol });
   }
   return calculador;
 }
@@ -1258,7 +1286,7 @@ function notaEspera(cerrada, suelo, pt, dia) {
   const u = suelo.s?.umbrales_cm || { esquiable: 30 };
   const nueva = Math.round(suelo.nueva || 0);
   const cuando = !dia || dia.largo === 'hoy' ? 'a lo largo del día' : `hasta ${dia.largo}`;
-  return `El sensor de Bonaigua marca ${suelo.medido} cm de nieve acumulada${nueva >= 1 ? ` y la previsión suma ${nueva === 1 ? '1 cm más' : `unos ${nueva} cm más`} ${cuando}` : ''}; `
+  return `${mayuscula(fuenteNieve(suelo.s))} marca ${suelo.medido} cm de nieve acumulada${nueva >= 1 ? ` y la previsión suma ${nueva === 1 ? '1 cm más' : `unos ${nueva} cm más`} ${cuando}` : ''}; `
     + `COTA cuenta ${u.esquiable} cm como mínimo para esquiar. `
     + (suelo.estado === 'poca' ? 'Sin el parte de la estación no se sabe si hay nieve fabricada. ' : '')
     + 'El plan del día saldrá cuando haya nieve.';
@@ -1586,7 +1614,8 @@ export function pintaRuta(cont, doc, pano, sol, normaliza, op) {
         <div><h3 class="rt-sub">De qué depende</h3>
           <p class="rt-nota-c">${esc(depende.join('. '))}.</p></div>
       </div>
-      <p class="rt-aviso">${esc(avisoParte(op.parte, pt, x.soloPisadas))}</p>
+      <p class="rt-aviso">${esc(avisoParte(op.parte, pt, x.soloPisadas))}${!op.parte && doc.nieve_suelo?.parte_url
+        ? ` <a href="${esc(doc.nieve_suelo.parte_url)}" target="_blank" rel="noopener">Mira qué está abierto en el parte de la estación</a>.` : ''}</p>
       ${avisoIt}
       ${op.alCompartir ? `<p class="rt-acciones"><button type="button" class="rt-ver" data-compartir="1">Compartir este plan</button>
         <span class="rt-compartido" role="status"></span></p>` : ''}

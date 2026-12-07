@@ -121,6 +121,8 @@ function fechaDe(doc, i) {
 // volver a ello. Sólo se escribe lo que no es el valor por defecto, con
 // replaceState (no llena el historial) y sin tocar el #ancla ni las claves
 // de otros componentes (mod_* es de la sección «Modelos»).
+// El corazón de cada estación; en las demás, el sector central del panorama.
+const CENTRO = ['baqueira', 'borreguiles'];
 const PV_DEFECTO = { sector: 'baqueira', nivel: 'media', paso: 1, vista: 'tramos' };
 const COTAS_PREV = ['alta', 'media', 'baja'];
 
@@ -136,8 +138,8 @@ function leeURL() {
   if (q.has('dia') && /^\d{4}-\d{2}-\d{2}$/.test(q.get('dia'))) app.dia = q.get('dia');
   app.sector = vale('sector', sectores) ?? app.sector;
   // Lo guardado puede ser de otra versión: si no vale, el de por defecto.
-  // Fuera de Baqueira el sector por defecto es el primero del panorama.
-  if (!sectores.includes(PV_DEFECTO.sector)) PV_DEFECTO.sector = sectores[0];
+  // En Sierra Nevada es Borreguiles; en las demás, el primero del panorama.
+  if (!sectores.includes(PV_DEFECTO.sector)) PV_DEFECTO.sector = CENTRO.find(c => sectores.includes(c)) ?? sectores[0];
   if (!sectores.includes(app.prev.sector)) app.prev.sector = PV_DEFECTO.sector;
   if (!COTAS_PREV.includes(app.prev.nivel)) app.prev.nivel = PV_DEFECTO.nivel;
   app.prev.sector = vale('prev_sector', sectores) ?? app.prev.sector;
@@ -625,17 +627,13 @@ function cierraPanel() {
 /* ------------------------------------------------------------- estación */
 
 /** Lo que cambia de una estación a otra fuera de los datos: el nombre (el del
- *  panorama: Formigal o Panticosa) y los enlaces a lo que sólo existe para
- *  Baqueira (plan, webcams, modelos y travesía; ROADMAP, paso 7). Se elige en la
- *  cabecera (estacion.js). */
+ *  panorama: Formigal o Panticosa). La estación se elige en la cabecera, que
+ *  también ajusta el menú a lo que hay para ella (estacion.js). */
 function pintaEstacion(est) {
   const nombre = est.zonas[est.zona].nombre;
   document.title = `COTA: el tiempo en ${nombre} por sector y cota`;
   // Con un index.html viejo en la caché del navegador no existe.
   if ($('nombreEstacion')) $('nombreEstacion').textContent = nombre;
-  if (!est.completa) {
-    for (const a of document.querySelectorAll('.mu-nav a[href="plan.html"], .mu-nav a[href="webcams.html"], .mu-nav a[href="modelos.html"], .mu-nav a[href="travesia.html"]')) a.hidden = true;
-  }
 }
 
 /* --------------------------------------------------------------- arranque */
@@ -678,6 +676,12 @@ async function inicia() {
   app.escenarios = escenarios(app.pano);
 
   construyeSVG(app.pano, $('muSVG'));
+  // El norte, donde cae en el dibujo: ninguna cámara mira al norte (la de
+  // Baqueira mira al este) y la flecha apuntaba siempre hacia arriba.
+  const { azimut_pantalla_derecha: der, acortamiento_profundidad: fondo } = app.pano.proyeccion;
+  const derRad = der * Math.PI / 180;
+  const giro = Math.atan2(Math.cos(derRad), fondo * Math.sin(derRad)) * 180 / Math.PI;
+  document.querySelector('.mu-norte span').style.transform = `rotate(${giro.toFixed(0)}deg)`;
   app.vida = new Vida($('muVida'), app.pano);
   // La versión en la URL evita que el navegador sirva un ráster viejo de otro
   // tamaño cuando se regenera el panorama.
@@ -768,7 +772,7 @@ async function inicia() {
     // esconde la barra del navegador al desplazar la página: devolvía la
     // montaña al centro mientras se recorría.
     if (estrecho && antes !== 'recorrer') {
-      const bq = app.pano.sectores.find(s => s.id === 'baqueira')
+      const bq = app.pano.sectores.find(s => CENTRO.includes(s.id))
         ?? app.pano.sectores[Math.floor(app.pano.sectores.length / 2)];
       if (bq) w.scrollLeft = (bq.cx / app.pano.ancho) * w.scrollWidth - w.clientWidth / 2;
     }
@@ -812,7 +816,7 @@ async function inicia() {
   // día. Con lectura en directo (PARTE_DIRECTO), cada 5 min. La demostración
   // no se recarga.
   // Sólo Baqueira tiene parte (las demás estaciones arrancan con null).
-  if (estacionActual().completa && new URLSearchParams(location.search).get('demo') !== 'parte') {
+  if (estacionActual().tiene.includes('parte') && new URLSearchParams(location.search).get('demo') !== 'parte') {
     setInterval(async () => {
       const nuevo = await cargaParte(new URL('../datos/parte.json', import.meta.url).href);
       if (nuevo && JSON.stringify(nuevo) !== JSON.stringify(app.parte)) { app.parte = nuevo; repinta(); }

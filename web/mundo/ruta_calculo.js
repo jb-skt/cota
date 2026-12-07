@@ -7,14 +7,14 @@
  * así que el resultado es idéntico.
  *
  * Mensajes:
- *   { tipo: 'datos', version, doc, pano, sol }   una vez por previsión
+ *   { tipo: 'datos', version, estacion, doc, pano, sol }   una vez por previsión
  *   { tipo: 'calcula', version, clave, op, urgente }
  * Respuesta: { clave, ruta } o { clave, error }.
  *
  * Lo urgente (lo que se acaba de pulsar) pasa delante de lo que se calcula
  * por adelantado; una misma clave no se calcula dos veces.
  */
-import { calculaRuta } from './ruta.js';
+import { calculaRuta, usaEstacion } from './ruta.js';
 import { normaliza } from './meteo.js';
 
 let datos = null;
@@ -24,6 +24,7 @@ let ocupado = false;
 self.onmessage = ({ data }) => {
   if (data.tipo === 'datos') {
     datos = data;
+    usaEstacion(data.estacion);
     cola.length = 0;
     return;
   }

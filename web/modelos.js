@@ -27,7 +27,9 @@ const ModelosPantalla = (() => {
     ifs_oper_0p25: {color: '#37465B', dash: '0.1 4.2',  cap: 'round', forma: 'circulo',  trazo: 'punteada'},
     icon_eu:       {color: '#7A8CA0', dash: '11 3 2 3', cap: 'butt',  forma: 'triangulo', trazo: 'trazo y punto'},
   };
-  const SECTORES = [['baqueira', 'Baqueira'], ['beret', 'Beret'], ['baciver', 'Baciver'], ['bonaigua', 'Bonaigua']];
+  // La estación (mundo/datos.js → estacionCon): se elige al montar. Sin otra, Baqueira.
+  let EST = {id: 'baqueira-beret', nombre: 'Baqueira', dir: 'datos/', lat: 42.70, lon: 0.95, piloto: true};
+  let SECTORES = [['baqueira', 'Baqueira'], ['beret', 'Beret'], ['baciver', 'Baciver'], ['bonaigua', 'Bonaigua']];
   const COTAS = [['alta', 'Alta'], ['media', 'Media'], ['base', 'Base']];
   const VARS = {
     temperatura:   {titulo: 'Temperatura', unidad: '°C',   corta: 'Temp.'},
@@ -114,7 +116,7 @@ const ModelosPantalla = (() => {
     if (st.doc || st.cargando) return;
     st.cargando = true;
     try {
-      const r = await fetch('datos/modelos.json', {cache: 'no-cache'});
+      const r = await fetch(`${EST.dir}modelos.json`, {cache: 'no-cache'});
       if (!r.ok) throw new Error(`HTTP ${r.status}`);
       st.doc = await r.json();
       st.error = null;
@@ -126,6 +128,8 @@ const ModelosPantalla = (() => {
       } catch (e) {
         st.acierto = null;
       }
+      // Lo que sigue es de la Val d'Aran: en otra estación no se enseña.
+      if (!EST.piloto) return;
       // Meteocat, igual: aparte y opcional (pipeline/meteocat.py).
       try {
         const m = await fetch('datos/meteocat.json', {cache: 'no-cache'});
@@ -319,7 +323,7 @@ const ModelosPantalla = (() => {
     });
 
     // noche: sombreado según la altura del sol en el punto
-    const lat = 42.70, lon = 0.95, t0 = new Date(H[0]).getTime(), t1 = new Date(H[n - 1]).getTime();
+    const {lat, lon} = EST, t0 = new Date(H[0]).getTime(), t1 = new Date(H[n - 1]).getTime();
     let enNoche = null;
     const pasoMs = 20 * 60e3;
     for (let t = t0; t <= t1 + pasoMs; t += pasoMs) {
@@ -536,16 +540,24 @@ const ModelosPantalla = (() => {
       <div class="mo-kick">MODELO COTA</div>
       <h3 id="mo-porque-t">Tres pasos que hace COTA y no hace un modelo solo</h3>
       <ol class="mo-pasos">
-        <li><b>Baja cada modelo a la cota real.</b> Un modelo global ve Baqueira como una sola celda de 28 km con la montaña a unos 1.900 m. COTA usa el perfil vertical de cada modelo para llevar la temperatura a la altura de cada remonte y, en las cimas que sobresalen del relieve del modelo, la del aire libre a esa altura: el modelo ve el ciclo de un valle, no el de una cima.</li>
+        <li><b>Baja cada modelo a la cota real.</b> Un modelo global ve ${EST.piloto ? 'Baqueira como una sola celda de 28 km con la montaña a unos 1.900 m' : vistaGlobal()}. COTA usa el perfil vertical de cada modelo para llevar la temperatura a la altura de cada remonte y, en las cimas que sobresalen del relieve del modelo, la del aire libre a esa altura: el modelo ve el ciclo de un valle, no el de una cima.</li>
         <li><b>Contrasta los modelos.</b> Corrige a cada uno el error medio que se le ha medido (el GFS sale frío; el ICON-EU, cálido) y los promedia. Si discrepan mucho, toma la mediana, para que el que falla no arrastre al que acierta.</li>
         <li><b>Muestra el desacuerdo.</b> Si los modelos discrepan, se ve en la franja de acuerdo de cada gráfico: ocultarlo daría más seguridad de la que hay.</li>
       </ol>
       <div class="mo-datos">${datos.join('')}</div>
       ${seguimiento()}
-      ${meteocat()}
-      ${meteoaran()}
+      ${EST.piloto ? meteocat() + meteoaran() : ''}
       <details class="mo-avisos"><summary>Lo que todavía no sabemos</summary><ul>${(st.doc.avisos || []).map(t => `<li>${esc(t)}</li>`).join('')}</ul></details>
     </section>`;
+  }
+
+  /* Cómo ve la montaña el GFS: la altura de su celda, leída del fichero. */
+  function vistaGlobal() {
+    const z = [...new Set(st.doc.puntos.map(p => p.orografia_modelo_m.gfs_0p25).filter(Boolean))].sort((a, b) => a - b);
+    const n = esc(EST.nombre);
+    if (!z.length) return `${n} con celdas de 28 km`;
+    return z.length === 1 ? `${n} como una sola celda de 28 km con la montaña a unos ${miles(z[0])} m`
+      : `${n} en ${z.length} celdas de 28 km, con la montaña entre ${miles(z[0])} y ${miles(z.at(-1))} m`;
   }
 
   /* Tasa de acierto medida contra la XEMA (medicion/acierto.py). Acertar es una
@@ -553,7 +565,8 @@ const ModelosPantalla = (() => {
      resultado, y también se dice. */
   function seguimiento() {
     const a = st.acierto;
-    const cab = `<h4 class="mo-h4" id="mo-acierto-t">¿Acierta? Lo previsto frente a lo medido</h4>`;
+    const cab = `<h4 class="mo-h4" id="mo-acierto-t">¿Acierta? Lo previsto frente a lo medido${EST.piloto ? '' : ' en el Pirineo'}</h4>`
+      + (EST.piloto ? '' : `<p class="mo-sub">Estas cifras son de los termómetros del Pirineo catalán. En ${esc(EST.nombre)} COTA no tiene todavía uno abierto con el que comparar: aquí el error puede ser otro.</p>`);
     if (!a || !a.casos) {
       return `<section class="mo-acierto" aria-labelledby="mo-acierto-t">${cab}
         <p class="mo-sub">Sin datos de seguimiento todavía: cada actualización guarda lo que dijo COTA y, cuando pasa la hora, se compara con las estaciones de la XEMA.</p></section>`;
@@ -694,9 +707,10 @@ const ModelosPantalla = (() => {
   /* ---------------------------------------------------------------- vista */
   function html() {
     if (!st.doc) {
-      carga().then(pinta);
+      // Con error no se vuelve a pedir al pintar: se repetía sin parar.
+      if (!st.error) carga().then(pinta);
       return `${cabecera()}<div class="mo">${st.error
-        ? `<div class="mo-error" role="alert"><b>No se ha podido cargar la comparativa de modelos.</b><span>${esc(st.error)}. Los datos salen de <code>datos/modelos.json</code>, que genera <code>export_modelos.py</code>.</span></div>`
+        ? `<div class="mo-error" role="alert"><b>No se ha podido cargar la comparativa de modelos.</b><span>${esc(st.error)}. Los datos salen de <code>${EST.dir}modelos.json</code>, que genera <code>export_modelos.py</code>.</span></div>`
         : '<div class="mo-cargando" aria-busy="true"><span></span><span></span><span></span></div>'}</div>`;
     }
     const p = punto();
@@ -738,7 +752,7 @@ const ModelosPantalla = (() => {
   function cabecera() {
     return `<header class="mo-cab"><div class="mo-kick">Modelo COTA</div>
       <h2 class="mo-titulo">Qué prevé cada modelo en cada cota</h2>
-      <p class="mo-entrada">GFS, IFS e ICON-EU frente al modelo COTA, y cuánto acierta COTA frente a lo medido</p></header>`;
+      <p class="mo-entrada">GFS, IFS e ICON-EU frente al modelo COTA en ${esc(EST.piloto ? 'Baqueira Beret' : EST.nombre)}, y cuánto acierta COTA frente a lo medido</p></header>`;
   }
 
   /* ---------------------------------------------------------- interacción */
@@ -876,9 +890,24 @@ const ModelosPantalla = (() => {
     st.ancho = 0;
     pinta();
   }
+  /* Otra estación con Modelos (Sierra Nevada): sus puntos, sus sectores y su
+     fichero. Si el módulo no carga, se queda Baqueira, con su nombre. */
+  async function ponEstacion() {
+    let d;
+    try { d = await import('./mundo/datos.js'); } catch { return; }
+    const e = d.estacionCon('modelos');
+    if (e.id === d.PILOTO) return;
+    EST = {id: e.id, nombre: e.nombre, dir: e.datos.replace('../', ''), lat: e.lat, lon: e.lon, piloto: false};
+    SECTORES = Object.entries(e.zonas[e.zona].sectores);
+    VALIDOS.sector = SECTORES.map(x => x[0]);
+    st.sector = DEFECTO.sector = SECTORES[0][0];
+    document.title = `COTA: Modelos en ${e.nombre}`;
+    NOTA.temperatura = NOTA.temperatura.replace('<b>medida</b> de COTA:', 'de COTA, <b>medida en el Pirineo</b>: allí');
+  }
   // Montaje automático donde la página lo pida con data-cota-modelos.
-  function autoMontaje() {
+  async function autoMontaje() {
     const el = document.querySelector('[data-cota-modelos]');
+    await ponEstacion();
     leeURL();
     if (el) montarEn(el, {cabecera: el.dataset.cotaModelos !== 'sin-cabecera'});
   }

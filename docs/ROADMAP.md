@@ -245,6 +245,17 @@ sigue, por orden, y lo que espera una decisión.
    - `web/mundo/afluencia.js` (colas estimadas) y la verificación
      (`puntos_verificacion`, sólo XEMA): si se aprueba el SAIH, Sarrios
      sería el primer punto de verificación en Aragón.
+7 bis. **Tercera estación: Sierra Nevada** (2026-12-08, pedida por Javier).
+   Hecho: 15 cotas, panorama, previsión de 14 días, plan del día, Modelos,
+   nieve por zona, colas estimadas, webcams (sólo enlaces) y página propia.
+   Falta:
+   - Permiso de la estación para el parte y las imágenes de las cámaras (D-27).
+   - Un termómetro con que verificar: AEMET OpenData pide clave. El sesgo y el
+     acierto que usa el consenso se midieron en el Pirineo, y Modelos lo dice.
+   - Travesía y Planifica: hacen falta itinerarios, terreno y boletín de
+     aludes propios.
+   - **ICON-EU** (todas las estaciones): el DWD ha cambiado las rutas y el
+     formato, la antigua da 404 y el consenso sale con GFS e IFS.
 8. **Pendientes del libro de marca**: proporción cromática. Hecho el
    2026-10-26: escala tipográfica por tokens (`--tipo-h1/h2/label`) e iconos
    del libro en toda la previsión, el panel y «El día» (falta la luna: el
@@ -304,6 +315,7 @@ sigue, por orden, y lo que espera una decisión.
 | D-17 | Renovar la clave de Meteocat | Caduca el 31-10-2027: contestar al correo de renovación del SMC (la actualización avisa desde el 1-9-2027). Las fechas de temporada ya no hacen falta: desde el 2026-10-22 se consulta todo el año |
 | D-26 | ¿Viento publicado con la media de los tres modelos en vez de la mediana? | Con 39 días (§5.14) la media acierta la categoría «en cristiano» ~2 puntos más (52,9 % frente a 50,9 % con un termómetro fuera; gana 25 de 39 días) y quita las falsas ventiscas, pero día a día aún no es firme. **Decidido el 2026-11-22: seguir midiendo**; la verificación diaria la mide al lado (`viento_media` por día en `resultado.json`). Decidir con el invierno. Aparte: ningún modelo prevé las ventiscas de las crestas (0 de 68) |
 | D-24 | MeteoAran: archivar su autorización y decidir la cota de nieve | **Autorizada el 2026-11-14** e integrada (Modelos, archivo, medición; `docs/METEOARAN.md`). Falta pegar el texto de su respuesta en `cota/registro.py`. Medido: la cota de nieve de COTA va ~340 m más alta que la suya; la XEMA no decide quién acierta. Revisar la convención (isocero − 200 m) con el invierno |
+| D-27 | ¿Se pide permiso a Cetursa (Sierra Nevada) para el parte y las cámaras? | Su aviso legal (leído el 2026-12-07) exige autorización escrita. Mientras tanto la web sólo enlaza. Con permiso: lector del parte, `imagenes: true` en `webcams.js` y Feratel en la página de privacidad |
 | D-19 | ¿Se pide al SAIH Ebro permiso para leer sus telenivómetros? | Única observación abierta dentro de Formigal-Panticosa (Sarrios N014). El aviso legal de la CHE autoriza reproducir citando el origen, pero es genérico; su JSON no está documentado y la web sirve una cadena de certificados incompleta. Ver `cota/registro.py → saih_ebro` |
 
 ## Riesgos

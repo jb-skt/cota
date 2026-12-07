@@ -66,12 +66,15 @@ function rotulos(doc) {
 /** Las estaciones de la web. Baqueira es la piloto: sin elegir otra, todo se
  *  carga de donde siempre. Formigal-Panticosa (segunda estación, fase 2) tiene
  *  dos panoramas, uno por dominio («zonas»), y una sola previsión con sus
- *  cinco valles. `completa: false` = aún sin lo que sólo tiene Baqueira:
- *  observación en directo, plan del día, «Modelos», nieve por zona y
- *  travesía (docs/ROADMAP.md, paso 7). */
+ *  cinco valles. `tiene`: las secciones que hay para esa estación; el menú
+ *  esconde las demás (estacion.js).
+ *    nieve     estado de la nieve por zona (nieve_zonas.json)
+ *    parte     parte.json de la estación (hoy, sólo el de Baqueira)
+ *    plan, modelos, webcams, travesia: su página */
 export const ESTACIONES = {
   'baqueira-beret': {
-    nombre: 'Baqueira Beret', datos: '../datos/', completa: true,
+    nombre: 'Baqueira Beret', datos: '../datos/',
+    tiene: ['nieve', 'parte', 'plan', 'modelos', 'webcams', 'travesia'],
     // lat/lon: origen del panorama (construccion/escenario.py), donde se
     // calculan el sol y la luna. region, alias y sectores: lo que encuentra
     // el buscador de la cabecera (estacion.js).
@@ -84,7 +87,7 @@ export const ESTACIONES = {
     },
   },
   'formigal-panticosa': {
-    nombre: 'Formigal-Panticosa', datos: '../datos/formigal-panticosa/', completa: false,
+    nombre: 'Formigal-Panticosa', datos: '../datos/formigal-panticosa/', tiene: [],
     zonas: {
       formigal: {
         nombre: 'Formigal', datos: '../datos/formigal-panticosa/formigal/', lat: 42.775, lon: -0.405,
@@ -97,6 +100,20 @@ export const ESTACIONES = {
         pagina: 'panticosa.html',
         region: 'Valle de Tena, Huesca', alias: ['Formigal-Panticosa', 'Aramón'],
         sectores: { panticosa: 'Panticosa' },
+      },
+    },
+  },
+  // Tercera estación (2026-12-07). Sectores: las zonas de su parte oficial,
+  // con Parador y Río juntas (construccion/estacion_sierra_nevada.py).
+  'sierra-nevada': {
+    nombre: 'Sierra Nevada', datos: '../datos/sierra-nevada/',
+    tiene: ['nieve', 'plan', 'modelos', 'webcams'],
+    zonas: {
+      'sierra-nevada': {
+        nombre: 'Sierra Nevada', datos: '../datos/sierra-nevada/', lat: 37.075, lon: -3.390,
+        pagina: 'sierra-nevada.html',
+        region: 'Granada', alias: ['Pradollano', 'Monachil', 'Granada', 'Cetursa'],
+        sectores: { parador: 'Parador y Río', veleta: 'Veleta', borreguiles: 'Borreguiles', dilar: 'Loma Dílar', laguna: 'Laguna' },
       },
     },
   },
@@ -126,8 +143,7 @@ export function estacionDePagina() {
 
 /** Estación y zona de esta visita: la que lleva fija la página; si no, la de
  *  la URL (`?estacion=…&zona=…`) o la elegida en esta visita. Sin ninguna,
- *  Baqueira. Las páginas que sólo existen para Baqueira (el plan) la piden
- *  con `forzada`. */
+ *  Baqueira. Con `forzada` se pide una concreta. */
 export function estacionActual(forzada = null) {
   const q = new URLSearchParams(location.search);
   const fija = forzada ? null : estacionDePagina();
@@ -138,6 +154,13 @@ export function estacionActual(forzada = null) {
   if (!est.zonas[zona]) zona = Object.keys(est.zonas)[0];
   const z = est.zonas[zona];
   return { id, zona, ...est, dirZona: z.datos, lat: z.lat, lon: z.lon };
+}
+
+/** La estación de esta visita si tiene esa sección; si no, Baqueira. La usan
+ *  las páginas que no existen para todas (plan, webcams, modelos). */
+export function estacionCon(seccion) {
+  const est = estacionActual();
+  return est.tiene.includes(seccion) ? est : estacionActual(PILOTO);
 }
 
 /** Ruta, relativa a este módulo, de un fichero del panorama de la zona
@@ -151,7 +174,7 @@ export async function recargaPrevision(forzada = null) {
   const est = estacionActual(forzada);
   const [prevision, nieve] = await Promise.all([
     json(`${est.datos}prevision.json`).then(rotulos),
-    est.completa ? json(`${est.datos}nieve_zonas.json`).catch(() => null) : null,
+    est.tiene.includes('nieve') ? json(`${est.datos}nieve_zonas.json`).catch(() => null) : null,
   ]);
   return { prevision, nieve };
 }
@@ -162,6 +185,7 @@ export async function recargaPrevision(forzada = null) {
 export async function cargar(forzada = null, { pistas = true } = {}) {
   const est = estacionActual(forzada);
   const demoParte = new URLSearchParams(location.search).get('demo') === 'parte';
+  const conParte = est.tiene.includes('parte');
   // Todo a la vez: antes cada fichero esperaba al anterior y la montaña
   // tardaba un segundo largo más en salir (medido en producción: seis
   // peticiones seguidas, de 2,65 a 3,7 s).
@@ -169,24 +193,24 @@ export async function cargar(forzada = null, { pistas = true } = {}) {
     json(`${est.dirZona}panorama.json`),
     // La previsión sale del motor COTA (export_prevision.py), no de terceros.
     json(`${est.datos}prevision.json`).then(d => ({ d }), e => ({ error: e.message })),
-    est.completa ? json(`${est.datos}nieve_zonas.json`).catch(() => null) : null,
+    est.tiene.includes('nieve') ? json(`${est.datos}nieve_zonas.json`).catch(() => null) : null,
     // Láminas de relieve: una misma montaña con N estados de luz.
     json(`${est.dirZona}relieve/laminas.json`),
     // Ladera y horizonte de cada pista (rutas_sol.py): la base del plan del
     // día. La portada no las usa (130 KB): sólo las pide el plan, o el parte
     // de demostración, que se inventa sobre ellas.
-    est.completa && (pistas || demoParte) ? json(`${est.datos}pistas_sol.json`).catch(() => null) : null,
+    est.tiene.includes('plan') && (pistas || demoParte) ? json(`${est.datos}pistas_sol.json`).catch(() => null) : null,
     // El parte de Baqueira (pipeline/parte.py). Hoy dice «pendiente de
     // autorización»; con ?demo=parte se pinta uno inventado (parte.js). Las
     // demás estaciones no tienen parte: null, y la web dice «sin parte».
-    est.completa && !demoParte ? cargaParte(base(`${est.datos}parte.json`)) : null,
+    conParte && !demoParte ? cargaParte(base(`${est.datos}parte.json`)) : null,
   ]);
   const resultado = { panorama: rotulos(panorama), prevision: null, nieve, laminas, errorMeteo: null };
   // Si falla la meteorología se conserva el relieve y se dice que no hay datos.
   if (prevision.error) resultado.errorMeteo = prevision.error;
   else resultado.prevision = rotulos(prevision.d);
   if (pistasSol) resultado.pistasSol = pistasSol;
-  resultado.parte = est.completa && demoParte ? parteDemo(resultado.panorama, pistasSol) : parte;
+  resultado.parte = conParte && demoParte ? parteDemo(resultado.panorama, pistasSol) : parte;
   return resultado;
 }
 

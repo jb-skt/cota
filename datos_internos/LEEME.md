@@ -21,6 +21,10 @@ motivo, y exponían interioridades del modelo.
 | `formigal-panticosa/puntos.json` | `construccion/estacion_formigal.py` (remontes de OSM + MDT05 del IGN) | `cota/estaciones.py` (las 15 cotas de Formigal-Panticosa) |
 | `formigal-panticosa/osm_pistas_raw.json`, `osm_cimas_raw.json`, `osm_bosque/`, `osm_edificios_*.json` | consultas a Overpass del 2026-10-27/28 | `construccion/formigal_geo.py` |
 | `formigal-panticosa/{formigal,panticosa}/{pistas,remontes,lugares}.geojson`, `formigal-panticosa/{bosque,edificios}.json` | `construccion/formigal_geo.py` | `construccion/panorama.py`, `relieve_render.py` con `COTA_ESCENARIO` |
+| `sierra-nevada/osm_*_raw.json` | consultas a Overpass del 2026-12-07, sin metadatos de editores | `construccion/estacion_sierra_nevada.py` |
+| `sierra-nevada/puntos.json` | `construccion/estacion_sierra_nevada.py` (remontes de OSM + MDT05 del IGN) | `cota/estaciones.py` |
+| `sierra-nevada/{pistas,remontes,lugares}.geojson`, `bosque.json`, `edificios.json` | `construccion/estacion_sierra_nevada.py` | `construccion/panorama.py`, `relieve_render.py`, `rutas_sol.py`, `solar.py` |
+| `sierra-nevada/solar_zonas.json` | `construccion/solar.py --exportar` | `pipeline/nieve.py` |
 | `cruce_parte.json` | a mano (2026-10-27): excepciones del cruce entre el parte de Baqueira y OSM; sólo nombres, ningún estado | `cota/parte.py → cruza_grupo` (vía `pipeline/parte.py`) |
 
 **Se versionan a propósito.** `bosque.json` y `edificios.json` salen de

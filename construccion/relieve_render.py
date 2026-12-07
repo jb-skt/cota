@@ -45,7 +45,7 @@ CAMPOS = ESC.campos
 LAT, LON = ESC.lat0, ESC.lon0         # origen de la proyección y del sol
 FECHA_REF = datetime(2027, 2, 1)     # mitad de temporada
 PASO_MIN = 20                        # una lámina cada 20 min de sol
-COTA_NIEVE_BASE = 1500               # la lámina es la cara invernal
+COTA_NIEVE_BASE = ESC.cota_nieve_m   # la lámina es la cara invernal
 CALIDAD = 82
 
 # Colores: ladera en sombra -> ladera al sol, para roca/bosque y para nieve

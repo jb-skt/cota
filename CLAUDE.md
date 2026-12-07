@@ -150,6 +150,23 @@ meteorológico), `docs/PARTE.md` (el parte de Baqueira, preparado y sin conectar
   sector en la cabecera (`web/mundo/estacion.js`, `?estacion=…&zona=…`;
   Javier lo prefirió al selector segmentado). Fuera de Baqueira no hay Plan, Modelos, Travesía,
   observación ni nieve por zona; el SAIH Ebro está pendiente (D-19).
+- **Tercera estación, Sierra Nevada** (2026-12-08, rama `sierra-nevada`;
+  ROADMAP, paso 7 bis; `docs/PANORAMA.md` → «Sierra Nevada»). 5 sectores × 3
+  cotas (`construccion/estacion_sierra_nevada.py`), panorama, previsión, plan
+  del día, Modelos, nieve por zona y página de webcams. Qué secciones tiene
+  cada estación: `datos.js → ESTACIONES[…].tiene` (sustituye a `completa`); el
+  menú (`estacion.js → menuDeEstacion`) esconde el resto. El plan es por
+  estación (`ruta.js → ESTACION_PLAN, usaEstacion`). Sin Travesía (es de la
+  Val d'Aran) ni termómetro abierto con que verificarla. El parte y las
+  cámaras sólo se enlazan: el aviso legal de sierranevada.es exige permiso
+  escrito (D-27). Su API (`umb.sierranevada.es`) está vetada en su robots.txt:
+  no pedirla.
+- **Baqueira 2026-27**: los cambios de pistas y el Mirador nuevo van en
+  `datos_internos/baqueira_2026_27.json`, encima de OSM
+  (`construccion/pistas_geojson.py → aplica_novedades`). Lo trazado a mano
+  lleva su precisión y sale como aproximado; cuando OSM lo traiga, manda OSM.
+- **La flecha del norte** de la portada la gira `main.js` con la proyección de
+  cada panorama (hasta el 2026-12-08 decía «N↑» en todos, y era falso).
 - **Revisión editorial (2026-10-30)** con Humanizer (`.agents/skills/humanizer`,
   instalada con `npx skills add blader/humanizer`) y la guía nueva
   `docs/GUIA_EDITORIAL.md`: fuera los «·» de separación en todos los textos

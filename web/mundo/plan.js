@@ -9,9 +9,10 @@
  * etapa abierta) va en la dirección, para poder compartirla.
  */
 
-import { cargar, indiceDeHora, PILOTO } from './datos.js';
+import { cargar, indiceDeHora, estacionCon, PILOTO } from './datos.js';
+import { urlEstacion } from './estacion.js';
 import { normaliza } from './meteo.js';
-import { pintaRuta, quierePisadas, ENTRADAS, NIVELES_ESQUI, ORDEN, ABRE, CIERRA } from './ruta.js';
+import { pintaRuta, usaEstacion, quierePisadas, ENTRADAS, NIVELES_ESQUI, ORDEN, ABRE, CIERRA } from './ruta.js';
 import * as ui from './ui.js';
 import { vigencia, paraRuta } from './parte.js';
 
@@ -24,12 +25,20 @@ function guarda(clave, valor) {
   try { localStorage.setItem(clave, valor); } catch { /* modo privado: sin memoria */ }
 }
 
-const DEFECTO = { inicio: 'baqueira', nivel: 'intermedio', objetivo: 'A' };
+// La estación de la visita, si tiene plan; si no, Baqueira. Se fija antes de
+// leer nada: ENTRADAS y ORDEN (ruta.js) son los de esa estación.
+const EST = estacionCon('plan');
+usaEstacion(EST.id);
+const ES_PILOTO = EST.id === PILOTO;
+// El aparcamiento y las zonas son de cada estación; el nivel, de la persona.
+const CLAVE_INICIO = ES_PILOTO ? 'cota.ruta.inicio' : `cota.ruta.inicio.${EST.id}`;
+
+const DEFECTO = { inicio: ENTRADAS[0].id, nivel: 'intermedio', objetivo: 'A' };
 const prefs = (() => { try { return JSON.parse(guardado('cota.ruta.prefs', '{}')) || {}; } catch { return {}; } })();
 
 const plan = {
   dia: null,
-  inicio: guardado('cota.ruta.inicio', DEFECTO.inicio),
+  inicio: guardado(CLAVE_INICIO, DEFECTO.inicio),
   nivel: guardado('cota.ruta.nivel', DEFECTO.nivel),
   sel: 0,
   objetivo: DEFECTO.objetivo,
@@ -69,6 +78,7 @@ function leeURL() {
 function escribeURL() {
   const q = new URLSearchParams();
   const pon = (clave, valor, defecto) => { if (valor != null && valor !== defecto) q.set(clave, valor); };
+  pon('estacion', ES_PILOTO ? null : EST.id);
   pon('dia', plan.dia);
   pon('aparco', plan.inicio, DEFECTO.inicio);
   pon('nivel', plan.nivel, DEFECTO.nivel);
@@ -95,6 +105,7 @@ function enlaceCompleto(fecha, desdeMin) {
     dia: fecha, aparco: plan.inicio, nivel: plan.nivel, plan_alt: plan.objetivo, plan_desde: aHora(desdeMin),
     plan_sin_negras: plan.sinNegras ? '1' : '0', plan_sin_comer: plan.sinComida ? '1' : '0', plan_zonas: plan.zonas.join(','),
   });
+  if (!ES_PILOTO) q.set('estacion', EST.id);
   if (plan.durMin != null) q.set('plan_dur', String(plan.durMin));
   q.set('plan_pisadas', quierePisadas(plan) ? '1' : '0');
   return `${location.origin}${location.pathname}?${q}`;
@@ -119,15 +130,18 @@ function laminaDeMediodia(laminas) {
   const l = laminas?.laminas?.filter(x => !x.noche) || [];
   if (!l.length) return null;
   const m = l.reduce((a, b) => (Math.abs(parseInt(b.hora) - 13) < Math.abs(parseInt(a.hora) - 13) ? b : a));
-  return new URL(`../datos/relieve/${m.fichero}`, import.meta.url).href;
+  return new URL(`${EST.dirZona}relieve/${m.fichero}`, import.meta.url).href;
 }
 
 async function inicia() {
   const cont = $('ruta');
   let paquete;
+  if (!ES_PILOTO) {
+    document.title = `COTA: Plan del día en ${EST.nombre}`;
+    $('planEntrada').textContent = `Recorrido por las pistas y remontes de ${EST.nombre} según tu nivel, tu horario y la previsión`;
+  }
   try {
-    // El plan del día sólo existe para Baqueira (Formigal: fase 3).
-    paquete = await cargar(PILOTO);
+    paquete = await cargar(EST.id);
   } catch (e) {
     cont.innerHTML = `<p class="pv-nota">No se han podido cargar las pistas y la previsión (${e.message}).</p>`;
     return;
@@ -156,7 +170,7 @@ async function inicia() {
       parte: paraRuta(paquete.parte, vigencia(paquete.parte), paquete.pistasSol),
       alCambiar: v => {
         if (v.fecha) plan.dia = v.fecha;
-        if (v.inicio) { plan.inicio = v.inicio; guarda('cota.ruta.inicio', v.inicio); }
+        if (v.inicio) { plan.inicio = v.inicio; guarda(CLAVE_INICIO, v.inicio); }
         if (v.nivel) { plan.nivel = v.nivel; guarda('cota.ruta.nivel', v.nivel); }
         if (v.sel != null) plan.sel = v.sel;
         for (const k of ['objetivo', 'desdeMin', 'durMin', 'sinNegras', 'sinComida', 'soloPisadas', 'zonas']) if (k in v) plan[k] = v[k];
@@ -173,7 +187,7 @@ async function inicia() {
       alListo: pinta,
       alCompartir: comparte,
       // «Ver en la montaña»: la portada a esa hora.
-      alVerHora: i => { location.href = `./?hora=${encodeURIComponent(doc.horas[i])}#hero`; },
+      alVerHora: i => { location.href = `${urlEstacion(EST.id)}?hora=${encodeURIComponent(doc.horas[i])}#hero`; },
     });
     anuncia();
   };
@@ -191,7 +205,7 @@ async function inicia() {
     if (Date.now() - cargado > CADUCA_MS) {
       recargando = true;
       try {
-        const nuevo = await cargar(PILOTO);
+        const nuevo = await cargar(EST.id);
         if (nuevo.prevision) { paquete = nuevo; doc = nuevo.prevision; cargado = Date.now(); }
       } catch { /* sin conexión: se queda la que había */ }
       recargando = false;

@@ -3,7 +3,7 @@
 Cada coordenada lleva su fuente. Donde no hay fuente verificada para la
 altitud, el campo va a `None` y se declara: es preferible a inventar una cota.
 
-Baqueira y Formigal-Panticosa tienen altitudes verificadas: sus cotas son
+Baqueira, Formigal-Panticosa y Sierra Nevada tienen altitudes verificadas: sus cotas son
 estaciones de remonte reales de OpenStreetMap con la altura medida sobre el
 MDT05 del IGN. Grandvalira tiene coordenadas de OpenStreetMap y **altitud
 pendiente**: Andorra no está en el MDT05 y hace falta otro modelo del terreno.
@@ -85,20 +85,21 @@ def _baqueira_desde_panorama() -> tuple[Punto, ...]:
 NIVEL_A_EXPOSICION = {"alta": "alta", "media": "media", "baja": "base"}
 
 
-def _formigal_desde_construccion() -> tuple[tuple[Punto, ...], tuple[tuple[str, str], ...]]:
-    """Las cotas de Formigal-Panticosa: cinco valles × tres cotas, cada una
-    una estación de remonte real de OSM con su altitud del MDT05 del IGN.
+def _desde_construccion(estacion: str) -> tuple[tuple[Punto, ...], tuple[tuple[str, str], ...]]:
+    """Las cotas de una estación que no es Baqueira: sus sectores × tres cotas,
+    cada una una estación de remonte real de OSM con su altitud del MDT05 del IGN.
 
-    Las calcula `construccion/estacion_formigal.py` y se versionan en
-    `datos_internos/formigal-panticosa/puntos.json` (que no se publica). Sin
-    el fichero no hay puntos: nunca una altitud inventada.
+    Las calculan `construccion/estacion_formigal.py` y
+    `construccion/estacion_sierra_nevada.py` y se versionan en
+    `datos_internos/<estación>/puntos.json` (que no se publica). Sin el
+    fichero no hay puntos: nunca una altitud inventada.
     """
-    ruta = RAIZ / "datos_internos" / "formigal-panticosa" / "puntos.json"
+    ruta = RAIZ / "datos_internos" / estacion / "puntos.json"
     if not ruta.exists():
         return (), ()
     doc = json.loads(ruta.read_text())
     puntos = tuple(
-        Punto(id=f"formigal-panticosa-{s['id']}-{nivel}",
+        Punto(id=f"{estacion}-{s['id']}-{nivel}",
               nombre=f"{s['nombre']} · {c['ref']}",
               lat=c["lat"], lon=c["lon"], altitud_m=float(c["m"]),
               sector=s["id"], exposicion=NIVEL_A_EXPOSICION[nivel],
@@ -109,7 +110,8 @@ def _formigal_desde_construccion() -> tuple[tuple[Punto, ...], tuple[tuple[str, 
     return puntos, tuple((s["id"], s["nombre"]) for s in doc["sectores"])
 
 
-_FORMIGAL_PUNTOS, _FORMIGAL_SECTORES = _formigal_desde_construccion()
+_FORMIGAL_PUNTOS, _FORMIGAL_SECTORES = _desde_construccion("formigal-panticosa")
+_NEVADA_PUNTOS, _NEVADA_SECTORES = _desde_construccion("sierra-nevada")
 
 
 FORMIGAL = Estacion(
@@ -125,6 +127,20 @@ FORMIGAL = Estacion(
           "sólo previsión; sin mini mundo ni plan del día."),
     puntos=_FORMIGAL_PUNTOS,
     sectores=_FORMIGAL_SECTORES,
+)
+
+SIERRA_NEVADA = Estacion(
+    id="sierra-nevada",
+    nombre="Sierra Nevada",
+    pais="ES", region="Granada / Sistema Penibético",
+    zona_horaria="Europe/Madrid",
+    fuente="OpenStreetMap (remontes) + IGN MDT05 (altitud) + sierranevada.es (zonas)",
+    nota=("Cinco sectores con tres cotas cada uno: estaciones de remonte reales "
+          "con su altura medida sobre el MDT05. Los sectores son las zonas del "
+          "parte de la estación, con Parador y Río juntas "
+          "(construccion/estacion_sierra_nevada.py)."),
+    puntos=_NEVADA_PUNTOS,
+    sectores=_NEVADA_SECTORES,
 )
 
 GRANDVALIRA = Estacion(
@@ -156,7 +172,7 @@ def catalogo() -> dict[str, Estacion]:
               "MDT05."),
         puntos=baq_puntos,
     )
-    return {e.id: e for e in (baqueira, FORMIGAL, GRANDVALIRA)}
+    return {e.id: e for e in (baqueira, FORMIGAL, SIERRA_NEVADA, GRANDVALIRA)}
 
 
 def puntos_verificacion() -> tuple[Punto, ...]:

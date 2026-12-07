@@ -74,7 +74,20 @@ if ! { "$PY" -m pipeline.export_prevision --estacion formigal-panticosa \
   rm -f "$formigal"
 fi
 
-# Una página por estación para el buscador (formigal.html, panticosa.html)
+# Tercera estación (Sierra Nevada): como Formigal, y además Modelos y la nieve
+# por zona, que usan el plan y la página de Modelos. Si algo falla se borran
+# los tres: los que trae el repositorio son de otro día.
+sierra=web/datos/sierra-nevada
+if ! { "$PY" -m pipeline.export_prevision --estacion sierra-nevada \
+       && "$PY" -m pipeline.export_modelos --estacion sierra-nevada \
+       && "$PY" -m pipeline.nieve --exportar --estacion sierra-nevada \
+       && "$PY" -m pipeline.comprueba_publicacion --estacion sierra-nevada; }; then
+  echo "::warning::La previsión de Sierra Nevada ha fallado en esta actualización."
+  rm -f "$sierra/prevision.json" "$sierra/modelos.json" "$sierra/nieve_zonas.json"
+fi
+
+# Una página por estación para el buscador (formigal.html, panticosa.html,
+# sierra-nevada.html)
 # y el mapa del sitio, sacados de index.html (pipeline/paginas_estacion.mjs).
 # Si falla, la previsión se publica igual, sin esas páginas.
 node pipeline/paginas_estacion.mjs || echo "::warning::Las páginas de estación no se han podido generar."

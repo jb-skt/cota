@@ -15,7 +15,7 @@ import { join } from 'node:path';
 const tmp = mkdtempSync(join(tmpdir(), 'cota-plan-'));
 cpSync(new URL('../web/mundo/', import.meta.url), tmp, { recursive: true });
 writeFileSync(join(tmp, 'package.json'), '{"type":"module"}');
-const { calculaRuta, ENTRADAS, NIVELES_ESQUI, ABRE, ULTIMA_SUBIDA, CIERRA } = await import(join(tmp, 'ruta.js'));
+const { calculaRuta, usaEstacion, ENTRADAS, NIVELES_ESQUI, ABRE, ULTIMA_SUBIDA, CIERRA } = await import(join(tmp, 'ruta.js'));
 const { normaliza } = await import(join(tmp, 'meteo.js'));
 
 const dato = f => JSON.parse(readFileSync(new URL(`../web/datos/${f}`, import.meta.url)));
@@ -133,5 +133,29 @@ test('el Plan C sólo mete itinerarios con nieve nueva y buen tiempo', () => {
     const r = plan(f, 'experto', 'baqueira', { objetivo: 'C' });
     assert.ok(r.itinerarios, f);
     if (!r.itinerarios.aptos) assert.deepEqual(difDe(r).filter(d => d === 'freeride'), [], f);
+  }
+});
+
+// Va la última: `usaEstacion` cambia las entradas de todo el módulo.
+test('Sierra Nevada: plan para cada día, nivel y aparcamiento, con las mismas reglas', async () => {
+  const en = f => dato(`sierra-nevada/${f}`);
+  const docS = en('prevision.json'), solS = en('pistas_sol.json'), panoS = en('panorama.json');
+  usaEstacion('sierra-nevada');
+  const { ENTRADAS: entradas } = await import(join(tmp, 'ruta.js'));
+  assert.deepEqual(entradas.map(e => e.id).includes('pradollano'), true);
+  for (const fecha of new Set(docS.horas.map(h => h.slice(0, 10)))) for (const n of NIVELES_ESQUI) for (const e of entradas) {
+    const k = `${fecha} ${n.id} ${e.id}`;
+    const r = calculaRuta(docS, panoS, solS, normaliza, { fecha, iAhora: 0, nivel: n.id, inicio: e.id });
+    if (n.id === 'debutante' && e.sinPrincipiante) { assert.equal(r.titular, e.sinPrincipiante, k); continue; }
+    assert.ok(r?.resumen && etapas(r).length, `sin plan: ${k}`);
+    const fin = r.items.at(-1);
+    assert.equal(fin.tipo, 'fin', k);
+    assert.ok(!fin.aprox, `${k}: no hay camino de vuelta al coche`);
+    assert.ok(r.resumen.hasta + (fin.min || 0) <= CIERRA + MARGEN + 0.01, `${k}: llega tarde al coche`);
+    for (const v of vueltas(r)) assert.ok(v.sube.t <= ULTIMA_SUBIDA + 0.01, `${k}: ${v.sube.r.nombre}`);
+    if (n.id === 'debutante') {
+      const dif = vueltas(r).flatMap(v => (v.baja?.d.tramos || []).map(t => solS.tramos[t].dif)).filter(d => d && d !== 'desconocida');
+      assert.deepEqual(dif.filter(d => !['novice', 'easy'].includes(d)), [], k);
+    }
   }
 });

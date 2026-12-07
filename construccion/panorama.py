@@ -73,7 +73,7 @@ ANGULO = float(os.environ.get("COTA_ANGULO", ESC.angulo))
 K_PROF = float(os.environ.get("COTA_K_PROF", ESC.k_prof))   # acortamiento de la profundidad (oblicua)
 EXAGERACION = float(os.environ.get("COTA_EXAG", ESC.exageracion))  # exageración vertical, documentada
 ANCHO = 1760                       # px del viewBox
-MARGEN_CIELO = 232                 # px de cielo sobre la cresta más alta
+MARGEN_CIELO = ESC.margen_cielo    # px de cielo sobre la cresta más alta
 
 PASO_PROF = 14.0                   # m entre muestras en profundidad
 # Terreno por delante del corte del primer plano. Sólo rellena lo que el
@@ -112,6 +112,12 @@ def sector_de(lon, lat):
             if d < dmin:
                 dmin, mejor = d, clave
     return mejor
+
+
+def sector_del(f, lon, lat):
+    """El sector que ya trae el elemento (Sierra Nevada: el de la propia
+    estación) o, si no trae, el del ancla más próxima."""
+    return f["properties"].get("sector") or sector_de(lon, lat)
 
 
 def simplifica(puntos, tol):
@@ -211,8 +217,9 @@ def main():
     e, n = a_metros(lons, lats)
     u_geo, v_geo = rota(e, n)
     u_min, u_max = float(u_geo.min()) - 420, float(u_geo.max()) + 420
-    if u_max - u_min < ESC.ancho_min_m:          # dominio estrecho: más terreno a los lados
-        falta = (ESC.ancho_min_m - (u_max - u_min)) / 2
+    ancho_min = float(os.environ.get("COTA_ANCHO_MIN", ESC.ancho_min_m))
+    if u_max - u_min < ancho_min:                # dominio estrecho: más terreno a los lados
+        falta = (ancho_min - (u_max - u_min)) / 2
         u_min, u_max = u_min - falta, u_max + falta
     # El margen cercano se recorta: el fondo del valle de Aran en primer plano
     # ocupaba un cuarto de la imagen sin aportar nada.
@@ -568,7 +575,8 @@ def main():
             "osm": k_osm,
             "nombre": f["properties"]["nombre"],
             "tipo": f["properties"].get("subtipo", ""),
-            "sector": sector_de(lon_m, lat_m),
+            **({"rapido": True} if f["properties"].get("rapido") else {}),
+            "sector": sector_del(f, lon_m, lat_m),
             "l": segs,
             "base": [round(float(x[i_base]), 1), round(float(y[i_base]), 1),
                      int(round(float(z[i_base])))],
@@ -591,7 +599,7 @@ def main():
         lat_m = float(np.mean([p[1] for p in c]))
         sal_pistas.append({"osm": k_osm, "nombre": f["properties"]["nombre"],
                            "dificultad": f["properties"]["dificultad"],
-                           "sector": sector_de(lon_m, lat_m), "l": segs, **_aprox(f)})
+                           "sector": sector_del(f, lon_m, lat_m), "l": segs, **_aprox(f)})
     print(f"Pistas proyectadas: {len(sal_pistas)} de {len(pistas)}")
 
     if "--medir" in sys.argv:
@@ -607,7 +615,8 @@ def main():
             "nombre": f["properties"]["nombre"],
             "tipo": f["properties"]["tipo"],
             "ele": f["properties"]["ele"],
-            "sector": sector_de(lon, lat),
+            "sector": (f["properties"].get("sector") if f["properties"].get("sector") in NOMBRES
+                       else sector_de(lon, lat)),
             "p": [round(float(x[0]), 1), round(float(y[0]), 1)],
             "visible": bool(vis[0]),
         })

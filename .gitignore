@@ -83,5 +83,6 @@ registros/
 # Salen de index.html en cada actualización: versionarlas sería tener dos
 # copias de la portada que se separan.
 web/formigal.html
+web/sierra-nevada.html
 web/panticosa.html
 web/sitemap.xml

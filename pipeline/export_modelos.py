@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Exporta la comparativa de modelos para la app: web/datos/modelos.json.
 
-Qué dice cada modelo en cada uno de los doce puntos de Baqueira, y qué dice
-COTA. Lo lee del Weather Engine (datos_cota/cota.sqlite), NO de Open-Meteo:
+Qué dice cada modelo en cada punto de la estación (los doce de Baqueira; con
+`--estacion`, los de otra, en web/datos/<estación>/modelos.json) y qué dice COTA. Lo lee del Weather Engine (datos_cota/cota.sqlite), NO de Open-Meteo:
 esta vista es justo la que enseña la inteligencia propia, así que tiene que
 salir del motor propio.
 
@@ -17,9 +17,11 @@ validación cambia, la app cambia.
 
 Uso:
   .venv/bin/python -m pipeline.export_modelos
+  .venv/bin/python -m pipeline.export_modelos --estacion sierra-nevada
 """
 from __future__ import annotations
 
+import argparse
 import json
 import sqlite3
 from collections import defaultdict
@@ -36,6 +38,7 @@ from cota.escritura import escribe_json
 RAIZ = Path(__file__).resolve().parent.parent
 BD = RAIZ / "datos_cota" / "cota.sqlite"
 DESTINO = RAIZ / "web" / "datos" / "modelos.json"
+PILOTO = "baqueira-beret"
 EVIDENCIA = RAIZ / "datos_cota"
 
 PASO_H = 3
@@ -194,7 +197,9 @@ def validacion() -> dict:
     return fuera
 
 
-def main() -> None:
+def main(estacion: str = PILOTO) -> None:
+    est = catalogo()[estacion]
+    destino = DESTINO if estacion == PILOTO else DESTINO.parent / estacion / DESTINO.name
     cx = sqlite3.connect(f"file:{BD}?mode=ro", uri=True)
     pasadas = ultimas_pasadas(cx)
     if not pasadas:
@@ -204,7 +209,7 @@ def main() -> None:
     claves_h = [_iso(h) for h in horas]
 
     puntos = []
-    for p in catalogo()["baqueira-beret"].puntos:
+    for p in est.puntos:
         if p.altitud_m is None:
             continue
         series: dict[str, dict[str, list]] = {}
@@ -309,6 +314,9 @@ def main() -> None:
             "El consenso de los tres modelos se ha medido con 31 días de otoño "
             "(15 de octubre a 14 de noviembre de 2026) en siete termómetros de la XEMA: "
             "error medio de 1,1 °C. Falta medirlo en pleno invierno.",
+            *([] if estacion == PILOTO else [
+                f"Esa medida es del Pirineo. En {est.nombre} COTA no tiene todavía un "
+                "termómetro abierto con el que comparar: aquí el error puede ser otro."]),
             "El viento es el del modelo en su celda: no se ajusta por cota ni "
             "por exposición, porque no hay base medida para hacerlo.",
             "La fase de la precipitación sale de la temperatura en la cota. El "
@@ -318,11 +326,11 @@ def main() -> None:
             "la antigüedad de cada una.",
         ],
     }
-    escribe_json(DESTINO, salida, separators=(",", ":"))
+    escribe_json(destino, salida, separators=(",", ":"))
     n = sum(1 for p in puntos for v in p["series"]["cota"]["temperatura"] if v is not None)
-    print(f"Guardado {DESTINO.relative_to(RAIZ)} · {len(puntos)} puntos · "
+    print(f"Guardado {destino.relative_to(RAIZ)} · {len(puntos)} puntos · "
           f"{len(horas)} horas · {len(pasadas)} modelos · {n} valores COTA · "
-          f"{DESTINO.stat().st_size/1024:.0f} KB")
+          f"{destino.stat().st_size/1024:.0f} KB")
     for m, run in pasadas.items():
         print(f"  {MODELOS[m]['nombre']:8s} pasada {run}")
 
@@ -336,4 +344,6 @@ def _r(v, nd=1):
 
 
 if __name__ == "__main__":
-    main()
+    ap = argparse.ArgumentParser(description="Exporta la comparativa de modelos de una estación")
+    ap.add_argument("--estacion", default=PILOTO)
+    main(ap.parse_args().estacion)

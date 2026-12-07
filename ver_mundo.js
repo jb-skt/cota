@@ -607,6 +607,41 @@ async function estado(pagina) {
   for (const e of erroresF) mal(`consola (Formigal-Panticosa): ${e}`);
   await ctxF.close();
 
+  console.log('\n8d. Tercera estación: Sierra Nevada');
+  const ctxS = await navegador.newContext({ viewport: { width: 1440, height: 900 } });
+  const ps = await ctxS.newPage();
+  const erroresS = [];
+  ps.on('console', x => { if (x.type() === 'error') erroresS.push(x.text()); });
+  ps.on('pageerror', e => erroresS.push(String(e)));
+  await ps.goto(`${raiz}?estacion=sierra-nevada`, { waitUntil: 'networkidle' });
+  await ps.waitForFunction(() => document.querySelectorAll('#resumenes [data-sector]').length > 0,
+    null, { timeout: 15000 }).catch(() => {});
+  const vs = await ps.evaluate(() => ({
+    nombre: document.getElementById('nombreEstacion')?.textContent,
+    tarjetas: document.querySelectorAll('#resumenes button[data-sector]').length,
+    lamina: [...document.querySelectorAll('.mu-lamina')].find(i => i.style.opacity === '1')?.src || '',
+    menu: [...document.querySelectorAll('.mu-nav a')].filter(a => !a.hidden).map(a => a.textContent.trim()),
+  }));
+  if (vs.nombre === 'Sierra Nevada' && vs.tarjetas === 5) ok('Sierra Nevada: título y cinco sectores');
+  else mal(`Sierra Nevada: «${vs.nombre}» con ${vs.tarjetas} sectores`);
+  // La cámara mira al sudeste: en el dibujo el norte queda a la izquierda y algo abajo.
+  const giroN = await ps.evaluate(() => document.querySelector('.mu-norte span').style.transform);
+  if (giroN === 'rotate(-99deg)') ok('Sierra Nevada: la flecha del norte sigue a la cámara');
+  else mal(`Sierra Nevada: flecha del norte «${giroN}»`);
+  if (vs.lamina.includes('sierra-nevada/relieve/')) ok('Sierra Nevada: lámina de relieve propia');
+  else mal(`Sierra Nevada: lámina «${vs.lamina}»`);
+  if (vs.menu.some(t => /Plan/.test(t)) && vs.menu.includes('Modelos') && !vs.menu.some(t => /Travesía/.test(t))) ok(`Sierra Nevada: menú ${vs.menu.join(', ')}`);
+  else mal(`Sierra Nevada: menú ${vs.menu.join(', ')}`);
+  for (const [pag, espera] of [['plan', /Pradollano/], ['modelos', /Borreguiles/], ['webcams', /Borreguiles/]]) {
+    await ps.goto(raiz.replace(/\/$/, `/${pag}.html?estacion=sierra-nevada`), { waitUntil: 'networkidle' });
+    await ps.waitForTimeout(1500);
+    const t = await ps.evaluate(() => document.body.innerText);
+    if (espera.test(t) && !/Bonaigua|Orri/.test(t)) ok(`${pag}.html enseña Sierra Nevada y nada de Baqueira`);
+    else mal(`${pag}.html de Sierra Nevada: ${espera.test(t) ? 'nombra sectores de Baqueira' : 'no sale ' + espera}`);
+  }
+  for (const e of erroresS) mal(`consola (Sierra Nevada): ${e}`);
+  await ctxS.close();
+
   console.log('\n9. Errores de consola');
   if (errores.length === 0) ok('ninguno');
   else for (const e of errores) mal(`consola: ${e}`);

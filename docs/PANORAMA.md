@@ -71,6 +71,35 @@ Diferencias con Baqueira, todas en las entradas, no en el método:
   a verlo (la cámara mira al OSO), pero el RGE ALTI francés haría falta para
   dibujar el Portalet desde el norte.
 
+### Sierra Nevada
+
+Tercera estación (2026-12-08), un solo panorama (`COTA_ESCENARIO=sierra-nevada`).
+La cámara se eligió midiendo, como las otras.
+
+| | Sierra Nevada |
+|---|---|
+| Eje horizontal (`angulo`) | 234° |
+| Observador | al NO (lado de Granada), mirando al SE, al Veleta |
+| Remontes / pistas ocultos | 1,4 % / 1,3 % |
+| Profundidad / exageración | 0,22 / 1,40 (Baqueira: 0,32 / 1,60) |
+| Ancho mínimo | 8.400 m |
+| Imagen | 1760 × 1077 (1,63:1) |
+| Orden de las tarjetas | Parador y Río, Veleta, Borreguiles, Loma Dílar, Laguna |
+
+- `margen_cielo` 310 px (232 en las demás): con cinco tarjetas, el Veleta
+  quedaba tapado.
+- Ráster de altitud desde 1.700 m y nieve dibujada desde 2.000 m
+  (`cota_nieve_m`): la estación empieza a 2.100 m.
+- Sectores por la zona oficial de cada pista (`ZONA_DE_PISTA`) y por remonte
+  (`SECTOR_DE`), en `construccion/estacion_sierra_nevada.py`.
+
+### La flecha del norte
+
+El norte del dibujo es (cos d, k·sen d), con `d = azimut_pantalla_derecha` y
+`k = acortamiento_profundidad`. Comprobado contra las coordenadas de los
+remontes: Baqueira (−0,98, 0,06) y Sierra Nevada (−0,79, −0,14), frente a
+(−0,98, 0,06) y (−0,81, −0,13) de la fórmula.
+
 ### El primer plano
 
 Hasta el 2026-10-26 el dibujo terminaba en una recta (`v_min`, 240 m delante

@@ -26,9 +26,13 @@ import { partes } from './prevision.js';
 
 // Remontes que salen de un aparcamiento: los primeros que coge todo el mundo.
 const DE_ACCESO = new Set(['TC Baqueira I', 'TC Baqueira II', 'TSD Bosque', 'TSD Dera Reina',
-  'TSD Clot de Os', 'TSD Bonaigua', 'TSD Jorge Jordana', 'TSD Jesús Serra']);
-// El núcleo de Baqueira 1800: donde coinciden los que suben de 1500 y los de Orri.
-const NUCLEO = new Set(['TSD Mirador', 'TSD Pla de Baqueira', 'TSD Era Cabana', 'TSD Jorge Jordana']);
+  'TSD Clot de Os', 'TSD Bonaigua', 'TSD Jorge Jordana', 'TSD Jesús Serra',
+  // Sierra Nevada: las dos telecabinas de Pradollano y el telesilla de Los Peñones.
+  'Telecabina Al-Ándalus', 'Telecabina Borreguiles', 'Telesilla Virgen de las Nieves']);
+// El núcleo de Baqueira 1800, donde coinciden los que suben de 1500 y los de
+// Orri, y el de Borreguiles, donde dejan las dos telecabinas.
+const NUCLEO = new Set(['TSD Mirador', 'TSD Pla de Baqueira', 'TSD Era Cabana', 'TSD Jorge Jordana',
+  'Telesilla Veleta', 'Telesilla Emile Allais', 'Telesilla Borreguiles I']);
 
 /**
  * Minutos de cola en un remonte.
@@ -72,10 +76,11 @@ export const ABRE = 9 * 60, ULTIMA_SUBIDA = 16 * 60 + 30, CIERRA = 17 * 60;
 
 /* Velocidad de línea de un remonte, m/s, por su tipo: desembragable (TSD) y
  * telecabina 5, telesilla fijo (TS) 2,3, telesquí 3, telecuerda 2, cinta 0,6.
- * Valores habituales, no los del fabricante de cada uno. */
+ * Valores habituales, no los del fabricante de cada uno. Donde el nombre no
+ * dice el tipo (Sierra Nevada), `rapido` sale de OpenStreetMap. */
 export function velocidadLinea(r) {
   if (r.tipo === 'gondola') return 5;
-  if (r.tipo === 'chair_lift') return /^TSD/.test(r.nombre) ? 5 : 2.3;
+  if (r.tipo === 'chair_lift') return r.rapido || /^TSD/.test(r.nombre) ? 5 : 2.3;
   if (r.tipo === 'magic_carpet') return 0.6;
   if (r.tipo === 'rope_tow') return 2;
   return 3;                                   // telesquís

@@ -442,8 +442,8 @@ function titularTiempo(r, cuando) {
   const todo = r.buena && r.buena.n === r.horas.length;
   const nieve = r.nieveTotal >= 1 ? ` Nieve nueva arriba: unos ${Math.round(r.nieveTotal)} cm.` : '';
   if (todo) {
-    const cielo = masFrecuente(r.horas.map(h => h.estado.sectores.baqueira?.cotas.alta.cielo.texto
-      ?? Object.values(h.estado.sectores)[0].cotas.alta.cielo.texto));
+    const cielo = masFrecuente(r.horas.map(h => (h.estado.sectores.baqueira ?? h.estado.sectores.borreguiles
+      ?? Object.values(h.estado.sectores)[0]).cotas.alta.cielo.texto));
     return `${cuando}, ${(cielo || 'tiempo estable').toLowerCase()} y sin viento, niebla ni precipitación que condicionen el esquí.${nieve}`;
   }
   if (r.buena) {

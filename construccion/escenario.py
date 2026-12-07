@@ -43,6 +43,10 @@ class Escenario:
     # cámara (Panticosa: 1,6 km) salía más alto que ancho y con el relieve
     # exagerado por la escala; con esto se enseña el terreno real de los lados.
     ancho_min_m: float = 0.0
+    # Cielo sobre la cresta más alta, en px: las tarjetas de los sectores van ahí.
+    margen_cielo: int = 232
+    # Altitud desde la que la lámina de invierno va nevada.
+    cota_nieve_m: int = 1500
     nombres: dict[str, str] = field(default_factory=dict)
     anclas: dict[str, list[tuple[float, float]]] = field(default_factory=dict)
 
@@ -61,11 +65,11 @@ AMBITO = {
 }
 
 
-def _anclas_formigal(sectores: set[str]) -> dict[str, list[tuple[float, float]]]:
-    """Anclas de sector = base y llegada de cada remonte, con el valle que le
-    da construccion/estacion_formigal.py. Nada inventado: son estaciones de
+def _anclas(internos: Path, sectores: set[str]) -> dict[str, list[tuple[float, float]]]:
+    """Anclas de sector = base y llegada de cada remonte, con el sector que le
+    da construccion/estacion_{formigal,sierra_nevada}.py. Nada inventado: son estaciones de
     remonte de OSM."""
-    ruta = FORMIGAL_INTERNOS / "puntos.json"
+    ruta = internos / "puntos.json"
     if not ruta.exists():
         return {}
     anclas: dict[str, list[tuple[float, float]]] = {}
@@ -115,7 +119,25 @@ def _formigal(id_: str, sectores: dict[str, str], lat0: float, lon0: float,
         edificios=FORMIGAL_INTERNOS / "edificios.json",
         salida=RAIZ / "web" / "datos" / "formigal-panticosa" / id_,
         campos=DIR_DEM / f"panorama_campos_{id_}.npz", ancho_min_m=ancho_min_m,
-        nombres=sectores, anclas=_anclas_formigal(set(sectores)))
+        nombres=sectores, anclas=_anclas(FORMIGAL_INTERNOS, set(sectores)))
+
+
+def _sierra_nevada() -> Escenario:
+    internos = INTERNOS / "sierra-nevada"
+    nombres = {"laguna": "Laguna", "dilar": "Loma Dílar", "borreguiles": "Borreguiles",
+               "veleta": "Veleta", "parador": "Parador y Río"}
+    # El nivel 255 del ráster son 1785 m sobre raster_base_m: con 1700 llega a
+    # 3485, por encima del Veleta (3394) y del Mulhacén (3479).
+    return Escenario(
+        id="sierra-nevada", estacion="sierra-nevada",
+        lat0=37.075, lon0=-3.390, angulo=234.0, k_prof=0.22, exageracion=1.40, ancho_min_m=8400.0,
+        margen_cielo=310,            # el Veleta sube en el centro, justo bajo las tarjetas
+        curvas=(2200, 2400, 2600, 2800, 3000, 3200), raster_base_m=1700,
+        mosaico=DIR_DEM / "mosaico_sierra-nevada.npz", internos=internos,
+        bosque=internos / "bosque.json", edificios=internos / "edificios.json",
+        salida=RAIZ / "web" / "datos" / "sierra-nevada",
+        campos=DIR_DEM / "panorama_campos_sierra-nevada.npz", cota_nieve_m=2000,
+        nombres=nombres, anclas=_anclas(internos, set(nombres)))
 
 
 def todos() -> dict[str, Escenario]:
@@ -129,6 +151,7 @@ def todos() -> dict[str, Escenario]:
         _formigal("panticosa", {"panticosa": "Panticosa"},
                   42.706, -0.270, 150.0, (1200, 1400, 1600, 1800, 2000, 2200, 2400), 1080,
                   ancho_min_m=8000.0),
+        _sierra_nevada(),
     )}
 
 

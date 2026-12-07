@@ -307,6 +307,7 @@ main:focus { outline: none; }
   background: rgba(255,255,255,.8); color: #27455F;
   font-size: 10px; font-weight: 800; padding: 4px 7px; border-radius: 6px;
 }
+.mu-norte span { display: inline-block; margin-left: 3px; }   /* main.js la gira al norte */
 
 /* --------------------------------------------------------------- barra */
 .mu-barra {
