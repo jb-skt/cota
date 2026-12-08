@@ -489,7 +489,9 @@ FUENTES: dict[str, Fuente] = {
         evidencia=("https://sierranevada.es/es/legales/aviso-legal/ y los robots.txt de "
                    "sierranevada.es y umb.sierranevada.es, leídos el 2026-12-07. "
                    "Pendiente de pedir autorización a Cetursa (sierranevada@cetursa.es)."),
-        notas=("El mismo aviso legal alcanza a sus webcams: web/mundo/webcams.js las tiene "
+        notas=("Su página de meteorología da temperatura y viento en Veleta, Borreguiles y "
+               "Pradollano: pedirlos en la misma autorización. "
+               "El mismo aviso legal alcanza a sus webcams: web/mundo/webcams.js las tiene "
                "con `imagenes: false`. Con la autorización hay que escribir el lector "
                "(como cota/parte_aramon.py) y pedir a Cetursa por dónde leerlo."),
     ),

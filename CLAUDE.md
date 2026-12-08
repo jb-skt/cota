@@ -157,7 +157,8 @@ meteorológico), `docs/PARTE.md` (el parte de Baqueira, preparado y sin conectar
   cada estación: `datos.js → ESTACIONES[…].tiene` (sustituye a `completa`); el
   menú (`estacion.js → menuDeEstacion`) esconde el resto. El plan es por
   estación (`ruta.js → ESTACION_PLAN, usaEstacion`). Sin Travesía (es de la
-  Val d'Aran) ni termómetro abierto con que verificarla. El parte y las
+  Val d'Aran). Termómetros para verificarla: AEMET 5516D (2.856 m) y 5511
+  (3.092 m), sin conectar (falta `AEMET_API_KEY`; ROADMAP, 7 bis). El parte y las
   cámaras sólo se enlazan: el aviso legal de sierranevada.es exige permiso
   escrito (D-27). Su API (`umb.sierranevada.es`) está vetada en su robots.txt:
   no pedirla.
