@@ -317,48 +317,78 @@ class ConectorDelDWD(unittest.TestCase):
 
     Un nombre mal construido no da error de validación, da un 404 que el
     conector trata como «paso no publicado» y se traduce en una variable que
-    falta sin que nada chille. Por eso se fijan aquí, con los nombres reales
-    comprobados en el servidor el 2026-10-14.
+    falta sin que nada chille. Por eso se fijan aquí, con las rutas reales
+    comprobadas en el servidor el 2026-12-08 (las anteriores se cerraron el
+    30 de noviembre).
     """
+
+    P = "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p"
 
     def setUp(self):
         from cota.conectores.dwd_icon_eu import ConectorICONEU
         self.c = ConectorICONEU(_ClienteFalso())
-        self.run = datetime(2026, 10, 14, 12, tzinfo=UTC)
+        self.run = datetime(2026, 12, 8, 12, tzinfo=UTC)
 
-    def test_nombre_de_un_campo_de_superficie(self):
-        u = self.c._fichero_superficie(self.run, 3, "t_2m")
-        self.assertTrue(u.endswith(
-            "icon-eu_europe_regular-lat-lon_single-level_"
-            "2026101412_003_T_2M.grib2.bz2"), u)
-        self.assertIn("/grib/12/t_2m/", u)
+    def test_ruta_de_un_campo_de_superficie(self):
+        self.assertEqual(self.c._fichero_superficie(self.run, 3, "t_2m"),
+                         f"{self.P}/T_2M/r/2026-12-08T12%3A00/s/PT003H00M.grib2")
+        self.assertTrue(self.c._fichero_superficie(self.run, 120, "t_2m").endswith("/PT120H00M.grib2"))
 
-    def test_nombre_de_un_nivel_de_presion(self):
-        u = self.c._fichero_nivel(self.run, 0, "fi", 850)
-        self.assertTrue(u.endswith(
-            "icon-eu_europe_regular-lat-lon_pressure-level_"
-            "2026101412_000_850_FI.grib2.bz2"), u)
-        self.assertIn("/grib/12/fi/", u)
+    def test_ruta_de_un_nivel_de_presion_en_pascales(self):
+        self.assertEqual(self.c._fichero_nivel(self.run, 0, "fi", 850),
+                         f"{self.P}/FI/lvt1/100/lv1/85000/r/2026-12-08T12%3A00/s/PT000H00M.grib2")
 
-    def test_la_orografia_es_time_invariant_y_no_lleva_paso(self):
-        """`hsurf` es campo invariante: su nombre NO tiene número de paso.
-        Meterle uno da 404 y el descenso se queda sin orografía."""
-        u = self.c._fichero_orografia(self.run)
-        self.assertTrue(u.endswith(
-            "icon-eu_europe_regular-lat-lon_time-invariant_"
-            "2026101412_HSURF.grib2.bz2"), u)
-        self.assertIn("time-invariant", u)
-        self.assertNotIn("_000_", u)
+    def test_la_orografia_solo_esta_en_el_paso_0(self):
+        self.assertEqual(self.c._fichero_orografia(self.run),
+                         f"{self.P}/HSURF/r/2026-12-08T12%3A00/s/PT000H00M.grib2")
 
-    def test_el_directorio_es_la_hora_de_la_pasada_no_la_fecha(self):
-        """El servidor organiza por HORA y sobrescribe: /grib/12/ contiene la
-        pasada de las 12Z más reciente, sea de hoy o de ayer. Por eso el
-        nombre del fichero lleva la fecha completa y hay que comprobarla."""
-        for hora in (0, 3, 9, 21):
-            run = self.run.replace(hour=hora)
-            u = self.c._fichero_superficie(run, 0, "t_2m")
-            self.assertIn(f"/grib/{hora:02d}/", u)
-            self.assertIn(f"_{run:%Y%m%d%H}_000_", u)
+    def test_una_pasada_a_medias_no_se_da_por_publicada(self):
+        for ultimo, hay in ((78, False), (120, True)):
+            self.c.cliente.existe = lambda u, n=ultimo: int(u[-13:-10]) <= n
+            self.assertEqual(self.c.detecta_ejecucion(self.run) is not None, hay, ultimo)
+
+    # Una malla de cuatro celdas: Borreguiles, el Veleta, Baqueira y una lejana.
+    LAT, LON = [37.07, 37.02, 42.70, 60.0], [-3.39, -3.36, 0.95, 20.0]
+
+    def _con_campos(self, malla_de=lambda v: "A"):
+        """El conector con los ficheros sustituidos por campos de cuatro celdas."""
+        import re
+        import numpy as np
+        valores = {"CLAT": self.LAT, "CLON": self.LON, "HSURF": [2600, 3000, 1900, 0],
+                   "T_2M": [270.15, 268.15, 275.15, 300.0], "HZEROCL": [-999.0, 2500, 2600, 0]}
+
+        def campo(url):
+            v = re.search(r"/p/([A-Z0-9_]+)/", url).group(1)
+            if v not in valores:
+                return None
+            return {"nombre": v, "unidades": "m" if v == "HSURF" else "K",
+                    "valores": np.array(valores[v], float), "malla": malla_de(v)}
+        self.c._campo = campo
+        self.c._precarga = lambda *a, **k: None
+        self.c.cliente.existe = lambda u: True
+        return self.c.detecta_ejecucion(self.run)
+
+    def test_cada_punto_lee_su_celda_y_fuera_del_dominio_no_hay_dato(self):
+        e = self._con_campos()
+        puntos = [(37.0628, -3.3786), (42.69, 0.94), (28.3, -16.6)]
+        v = {(r.latitude, r.variable): r.value
+             for r in self.c.descarga_y_normaliza(e, puntos, [3])}
+        self.assertAlmostEqual(v[(37.0628, "temperatura_2m")], -3.0, 2)
+        self.assertEqual(v[(37.0628, "altitud_modelo_m")], 2600)
+        self.assertAlmostEqual(v[(42.69, "temperatura_2m")], 2.0, 2)
+        self.assertEqual(v[(42.69, "nivel_congelacion")], 2600)
+        self.assertNotIn((37.0628, "nivel_congelacion"), v)      # −999: no definido
+        self.assertFalse([k for k in v if k[0] == 28.3])
+
+    def test_un_campo_en_otra_malla_para_la_ingesta(self):
+        """Con otra numeración de celdas se leería el tiempo de otro sitio."""
+        from cota.conectores.dwd_icon_eu import MallaDistinta
+        for distinta in ("T_2M", "HSURF", "CLON"):
+            with self.subTest(distinta=distinta):
+                self.setUp()
+                e = self._con_campos(lambda v, d=distinta: "B" if v == d else "A")
+                with self.assertRaises(MallaDistinta):
+                    self.c.descarga_y_normaliza(e, [(37.06, -3.38)], [3])
 
     def test_solo_las_pasadas_que_llegan_a_120_h(self):
         # El DWD publica ocho al día, pero las de 03, 09, 15 y 21 UTC se
@@ -376,19 +406,9 @@ class ConectorDelDWD(unittest.TestCase):
         niveles_gfs = {lv for _, _, lv in PERFIL_GFS}
         self.assertEqual(set(NIVELES), niveles_gfs)
 
-    def test_un_bz2_truncado_no_se_toma_por_un_campo(self):
-        """El DWD sirve bz2. Un fichero a medias descomprime a basura o falla,
-        y adivinar su contenido sería peor que no tenerlo."""
-        from cota.conectores.dwd_icon_eu import ConectorICONEU
-        import bz2 as _bz2
-        entero = _bz2.compress(b"GRIB" + b"\x00" * 200)
-
-        class ClienteTruncado(_ClienteFalso):
-            def get(self, url, **kw):
-                return entero[: len(entero) // 2]
-
-        c = ConectorICONEU(ClienteTruncado())
-        self.assertIsNone(c._campo("http://x/truncado.bz2"))
+    def test_un_grib_truncado_no_se_toma_por_un_campo(self):
+        self.c.cliente.get = lambda url, **kw: b"GRIB" + b"\x00" * 200
+        self.assertIsNone(self.c._campo("http://x/truncado.grib2"))
 
     def test_esta_registrado_entre_los_modelos_disponibles(self):
         from cota.conectores import DISPONIBLES

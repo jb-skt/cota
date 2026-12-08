@@ -284,8 +284,9 @@ sigue, por orden, y lo que espera una decisión.
      acierto que usa el consenso se midieron en el Pirineo, y Modelos lo dice.
    - Travesía y Planifica: hacen falta itinerarios, terreno y boletín de
      aludes propios.
-   - **ICON-EU** (todas las estaciones): el DWD ha cambiado las rutas y el
-     formato, la antigua da 404 y el consenso sale con GFS e IFS.
+   - ~~**ICON-EU** (todas las estaciones): el DWD cambió las rutas y la malla.~~
+     **Hecho el 2026-12-08** (`docs/MOTOR.md`). Falta medir si su sesgo
+     (+0,62 °C) sigue siendo el mismo con la malla nueva.
 8. **Pendientes del libro de marca**: proporción cromática. Hecho el
    2026-10-26: escala tipográfica por tokens (`--tipo-h1/h2/label`) e iconos
    del libro en toda la previsión, el panel y «El día» (falta la luna: el

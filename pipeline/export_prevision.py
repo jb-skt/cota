@@ -528,7 +528,7 @@ def main(estacion: str = PILOTO) -> None:
             "nieve": "Estimación: precipitación × 10:1 con fase nieve, la mitad si es mixta. cm/h.",
             "nubosidad": "Mediana de los modelos, %.",
             "nubosidadBaja": "Mediana de GFS e ICON-EU (el IFS abierto no la publica).",
-            "visibilidad": "Mediana en escala logarítmica de GFS e ICON-EU, m.",
+            "visibilidad": "La del GFS, m (ni el IFS abierto ni el ICON-EU la publican).",
             "congelacion": "Isocero del modelo (GFS e ICON-EU), mediana, m.",
             "miembros": "Cuántos modelos entran en el consenso a esa hora.",
         },

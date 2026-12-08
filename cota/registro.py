@@ -144,7 +144,7 @@ FUENTES: dict[str, Fuente] = {
             "`derivation_method`."),
         redistribucion="Permitida, incluido uso comercial, con atribución (CC-BY-4.0)",
         autenticacion="Ninguna: acceso sin registro, confirmado",
-        formato="GRIB2 comprimido con bz2, un fichero por campo y paso",
+        formato="GRIB2 sin comprimir, un fichero por campo y paso, en la malla nativa",
         actualizacion="8 pasadas diarias (00/03/06/09/12/15/18/21 UTC)",
         verificado_en="2026-10-14",
         evidencia=(

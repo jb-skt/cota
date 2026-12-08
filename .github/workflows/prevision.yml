@@ -27,7 +27,7 @@ on:
     # IFS 00Z (completo hacia las 07:35 UTC) e ICON-EU 06Z (último paso hacia
     # las 09:25; medido el 2026-11-28): a las 05:10 el IFS aún era el de las 12Z
     # de ayer y no entraba el de la noche hasta las 11:40. No antes de las 09:30:
-    # el ICON-EU da la pasada por publicada con el paso 0 y se bajaría a medias.
+    # hasta que está el último paso del ICON-EU se usa su pasada anterior.
     - cron: "35 9 * * *"
     - cron: "40 11 * * *"
     - cron: "10 17 * * *"

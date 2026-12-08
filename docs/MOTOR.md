@@ -34,7 +34,7 @@ hacen falta las últimas pasadas.
 |---|---|---|---|---|
 | GFS 0,25° | NOAA/NCEP (NOMADS, filtro GRIB) | ~28 km | cada hora 0–78 h; cada 6 h 84–348 h | Dominio público |
 | IFS 0,25° | ECMWF Open Data (rangos por `.index`; réplica de Google Cloud primero) | ~28 km | cada 3 h 0–78 h; cada 6 h 84–348 h; sólo pasadas 00/12Z | CC BY 4.0 |
-| ICON-EU | DWD (un fichero bz2 por campo) | ~7 km | cada 3 h 0–78 h; cada 6 h 84–120 h; sólo pasadas 00/06/12/18 | CC BY 4.0 |
+| ICON-EU | DWD (un GRIB2 por campo, malla triangular nativa) | ~6,5 km | cada 3 h 0–78 h; cada 6 h 84–120 h; sólo pasadas 00/06/12/18 | CC BY 4.0 |
 
 ### Horizonte: lo que publica cada modelo
 
@@ -60,7 +60,23 @@ su último paso (f384): NOAA sube los pasos en orden durante hora y media, y
 con sólo el paso 0 una actualización lanzada a destiempo bajaba la pasada a
 medias y la web perdía los días 6–14 (2026-10-27, 22:02 UTC). Si el f384 no
 está, se usa la pasada anterior, completa (`noaa_gfs.py → detecta_ejecucion`).
-El IFS y el ICON-EU siguen mirando sólo el paso 0.
+El ICON-EU, desde el 2026-12-08, mira su último paso (120 h). El IFS sigue
+mirando sólo el paso 0.
+
+**El ICON-EU cambió de sitio y de malla.** El DWD cerró las rutas antiguas
+después del 30 de noviembre de 2026 y COTA publicó con dos modelos, GFS e IFS,
+hasta el 8 de diciembre. Ahora se lee de `weather/nwp/v1/m/icon-eu/p`, sin
+comprimir y en la malla triangular del modelo (768.608 celdas): de cada punto
+se toma la celda más cercana, con las coordenadas (`CLAT`, `CLON`) que publica
+el propio DWD. Cada campo lleva el identificador de su malla; si no es el de
+las coordenadas, el campo se rechaza. Ya no publica visibilidad.
+
+La celda no es la misma que en la rejilla regular. En los 37 puntos del Pirineo
+que están en las dos, la altitud del modelo cambia 60 m de media en valor
+absoluto (−9 m con signo) y 240 m como mucho. El descenso parte de la altitud
+nueva, pero el sesgo del ICON-EU (+0,62 °C, `consenso.SESGO_MEDIDO`) se midió
+con la rejilla antigua: **sin comprobar con la nueva**. Se puede revisar con la
+verificación diaria cuando haya unas semanas de casos.
 
 `cota/registro.py` es la puerta de licencias: la ingesta se niega a usar una
 fuente que no esté APROBADA. SnowSure está RECHAZADA (no se usa nunca).
@@ -69,7 +85,7 @@ Météo-France (AROME) está pendiente: falta el `client_secret` de OAuth2.
 
 Variables por modelo: temperatura 2 m, punto de rocío, viento, rachas (IFS:
 `10fg`), dirección, precipitación (acumulada → intensidad), nubosidad total;
-GFS e ICON-EU además nubosidad baja/media/alta, visibilidad e isocero; y el
+GFS e ICON-EU además nubosidad baja/media/alta e isocero; el GFS, visibilidad; y el
 perfil vertical (925/900/850/700 hPa) y la orografía de cada modelo.
 
 ## De los modelos a la previsión (`pipeline/export_prevision.py`)
@@ -266,8 +282,9 @@ más de dos días.
 - NOMADS manda dos mensajes de precipitación por paso: se usa el total desde
   la pasada (`startStep == 0`). TCDC llega instantánea y promediada: manda la instantánea.
 - GFS e ICON-EU publican la nubosidad en %; el IFS en fracción.
-- ICON-EU: `hzerocl` = 0 significa «no definido». Las pasadas 03/09/15/21Z no
-  llegan a 72 h. El directorio de cada hora se sobrescribe: comprobar la fecha.
+- ICON-EU: `HZEROCL` ≤ 0 significa «no definido» (−999 desde diciembre de 2026;
+  antes, 0). Las pasadas 03/09/15/21Z no llegan a 72 h. El servidor guarda
+  alrededor de un día de pasadas.
 - IFS: `z` es geopotencial (÷ g); no hay 900 hPa (se usa 925); la orografía sólo
   está en el paso 0.
 - A 0,25° toda Baqueira cae en una o dos celdas: los 12 puntos de GFS/IFS se

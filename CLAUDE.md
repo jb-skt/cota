@@ -273,7 +273,7 @@ meteorológico), `docs/PARTE.md` (el parte de Baqueira, preparado y sin conectar
   las 05:10, 09:35, 11:40, 17:10 y 23:10 UTC y despliega en Vercel (secreto
   `VERCEL_TOKEN`). La de las 09:35 (2026-11-28, la pidió Javier) trae el IFS
   00Z unas dos horas antes; no antes de las 09:30 UTC, porque el ICON-EU 06Z
-  termina hacia las 09:25 y se daría por publicado con sólo el paso 0.
+  termina hacia las 09:25 y antes se usaría la pasada anterior.
   Si la comprobación falla no publica.
   **El cron de GitHub llega de 2 a 5 h tarde y a veces no llega** (el
   29-nov-2026 la web estuvo 8 h sin actualizar): las horas las dispara un
@@ -720,7 +720,8 @@ permisos rotos).
 - Crear un `Intl.DateTimeFormat` cuesta milisegundos: se guardan en caché.
 - Una pasada del GFS sólo cuenta si ya está su paso f384 (si no, la anterior):
   lanzar el workflow a mano poco después de las horas programadas ya no corta
-  la previsión. El IFS y el ICON-EU miran sólo el paso 0.
+  la previsión. El ICON-EU hace lo mismo con su paso 120; el
+  IFS mira sólo el paso 0.
 - GFS/ICON-EU nubosidad en %, IFS en fracción. ICON-EU: sólo pasadas largas
   (00/06/12/18Z). ECMWF da 429 en la hora punta. Más en `docs/MOTOR.md`.
 - Overpass (OSM) se cae a menudo: por eso sus datos están versionados.
