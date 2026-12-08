@@ -41,9 +41,10 @@ _BLOQUE = re.compile(r'<div class="text-left">(\d{2})/(\d{2})/(\d{4})</div>')
 _TITULAR = re.compile(r"<h2[^>]*>(.*?)</h2>", re.S)
 # Cada día empieza por su encabezado en negrita («Domingo 18 de octubre»). Se
 # corta por ahí y no por párrafos: las previsiones antiguas envuelven el día
-# en <div> y las nuevas en <p>.
+# en <div> y las nuevas en <p>. El salto de línea va detrás de la negrita o,
+# desde diciembre de 2026, dentro («<strong>Martes 8 de diciembre<br /></strong>»).
 _ENCABEZADO = re.compile(
-    rf"<strong>\s*({DIA_SEMANA})\s+(\d{{1,2}})\s+de\s+([a-záéíóú]+)\s*</strong>", re.I)
+    rf"<strong>\s*({DIA_SEMANA})\s+(\d{{1,2}})\s+de\s+([a-záéíóú]+)(?:\s|&nbsp;|<br\s*/?>)*</strong>", re.I)
 _TEMPERATURA = re.compile(
     r"(?:🌡️|🌡)?\s*<strong>([^<]+)</strong>\s*:\s*(-?\d+)\s*°\s*C?\s*/\s*(-?\d+)\s*°\s*C?")
 _COTA = re.compile(r"cota de nieve(.{0,90}?)\bm(?:etros)?\b", re.I | re.S)
@@ -54,7 +55,7 @@ def _texto(fragmento: str) -> str:
     """HTML a texto plano: saltos donde había <br>, espacios normalizados."""
     t = re.sub(r"<br\s*/?>", "\n", fragmento)
     t = re.sub(r"<[^>]+>", "", t)
-    t = _html.unescape(t).replace("\xa0", " ")
+    t = _html.unescape(t).replace("\xa0", " ").replace("\ufeff", "")
     lineas = [re.sub(r"[ \t]+", " ", x).strip() for x in t.split("\n")]
     return "\n".join(x for x in lineas if x)
 

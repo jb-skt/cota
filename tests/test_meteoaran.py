@@ -53,6 +53,20 @@ class Analizador(unittest.TestCase):
         d17 = p["2026-10-17"]["dias"][0]
         self.assertEqual([(c["min"], c["max"]) for c in d17["cota_nieve"]], [(1900, 2500)])
 
+    def test_el_salto_dentro_de_la_negrita(self):
+        # Así viene su página desde diciembre de 2026, con una marca invisible
+        # al final del titular.
+        html = ('<main><div class="text-left">08/12/2026</div><h2>Estable\ufeff</h2>'
+                '<p><span><strong>Martes 8 de diciembre<br /></strong></span>Jornada estable.<br />'
+                '🌡️ <strong>Bossòst</strong>: -2 °C / 9 °C</p>'
+                '<p><strong>Miércoles 9 de diciembre<br /></strong>Nubes altas.</p></main>')
+        p = M.analiza(html)[0]
+        self.assertEqual(p["titular"], "Estable")
+        self.assertEqual([(d["fecha"], d["encabezado"], d["texto"]) for d in p["dias"]],
+                         [("2026-12-08", "Martes 8 de diciembre", "Jornada estable."),
+                          ("2026-12-09", "Miércoles 9 de diciembre", "Nubes altas.")])
+        self.assertEqual(p["dias"][0]["temperaturas"], [{"lugar": "Bossòst", "min": -2, "max": 9}])
+
     def test_sin_cifra_no_hay_cota(self):
         self.assertEqual(M.cotas_de_nieve("cota de nieve alta, por encima de las cumbres"), [])
         self.assertEqual(M.cotas_de_nieve("cota de nieve en los 12 metros"), [])
