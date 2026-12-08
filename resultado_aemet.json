@@ -1,6 +1,197 @@
 {
- "casos": 0,
- "error": "todavía no hay casos con observación",
+ "casos": 2,
+ "dias": 1,
+ "desde": "2026-12-08",
+ "hasta": "2026-12-08",
+ "suficiente_para_decidir": false,
+ "modelos": {
+  "3": 0,
+  "2": 2
+ },
+ "global": {
+  "gfs_0p25": {
+   "n": 2,
+   "sesgo": 0.3,
+   "mae": 0.54,
+   "rmse": 0.62
+  },
+  "ifs_oper_0p25": {
+   "n": 2,
+   "sesgo": 0.49,
+   "mae": 0.49,
+   "rmse": 0.7
+  },
+  "cota_publicada": {
+   "n": 2,
+   "sesgo": 0.48,
+   "mae": 0.52,
+   "rmse": 0.71
+  },
+  "cota_mediana": {
+   "n": 2,
+   "sesgo": 0.4,
+   "mae": 0.52,
+   "rmse": 0.66
+  },
+  "media_simple": {
+   "n": 2,
+   "sesgo": 0.4,
+   "mae": 0.52,
+   "rmse": 0.66
+  },
+  "viento_kmh": {
+   "n": 2,
+   "sesgo": -15.45,
+   "mae": 15.45,
+   "rmse": 17.2
+  },
+  "racha_kmh": {
+   "n": 2,
+   "sesgo": -20.55,
+   "mae": 20.55,
+   "rmse": 20.96
+  }
+ },
+ "por_plazo": {
+  "0-24 h": {
+   "gfs_0p25": {
+    "n": 2,
+    "sesgo": 0.3,
+    "mae": 0.54,
+    "rmse": 0.62
+   },
+   "ifs_oper_0p25": {
+    "n": 2,
+    "sesgo": 0.49,
+    "mae": 0.49,
+    "rmse": 0.7
+   },
+   "cota_publicada": {
+    "n": 2,
+    "sesgo": 0.48,
+    "mae": 0.52,
+    "rmse": 0.71
+   },
+   "cota_mediana": {
+    "n": 2,
+    "sesgo": 0.4,
+    "mae": 0.52,
+    "rmse": 0.66
+   },
+   "media_simple": {
+    "n": 2,
+    "sesgo": 0.4,
+    "mae": 0.52,
+    "rmse": 0.66
+   },
+   "viento_kmh": {
+    "n": 2,
+    "sesgo": -15.45,
+    "mae": 15.45,
+    "rmse": 17.2
+   },
+   "racha_kmh": {
+    "n": 2,
+    "sesgo": -20.55,
+    "mae": 20.55,
+    "rmse": 20.96
+   }
+  }
+ },
+ "por_estacion": {
+  "5511": {
+   "nombre": "Pradollano, Parque Nacional Sierra Nevada",
+   "altitud_m": 3092,
+   "gfs_0p25": {
+    "n": 1,
+    "sesgo": 0.85,
+    "mae": 0.85,
+    "rmse": 0.85
+   },
+   "ifs_oper_0p25": {
+    "n": 1,
+    "sesgo": 0.99,
+    "mae": 0.99,
+    "rmse": 0.99
+   },
+   "cota_publicada": {
+    "n": 1,
+    "sesgo": 1.0,
+    "mae": 1.0,
+    "rmse": 1.0
+   },
+   "cota_mediana": {
+    "n": 1,
+    "sesgo": 0.92,
+    "mae": 0.92,
+    "rmse": 0.92
+   },
+   "media_simple": {
+    "n": 1,
+    "sesgo": 0.92,
+    "mae": 0.92,
+    "rmse": 0.92
+   },
+   "viento_kmh": {
+    "n": 1,
+    "sesgo": -7.9,
+    "mae": 7.9,
+    "rmse": 7.9
+   },
+   "racha_kmh": {
+    "n": 1,
+    "sesgo": -16.4,
+    "mae": 16.4,
+    "rmse": 16.4
+   }
+  },
+  "5516D": {
+   "nombre": "Sierra Nevada «Radiotelescopio»",
+   "altitud_m": 2856,
+   "gfs_0p25": {
+    "n": 1,
+    "sesgo": -0.24,
+    "mae": 0.24,
+    "rmse": 0.24
+   },
+   "ifs_oper_0p25": {
+    "n": 1,
+    "sesgo": 0.0,
+    "mae": 0.0,
+    "rmse": 0.0
+   },
+   "cota_publicada": {
+    "n": 1,
+    "sesgo": -0.03,
+    "mae": 0.03,
+    "rmse": 0.03
+   },
+   "cota_mediana": {
+    "n": 1,
+    "sesgo": -0.12,
+    "mae": 0.12,
+    "rmse": 0.12
+   },
+   "media_simple": {
+    "n": 1,
+    "sesgo": -0.12,
+    "mae": 0.12,
+    "rmse": 0.12
+   },
+   "viento_kmh": {
+    "n": 1,
+    "sesgo": -23.0,
+    "mae": 23.0,
+    "rmse": 23.0
+   },
+   "racha_kmh": {
+    "n": 1,
+    "sesgo": -24.7,
+    "mae": 24.7,
+    "rmse": 24.7
+   }
+  }
+ },
  "fuente": "AEMET",
- "generado_en": "2026-12-08T21:28:59Z"
+ "generado_en": "2026-12-08T23:15:35Z"
 }
