@@ -193,6 +193,19 @@ def puntos_verificacion() -> tuple[Punto, ...]:
         for codigo, e in ESTACIONES.items() if e["estado"] != "desmantelada")
 
 
+def puntos_aemet() -> tuple[Punto, ...]:
+    """Las estaciones de AEMET de Sierra Nevada (cota/aemet.py), para verificar.
+
+    Aparte de `puntos_verificacion` a propósito: el archivo de la XEMA y todo
+    lo que lo lee mide el acierto en el Pirineo (`pipeline/aemet.py`).
+    """
+    from . import aemet as A
+    return tuple(Punto(f"aemet-{c}", f"AEMET {c} · {e['nombre']}", e["lat"], e["lon"],
+                       float(e["alt"]), "verificacion", "alta",
+                       "ficha de la estación (AEMET)", "ficha de la estación (AEMET)")
+                 for c, e in A.ESTACIONES.items())
+
+
 def puntos_comparacion() -> tuple[Punto, ...]:
     """Puntos donde un servicio meteorológico publica su propia predicción,
     para calcular COTA en el mismo sitio y enseñarlas juntas.

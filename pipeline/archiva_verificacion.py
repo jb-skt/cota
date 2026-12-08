@@ -47,14 +47,15 @@ ARCHIVO = RAIZ / "verificacion" / "archivo"
 FORMATO = 1
 
 
-def registro(cx, ahora: datetime) -> dict:
+def registro(cx, ahora: datetime, termometros=None,
+             donde: str = "los termómetros de la XEMA") -> dict:
     """Lo que se archiva de una actualización: el mismo criterio de pasadas
     que `export_prevision`, para verificar exactamente lo publicado."""
     pasadas = {m: r for m, r in ultimas_pasadas(cx).items()
                if ahora - _dt(r) <= timedelta(hours=PASADA_VIEJA_H)}
     puntos = {}
-    for p in puntos_verificacion():
-        codigo = p.id.removeprefix("xema-")
+    for p in puntos_verificacion() if termometros is None else termometros:
+        codigo = p.id.split("-", 1)[1]           # xema-Z1, aemet-5511
         modelos = {}
         for m, run in pasadas.items():
             pasos = lee(cx, m, run, p.lat, p.lon)
@@ -71,7 +72,7 @@ def registro(cx, ahora: datetime) -> dict:
         "pasadas": pasadas,
         "version_descenso": VERSION_DESCENSO,
         "nota": ("Valores crudos de cada modelo en su celda (sin bajar de cota) "
-                 "en los termómetros de la XEMA. Para verificar el consenso "
+                 f"en {donde}. Para verificar el consenso "
                  "COTA: medicion/verificacion_consenso.py."),
         "puntos": puntos,
     }
