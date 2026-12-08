@@ -522,6 +522,37 @@ async function estado(pagina) {
   if (!m.detalle) ok('«Pistas y remontes» ya no es una sección aparte'); else mal('sigue la sección «Pistas y remontes»');
   await movil.screenshot({ path: path.join(SALIDA, 'movil.png'), fullPage: false });
 
+  console.log('\n8a. Portada sin previsión');
+  // Si prevision.json no llega, la montaña y el aviso; ningún tiempo inventado.
+  // Contexto aparte y sin service worker, que serviría la copia guardada.
+  const ctxSin = await navegador.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: 'block' });
+  const sin = await ctxSin.newPage();
+  const erroresSin = [];
+  sin.on('pageerror', e => erroresSin.push(String(e)));
+  await sin.route('**/prevision.json*', r => r.abort());
+  await sin.goto(URL, { waitUntil: 'networkidle' });
+  await sin.waitForTimeout(1500);
+  const mira = () => sin.evaluate(() => ({
+    titulo: document.querySelector('h1').innerText.replace(/\s+/g, ' ').trim(),
+    tarjetas: document.querySelectorAll('#resumenes button, #chipsSector button').length,
+    demo: !!document.getElementById('demo') || /simulad|inventad/i.test(document.body.innerText),
+    hoy: !document.getElementById('hoy').hidden,
+    relieve: [...document.querySelectorAll('.mu-lamina')].some(i => i.naturalWidth > 0),
+  }));
+  const s0 = await mira();
+  if (/sin previsión/i.test(s0.titulo) && !s0.tarjetas && !s0.hoy && !s0.demo) ok('sin previsión lo dice y no pinta ningún tiempo');
+  else mal(`sin previsión la portada enseña: ${JSON.stringify(s0)}`);
+  if (s0.relieve) ok('sin previsión se sigue viendo la montaña'); else mal('sin previsión no se ve la montaña');
+  await sin.screenshot({ path: path.join(SALIDA, 'sin_prevision.png'), fullPage: false });
+  await sin.unroute('**/prevision.json*');
+  await sin.evaluate(() => dispatchEvent(new Event('online')));
+  await sin.waitForFunction(() => document.querySelectorAll('#chipsSector button').length > 0, null, { timeout: 15000 }).catch(() => {});
+  const s1 = await mira();
+  if (s1.tarjetas && s1.hoy && /ahora/i.test(s1.titulo)) ok('cuando llega la previsión, se pinta sola');
+  else mal(`la previsión ha llegado y no se pinta: ${JSON.stringify(s1)}`);
+  for (const e of erroresSin) mal(`error sin previsión: ${e}`);
+  await ctxSin.close();
+
   console.log('\n8b. Página «Modelos»');
   const pm = await contexto.newPage();
   const erroresPM = [];

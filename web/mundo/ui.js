@@ -108,10 +108,10 @@ export function sello(origen) {
 /* ---------------------------------------------- estado del dato (píldora) */
 
 export function pintaEstado(el, doc, cuando, vieja = false) {
-  const demo = doc.origen === 'demo';
-  el.className = 'mu-estado' + (demo ? ' mu-estado--demo' : vieja ? ' mu-estado--vieja' : '');
+  const demo = doc?.origen === 'demo';
+  el.className = 'mu-estado' + (demo ? ' mu-estado--demo' : vieja || !doc ? ' mu-estado--vieja' : '');
   el.innerHTML = `<div class="mu-estado__t"><i></i>${
-    demo ? 'Escenario simulado' : vieja ? 'Sin actualizar' : 'Previsión'}</div>
+    demo ? 'Escenario simulado' : !doc ? 'Sin previsión' : vieja ? 'Sin actualizar' : 'Previsión'}</div>
     <div class="mu-estado__s">${esc(cuando)}</div>`;
 }
 

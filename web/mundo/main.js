@@ -238,9 +238,32 @@ function repinta(...bloques) {
   escribeURL();
 }
 
+/** Sin previsión: la montaña con la luz del sol de ahora, que es astronomía,
+ *  y ni una nube ni una cifra. Antes se pintaba un escenario inventado; con
+ *  su sello o sin él, quien abre la portada lo lee como el tiempo que hace.
+ *  Los escenarios siguen en ?demo, para quien los pide. */
+function pintaSinPrevision() {
+  const ahora = new Date();
+  const est = estacionActual();
+  const vacio = { sectores: {} };
+  app.mundo?.aplica(vacio, luzDe(vacio, ahora, est.lat, est.lon));
+  $('resumenes').replaceChildren();
+  $('chipsSector').replaceChildren();
+  pintaBloquesPrevision(-1);
+  $('cuandoTit').textContent = 'sin previsión';
+  ui.pintaEstado($('estadoDatos'), null, 'No se ha podido cargar');
+  $('subtitulo').innerHTML = '<span class="mu-sindato">No se ha podido cargar la previsión. ' +
+    'La página lo vuelve a intentar cada dos minutos.</span>';
+  $('notaVida').textContent = '';
+  $('notaEscena').textContent = '';
+  $('panelSector').hidden = true;
+}
+
 function pintaTodo() {
   const doc = documentoActivo();
-  if (!doc) return;
+  // «Momento» no elige nada si no hay horas que elegir.
+  $('segTiempo').parentElement.hidden = !app.prevision;
+  if (!doc) { pintaSinPrevision(); return; }
   const i = indiceActivo(doc);
   const estado = normaliza(doc, i);
   const fecha = fechaDe(doc, i);
@@ -517,7 +540,7 @@ function leeEditor() {
 }
 
 /** Las herramientas de demostración (`#demo`, `#editor`) sólo existen con
- *  ?demo o sin previsión (index.html las guarda en <template>): sin ellas, lo
+ *  ?demo (index.html las guarda en <template>): sin ellas, lo
  *  que las toca no hace nada. */
 function ponDemo() {
   for (const id of ['plantillaDemo', 'plantillaEditor']) {
@@ -657,6 +680,13 @@ function vuelveAlAncla() {
   setTimeout(ir, 1200);
 }
 
+function pintaFuentes() {
+  $('fuentes').innerHTML =
+    'Relieve: Instituto Geográfico Nacional, MDT05 (5 m), CC BY 4.0. ' +
+    'Pistas y remontes: OpenStreetMap, ODbL. ' +
+    (app.prevision ? `Meteorología: ${app.prevision.atribucion}.` : '');
+}
+
 async function inicia() {
   reloj();
   let paquete;
@@ -697,23 +727,17 @@ async function inicia() {
     .carga(new URL(`${rutaZona(app.pano.raster.fichero)}?v=${version}`, import.meta.url).href);
 
 
-  if (!app.prevision) {
-    // Se conserva el relieve y se dice que no hay meteorología. Nunca se
-    // sustituye en silencio por datos de demostración.
-    app.fuente = app.escenarios[0].id;
-    $('subtitulo').innerHTML =
-      `${ui.sello('demo')} Sin previsión disponible (${paquete.errorMeteo}). ` +
-      `Se muestra un escenario simulado.`;
-  }
+  // Si falta la previsión se conserva el relieve y se dice (pintaSinPrevision).
+  // Nunca se sustituye por datos de demostración.
+  if (!app.prevision) console.warn(`Sin previsión: ${paquete.errorMeteo}`);
 
   app.perillas = Object.fromEntries(app.pano.sectores.map(s => [s.id, { ...PERILLAS_DEFECTO }]));
   // Los escenarios de demostración son datos inventados: fuera de la
-  // portada. Salen con ?demo, o sin previsión, cuando lo que se ve ya es un
-  // escenario y hay que poder saber cuál.
+  // portada. Salen sólo con ?demo.
   // ?demo=parte es otra demostración (el parte inventado, parte.js): no abre
   // los escenarios del tiempo.
   const qDemo = new URLSearchParams(location.search).get('demo');
-  if ((qDemo !== null && qDemo !== 'parte') || !app.prevision) {
+  if (qDemo !== null && qDemo !== 'parte') {
     ponDemo();
     $('demo').hidden = false;
   }
@@ -790,10 +814,7 @@ async function inicia() {
     else app.mundo?.arranca();
   });
 
-  $('fuentes').innerHTML =
-    'Relieve: Instituto Geográfico Nacional, MDT05 (5 m), CC BY 4.0. ' +
-    'Pistas y remontes: OpenStreetMap, ODbL. ' +
-    (app.prevision ? `Meteorología: ${app.prevision.atribucion}.` : '');
+  pintaFuentes();
 
   // refresco de la hora real cada 10 min
   setInterval(() => { if (app.fuente === 'real') repinta(); }, 600000);
@@ -808,10 +829,14 @@ async function inicia() {
       if (prevision.generado_en === app.prevision?.generado_en) return;
       app.prevision = prevision;
       if (nieve) app.nieve = nieve;
+      pintaFuentes();
       repinta();
     } catch { /* sin red: se queda lo que había, que dice de qué hora es */ }
   };
   setInterval(refresca, 30 * 60000);
+  // Si no llegó al abrir, más a menudo: no hay nada que enseñar hasta que llegue.
+  setInterval(() => { if (!app.prevision && !document.hidden) refresca(); }, 2 * 60000);
+  addEventListener('online', () => { if (!app.prevision) refresca(); });
   // El parte, más a menudo: es un fichero pequeño y la apertura cambia en el
   // día. Con lectura en directo (PARTE_DIRECTO), cada 5 min. La demostración
   // no se recarga.
@@ -823,7 +848,7 @@ async function inicia() {
     }, (PARTE_DIRECTO ? 5 : 10) * 60000);
   }
   document.addEventListener('visibilitychange', () => {
-    if (!document.hidden && Date.now() - pedidaEn > 30 * 60000) refresca();
+    if (!document.hidden && (!app.prevision || Date.now() - pedidaEn > 30 * 60000)) refresca();
   });
 }
 
