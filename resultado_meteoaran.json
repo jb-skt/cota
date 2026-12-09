@@ -1,12 +1,12 @@
 {
  "global": {
-  "n": 32,
-  "dias": 17,
-  "diferencia_media_m": 440,
-  "diferencia_mediana_m": 390,
-  "diferencia_absoluta_media_m": 457,
+  "n": 33,
+  "dias": 18,
+  "diferencia_media_m": 431,
+  "diferencia_mediana_m": 386,
+  "diferencia_absoluta_media_m": 447,
   "cota_mas_alta_pct": 97,
-  "meteoaran_dentro_del_rango_de_cota_pct": 50
+  "meteoaran_dentro_del_rango_de_cota_pct": 52
  },
  "contra_lo_medido": {
   "n": 30,
@@ -27,13 +27,13 @@
    "meteoaran_dentro_del_rango_de_cota_pct": 50
   },
   "2": {
-   "n": 14,
-   "dias": 14,
-   "diferencia_media_m": 430,
-   "diferencia_mediana_m": 357,
-   "diferencia_absoluta_media_m": 430,
+   "n": 15,
+   "dias": 15,
+   "diferencia_media_m": 411,
+   "diferencia_mediana_m": 328,
+   "diferencia_absoluta_media_m": 411,
    "cota_mas_alta_pct": 100,
-   "meteoaran_dentro_del_rango_de_cota_pct": 50
+   "meteoaran_dentro_del_rango_de_cota_pct": 53
   },
   "3": {
    "n": 4,
@@ -1141,8 +1141,34 @@
    "cota_generada_en": "2026-12-04T11:44:00Z",
    "diferencia_m": 400,
    "dentro_del_rango_cota": false
+  },
+  {
+   "emitida": "2026-12-09",
+   "fecha": "2026-12-10",
+   "observado": null,
+   "compatible_meteoaran": null,
+   "compatible_cota": null,
+   "dia_de_prevision": 2,
+   "meteoaran": {
+    "min": 1500,
+    "max": 1600,
+    "medio": 1550.0,
+    "frases": [
+     "cota de nieve alrededor de los 1.600 m",
+     "cota de nieve entre los 1500 y los 1600 m"
+    ]
+   },
+   "cota": {
+    "mediana": 1693,
+    "min": 1412,
+    "max": 2278,
+    "pasos": 13
+   },
+   "cota_generada_en": "2026-12-09T05:15:00Z",
+   "diferencia_m": 143,
+   "dentro_del_rango_cota": true
   }
  ],
  "criterio": "Diferencia = cota de nieve de COTA (isocero − 200 m en Bonaigua, mediana de 6 a 18 UTC) menos el punto medio de la de MeteoAran. Positiva: COTA la pone más alta. «Dentro del rango»: el punto medio de MeteoAran cae entre la mínima y la máxima de COTA ese día, con 100 m de margen. Mide acuerdo, no acierto: nadie observa la cota de nieve.",
- "generado_en": "2026-12-09T02:36:01Z"
+ "generado_en": "2026-12-09T05:16:56Z"
 }
