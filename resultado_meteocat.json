@@ -1,30 +1,30 @@
 {
- "casos": 1193,
+ "casos": 1195,
  "dias": 44,
  "desde": "2026-10-22",
  "hasta": "2026-12-09",
  "suficiente_para_decidir": true,
  "global": {
   "meteocat": {
-   "n": 1193,
-   "sesgo": 1.1,
+   "n": 1195,
+   "sesgo": 1.11,
    "mae": 1.78,
    "rmse": 2.23
   },
   "cota": {
-   "n": 1193,
-   "sesgo": 0.21,
+   "n": 1195,
+   "sesgo": 0.22,
    "mae": 1.64,
    "rmse": 2.05
   },
   "media": {
-   "n": 1193,
+   "n": 1195,
    "sesgo": 0.66,
    "mae": 1.61,
-   "rmse": 1.99
+   "rmse": 2.0
   },
   "gana_meteocat": 512,
-  "gana_cota": 679
+  "gana_cota": 681
  },
  "noche": {
   "meteocat": {
@@ -50,48 +50,48 @@
  },
  "dia": {
   "meteocat": {
-   "n": 615,
-   "sesgo": 1.05,
-   "mae": 1.79,
-   "rmse": 2.3
+   "n": 617,
+   "sesgo": 1.06,
+   "mae": 1.8,
+   "rmse": 2.31
   },
   "cota": {
-   "n": 615,
-   "sesgo": 0.19,
-   "mae": 1.76,
-   "rmse": 2.18
+   "n": 617,
+   "sesgo": 0.2,
+   "mae": 1.77,
+   "rmse": 2.19
   },
   "media": {
-   "n": 615,
-   "sesgo": 0.62,
+   "n": 617,
+   "sesgo": 0.63,
    "mae": 1.68,
-   "rmse": 2.11
+   "rmse": 2.12
   },
   "gana_meteocat": 295,
-  "gana_cota": 318
+  "gana_cota": 320
  },
  "por_plazo": {
   "0-24 h": {
    "meteocat": {
-    "n": 536,
-    "sesgo": 1.03,
-    "mae": 1.7,
-    "rmse": 2.16
+    "n": 538,
+    "sesgo": 1.04,
+    "mae": 1.71,
+    "rmse": 2.18
    },
    "cota": {
-    "n": 536,
-    "sesgo": 0.14,
-    "mae": 1.63,
-    "rmse": 2.04
+    "n": 538,
+    "sesgo": 0.15,
+    "mae": 1.64,
+    "rmse": 2.05
    },
    "media": {
-    "n": 536,
-    "sesgo": 0.59,
-    "mae": 1.57,
-    "rmse": 1.95
+    "n": 538,
+    "sesgo": 0.6,
+    "mae": 1.58,
+    "rmse": 1.97
    },
    "gana_meteocat": 246,
-   "gana_cota": 290
+   "gana_cota": 292
   },
   "24-48 h": {
    "meteocat": {
@@ -138,7 +138,7 @@
    "gana_cota": 72
   }
  },
- "generado_en": "2026-12-09T11:45:36Z",
+ "generado_en": "2026-12-09T17:17:04Z",
  "municipio": "252430",
  "estacion": "YN",
  "nota": "Temperatura de Meteocat sin alterar; COTA, el consenso publicado bajada a la cota de YN. Datos de Meteocat: sólo uso interno, no se publican desde aquí."
