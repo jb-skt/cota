@@ -771,11 +771,11 @@ main:focus { outline: none; }
 .se-leyenda > span { display: inline-flex; align-items: center; gap: 5px; }
 
 /* Los próximos fines de semana (semana.js → seccionFindes): una tarjeta por
-   fin de semana, de viernes a domingo, encima de la tabla. Las mismas
+   fin de semana, de viernes a domingo, debajo de la tabla. Las mismas
    tarjetas, líneas y píldoras de la página; el azul claro de los fines de
    semana es el de la columna elegida (.is-sel), porque el libro no define
    un fondo para «fin de semana». */
-.se-findes { margin: 0 0 18px; }
+.se-findes { margin: 22px 0 0; }
 .se-findes__tit { margin: 0 0 10px; font-family: var(--fuente-titulo); font-weight: 600; font-size: 20px; color: var(--marino); }
 .se-findes__rejilla { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 540px), 1fr)); gap: 12px; }
 .se-finde-tarjeta {
@@ -810,13 +810,6 @@ main:focus { outline: none; }
   .se-fd b { flex-direction: column; align-items: flex-start; min-width: 4.5em; }
 }
 .se-tabla td.se-finde, .se-tabla td.se-bloque.se-finde, .se-tabla td.pv-tend.se-finde, .pv-dias-fila th.se-finde { background: #EAF2FE; }
-.se-findes-fila th { padding: 0; height: 18px; background: var(--carta); }
-.se-findes-fila th:first-child { position: sticky; left: 0; z-index: 3; }
-.se-findes-fila th.se-finde { background: #EAF2FE; box-shadow: inset 0 2px 0 var(--senal); text-align: left; }
-.se-findes-fila th.se-finde span {
-  position: sticky; left: var(--etq, 128px); display: inline-block; padding: 3px 8px 1px;
-  font-size: 10px; font-weight: 800; letter-spacing: 1.2px; text-transform: uppercase; color: var(--senal); white-space: nowrap;
-}
 
 /* Los tres días anteriores (Observado, XEMA). Se distinguen de la previsión
    por el rótulo de la franja, la raya gruesa de «Ahora» y el rayado del

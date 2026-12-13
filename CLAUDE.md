@@ -71,7 +71,7 @@ meteorológico), `docs/PARTE.md` (el parte de Baqueira, preparado y sin conectar
 
 - **Los próximos fines de semana y «14 días» a la vista** (2026-12-13, lo
   pidió Javier: la gente busca los 14 días para planear sus fines de semana;
-  maqueta A + C aprobada). Encima de la tabla «Por tramos», una tarjeta por
+  maqueta A + C aprobada). Debajo de la tabla «Por tramos», una tarjeta por
   fin de semana, de viernes a domingo, para el sector y la cota elegidos
   (`semana.js → findesDeLaSemana, fraseFinde, seccionFindes`): una frase
   con las pegas por tramo (las de la tabla; desde el día 8, «tendencia de
@@ -80,8 +80,9 @@ meteorológico), `docs/PARTE.md` (el parte de Baqueira, preparado y sin conectar
   horizonte, «Aún sin previsión». La pastilla «Los modelos coinciden /
   discrepan algo / discrepan» sale del acuerdo de temperatura y lo dice en
   su título. En la tabla, viernes a domingo con fondo azul claro (el de
-  `.is-sel`: el libro no define uno) y la banda «Fin de semana»; la noche
-  del domingo no. «14 días» en el título de las páginas (también el que pone
+  `.is-sel`: el libro no define uno), sin rótulo (Javier: «con que sea en
+  azul, me vale»); la noche del domingo no. Las tarjetas, bajo la tabla
+  (Javier, el mismo día). «14 días» en el título de las páginas (también el que pone
   `main.js` y el de `paginas_estacion.mjs`), la descripción, el subtítulo
   del hero, el título de la sección (`cabeceraPrevision`; el sector va
   debajo en `.mu-cap__punto`) y el menú («Previsión» pasa a «14 días»).

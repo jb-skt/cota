@@ -399,12 +399,6 @@ export function pintaSemana(cont, doc, pano, normaliza, op) {
   const finC = k => (fin[k] ? ' se-finde' : ''), finT = k => finC(cols.length + k);
   const td = (k, html, extra = '') => `<td class="${corte[k] ? 'pv-corte' : ''}${cols[k].bloque ? ' se-bloque' : ''}${finC(k)}${extra}">${html}</td>`;
   const tdT = (k, html) => `<td class="pv-tend${k === 0 ? ' pv-corte' : ''}${finT(k)}">${html}</td>`;
-  const bandas = [];
-  fin.forEach((f, k) => {
-    const u = bandas.at(-1);
-    if (u && u.f === f) u.n++;
-    else bandas.push({ f, n: 1, k });
-  });
   const sinValor = t => `<span class="pv-nada" title="${t}">—<span class="mu-oculto">${t}</span></span>`;
   const tipoDia = (D, k) => ((D.nieve[k] ?? 0) >= 0.5 ? 'nieve' : (D.precipitacion[k] ?? 0) >= 0.5 ? 'lluvia' : 'ninguna');
 
@@ -445,7 +439,6 @@ export function pintaSemana(cont, doc, pano, normaliza, op) {
   const L = doc.largo;
   cont.innerHTML = `
     ${cabeceraPrevision(pano, s, op)}
-    ${seccionFindes(findesDeLaSemana(doc, op.iAhora, s.id, op.nivel, normaliza), hoy)}
     <div class="pv-tabla-wrap" tabindex="0" aria-label="La semana por tramos, desplazable en horizontal">
       <table class="pv-tabla se-tabla" style="--col:${COL}px">
         <colgroup><col class="pv-col-etq">${cols.map(() => '<col>').join('')}${tend.map(() => '<col class="pv-col-tend">').join('')}</colgroup>
@@ -453,8 +446,6 @@ export function pintaSemana(cont, doc, pano, normaliza, op) {
           <tr class="pv-tramos-fila"><th scope="col"><span class="mu-oculto">Detalle</span></th>
             <th scope="colgroup" colspan="${cols.length}"><span>Por tramos, días 1 a ${numDia(cols.at(-1).fecha)}</span></th>
             ${tend.length ? `<th scope="colgroup" colspan="${tend.length}" class="pv-tend pv-corte"><span>Tendencia, días ${numDia(tend[0].fecha)} a ${numDia(tend.at(-1).fecha)}</span></th>` : ''}</tr>
-          <tr class="se-findes-fila" aria-hidden="true"><th></th>
-            ${bandas.map(b => `<th colspan="${b.n}" class="${b.f ? 'se-finde' : ''}">${b.f ? '<span>Fin de semana</span>' : ''}</th>`).join('')}</tr>
           <tr class="pv-dias-fila"><th scope="col"><span class="mu-oculto">Día</span></th>
             ${dias.map(d => `<th scope="colgroup" colspan="${d.n}" data-fecha="${d.fecha}" class="${cols.some((c, k) => c.fecha === d.fecha && fin[k]) ? 'se-finde' : ''}"><span>${esc(diaTxt(d.fecha))}</span></th>`).join('')}
             ${tend.map((t, k) => { const p = partes(`${t.fecha}T00:00`);
@@ -467,6 +458,7 @@ export function pintaSemana(cont, doc, pano, normaliza, op) {
       ${[['viento', 'Viento'], ['ojo', 'Niebla'], ['nieve', 'Nieve'], ['gota', 'Lluvia']].map(([k, t]) => `<span><i class="pv-fac" aria-hidden="true">${IC[k]}</i>${t}</span>`).join('')}
       <span><i class="pv-fac" aria-hidden="true">–</i>Sin condicionantes</span>
     </p>
+    ${seccionFindes(findesDeLaSemana(doc, op.iAhora, s.id, op.nivel, normaliza), hoy)}
     <details class="pv-comoleer">
       <summary>Cómo se lee</summary>
       <p class="pv-nota">Mañana, de 9 a 13 h; tarde, de 13 a 17 h; noche, de 17 a 9 h. Nieve y lluvia son el total del
