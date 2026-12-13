@@ -8,9 +8,10 @@ diferencias:
 - Cada caso usa los modelos que había. Con los tres, los tres; si falta el
   ICON-EU, GFS e IFS, que es también lo que publica la web. `modelos` dice
   cuántos casos hay de cada.
-- `cota_publicada` lleva la corrección de sesgo medida en el Pirineo
-  (cota/consenso.py → SESGO_MEDIDO). `media_simple` es lo mismo sin ella:
-  la diferencia dice si esa corrección vale aquí o estorba.
+- `cota_publicada` es el consenso que publica la web (cota/consenso.py):
+  media, o mediana si discrepan. Hasta el 2026-12-13 llevaba además la
+  corrección de sesgo medida en el Pirineo, hoy retirada (§5.16).
+  `media_simple` es la media a secas.
 
 El viento se compara tal cual: AEMET da la media de 10 minutos y la racha
 máxima de la hora anterior.

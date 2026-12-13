@@ -285,8 +285,8 @@ sigue, por orden, y lo que espera una decisión.
    - Travesía y Planifica: hacen falta itinerarios, terreno y boletín de
      aludes propios.
    - ~~**ICON-EU** (todas las estaciones): el DWD cambió las rutas y la malla.~~
-     **Hecho el 2026-12-08** (`docs/MOTOR.md`). Falta medir si su sesgo
-     (+0,62 °C) sigue siendo el mismo con la malla nueva.
+     **Hecho el 2026-12-08** (`docs/MOTOR.md`). Con la malla nueva sale
+     +0,38 °C (8-13 dic), como antes; COTA ya no corrige sesgos (§5.16).
 8. **Pendientes del libro de marca**: proporción cromática. Hecho el
    2026-10-26: escala tipográfica por tokens (`--tipo-h1/h2/label`) e iconos
    del libro en toda la previsión, el panel y «El día» (falta la luna: el
@@ -336,7 +336,7 @@ sigue, por orden, y lo que espera una decisión.
 | D-04 | ¿Contorno blanco en las pistas? | El libro pide gris de bajo contraste en el mini mundo; hoy el filete blanco sólo sale con la capa de dificultad |
 | D-05 | ¿Se pide a Baqueira autorización para leer su parte? | Lo publica en JSON, pero su aviso legal prohíbe reproducirlo sin autorización expresa. Todo preparado y sin conectar; qué pedirles y los pasos del día de la autorización en `docs/PARTE.md` |
 | D-18 | ¿Dificultad oficial del parte en el plan? | La de OSM sigue la escala europea (`easy` = azul, `intermediate` = roja, `advanced` = negra) y hasta el 2026-10-28 el plan la leía como la americana (`easy` = verde): corregido. Quedan casos sueltos incoherentes (Dera Reina 1 y 2, azules, salen `easy` e `intermediate`). Cambia los planes. `docs/PARTE.md` |
-| ~~D-07~~ | ~~¿Se corrige el sesgo frío del GFS?~~ | **Hecho el 2026-11-14**: con 31 días es −0,43 °C (no −0,9) y se corrige junto al del IFS (+0,26) y el ICON-EU (+0,62), §5.12. Revisar con el invierno |
+| ~~D-07~~ | ~~¿Se corrige el sesgo frío del GFS?~~ | **Hecho el 2026-11-14**: con 31 días es −0,43 °C (no −0,9) y se corrige junto al del IFS (+0,26) y el ICON-EU (+0,62), §5.12. **Revisado el 2026-12-13** con 60 días: el sesgo cambia con el tiempo que hace y corregirlo empeora fuera de muestra; se retira (v1.2, §5.16) |
 | D-08 | ¿Se busca bajar de 1,26 °C de error? | Exige AROME u observación local, no más código |
 | D-09 | ¿Observación por debajo de 1.400 m? | No hay estación abierta entre 1.029 y 1.691 m: la inversión de valle no se puede medir |
 | ~~D-11 / D-12~~ | ~~¿Pesos medidos? ¿ICON-EU principal?~~ | **Resuelto el 2026-11-14** (§5.12): ni pesos (salen casi iguales) ni ICON-EU, que es el peor solo. Media corregida de sesgo y mediana si discrepan: 1,13 → 1,09 °C fuera de muestra |

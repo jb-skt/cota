@@ -1225,6 +1225,60 @@ signos opuestos según el relieve, una corrección por régimen haría falta
 dársela a cada cota por su posición en el relieve, y eso no se puede validar
 con siete termómetros.
 
+## 5.16 Con 60 días: fuera la corrección de sesgo (2026-12-13, D-07)
+
+D-07 pedía revisar con el invierno la corrección de sesgo de la v1.1. Con 60
+días (15-oct a 13-dic, 50.193 casos en siete termómetros de la XEMA, archivo
+de la rama `verificacion`) el sesgo de cada modelo no es una constante:
+
+| periodo | GFS | IFS | ICON-EU |
+|---|---|---|---|
+| 15-oct a 14-nov | −0,42 | +0,26 | +0,63 |
+| 15 a 28-nov | −0,48 | +0,16 | +0,42 |
+| 29-nov a 8-dic | −1,11 | −0,91 | −0,46 |
+| 8 a 13-dic (ICON-EU en la malla nueva) | −0,06 | +0,25 | +0,38 |
+
+Ajustando el sesgo con los días anteriores a un corte y probando en los
+siguientes, la corrección empeora en las dos pruebas:
+
+| prueba | corregir (v1.1) | sin corregir (v1.2) | corregir con el sesgo reajustado |
+|---|---|---|---|
+| ajuste hasta el 14-nov, 25.056 casos después | 1,357 °C, ±2 °C 76,1 % | **1,339 °C, 76,7 %** | 1,358, 76,1 % |
+| ajuste hasta el 28-nov, 13.492 casos después | 1,383 °C, 75,3 % | **1,345 °C, 76,6 %** | 1,373, 75,7 % |
+
+Lo que en otoño parecía el carácter de cada modelo era en buena parte el
+tiempo de esas semanas (§5.8 ya vio que restar un sesgo de días anteriores no
+servía en las cimas). **v1.2**: media de los modelos, mediana si discrepan más
+de 3,5 °C; `SESGO_MEDIDO` queda vacío. Ganancia pequeña, unas centésimas de
+grado y un punto de acierto a ±2 °C, pero en las dos pruebas y del mismo lado.
+El ICON-EU en la malla nueva sale como antes (+0,38 °C en cinco días).
+
+En Sierra Nevada (AEMET, seis días, 1.388 casos) la corrección ayudaba (+0,49
+°C de sesgo frente a +0,61 de la media): allí los tres modelos salen cálidos.
+Son pocos días para decidir nada; se mira hacia el 7 de enero.
+
+**La banda**, medida otra vez con el consenso v1.2 y los 60 días:
+
+| plazo | coinciden | discrepan algo | discrepan |
+|---|---|---|---|
+| 0–24 h | ±1,2 °C | ±1,4 | ±1,7 |
+| 24–48 h | ±1,2 | ±1,4 | ±1,9 |
+| 48–78 h | ±1,3 | ±1,5 | ±1,8 |
+| 78 h y más | ±1,6 | ±1,8 | ±2,4 |
+
+Fuera de muestra: rodante 64,4 % (objetivo 68 %); temporal (tabla hasta el
+14-nov) 58,3 %; un termómetro fuera, 62–82 % en los de montaña y 50 % en
+Vielha. Las semanas de invierno fallan más que las de otoño con que se
+midió: la banda va algo estrecha cuando cambia el tiempo, y se sigue midiendo
+cada día (`banda` en `resultado.json`).
+
+**Lo que no se ha tocado**, medido igual: el viento sale bajo en los puestos
+expuestos (Lac Redon −9,4 km/h, Bonaigua −5,7) y bien en los resguardados
+(Sasseuva +0,7, Vielha +1,0). Un factor común estropearía unos para arreglar
+otros: sigue sin ajuste por exposición. La precipitación no da señal nueva
+(los 3 mm del 13-dic los marca sólo Bonaigua, con cielo despejado y su portal
+caído).
+
 ## 6. Lo que NO hace, deliberadamente
 
 - **No descende precipitación ni nubosidad.** Un gradiente térmico está

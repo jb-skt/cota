@@ -12,6 +12,7 @@ Lo que fijan, con su porqué:
 from __future__ import annotations
 
 import unittest
+import unittest.mock
 
 from cota import consenso as C
 from cota.conectores.base import intensidad_horaria
@@ -25,18 +26,21 @@ class Consenso(unittest.TestCase):
         self.assertEqual(r["temperatura"], 4.0)        # la media daría 5,3
         self.assertIn("mediana", r["metodo"])
 
-    def test_si_coinciden_es_la_media_corregida_de_sesgo(self):
+    def test_si_coinciden_es_la_media(self):
         r = C.consenso({"gfs_0p25": {"temperatura": 3.0}, "ifs_oper_0p25": {"temperatura": 4.0},
                         "icon_eu": {"temperatura": 4.6}})
-        esperada = (3.0 + 0.43 + 4.0 - 0.26 + 4.6 - 0.62) / 3
-        self.assertAlmostEqual(r["temperatura"], round(esperada, 1))
-        self.assertIn("sesgo", r["metodo"])
+        self.assertAlmostEqual(r["temperatura"], round((3.0 + 4.0 + 4.6) / 3, 1))
+        self.assertEqual(r["metodo"], "media de los modelos")
 
-    def test_los_sesgos_son_los_medidos_y_pequenos(self):
-        """Si alguien mete un sesgo sin medir de varios grados, se frena."""
-        for m, s in C.SESGO_MEDIDO.items():
-            self.assertLess(abs(s), 1.5, m)
-        self.assertLess(C.SESGO_MEDIDO["gfs_0p25"], 0)    # el GFS va frío (D-07)
+    def test_sin_correccion_de_sesgo(self):
+        """§5.16: corregir el sesgo medido en otoño empeoraba fuera de muestra.
+        Si se vuelve a meter uno, que sea pequeño y con su medición."""
+        self.assertEqual(C.SESGO_MEDIDO, {})
+        self.assertEqual(C.VERSION, "1.2")
+
+    def test_un_sesgo_se_resta_si_lo_hay(self):
+        with unittest.mock.patch.dict(C.SESGO_MEDIDO, {"gfs_0p25": -0.5}):
+            self.assertAlmostEqual(C.temperatura_consenso({"gfs_0p25": 3.0, "ifs_oper_0p25": 4.0}), 3.75)
 
     def test_modelo_sin_sesgo_medido_no_se_corrige(self):
         r = C.consenso({"a": {"temperatura": 3.0}, "b": {"temperatura": 5.0}})

@@ -74,9 +74,9 @@ las coordenadas, el campo se rechaza. Ya no publica visibilidad.
 La celda no es la misma que en la rejilla regular. En los 37 puntos del Pirineo
 que están en las dos, la altitud del modelo cambia 60 m de media en valor
 absoluto (−9 m con signo) y 240 m como mucho. El descenso parte de la altitud
-nueva, pero el sesgo del ICON-EU (+0,62 °C, `consenso.SESGO_MEDIDO`) se midió
-con la rejilla antigua: **sin comprobar con la nueva**. Se puede revisar con la
-verificación diaria cuando haya unas semanas de casos.
+nueva. Del 8 al 13 de diciembre el ICON-EU salió +0,38 °C de media en los
+termómetros de la XEMA, dentro de lo que daba con la rejilla antigua (+0,42 a
++0,63 según la quincena); COTA ya no corrige ese sesgo (v1.2, §5.16).
 
 `cota/registro.py` es la puerta de licencias: la ingesta se niega a usar una
 fuente que no esté APROBADA. SnowSure está RECHAZADA (no se usa nunca).
@@ -101,10 +101,10 @@ perfil vertical (925/900/850/700 hPa) y la orografía de cada modelo.
    se interpola (lineal; dirección por componentes; visibilidad en escala
    logarítmica). Precipitación y rachas valen para todo su intervalo. Nunca se
    rellena un hueco de más de 3 h.
-3. **Consenso COTA** (`cota/consenso.py`, v1.1 desde el 2026-11-14). La
-   temperatura es la media de los modelos corregidos de su sesgo medido
-   (GFS −0,43, IFS +0,26, ICON-EU +0,62 °C), o su mediana si discrepan más de
-   3,5 °C; el resto, por mediana (COTA_MOUNTAIN_MODEL §5.12). Visibilidad: mediana en
+3. **Consenso COTA** (`cota/consenso.py`, v1.2 desde el 2026-12-13). La
+   temperatura es la media de los modelos, o su mediana si discrepan más de
+   3,5 °C; el resto, por mediana (COTA_MOUNTAIN_MODEL §5.12 y §5.16). De la
+   v1.1 se quitó la corrección de sesgo de cada modelo: fuera de muestra empeoraba. Visibilidad: mediana en
    escala logarítmica (200 m y 20 km dan 2 km, no 10). Fase de la
    precipitación con la temperatura EN LA COTA: lluvia ≥ +1,5 °C (medido),
    nieve ≤ +0,5 °C (convención). Nieve en cm: 10:1.

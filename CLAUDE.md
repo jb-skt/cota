@@ -653,7 +653,9 @@ permisos rotos).
   procedencia por dato e incertidumbre declarada.
 - Consenso con 31 días y tres modelos (§5.12): la media corregida de sesgo
   gana a la mediana fuera de muestra, 1,13 → 1,09 °C y ±2 °C del 85,0 al
-  86,2 %. Sesgos: GFS −0,43, IFS +0,26, ICON-EU +0,62 °C (`consenso.SESGO_MEDIDO`).
+  86,2 %. Sesgos: GFS −0,43, IFS +0,26, ICON-EU +0,62 °C. **Retirada en la v1.2
+  (2026-12-13, §5.16)**: con 60 días el sesgo cambia con el tiempo que hace y
+  corregirlo empeora fuera de muestra; `consenso.SESGO_MEDIDO` está vacío.
   Lo de §5.5 (la media de GFS+ICON-EU empeora) era de 28 casos y dos modelos.
 - Con 39 días (§5.14, 2026-11-22): la v1.1 gana también en los días que no
   vio; corregir el sesgo por hora, altitud, plazo o ventana reciente no gana a

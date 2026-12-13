@@ -541,7 +541,7 @@ const ModelosPantalla = (() => {
       <h3 id="mo-porque-t">Tres pasos que hace COTA y no hace un modelo solo</h3>
       <ol class="mo-pasos">
         <li><b>Baja cada modelo a la cota real.</b> Un modelo global ve ${EST.piloto ? 'Baqueira como una sola celda de 28 km con la montaña a unos 1.900 m' : vistaGlobal()}. COTA usa el perfil vertical de cada modelo para llevar la temperatura a la altura de cada remonte y, en las cimas que sobresalen del relieve del modelo, la del aire libre a esa altura: el modelo ve el ciclo de un valle, no el de una cima.</li>
-        <li><b>Contrasta los modelos.</b> Corrige a cada uno el error medio que se le ha medido (el GFS sale frío; el ICON-EU, cálido) y los promedia. Si discrepan mucho, toma la mediana, para que el que falla no arrastre al que acierta.</li>
+        <li><b>Contrasta los modelos.</b> Los promedia. Si discrepan mucho, toma la mediana, para que el que falla no arrastre al que acierta.</li>
         <li><b>Muestra el desacuerdo.</b> Si los modelos discrepan, se ve en la franja de acuerdo de cada gráfico: ocultarlo daría más seguridad de la que hay.</li>
       </ol>
       <div class="mo-datos">${datos.join('')}</div>

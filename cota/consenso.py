@@ -7,11 +7,13 @@ Tres pasos, y cada uno tiene detrás una medición o una regla declarada:
    el error baja un 41 %, y con el mismo GFS de partida gana al descenso de
    Open-Meteo en 421 casos de 637 (docs/COTA_MOUNTAIN_MODEL.md §5.1 y §5.4).
 
-2. **Consenso por media corregida de sesgo** (v1.1, 2026-11-14). Cada
-   modelo descendido se corrige de su sesgo medio MEDIDO (`SESGO_MEDIDO`) y
-   se promedian. Si aun así discrepan más de `DISCREPAN_C`, manda la mediana
-   de los corregidos: así uno que se dispara no arrastra a los demás.
-   Por qué cambió: la v1.0 usaba la mediana porque en octubre, con 28 casos
+2. **Consenso por media** (v1.2, 2026-12-13). Los modelos descendidos se
+   promedian; si discrepan más de `DISCREPAN_C`, manda la mediana: así uno
+   que se dispara no arrastra a los demás. La v1.1 corregía antes a cada uno
+   de su sesgo medio medido en otoño (`SESGO_MEDIDO`); con 60 días el sesgo
+   de cada modelo cambia con el tiempo que hace y, fuera de la muestra que lo
+   midió, corregirlo empeora (§5.16). Por eso `SESGO_MEDIDO` está vacío.
+   Por qué se pasó de la mediana a la media: la v1.0 usaba la mediana porque en octubre, con 28 casos
    y dos modelos, la media de GFS e ICON-EU empeoraba a ICON-EU solo (§5.5).
    Con 31 días y 24.738 casos de tres modelos (`medicion/mezcla_pesos.py`,
    §5.12) la media corregida gana a la mediana FUERA de la muestra que midió
@@ -34,7 +36,7 @@ from __future__ import annotations
 import statistics
 from dataclasses import dataclass
 
-VERSION = "1.1"
+VERSION = "1.2"
 
 # ----------------------------------------------------------------- acuerdo
 # Dispersión de la temperatura entre modelos (máximo − mínimo, ya descendidos).
@@ -45,30 +47,33 @@ COINCIDEN_C = 1.5
 DISCREPAN_C = 3.5
 
 # ------------------------------------------------------- sesgo de cada modelo
-# Error medio (previsto − medido, °C) de cada modelo ya bajado a la cota, en
-# los 7 termómetros de la XEMA, del 15-oct al 14-nov de 2026 (31 días, 24.738
-# casos, plazos 0–120 h; verificacion/resultado.json). Medido en otoño: hay
-# que revisarlo con el invierno (la verificación diaria sigue midiendo la
-# mediana sin corregir al lado). Un modelo sin sesgo medido no se corrige.
-SESGO_MEDIDO = {"gfs_0p25": -0.43, "ifs_oper_0p25": 0.26, "icon_eu": 0.62}
+# Error medio (previsto − medido, °C) que se le resta a cada modelo ya bajado
+# a la cota. Vacío desde la v1.2 (2026-12-13, §5.16): del 15-oct al 14-nov
+# salió GFS −0,43, IFS +0,26, ICON-EU +0,62 y se corregía; del 29-nov al 8-dic
+# los tres salieron fríos (−1,11, −0,91, −0,46). Ajustado con los días
+# anteriores y probado en los siguientes, corregir empeora en las dos pruebas
+# (error medio 1,357 frente a 1,339 °C sin corregir desde el 15-nov; 1,383
+# frente a 1,345 desde el 29-nov). Un modelo sin sesgo aquí no se corrige.
+SESGO_MEDIDO: dict[str, float] = {}
 
 # ------------------------------------------------- banda de incertidumbre
 # Semiancho (°C) de la banda que contiene lo medido COBERTURA_BANDA de las
 # veces alrededor de la temperatura de COTA, por plazo (filas: hasta 24, 48,
 # 78 h y más) y por desacuerdo entre los tres modelos (columnas: coinciden,
 # discrepan algo, discrepan; los umbrales de la franja de acuerdo). Medida con
-# el archivo de verificación, 45 días del 15-oct al 28-nov de 2026
-# (`medicion/banda_consenso.py`, docs/COTA_MOUNTAIN_MODEL.md §5.15). Antes era
+# el archivo de verificación, 60 días del 15-oct al 13-dic de 2026, ya con el
+# consenso v1.2 (`medicion/banda_consenso.py`, docs/COTA_MOUNTAIN_MODEL.md
+# §5.15 y §5.16; la primera, de 45 días, era 1,1/1,4/1,8 a 24 h). Antes era
 # la mediana de la incertidumbre de cada modelo (±2,1 °C casi siempre), que
 # se validó para un modelo solo: alrededor del consenso contenía lo medido el
 # 85 % de las veces y no se ensanchaba cuando los modelos discrepan.
 COBERTURA_BANDA = 0.68
 BANDA_PLAZOS_H = (24, 48, 78)
 BANDA_DISPERSION_C = (COINCIDEN_C, DISCREPAN_C)
-BANDA_MEDIDA = ((1.1, 1.4, 1.8),
+BANDA_MEDIDA = ((1.2, 1.4, 1.7),
                 (1.2, 1.4, 1.9),
-                (1.2, 1.4, 1.9),
-                (1.4, 1.6, 2.2))
+                (1.3, 1.5, 1.8),
+                (1.6, 1.8, 2.4))
 
 # ------------------------------------------------------------- precipitación
 # Un modelo «ve precipitación» por encima de esto. Por debajo es ruido
@@ -146,8 +151,8 @@ def incertidumbre_consenso(dispersion: float | None, plazo_h: float | None) -> f
 
 
 def temperatura_consenso(temps: dict[str, float]) -> float | None:
-    """Media de los modelos corregidos de su sesgo medido; si aun así
-    discrepan más de DISCREPAN_C, su mediana (§5.12)."""
+    """Media de los modelos (corregidos del sesgo de SESGO_MEDIDO, hoy
+    ninguno); si discrepan más de DISCREPAN_C, su mediana (§5.12, §5.16)."""
     corr = [t - SESGO_MEDIDO.get(m, 0.0) for m, t in temps.items() if t is not None]
     if not corr:
         return None
@@ -197,12 +202,12 @@ def consenso(por_modelo: dict[str, dict[str, float | None]],
         "racha": _r(mediana(list(col("racha").values()))),
         "nubosidad": _r(mediana(list(col("nubosidad").values())), 0),
         "miembros": sorted(temps),
-        "metodo": ("media de los modelos corregidos de su sesgo medido"
+        "metodo": ("media de los modelos"
                    + (" (mediana: discrepan)" if ac.nivel == "discrepan" else "")
                    if len(temps) >= 3 else
-                   "media de los dos modelos corregidos de su sesgo medido"
+                   "media de los dos modelos"
                    if len(temps) == 2 else
-                   "un solo modelo, corregido de su sesgo medido, sin contraste"
+                   "un solo modelo, sin contraste"
                    if temps else "sin datos"),
     }
 

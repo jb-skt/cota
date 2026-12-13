@@ -296,7 +296,7 @@ def main(estacion: str = PILOTO) -> None:
             "pasos": [
                 "Cada modelo se baja a la cota real con su propio perfil vertical; "
                 "en las cimas que sobresalen de su relieve, con la temperatura del aire libre.",
-                "COTA corrige a cada modelo su sesgo medido y promedia; si discrepan mucho, toma la mediana para que el que se aparta no arrastre la cifra.",
+                "COTA promedia los modelos; si discrepan mucho, toma la mediana para que el que se aparta no arrastre la cifra.",
                 "La diferencia entre modelos se enseña, no se esconde.",
             ],
             "umbrales": {"coinciden_c": C.COINCIDEN_C, "discrepan_c": C.DISCREPAN_C,
@@ -309,7 +309,7 @@ def main(estacion: str = PILOTO) -> None:
         # ha modificado. COTA lo modifica: lo baja de cota y lo combina.
         "aviso_modificacion": ("Valores modificados por COTA: cada modelo se baja "
                                "a la cota real con su perfil vertical (en las cimas, "
-                               "mezclado con el aire libre), se corrige de su sesgo medido y se combinan."),
+                               "mezclado con el aire libre) y se combinan."),
         "avisos": [
             "El consenso de los tres modelos se ha medido con 31 días de otoño "
             "(15 de octubre a 14 de noviembre de 2026) en siete termómetros de la XEMA: "

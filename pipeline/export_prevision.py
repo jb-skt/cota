@@ -20,7 +20,7 @@ Qué hace, en orden, para cada uno de los doce puntos de Baqueira:
    modelo las da para el intervalo entre pasos, y ese valor vale para cada
    hora del intervalo. Nunca se rellena un hueco de más de 3 h.
 4. **Consenso COTA** (`cota/consenso.py`): la temperatura, media de los
-   modelos corregidos de su sesgo medido (mediana si discrepan); por mediana
+   modelos (mediana si discrepan); por mediana
    precipitación y su fase en la cota, viento, rachas y nubosidad. La
    visibilidad, por mediana en escala logarítmica, que con dos modelos es la
    media geométrica: 200 m y 20 km dan 2 km, no 10 km, que escondería la
@@ -513,12 +513,12 @@ def main(estacion: str = PILOTO) -> None:
         # Se muestra tal cual en el pie de la portada: sin «·» (docs/GUIA_EDITORIAL.md).
         "atribucion": "Motor COTA con datos de " + "; ".join(c.replace(" · ", ", ") for c in citas),
         "metodo": ("Consenso COTA: cada modelo se baja a la cota real con su perfil "
-                   "vertical, se corrige de su sesgo medido y se combinan. GFS cada hora; IFS e ICON-EU "
+                   "vertical y se combinan. GFS cada hora; IFS e ICON-EU "
                    "cada 3 h, interpolados en el tiempo entre pasos publicados."),
         "aviso_modificacion": ("Valores modificados por COTA: bajados de cota, "
-                               "interpolados en el tiempo, corregidos de su sesgo medido y combinados."),
+                               "interpolados en el tiempo y combinados."),
         "variables": {
-            "temperatura": "Media de los modelos, cada uno bajado a la cota real y corregido de su sesgo medido; si discrepan más de 3,5 °C, su mediana.",
+            "temperatura": "Media de los modelos, cada uno bajado a la cota real; si discrepan más de 3,5 °C, su mediana.",
             "rocio": "Derivado: temperatura en la cota menos la diferencia temperatura–rocío mediana de los modelos.",
             "viento": "Mediana de los modelos en su celda, a 10 m. Sin ajuste por exposición.",
             "rachas": "Mediana de las rachas de los modelos.",
