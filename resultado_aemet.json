@@ -29,9 +29,9 @@
   },
   "cota_publicada": {
    "n": 1388,
-   "sesgo": 0.49,
-   "mae": 1.1,
-   "rmse": 1.38
+   "sesgo": 0.61,
+   "mae": 1.15,
+   "rmse": 1.43
   },
   "cota_mediana": {
    "n": 1388,
@@ -80,9 +80,9 @@
    },
    "cota_publicada": {
     "n": 554,
-    "sesgo": 0.43,
-    "mae": 1.02,
-    "rmse": 1.29
+    "sesgo": 0.56,
+    "mae": 1.06,
+    "rmse": 1.34
    },
    "cota_mediana": {
     "n": 554,
@@ -130,9 +130,9 @@
    },
    "cota_publicada": {
     "n": 428,
-    "sesgo": 0.53,
-    "mae": 1.13,
-    "rmse": 1.42
+    "sesgo": 0.66,
+    "mae": 1.2,
+    "rmse": 1.48
    },
    "cota_mediana": {
     "n": 428,
@@ -180,9 +180,9 @@
    },
    "cota_publicada": {
     "n": 320,
-    "sesgo": 0.53,
-    "mae": 1.26,
-    "rmse": 1.55
+    "sesgo": 0.64,
+    "mae": 1.32,
+    "rmse": 1.6
    },
    "cota_mediana": {
     "n": 320,
@@ -230,9 +230,9 @@
    },
    "cota_publicada": {
     "n": 86,
-    "sesgo": 0.47,
-    "mae": 0.84,
-    "rmse": 1.0
+    "sesgo": 0.57,
+    "mae": 0.9,
+    "rmse": 1.05
    },
    "cota_mediana": {
     "n": 86,
@@ -284,9 +284,9 @@
    },
    "cota_publicada": {
     "n": 694,
-    "sesgo": 0.76,
-    "mae": 1.5,
-    "rmse": 1.72
+    "sesgo": 0.9,
+    "mae": 1.56,
+    "rmse": 1.79
    },
    "cota_mediana": {
     "n": 694,
@@ -336,9 +336,9 @@
    },
    "cota_publicada": {
     "n": 694,
-    "sesgo": 0.22,
-    "mae": 0.7,
-    "rmse": 0.91
+    "sesgo": 0.33,
+    "mae": 0.75,
+    "rmse": 0.95
    },
    "cota_mediana": {
     "n": 694,
@@ -367,5 +367,5 @@
   }
  },
  "fuente": "AEMET",
- "generado_en": "2026-12-13T17:15:15Z"
+ "generado_en": "2026-12-13T18:22:16Z"
 }
