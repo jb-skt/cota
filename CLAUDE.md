@@ -69,6 +69,22 @@ meteorológico), `docs/PARTE.md` (el parte de Baqueira, preparado y sin conectar
   ahora 347 px y caben sin recorrer la tira (`mundo.css`, padding 4 px y
   mínimo 44 px por entrada). En escritorio a 1.024 px ya no se corta el reloj.
 
+- **Los próximos fines de semana y «14 días» a la vista** (2026-12-13, lo
+  pidió Javier: la gente busca los 14 días para planear sus fines de semana;
+  maqueta A + C aprobada). Encima de la tabla «Por tramos», una tarjeta por
+  fin de semana, de viernes a domingo, para el sector y la cota elegidos
+  (`semana.js → findesDeLaSemana, fraseFinde, seccionFindes`): una frase
+  con las pegas por tramo (las de la tabla; desde el día 8, «tendencia de
+  nieve/cielo…», sin valorar pegas), la nieve acumulada si no llega, y por
+  día nieve nueva (noche anterior + día), rachas y máxima; fuera del
+  horizonte, «Aún sin previsión». La pastilla «Los modelos coinciden /
+  discrepan algo / discrepan» sale del acuerdo de temperatura y lo dice en
+  su título. En la tabla, viernes a domingo con fondo azul claro (el de
+  `.is-sel`: el libro no define uno) y la banda «Fin de semana»; la noche
+  del domingo no. «14 días» en el título de las páginas (también el que pone
+  `main.js` y el de `paginas_estacion.mjs`), la descripción, el subtítulo
+  del hero, el título de la sección (`cabeceraPrevision`; el sector va
+  debajo en `.mu-cap__punto`) y el menú («Previsión» pasa a «14 días»).
 - **Webcams** (2026-11-29, lo pidió Javier; rama `webcams`): página
   `web/webcams.html` (`mundo/webcams.js`, `mundo/webcams.css`) con las 18
   cámaras que publica baqueira.es/es/webcams, por sector de COTA (El Bosque,

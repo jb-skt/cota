@@ -50,7 +50,7 @@ export function datosEstructurados(origen, z, url) {
     '@graph': [
       { '@type': 'WebSite', '@id': `${origen}/#web`, name: 'COTA', url: `${origen}/`, inLanguage: 'es-ES' },
       {
-        '@type': 'WebPage', name: `El tiempo en ${z.nombre} por sector y cota`, url,
+        '@type': 'WebPage', name: `El tiempo en ${z.nombre} a 14 días, por sector y cota`, url,
         inLanguage: 'es-ES', isPartOf: { '@id': `${origen}/#web` },
         about: {
           '@type': 'SkiResort', name: z.nombre,
@@ -65,9 +65,9 @@ export function datosEstructurados(origen, z, url) {
 /** La página de una zona a partir del HTML de la portada. */
 export function paginaZona(index, origen, idEstacion, idZona, z) {
   const url = `${origen}/${z.pagina}`;
-  const titulo = `COTA: el tiempo en ${z.nombre} por sector y cota`;
+  const titulo = `COTA: el tiempo en ${z.nombre} a 14 días, por sector y cota`;
   const sectores = Object.values(z.sectores || {});
-  const descripcion = `Previsión del tiempo por sector y cota en ${z.nombre} (${z.region}), hora a hora los tres primeros días y por tramos hasta 14 días.`
+  const descripcion = `Previsión del tiempo a 14 días en ${z.nombre} (${z.region}) por sector y cota: hora a hora los tres primeros días, por tramos hasta el séptimo y los próximos fines de semana.`
     + (sectores.length > 1 ? ` Sectores: ${lista(sectores)}.` : '');
   let h = index;
   h = cambia(h, /<title>[^<]*<\/title>/,

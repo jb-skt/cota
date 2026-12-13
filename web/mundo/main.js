@@ -654,7 +654,7 @@ function cierraPanel() {
  *  también ajusta el menú a lo que hay para ella (estacion.js). */
 function pintaEstacion(est) {
   const nombre = est.zonas[est.zona].nombre;
-  document.title = `COTA: el tiempo en ${nombre} por sector y cota`;
+  document.title = `COTA: el tiempo en ${nombre} a 14 días, por sector y cota`;
   // Con un index.html viejo en la caché del navegador no existe.
   if ($('nombreEstacion')) $('nombreEstacion').textContent = nombre;
 }

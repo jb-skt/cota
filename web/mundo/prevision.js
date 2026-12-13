@@ -900,8 +900,8 @@ const ETQ_COTA = { alta: 'Alta', media: 'Media', baja: 'Base' };
 export function cabeceraPrevision(pano, s, op) {
   return `
     <header class="mu-cap">
-      <p class="mu-cap__kick">${op.vista === 'horas' ? 'Previsión hora a hora, 3 días' : 'Previsión a 14 días'}</p>
-      <h2 class="mu-cap__tit">${esc(s.nombre)}, a ${miles(s.cotas[op.nivel].m)} m</h2>
+      <h2 class="mu-cap__tit">${op.vista === 'horas' ? 'Previsión hora a hora, 3 días' : 'Previsión a 14 días'}</h2>
+      <p class="mu-cap__ent mu-cap__punto">${esc(s.nombre)}, a ${miles(s.cotas[op.nivel].m)} m</p>
       <div class="pv-controles">
         <div class="pv-seg" role="group" aria-label="Vista">
           ${VISTAS.map(([id, t]) => `<button type="button" data-vista="${id}" aria-pressed="${id === op.vista}">${t}</button>`).join('')}

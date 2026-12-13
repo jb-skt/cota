@@ -180,6 +180,190 @@ function columnasTendencia(doc, sector, nivel) {
     .map(({ f, k }) => ({ fecha: f, k, D }));
 }
 
+/* ----------------------------------------------- los próximos fines de semana */
+
+// Viernes, sábado y domingo. Las fechas son de pared de Madrid: se cuentan
+// en UTC para que el navegador no les cambie el día.
+const ymd = f => f.split('-').map(Number);
+const diaSemana = f => { const [y, m, d] = ymd(f); return new Date(Date.UTC(y, m - 1, d)).getUTCDay(); };
+const sumaDias = (f, n) => { const [y, m, d] = ymd(f); return new Date(Date.UTC(y, m - 1, d + n)).toISOString().slice(0, 10); };
+export const esFinde = f => [5, 6, 0].includes(diaSemana(f));
+
+const NOMBRE_DIA = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
+const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre',
+  'octubre', 'noviembre', 'diciembre'];
+const mayus = t => t[0].toUpperCase() + t.slice(1);
+const yLista = l => (l.length < 2 ? l[0] : `${l.slice(0, -1).join(', ')} y ${l.at(-1)}`);
+const conMenos = n => String(Math.round(n)).replace('-', '−');
+
+// La pega del tiempo (valoraCota → motivo) con la palabra de la frase.
+const PEGA = { nevando: 'nieve', 'nevando fuerte': 'nieve', niebla: 'niebla', 'niebla densa': 'niebla densa',
+  'viento fuerte': 'viento fuerte', 'viento muy fuerte': 'viento muy fuerte', lluvia: 'lluvia',
+  llovizna: 'llovizna', aguanieve: 'aguanieve' };
+const pegaDe = v => (v ? (v.motivo ? PEGA[v.motivo] || v.motivo : 'sin pegas') : null);
+const CIELO_TEND = { despejado: 'cielo despejado', poco: 'cielo poco nuboso', intervalos: 'intervalos nubosos',
+  nuboso: 'cielo nuboso', cubierto: 'cielo cubierto' };
+
+/** Un día del fin de semana, con los mismos datos que la tabla: sus tramos
+ *  de mañana y tarde (días 1 a 7) más la noche anterior para la nieve
+ *  nueva, o su columna de tendencia (desde el día 8), o fuera de la
+ *  previsión. Null si ya no le quedan horas de esquí. */
+function diaDelFinde(f, hoy, ultimo, cols, tend) {
+  if (f < hoy) return null;
+  const de = (fecha, id) => cols.find(c => c.fecha === fecha && c.id === id);
+  const m = de(f, 'm'), t = de(f, 't');
+  if (m || t) {
+    const tramos = [m, t].filter(Boolean);
+    const peor = tramos.reduce((a, b) => ((b.valor?.nivel ?? 0) > (a.valor?.nivel ?? 0) ? b : a));
+    const temps = tramos.map(c => c.temperatura).filter(v => v != null);
+    return {
+      fecha: f, tipo: 'tramos',
+      nieve: (de(sumaDias(f, -1), 'n')?.nieve ?? 0) + tramos.reduce((a, c) => a + c.nieve, 0),
+      lluvia: tramos.reduce((a, c) => a + c.lluvia, 0),
+      rachas: Math.max(...tramos.map(c => c.rachas ?? 0)),
+      tMax: temps.length ? Math.max(...temps) : null,
+      icono: iconoCota(peor.rep.c, false),
+      manana: m ? pegaDe(m.valor) : null, tarde: t ? pegaDe(t.valor) : null,
+      suelo: tramos[0].suelo,
+      acuerdos: tramos.flatMap(c => c.muestras.map(x => x.c.acuerdo)),
+    };
+  }
+  if (f === hoy) return null;
+  const col = tend.find(x => x.fecha === f);
+  if (col) {
+    const { D, k } = col;
+    const precip = (D.nieve[k] ?? 0) >= 0.5 ? 'nieve' : (D.precipitacion[k] ?? 0) >= 0.5 ? 'lluvia' : null;
+    const cielo = estadoCielo(D.nubosidad[k]);
+    return {
+      fecha: f, tipo: 'tendencia', precip,
+      nieve: D.nieve[k] ?? 0, lluvia: precip === 'lluvia' ? D.precipitacion[k] ?? 0 : 0,
+      rachas: D.rachas[k], tMax: D.tMax[k],
+      icono: precip || cielo.id, cielo: CIELO_TEND[cielo.id] || null,
+      acuerdos: [D.acuerdo[k]],
+    };
+  }
+  return { fecha: f, tipo: f > ultimo ? 'fuera' : 'sin_datos' };
+}
+
+/** Lo que se dice de un día: sus pegas por tramo, o la tendencia. */
+function claveDia(d) {
+  if (d.tipo === 'tramos') {
+    const { manana: a, tarde: b } = d;
+    if (a && b && a === b) return a === 'sin pegas' ? 'sin pegas' : a === 'nieve' ? 'nieva todo el día' : `${a} todo el día`;
+    if (a && b) return `${a} por la mañana y ${b} por la tarde`;
+    return `${a || b} por la ${a ? 'mañana' : 'tarde'}`;
+  }
+  if (d.tipo === 'tendencia') {
+    if (d.precip) return `tendencia de ${d.precip}`;
+    return d.cielo ? `tendencia de ${d.cielo}` : null;
+  }
+  return null;
+}
+
+/** La frase del fin de semana: los días seguidos que dicen lo mismo van
+ *  juntos («Viernes y sábado, sin pegas. Domingo, nieva todo el día.») y,
+ *  si la nieve acumulada no llega, se dice, como en la tabla. Las cifras
+ *  no se repiten: están en cada día. */
+export function fraseFinde(dias) {
+  const grupos = [];
+  for (const d of dias) {
+    const clave = claveDia(d);
+    if (!clave) continue;
+    const ult = grupos.at(-1);
+    const nombre = NOMBRE_DIA[diaSemana(d.fecha)];
+    if (ult && ult.clave === clave && ult.hasta === sumaDias(d.fecha, -1)) { ult.nombres.push(nombre); ult.hasta = d.fecha; }
+    else grupos.push({ clave, nombres: [nombre], hasta: d.fecha });
+  }
+  const frases = grupos.map(g => `${mayus(yLista(g.nombres))}, ${g.clave}.`);
+  const primero = dias.find(d => d.tipo === 'tramos' && d.suelo);
+  if (primero && primero.suelo.estado !== 'hay') {
+    const el = `el ${NOMBRE_DIA[diaSemana(primero.fecha)]}`;
+    frases.push(primero.suelo.estado === 'sin_nieve'
+      ? `Sin nieve acumulada ${el}, contando la que se prevé.`
+      : `Poca nieve acumulada ${el}: unos ${primero.suelo.cm} cm, contando la que se prevé.`);
+  }
+  return frases.join(' ');
+}
+
+/** Si los modelos coinciden esos días. El acuerdo de COTA es el de la
+ *  temperatura (consenso.acuerdo_temperatura): se dice en el título. */
+function acuerdoFinde(dias) {
+  const ac = dias.flatMap(d => d.acuerdos || []).filter(a => a && a !== 'un_modelo' && a !== 'sin_datos');
+  if (!ac.length) return null;
+  const dis = ac.filter(a => a === 'discrepan').length, algo = ac.filter(a => a === 'discrepan_algo').length;
+  return dis * 2 >= ac.length ? { id: 'discrepan', texto: 'Los modelos discrepan' }
+    : dis + algo ? { id: 'algo', texto: 'Los modelos discrepan algo' }
+      : { id: 'coinciden', texto: 'Los modelos coinciden' };
+}
+
+/** Los próximos fines de semana (viernes a domingo) dentro de la previsión,
+ *  para el sector y la cota elegidos. Empieza por el de esta semana si aún
+ *  le quedan horas de esquí; un día que pasa del último de la previsión sale
+ *  «Aún sin previsión», nunca inventado. */
+export function findesDeLaSemana(doc, iAhora, sector, nivel, normaliza, cuantos = 2) {
+  const cols = tramosDeLaSemana(doc, iAhora, sector, nivel, normaliza);
+  const tend = columnasTendencia(doc, sector, nivel);
+  if (!cols.length) return [];
+  const hoy = partes(doc.horas[iAhora]).fecha;
+  const ultimo = [cols.at(-1).fecha, tend.at(-1)?.fecha].filter(Boolean).sort().at(-1);
+  const fuera = [];
+  let vie = sumaDias(hoy, -((diaSemana(hoy) + 2) % 7));
+  for (let n = 0; fuera.length < cuantos && n < 4; n++, vie = sumaDias(vie, 7)) {
+    const dias = [0, 1, 2].map(k => diaDelFinde(sumaDias(vie, k), hoy, ultimo, cols, tend)).filter(Boolean);
+    if (!dias.length) continue;
+    if (!dias.some(d => d.tipo === 'tramos' || d.tipo === 'tendencia')) break;
+    fuera.push({ viernes: vie, dias, frase: fraseFinde(dias), acuerdo: acuerdoFinde(dias) });
+  }
+  return fuera;
+}
+
+function tituloFinde(dias) {
+  const p = d => partes(`${d.fecha}T00:00`);
+  const a = p(dias[0]), b = p(dias.at(-1));
+  if (dias.length === 1) return mayus(`${a.largo} ${a.dia} de ${MESES[a.mes - 1]}`);
+  return a.mes === b.mes ? `Del ${a.largo} ${a.dia} al ${b.largo} ${b.dia}`
+    : `Del ${a.largo} ${a.dia} de ${MESES[a.mes - 1]} al ${b.largo} ${b.dia} de ${MESES[b.mes - 1]}`;
+}
+
+function diaHTML(d) {
+  const p = partes(`${d.fecha}T00:00`);
+  const nombre = `${mayus(p.corto)} ${p.dia}`;
+  if (d.tipo === 'fuera' || d.tipo === 'sin_datos') {
+    return `<div class="se-fd is-vacio"><span class="se-fd__ico" aria-hidden="true">–</span><b>${nombre}</b>
+      <span>${d.tipo === 'fuera' ? 'Aún sin previsión' : 'Sin datos'}</span></div>`;
+  }
+  const lineas = [];
+  if (d.nieve >= 0.5) lineas.push(`${Math.round(d.nieve)} cm de nieve nueva`);
+  else if (d.lluvia >= 0.5) lineas.push(`${d.lluvia.toFixed(1).replace('.', ',')} mm de lluvia`);
+  const resto = [d.rachas != null ? `rachas ${Math.round(d.rachas)} km/h` : null,
+                 d.tMax != null ? `máx. ${conMenos(d.tMax)}°` : null].filter(Boolean).join(', ');
+  if (resto) lineas.push(mayus(resto));
+  return `<div class="se-fd"><span class="se-fd__ico">${iconoLineal(d.icono, 28)}</span>
+    <b>${nombre}${d.tipo === 'tendencia' ? ' <i class="mu-natur mu-natur--est">Tendencia</i>' : ''}</b>
+    <span>${lineas.map(esc).join('<br>')}</span></div>`;
+}
+
+function seccionFindes(findes, hoy) {
+  if (!findes.length) return '';
+  const rango = dias => {
+    const n = dias.filter(d => d.tipo === 'tramos' || d.tipo === 'tendencia').map(d => diasEntre(hoy, d.fecha) + 1);
+    return n.length > 1 ? `días ${n[0]} a ${n.at(-1)}` : `día ${n[0]}`;
+  };
+  return `
+    <section class="se-findes" aria-labelledby="seFindesTit">
+      <h3 class="se-findes__tit" id="seFindesTit">Los próximos fines de semana</h3>
+      <div class="se-findes__rejilla">${findes.map(f => `
+        <article class="se-finde-tarjeta">
+          <header><h4>${esc(tituloFinde(f.dias))}</h4><small>${rango(f.dias)}</small></header>
+          <p class="se-finde-tarjeta__frase">${esc(f.frase)}</p>
+          <div class="se-finde-tarjeta__dias">${f.dias.map(diaHTML).join('')}</div>
+          ${f.acuerdo ? `<p class="se-finde-tarjeta__acuerdo is-${f.acuerdo.id}"
+            title="Según la diferencia de temperatura entre los modelos esos días">${f.acuerdo.texto}</p>` : ''}
+        </article>`).join('')}
+      </div>
+    </section>`;
+}
+
 
 /**
  * Vista «Por tramos» de la previsión.
@@ -208,8 +392,19 @@ export function pintaSemana(cont, doc, pano, normaliza, op) {
     return ['Hoy', 'Mañana'].includes(d.corto) ? `${d.corto}, ${p.corto} ${p.dia}` : `${p.largo} ${p.dia}`;
   };
   const corte = cols.map((c, k) => k > 0 && c.fecha !== cols[k - 1].fecha);
-  const td = (k, html, extra = '') => `<td class="${corte[k] ? 'pv-corte' : ''}${cols[k].bloque ? ' se-bloque' : ''}${extra}">${html}</td>`;
-  const tdT = (k, html) => `<td class="pv-tend${k === 0 ? ' pv-corte' : ''}">${html}</td>`;
+  // Viernes, sábado y domingo, marcados en toda la columna (como las
+  // tarjetas). La noche del domingo no: lo que cae entonces es del lunes.
+  const fin = [...cols.map(c => esFinde(c.fecha) && !(c.id === 'n' && diaSemana(c.fecha) === 0)),
+               ...tend.map(t => esFinde(t.fecha))];
+  const finC = k => (fin[k] ? ' se-finde' : ''), finT = k => finC(cols.length + k);
+  const td = (k, html, extra = '') => `<td class="${corte[k] ? 'pv-corte' : ''}${cols[k].bloque ? ' se-bloque' : ''}${finC(k)}${extra}">${html}</td>`;
+  const tdT = (k, html) => `<td class="pv-tend${k === 0 ? ' pv-corte' : ''}${finT(k)}">${html}</td>`;
+  const bandas = [];
+  fin.forEach((f, k) => {
+    const u = bandas.at(-1);
+    if (u && u.f === f) u.n++;
+    else bandas.push({ f, n: 1, k });
+  });
   const sinValor = t => `<span class="pv-nada" title="${t}">—<span class="mu-oculto">${t}</span></span>`;
   const tipoDia = (D, k) => ((D.nieve[k] ?? 0) >= 0.5 ? 'nieve' : (D.precipitacion[k] ?? 0) >= 0.5 ? 'lluvia' : 'ninguna');
 
@@ -250,17 +445,20 @@ export function pintaSemana(cont, doc, pano, normaliza, op) {
   const L = doc.largo;
   cont.innerHTML = `
     ${cabeceraPrevision(pano, s, op)}
+    ${seccionFindes(findesDeLaSemana(doc, op.iAhora, s.id, op.nivel, normaliza), hoy)}
     <div class="pv-tabla-wrap" tabindex="0" aria-label="La semana por tramos, desplazable en horizontal">
       <table class="pv-tabla se-tabla" style="--col:${COL}px">
         <colgroup><col class="pv-col-etq">${cols.map(() => '<col>').join('')}${tend.map(() => '<col class="pv-col-tend">').join('')}</colgroup>
         <thead>
           <tr class="pv-tramos-fila"><th scope="col"><span class="mu-oculto">Detalle</span></th>
             <th scope="colgroup" colspan="${cols.length}"><span>Por tramos, días 1 a ${numDia(cols.at(-1).fecha)}</span></th>
-            ${tend.length ? `<th scope="colgroup" colspan="${tend.length}" class="pv-tend pv-corte"><span>Tendencia</span></th>` : ''}</tr>
+            ${tend.length ? `<th scope="colgroup" colspan="${tend.length}" class="pv-tend pv-corte"><span>Tendencia, días ${numDia(tend[0].fecha)} a ${numDia(tend.at(-1).fecha)}</span></th>` : ''}</tr>
+          <tr class="se-findes-fila" aria-hidden="true"><th></th>
+            ${bandas.map(b => `<th colspan="${b.n}" class="${b.f ? 'se-finde' : ''}">${b.f ? '<span>Fin de semana</span>' : ''}</th>`).join('')}</tr>
           <tr class="pv-dias-fila"><th scope="col"><span class="mu-oculto">Día</span></th>
-            ${dias.map(d => `<th scope="colgroup" colspan="${d.n}" data-fecha="${d.fecha}"><span>${esc(diaTxt(d.fecha))}</span></th>`).join('')}
+            ${dias.map(d => `<th scope="colgroup" colspan="${d.n}" data-fecha="${d.fecha}" class="${cols.some((c, k) => c.fecha === d.fecha && fin[k]) ? 'se-finde' : ''}"><span>${esc(diaTxt(d.fecha))}</span></th>`).join('')}
             ${tend.map((t, k) => { const p = partes(`${t.fecha}T00:00`);
-              return `<th scope="col" class="pv-tend${k === 0 ? ' pv-corte' : ''}"><span>${esc(`${p.corto} ${p.dia}`)}</span></th>`; }).join('')}</tr>
+              return `<th scope="col" class="pv-tend${k === 0 ? ' pv-corte' : ''}${finT(k)}"><span>${esc(`${p.corto} ${p.dia}`)}</span></th>`; }).join('')}</tr>
         </thead>
         <tbody>${filas.map(([etq, a, b]) => `<tr><th scope="row">${etq}</th>${a.join('')}${b.join('')}</tr>`).join('')}</tbody>
       </table>
@@ -274,6 +472,10 @@ export function pintaSemana(cont, doc, pano, normaliza, op) {
       <p class="pv-nota">Mañana, de 9 a 13 h; tarde, de 13 a 17 h; noche, de 17 a 9 h. Nieve y lluvia son el total del
         tramo; el viento, el más fuerte. Desde el día 4 hay menos detalle y desde el día ${L?.dia_tendencia ?? 8}, un
         valor por día. «Condicionante» es lo que más pesa en el tramo. La cota de nieve es una estimación.</p>
+      <p class="pv-nota">Los fines de semana van de viernes a domingo, con las mismas cifras que la tabla: la nieve
+        nueva es la de la noche anterior y el día; las rachas, las más fuertes, y la temperatura, la máxima. Si los
+        modelos coinciden se mide por la diferencia de temperatura entre ellos. Desde el día ${L?.dia_tendencia ?? 8}
+        es tendencia y no se valoran las pegas.</p>
     </details>`;
 
   conectaControles(cont, s, op);

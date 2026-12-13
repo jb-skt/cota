@@ -368,7 +368,7 @@ async function estado(pagina) {
   await pagina.waitForTimeout(400);
   await pagina.keyboard.press('Escape');
   await pagina.waitForTimeout(250);
-  const tit = () => pagina.evaluate(() => document.querySelector('#prevision .mu-cap__tit')?.textContent || '');
+  const tit = () => pagina.evaluate(() => document.querySelector('#prevision .mu-cap__punto')?.textContent || '');
   const enTramos = await tit();
   await vistaPrev('horas');
   const enHoras = await tit();
@@ -511,7 +511,7 @@ async function estado(pagina) {
   else mal(`la página desborda: ${m.anchoDoc} px en una ventana de ${m.ventana}`);
   if (!m.sectores) ok('sin «Sector a sector»: el detalle de cada sector, en su panel');
   else mal('sigue la sección «Sector a sector»');
-  if (m.menu === 'Hoy · Previsión · Plan · Webcams · Travesía · Modelos') ok(`menú: ${m.menu}`);
+  if (m.menu === 'Hoy · 14 días · Plan · Webcams · Travesía · Modelos') ok(`menú: ${m.menu}`);
   else mal(`menú inesperado: ${m.menu}`);
   if (!m.demo) ok('sin escenarios de demostración en la portada');
   else mal('los escenarios de demostración siguen en la portada');

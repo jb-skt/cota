@@ -542,6 +542,7 @@ main:focus { outline: none; }
   margin: 8px 0 8px; max-width: 34ch; text-wrap: balance;
 }
 .mu-cap__ent { margin: 0; max-width: 62ch; font-size: 15px; line-height: 1.5; color: var(--piedra); }
+.mu-cap__punto { margin: -2px 0 14px; font-weight: 600; color: var(--marino); }
 
 /* Naturaleza del dato (libro de marca): palabra en mayúsculas, nunca color solo */
 .mu-natur {
@@ -768,6 +769,54 @@ main:focus { outline: none; }
 .se-tramo { font-size: 10.5px; font-weight: 700; color: var(--acero); }
 .se-leyenda { display: flex; flex-wrap: wrap; gap: 6px 14px; margin: 10px 0 0; }
 .se-leyenda > span { display: inline-flex; align-items: center; gap: 5px; }
+
+/* Los próximos fines de semana (semana.js → seccionFindes): una tarjeta por
+   fin de semana, de viernes a domingo, encima de la tabla. Las mismas
+   tarjetas, líneas y píldoras de la página; el azul claro de los fines de
+   semana es el de la columna elegida (.is-sel), porque el libro no define
+   un fondo para «fin de semana». */
+.se-findes { margin: 0 0 18px; }
+.se-findes__tit { margin: 0 0 10px; font-family: var(--fuente-titulo); font-weight: 600; font-size: 20px; color: var(--marino); }
+.se-findes__rejilla { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 540px), 1fr)); gap: 12px; }
+.se-finde-tarjeta {
+  display: flex; flex-direction: column; gap: 12px; padding: 16px;
+  background: var(--carta); border: 1px solid var(--linea); border-radius: 12px;
+}
+.se-finde-tarjeta header { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 12px; }
+.se-finde-tarjeta h4 { margin: 0; font-family: var(--fuente-titulo); font-weight: 700; font-size: 17px; color: var(--marino); }
+.se-finde-tarjeta header small { font-size: 12.5px; color: var(--acero); }
+.se-finde-tarjeta__frase { margin: 0; font-size: 15px; line-height: 1.5; color: var(--texto); }
+.se-finde-tarjeta__dias { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.se-fd {
+  display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 2px 8px; align-content: start;
+  padding: 10px; border: 1px solid var(--linea); border-radius: 10px;
+}
+.se-fd__ico { grid-row: span 2; color: var(--acero); display: grid; place-items: center; width: 28px; }
+.se-fd b { font-size: 13px; font-weight: 700; color: var(--marino); display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; }
+.se-fd > span:last-child { font-size: 12.5px; line-height: 1.35; color: var(--piedra); }
+.se-fd.is-vacio { border-style: dashed; }
+.se-fd.is-vacio > span:last-child, .se-fd.is-vacio .se-fd__ico { color: var(--apagado); }
+.se-finde-tarjeta__acuerdo {
+  margin: auto 0 0; align-self: flex-start; display: inline-flex; align-items: center; gap: 6px;
+  font-size: 12.5px; font-weight: 600; color: var(--piedra); background: var(--papel); border-radius: 999px; padding: 4px 10px;
+}
+.se-finde-tarjeta__acuerdo::before { content: ''; width: 8px; height: 8px; border-radius: 50%; box-sizing: border-box; border: 2px solid var(--acero); }
+.se-finde-tarjeta__acuerdo.is-coinciden::before { background: var(--acero); }
+.se-finde-tarjeta__acuerdo.is-algo::before { background: linear-gradient(90deg, var(--acero) 50%, transparent 50%); }
+@media (max-width: 560px) {
+  .se-finde-tarjeta__dias { grid-template-columns: minmax(0, 1fr); }
+  .se-fd { grid-template-columns: auto auto minmax(0, 1fr); align-items: center; }
+  .se-fd__ico { grid-row: auto; }
+  .se-fd b { flex-direction: column; align-items: flex-start; min-width: 4.5em; }
+}
+.se-tabla td.se-finde, .se-tabla td.se-bloque.se-finde, .se-tabla td.pv-tend.se-finde, .pv-dias-fila th.se-finde { background: #EAF2FE; }
+.se-findes-fila th { padding: 0; height: 18px; background: var(--carta); }
+.se-findes-fila th:first-child { position: sticky; left: 0; z-index: 3; }
+.se-findes-fila th.se-finde { background: #EAF2FE; box-shadow: inset 0 2px 0 var(--senal); text-align: left; }
+.se-findes-fila th.se-finde span {
+  position: sticky; left: var(--etq, 128px); display: inline-block; padding: 3px 8px 1px;
+  font-size: 10px; font-weight: 800; letter-spacing: 1.2px; text-transform: uppercase; color: var(--senal); white-space: nowrap;
+}
 
 /* Los tres días anteriores (Observado, XEMA). Se distinguen de la previsión
    por el rótulo de la franja, la raya gruesa de «Ahora» y el rayado del

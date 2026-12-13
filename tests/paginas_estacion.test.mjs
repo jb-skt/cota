@@ -35,7 +35,7 @@ test('una página por zona, con su estación fija y sin rastro de Baqueira', () 
     ['panticosa.html', 'formigal-panticosa', 'panticosa', 'Panticosa'],
     ['sierra-nevada.html', 'sierra-nevada', 'sierra-nevada', 'Sierra Nevada']]) {
     const h = lee(f);
-    assert.equal(meta(h, /<title>([^<]+)<\/title>/), `COTA: el tiempo en ${nombre} por sector y cota`);
+    assert.equal(meta(h, /<title>([^<]+)<\/title>/), `COTA: el tiempo en ${nombre} a 14 días, por sector y cota`);
     assert.equal(meta(h, /<meta name="cota:estacion" content="([^"]+)">/), estacion);
     assert.equal(meta(h, /<meta name="cota:zona" content="([^"]+)">/), zona);
     assert.equal(meta(h, /<link rel="canonical" href="([^"]+)">/), `${origen}/${f}`);
