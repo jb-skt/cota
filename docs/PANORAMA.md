@@ -105,12 +105,16 @@ que la imagen salga demasiado alargada.
 |---|---|---|---|
 | Eje horizontal (`angulo`) | 190° | 170° | 225° |
 | Observador | al norte, mirando al sur | al norte, mirando al sur | al NE, mirando al SO |
-| Remontes / pistas ocultos | 11,4 % / 1,0 % | 8,3 % / 3,6 % | 6,5 % / 10,6 % |
+| Remontes / pistas ocultos | 11,4 % / 1,0 % | 8,0 % / 3,5 % | 6,5 % / 10,6 % |
 | Profundidad / exageración | 0,40 / 1,40 | 0,40 / 1,40 | 0,48 / 1,40 |
-| Ancho mínimo | por defecto | 7.000 m | 7.000 m |
-| Imagen | 1760 × 866 | 1760 × 1391 | 1760 × 958 |
+| Ancho mínimo | por defecto | 10.000 m | 7.000 m |
+| Imagen | 1760 × 866 | 1760 × 1204 | 1760 × 958 |
 | Orden de las tarjetas | Pas de la Casa, Grau Roig, Soldeu y Peretol, Encamp, El Tarter, Canillo | Ampriu y Castanesa, Cogulla y Gallinero, Cerler | Sarrios y Truchas, La Raca, El Tobazo, La Tuca |
 
+- Cerler se abrió primero con 7.000 m de ancho: salía de 1760 × 1391 y
+  cada lámina de relieve pesaba 330 KB (las de Baqueira, unos 100). Con
+  10.000 m la imagen es más baja, tapa lo mismo (8,0 % frente a 8,3 %) y
+  pesa un 15 % menos.
 - Grandvalira es larga (de Encamp a Pas de la Casa hay 14 km): con 74
   remontes, el 11 % queda tapado por alguna loma; tres lo están más de un
   25 %. Los remontes de menos de 18 px no se dibujan (48 de 74 sí).

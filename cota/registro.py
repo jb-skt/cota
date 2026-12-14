@@ -430,7 +430,7 @@ FUENTES: dict[str, Fuente] = {
         notas=("Es lo que sustituye a «sin datos» en la nieve acumulada de Formigal "
                "mientras no haya sensor abierto (saih_ebro). Lector en "
                "cota/parte_aramon.py, descarga en pipeline/parte_aramon.py, uso en "
-               "pipeline/export_prevision.py → nieve_formigal. Una petición por "
+               "pipeline/export_prevision.py → nieve_aramon. Una petición por "
                "actualización (tres al día). Con la estación abierta la "
                "página aún no se ha visto: el lector sólo lee la cabecera y la "
                "franja «Live», y la descarga guarda el HTML crudo para completarlo."),

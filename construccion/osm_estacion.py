@@ -2,7 +2,7 @@
 """Entradas de OpenStreetMap de una estación nueva, en una sola pasada.
 
 Sierra Nevada se bajó con consultas sueltas el 2026-12-07; desde el
-2026-12-13 (Grandvalira, Cerler, Astún y Candanchú) las mismas consultas viven
+2026-12-14 (Grandvalira, Cerler y Astún-Candanchú) las mismas consultas viven
 aquí. Cada fichero queda versionado en `datos_internos/<estación>/osm_*_raw.json`
 porque Overpass se cae a menudo (R-01); si el fichero ya existe no se pide.
 
@@ -10,26 +10,14 @@ Uso: .venv/bin/python -m construccion.osm_estacion grandvalira [cerler …]
 """
 from __future__ import annotations
 
-import json
-import ssl
 import sys
 import time
-import urllib.parse
-import urllib.request
 from pathlib import Path
 
-import certifi
-
+from construccion.travesia_refugios import consulta_overpass
 from cota.escritura import escribe_json
 
 RAIZ = Path(__file__).resolve().parent.parent
-CTX = ssl.create_default_context(cafile=certifi.where())
-# overpass-api.de tiene vetadas las consultas de este equipo desde 2026-12
-# («permanently banned»): no se le pide nada.
-ESPEJOS = [
-    "https://maps.mail.ru/osm/tools/overpass/api/interpreter",
-    "https://overpass.kumi.systems/api/interpreter",
-]
 
 # sur, oeste, norte, este: el dominio esquiable con un margen de ~1 km.
 BBOX = {
@@ -52,24 +40,7 @@ CONSULTAS = {
              'node["mountain_pass"="yes"]["name"]({b}););\nout body;',
     "bosque": '(way["landuse"="forest"]({b});way["natural"="wood"]({b}););\nout geom;',
     "edificios": 'way["building"]({b});\nout center;',
-    "aparcamientos": 'nwr["amenity"="parking"]({b});\nout tags center;',
 }
-
-
-def pide(texto: str) -> dict:
-    cuerpo = urllib.parse.urlencode({"data": "[out:json][timeout:240];\n" + texto}).encode()
-    for espejo in ESPEJOS * 8:
-        try:
-            pet = urllib.request.Request(espejo, data=cuerpo, headers={"User-Agent": "cota/0.2"})
-            with urllib.request.urlopen(pet, timeout=300, context=CTX) as r:
-                doc = json.loads(r.read())
-            if "elements" not in doc:
-                raise RuntimeError(f"respuesta sin elementos: {str(doc)[:200]}")
-            return doc
-        except Exception as err:          # noqa: BLE001 - se prueba el siguiente
-            print(f"    {urllib.parse.urlparse(espejo).netloc} falló: {err}")
-            time.sleep(20)
-    raise SystemExit("ningún espejo de Overpass respondió")
 
 
 def main(estacion: str) -> None:
@@ -82,7 +53,9 @@ def main(estacion: str) -> None:
         if f.exists():
             print(f"  {estacion} {nombre}: versionado")
             continue
-        doc = pide(texto.format(b=caja))
+        # Los espejos de Overpass, y una respuesta sin elementos es un fallo:
+        # construccion/travesia_refugios.py → consulta_overpass.
+        doc = consulta_overpass("[out:json][timeout:240];\n" + texto.format(b=caja))
         escribe_json(f, doc, marca=False, separators=(",", ":"), ensure_ascii=False)
         print(f"  {estacion} {nombre}: {len(doc['elements'])} elementos")
         time.sleep(3)

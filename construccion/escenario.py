@@ -182,7 +182,7 @@ def todos() -> dict[str, Escenario]:
         # Ráster desde 1.400 m (hasta 3.185): el Aneto, al este, se satura.
         _nueva("cerler", CERLER, 42.570, 0.555, 170.0,
                (1600, 1800, 2000, 2200, 2400, 2600), 1400,
-               k_prof=0.40, exageracion=1.40, ancho_min_m=7000.0),
+               k_prof=0.40, exageracion=1.40, ancho_min_m=10000.0),
         _nueva("astun-candanchu", ASTUN_CANDANCHU, 42.792, -0.520, 225.0,
                (1600, 1800, 2000, 2200, 2400), 1180,
                k_prof=0.48, exageracion=1.40, ancho_min_m=7000.0),

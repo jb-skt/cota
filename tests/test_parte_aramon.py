@@ -109,7 +109,7 @@ class Candado(unittest.TestCase):
         from pipeline import export_prevision as X
         pendiente = mock.patch.dict(FUENTES, {"aramon_parte": replace(FUENTES["aramon_parte"], estado=PENDIENTE)})
         with pendiente:
-            n = X.nieve_formigal(catalogo()["formigal-panticosa"], AHORA)
+            n = X.nieve_aramon(catalogo()["formigal-panticosa"], AHORA)
         self.assertEqual(n["estado"], "sin_datos")
         self.assertEqual(n["parte_url"], A.URL)
 
@@ -120,7 +120,7 @@ class Candado(unittest.TestCase):
             f = Path(d) / "parte.json"
             f.write_text(json.dumps(A.normaliza(abierta(), "x")))
             with mock.patch.object(X, "PARTE_FORMIGAL", f):
-                n = X.nieve_formigal(catalogo()["formigal-panticosa"], AHORA)
+                n = X.nieve_aramon(catalogo()["formigal-panticosa"], AHORA)
         self.assertEqual((n["origen"], n["cm"]), ("parte", 120))
 
 
@@ -157,7 +157,7 @@ class Cerler(unittest.TestCase):
             f = Path(d) / "web" / "datos" / "cerler" / "parte.json"
             f.parent.mkdir(parents=True)
             f.write_text(json.dumps(A.normaliza(abierta(), "x", url, cita)))
-            n = X.nieve_formigal(catalogo()["cerler"], AHORA)
+            n = X.nieve_aramon(catalogo()["cerler"], AHORA)
         self.assertEqual((n["origen"], n["cm"], n["fuente"]), ("parte", 120, cita))
 
 

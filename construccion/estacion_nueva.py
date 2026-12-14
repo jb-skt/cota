@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""Estaciones añadidas el 2026-12-13: Grandvalira, Cerler y Astún-Candanchú.
+"""Estaciones añadidas el 2026-12-14: Grandvalira, Cerler y Astún-Candanchú.
 
 Hace para cada una lo mismo que `estacion_sierra_nevada.py` para Sierra
 Nevada (puntos de previsión y entradas del panorama), con una tabla por
 estación en vez de un fichero por estación. Sierra Nevada no se toca.
 
-- Remontes, pistas, cimas, bosque, edificios y aparcamientos: OpenStreetMap
+- Remontes, pistas, cimas, bosque y edificios: OpenStreetMap
   (ODbL), bajados con `construccion/osm_estacion.py` y versionados en
   `datos_internos/<estación>/osm_*_raw.json`.
 - Altitud: MDT05 del IGN en el nodo de la estación de remonte. El MDT05 cubre
@@ -17,8 +17,8 @@ estación en vez de un fichero por estación. Sierra Nevada no se toca.
 - Sectores: los que publica la estación en su parte. El reparto de cada
   remonte de OSM está escrito a mano (`SECTOR_DE`) y comprobado contra la
   lista oficial; si un remonte de OSM no tiene sector, el script se para.
-  Cada pista va al sector del remonte más cercano (la línea entera, no sólo
-  sus extremos).
+  Cada pista va al sector que más se repite entre los remontes más cercanos
+  a su principio, su mitad y su final.
 
 Salidas (no se publican): datos_internos/<estación>/{puntos,bosque,
 edificios}.json y {pistas,remontes,lugares}.geojson
@@ -270,11 +270,6 @@ ESTACIONES = {
 }
 
 
-def _llano(s: str) -> str:
-    import unicodedata
-    return "".join(c for c in unicodedata.normalize("NFD", s.lower()) if not unicodedata.combining(c))
-
-
 class Estacion:
     def __init__(self, eid: str):
         self.id = eid
@@ -283,11 +278,7 @@ class Estacion:
         self.mosaico = RAIZ / "cache" / "dem" / f"mosaico_{eid}.npz"
 
     def lee(self, nombre: str) -> list[dict]:
-        f = self.dir / f"osm_{nombre}_raw.json"
-        if not f.exists() and nombre in ("cimas", "aparcamientos"):
-            print(f"  falta {f.name}: sin {nombre} hasta que Overpass responda")
-            return []
-        return json.loads(f.read_text())["elements"]
+        return json.loads((self.dir / f"osm_{nombre}_raw.json").read_text())["elements"]
 
     def guarda(self, nombre, rasgos) -> None:
         escribe_json(self.dir / f"{nombre}.geojson", {"type": "FeatureCollection", "features": rasgos},
@@ -425,12 +416,12 @@ def pistas(est: Estacion) -> None:
                 or "disused" in t or len(geo) < 2):
             continue
         nombre, dif = t.get("name") or t.get("piste:name") or "", t.get("piste:difficulty")
-        # El sector del remonte más cercano a los extremos de la pista (por
-        # donde se entra y se sale); empate, el del punto medio.
+        # Vota el remonte más cercano al principio, a la mitad y al final de
+        # la pista; si los tres difieren, gana el del principio.
         coslat = math.cos(math.radians(geo[0]["lat"]))
         votos = {}
         for p in (geo[0], geo[len(geo) // 2], geo[-1]):
-            d, s = min((_dist_a_linea(p["lon"], p["lat"], c, coslat), s) for c, s in lineas)
+            _, s = min((_dist_a_linea(p["lon"], p["lat"], c, coslat), s) for c, s in lineas)
             votos[s] = votos.get(s, 0) + 1
         sector = max(votos, key=lambda s: votos[s])
         rasgos.append(_linea(el, {"nombre": nombre, "tipo": "pista",

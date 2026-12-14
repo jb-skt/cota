@@ -382,9 +382,9 @@ def sin_observacion(estacion) -> dict:
 PARTE_FORMIGAL = RAIZ / "web" / "datos" / "formigal-panticosa" / "parte.json"
 
 
-def nieve_formigal(estacion, ahora: datetime) -> dict:
-    """La nieve acumulada de Formigal y, desde el 2026-12-14, de Cerler (las
-    dos de Aramón): del parte de la estación si la fuente está aprobada y el
+def nieve_aramon(estacion, ahora: datetime) -> dict:
+    """La nieve acumulada de las estaciones de Aramón (Formigal y, desde el
+    2026-12-14, Cerler): del parte de la estación si la fuente está aprobada y el
     parte sirve (pipeline/parte_aramon.py lo escribe antes); si no, «sin
     datos» con el enlace al parte."""
     ruta = PARTE_FORMIGAL if estacion.id == "formigal-panticosa" else RAIZ / "web" / "datos" / estacion.id / "parte.json"
@@ -582,7 +582,7 @@ def main(estacion: str = PILOTO) -> None:
         salida = {"estacion": {"id": est.id, "nombre": est.nombre,
                                "fuente": est.fuente}, **salida}
         salida["observado"] = None
-        salida["nieve_suelo"] = (nieve_formigal(est, ahora) if est.id in PA.PAGINAS
+        salida["nieve_suelo"] = (nieve_aramon(est, ahora) if est.id in PA.PAGINAS
                                  else sin_observacion(est))
     escribe_json(destino, salida, separators=(",", ":"))
     print(f"Guardado {destino.relative_to(RAIZ)} · {len(sectores)} sectores · "

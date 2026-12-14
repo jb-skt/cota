@@ -206,7 +206,7 @@ meteorológico), `docs/PARTE.md` (el parte de Baqueira, preparado y sin conectar
   Cerler y Astún-Candanchú, sólo previsión y página (`tiene: []`). La nieve
   de Cerler sale del parte de Aramón (`pipeline.parte_aramon --estacion
   cerler`). overpass-api.de tiene vetado este equipo: las descargas van por
-  espejos (`osm_estacion.ESPEJOS`, `travesia_refugios.OVERPASS`).
+  espejos (`travesia_refugios.OVERPASS`, que usa también `osm_estacion`).
 - **Baqueira 2026-27**: los cambios de pistas y el Mirador nuevo van en
   `datos_internos/baqueira_2026_27.json`, encima de OSM
   (`construccion/pistas_geojson.py → aplica_novedades`). Lo trazado a mano
@@ -577,7 +577,7 @@ meteorológico), `docs/PARTE.md` (el parte de Baqueira, preparado y sin conectar
   `docs/PARTE.md` → «Formigal-Panticosa»): sin sensor abierto, decir «sin
   datos» era falso, porque Aramón publica el espesor en su parte
   (`cota/parte_aramon.py`, `pipeline/parte_aramon.py` en `actualiza.sh` antes
-  de exportar Formigal, `export_prevision.py → nieve_formigal`). Fuente
+  de exportar Formigal, `export_prevision.py → nieve_aramon`). Fuente
   `cota/registro.py → aramon_parte` APROBADA por Javier el mismo día (sin
   licencia publicada; si Aramón pide otra cosa, vuelve a PENDIENTE y la web
   dice «Sin sensor de nieve abierto: el espesor lo da el parte de la

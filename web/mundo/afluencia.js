@@ -38,7 +38,7 @@ const NUCLEO = new Set(['TSD Mirador', 'TSD Pla de Baqueira', 'TSD Era Cabana', 
   'Telesilla Veleta', 'Telesilla Emile Allais', 'Telesilla Borreguiles I',
   // Grandvalira: Espiolets (Soldeu) y la base de Grau Roig, donde se cruzan los
   // dos lados del dominio.
-  'TSD6 Tosa Espiolets', 'TSD6 Solana', 'TSD4 Cubil', 'TSD6 Coma Blanca']);
+  'TSD6 Tosa Espiolets', 'TSD6 Solana', 'TSD4 Cubil', 'TSD Coma Blanca']);
 
 /**
  * Minutos de cola en un remonte.
