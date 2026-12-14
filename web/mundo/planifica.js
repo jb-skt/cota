@@ -551,7 +551,7 @@ function pintaAludes() {
   caja.hidden = false;
   caja.innerHTML = `<h2>Aludes y pendientes</h2>
     ${!Z.bol.directo
-      ? `<p class="tr-bpa"><b>Boletín de aludes:</b> COTA no lee todavía el de AEMET para el Pirineo aragonés. Consúltalo antes de salir en ${enlace}. Sin leerlo no hay grado: no significa peligro bajo.</p>`
+      ? `<p class="tr-bpa"><b>Boletín de aludes:</b> COTA no lee todavía ${Z.bol.quien}. Consúltalo antes de salir en ${enlace}. Sin leerlo no hay grado: no significa peligro bajo.</p>`
       : zonas.length ? zonas.map(boletin).join('') : `<p class="tr-bpa"><b>Boletín de aludes:</b> fuera de las zonas del ICGC. Consulta ${enlace}.</p>`}
     <ul class="pl-pendientes">${r.tramos.map((t, k) => `<li>${esc(r.paradas[k].nudo.nombre || 'Inicio')} → ${esc(r.paradas[k + 1].nudo.nombre || 'final')}: <b>${t.tramo.pct_35}&nbsp;%</b> por encima de 35° (${t.tramo.pct_30}&nbsp;% por encima de 30°)</li>`).join('')}</ul>
     <p class="tr-nota">Pendientes medidas sobre el MDT05 a lo largo del trazado. Sin boletín no quiere decir peligro bajo.</p>`;
@@ -756,8 +756,13 @@ function montaMapa() {
     $('mapaML').hidden = false;
     $('z3D').hidden = false;
     $('mapa').insertAdjacentHTML('beforeend', '<p class="pl-mapa-cargando" id="mapaCargando">Cargando el mapa…</p>');
-    let fondo = 'satelite';
-    try { if (localStorage.getItem(GUARDADO_FONDO) === 'mapa') fondo = 'mapa'; } catch { /* sin almacenamiento */ }
+    // Donde no hay ortofoto (Andorra) se empieza siempre por el mapa; la
+    // foto sigue a un clic.
+    let fondo = Z.sinOrtofoto ? 'mapa' : 'satelite';
+    try {
+      const g = localStorage.getItem(GUARDADO_FONDO);
+      if (g === 'mapa' || (g === 'satelite' && !Z.sinOrtofoto)) fondo = g;
+    } catch { /* sin almacenamiento */ }
     const marcaFondo = f => { for (const b of $('fondo').querySelectorAll('button')) b.setAttribute('aria-pressed', String(b.dataset.fondo === f)); };
     marcaFondo(fondo);
     $('fondo').hidden = false;

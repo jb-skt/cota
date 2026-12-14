@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """El parte de nieve de Formigal-Panticosa: web/datos/formigal-panticosa/parte.json.
+Desde el 2026-12-14 también el de Cerler (`--estacion cerler`, web/datos/cerler/parte.json).
 
 Formigal no tiene sensor de nieve abierto; su nieve acumulada sale del parte
 de la estación (`cota/parte_aramon.py`). Mientras la fuente esté pendiente
@@ -18,7 +19,7 @@ Si la página no responde, parte.json dice el error y la previsión se publica
 igual.
 
 Uso:
-  .venv/bin/python -m pipeline.parte_aramon
+  .venv/bin/python -m pipeline.parte_aramon [--estacion cerler]
 """
 from __future__ import annotations
 
@@ -36,6 +37,14 @@ DESTINO = RAIZ / "web" / "datos" / "formigal-panticosa" / "parte.json"
 CRUDO = RAIZ / "cache" / "parte_aramon" / "ultimo.html"
 
 
+def rutas(estacion: str) -> tuple[Path, Path]:
+    """parte.json y HTML crudo de cada estación; Formigal, los de siempre."""
+    if estacion == "formigal-panticosa":
+        return DESTINO, CRUDO
+    return (RAIZ / "web" / "datos" / estacion / "parte.json",
+            RAIZ / "cache" / "parte_aramon" / f"ultimo_{estacion}.html")
+
+
 def autorizada() -> bool:
     return FUENTES["aramon_parte"].estado == APROBADA
 
@@ -44,33 +53,36 @@ def ahora_iso() -> str:
     return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
-def exporta(cliente: Cliente | None = None) -> dict:
+def exporta(cliente: Cliente | None = None, estacion: str = "formigal-panticosa") -> dict:
+    url, cita = A.PAGINAS[estacion]
+    destino, crudo = rutas(estacion)
     if not autorizada():
         parte = A.pendiente("La lectura del parte de Aramón está pendiente de aprobar "
-                            "(cota/registro.py → aramon_parte).")
-        escribe_json(DESTINO, parte)
+                            "(cota/registro.py → aramon_parte).", url, cita)
+        escribe_json(destino, parte)
         return parte
     cuando = ahora_iso()
     try:
-        html = (cliente or Cliente(intentos=2, timeout=30)).texto(A.URL, usar_cache=False)
+        html = (cliente or Cliente(intentos=2, timeout=30)).texto(url, usar_cache=False)
     except Exception as e:                       # la previsión sale igual
-        parte = A.fallido(f"{type(e).__name__}: {e}"[:300], cuando)
-        escribe_json(DESTINO, parte)
+        parte = A.fallido(f"{type(e).__name__}: {e}"[:300], cuando, url, cita)
+        escribe_json(destino, parte)
         return parte
-    escribe_bytes(CRUDO, html.encode("utf-8"))
-    parte = A.normaliza(html, cuando)
-    escribe_json(DESTINO, parte)
+    escribe_bytes(crudo, html.encode("utf-8"))
+    parte = A.normaliza(html, cuando, url, cita)
+    escribe_json(destino, parte)
     return parte
 
 
 def main() -> int:
-    p = exporta()
+    estacion = sys.argv[sys.argv.index("--estacion") + 1] if "--estacion" in sys.argv else "formigal-panticosa"
+    p = exporta(estacion=estacion)
     if p["estado"] == "ok":
         esp = p["cifras"].get("espesor_cm")
-        print(f"parte de Formigal: emitido {p['emitido']} · {p['rotulo']} · "
+        print(f"parte de {estacion}: emitido {p['emitido']} · {p['rotulo']} · "
               f"espesor {'—' if not esp else f'{esp['min']:g}/{esp['max']:g}'} cm")
     else:
-        print(f"parte de Formigal: {p['estado']} — {p.get('motivo') or p.get('error')}")
+        print(f"parte de {estacion}: {p['estado']} — {p.get('motivo') or p.get('error')}")
     return 0
 
 

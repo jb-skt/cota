@@ -136,6 +136,51 @@ export const ESTACIONES = {
       },
     },
   },
+  // Cuarta (2026-12-14). Sectores: los del parte de la estación, con Peretol
+  // dentro de Soldeu (construccion/estacion_nueva.py).
+  grandvalira: {
+    nombre: 'Grandvalira', datos: '../datos/grandvalira/',
+    tiene: ['nieve', 'plan', 'modelos', 'webcams', 'travesia'],
+    travesia: {
+      nombre: 'Andorra (Grandvalira)', datos: 'datos/grandvalira/travesia/', cima: 'Pessons', boletin: 'andorra',
+      ejemplos: 'Pessons, Juclar, Grau Roig, Soldeu',
+      // La ortofoto PNOA del IGN acaba en la frontera: en Andorra sale
+      // borrosa. Se abre con el mapa base del IGN, que sí la dibuja.
+      sinOrtofoto: 'Andorra',
+    },
+    zonas: {
+      grandvalira: {
+        nombre: 'Grandvalira', datos: '../datos/grandvalira/', lat: 42.550, lon: 1.660,
+        pagina: 'grandvalira.html',
+        region: 'Andorra', alias: ['Andorra', 'Soldeu', 'Pas de la Casa', 'Grau Roig', 'El Tarter', 'Canillo', 'Encamp', 'Peretol'],
+        sectores: { pas: 'Pas de la Casa', 'grau-roig': 'Grau Roig', soldeu: 'Soldeu y Peretol', encamp: 'Encamp', tarter: 'El Tarter', canillo: 'Canillo' },
+      },
+    },
+  },
+  // Básicas (2026-12-14): previsión por sector y cota, panorama y página.
+  cerler: {
+    nombre: 'Cerler', datos: '../datos/cerler/', tiene: [],
+    zonas: {
+      cerler: {
+        nombre: 'Cerler', datos: '../datos/cerler/', lat: 42.570, lon: 0.555,
+        pagina: 'cerler.html',
+        region: 'Valle de Benasque, Huesca', alias: ['Benasque', 'Ampriu', 'Castanesa', 'Aramón'],
+        sectores: { ampriu: 'Ampriu y Castanesa', gallinero: 'Cogulla y Gallinero', cerler: 'Cerler' },
+      },
+    },
+  },
+  // Astún y Candanchú, una estación desde la telecabina que las une.
+  'astun-candanchu': {
+    nombre: 'Astún-Candanchú', datos: '../datos/astun-candanchu/', tiene: [],
+    zonas: {
+      'astun-candanchu': {
+        nombre: 'Astún-Candanchú', datos: '../datos/astun-candanchu/', lat: 42.792, lon: -0.520,
+        pagina: 'astun-candanchu.html',
+        region: 'Valle del Aragón, Huesca', alias: ['Astún', 'Candanchú', 'Canfranc', 'Jaca'],
+        sectores: { sarrios: 'Astún Sarrios y Truchas', raca: 'Astún La Raca', tobazo: 'Candanchú El Tobazo', tuca: 'Candanchú La Tuca' },
+      },
+    },
+  },
 };
 export const PILOTO = 'baqueira-beret';
 

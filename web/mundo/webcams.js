@@ -100,6 +100,21 @@ const CAMARAS_NEVADA = [
   { sector: 'laguna', nombre: 'Tajos de la Virgen', url: null },
 ];
 
+/** Grandvalira: las cámaras que lista su página (2026-12-14), sin las de Pal
+ *  y Arinsal, que son de otra estación. Su aviso legal pide autorización para
+ *  reproducir: se enlazan, sin imagen (cota/registro.py → grandvalira_parte). */
+const CAMARAS_GRANDVALIRA = [
+  { sector: 'encamp', nombre: 'Encamp', url: null },
+  { sector: 'canillo', nombre: 'Canillo', url: null },
+  { sector: 'tarter', nombre: 'El Tarter', url: null },
+  { sector: 'soldeu', nombre: 'Soldeu, Estadi Creand', url: null },
+  { sector: 'soldeu', nombre: 'Soldeu, Espiolets', url: null },
+  { sector: 'grau-roig', nombre: 'Grau Roig', url: null },
+  { sector: 'pas', nombre: 'El Pas de la Casa, 2.540 m', url: null },
+  { sector: 'pas', nombre: 'El Pas de la Casa, 2.100 m', url: null },
+  { sector: 'pas', nombre: 'Grandvalira FlyingCam', url: null },
+];
+
 const ESTACIONES_WC = {
   'baqueira-beret': { imagenes: true, sectores: SECTORES_BAQUEIRA, camaras: CAMARAS_BAQUEIRA },
   'sierra-nevada': {
@@ -107,6 +122,13 @@ const ESTACIONES_WC = {
     sectores: [{ id: 'parador', nombre: 'Parador y Río' }, { id: 'veleta', nombre: 'Veleta' }, { id: 'borreguiles', nombre: 'Borreguiles' },
                { id: 'dilar', nombre: 'Loma Dílar' }, { id: 'laguna', nombre: 'Laguna' }],
     camaras: CAMARAS_NEVADA,
+  },
+  grandvalira: {
+    // Su aviso legal pide autorización «expresa» (no dice escrita).
+    imagenes: false, permiso: 'expresa', nombre: 'Grandvalira', pagina: 'https://www.grandvalira.com/ca/webcams',
+    sectores: [{ id: 'pas', nombre: 'Pas de la Casa' }, { id: 'grau-roig', nombre: 'Grau Roig' }, { id: 'soldeu', nombre: 'Soldeu y Peretol' },
+               { id: 'encamp', nombre: 'Encamp' }, { id: 'tarter', nombre: 'El Tarter' }, { id: 'canillo', nombre: 'Canillo' }],
+    camaras: CAMARAS_GRANDVALIRA,
   },
 };
 const EST = ESTACIONES_WC[typeof location === 'undefined' ? 'baqueira-beret' : estacionCon('webcams').id];
@@ -266,7 +288,7 @@ function cierra() {
 
 /** Sin permiso para las imágenes: qué cámaras hay y dónde verlas. */
 function pintaLista() {
-  $('wcLista').innerHTML = `<p class="wc-permiso">COTA no enseña aquí las imágenes: ${EST.nombre} pide autorización escrita para usarlas. Se ven en directo en su página.
+  $('wcLista').innerHTML = `<p class="wc-permiso">COTA no enseña aquí las imágenes: ${EST.nombre} pide autorización ${EST.permiso || 'escrita'} para usarlas. Se ven en directo en su página.
       <a class="wc-boton" href="${EST.pagina}" target="_blank" rel="noopener">Ver las webcams de ${EST.nombre}</a></p>
     <div class="wc-nombres">${SECTORES.map(s => `<section id="${s.id}" aria-labelledby="wc-t-${s.id}">
       <h2 class="wc-sector__tit" id="wc-t-${s.id}">${s.nombre}</h2>

@@ -3,7 +3,8 @@
 
 Travesía y «Planifica tu travesía» nacieron para la Val d'Aran (alrededor de
 Baqueira). Desde el 2026-12-13 hay una segunda zona, el **Valle de Tena**,
-la de Formigal (lo pidió Javier). Los scripts de construcción
+la de Formigal (lo pidió Javier), y desde el 2026-12-14 una tercera,
+**Andorra** alrededor de Grandvalira. Los scripts de construcción
 (`travesia_c2c`, `travesia_osm`, `travesia`, `travesia_refugios`,
 `travesia_teselas`, `travesia_grafo`, `travesia_zonas`) son los mismos para
 las dos; esta tabla dice de dónde lee y dónde escribe cada una.
@@ -65,6 +66,29 @@ ZONAS = {
         # AEMET publica el boletín del Pirineo aragonés; COTA no lo lee aún
         # (hace falta la clave y no tiene CORS): la web lo enlaza.
         "boletin": "aemet",
+    },
+    # Andorra alrededor de Grandvalira (2026-12-14, lo pidió Javier: «con todo,
+    # hasta con la parte de Travesía»). Del Coll d'Ordino y Encamp (oeste) a
+    # la frontera francesa de Pas de la Casa y Envalira (este); del Madriu
+    # (sur) a Incles y Juclar (norte). El MDT05 del IGN cubre Andorra
+    # (comprobado contra 61 cimas de OSM, construccion/estacion_nueva.py);
+    # Francia, al norte y al este, queda «sin dato» como en Tena.
+    "andorra": {
+        "nombre": "Andorra (Grandvalira)",
+        "mosaico": DEM / "mosaico_travesia_andorra.npz",
+        "dem": (42.47, 42.65, 1.50, 1.80),
+        "caja_c2c": (1.50, 42.45, 1.82, 42.67),
+        "caja_cimas": (42.49, 42.63, 1.53, 1.77),
+        "cimas_base": [],
+        "osm": RAIZ / "datos_internos" / "andorra" / "travesia_osm.json",
+        "c2c": RAIZ / "datos_internos" / "andorra" / "travesia_c2c.json",
+        "c2c_crudo": RAIZ / "cache" / "c2c" / "crudo_andorra.json",
+        "refugios_crudo": RAIZ / "datos_internos" / "andorra" / "travesia_refugios_osm.json",
+        "web": RAIZ / "web" / "datos" / "grandvalira" / "travesia",
+        "prevision": RAIZ / "web" / "datos" / "grandvalira" / "prevision.json",
+        # El Servei Meteorològic d'Andorra publica el boletín de aludes en
+        # meteo.ad; COTA no lo lee: la web lo enlaza.
+        "boletin": "andorra",
     },
 }
 

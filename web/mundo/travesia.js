@@ -530,7 +530,7 @@ async function pideBoletin() {
 function boletinHtml(zona) {
   const enlace = Z.bol.enlace;
   if (!Z.bol.directo) {
-    return `<div class="tr-bpa"><b>Boletín de aludes:</b> COTA no lee todavía el de AEMET para el Pirineo aragonés.
+    return `<div class="tr-bpa"><b>Boletín de aludes:</b> COTA no lee todavía ${Z.bol.quien}.
       Consúltalo antes de salir en ${enlace}. Sin leerlo no hay grado: no significa peligro bajo.</div>`;
   }
   if (!zona) return `<div class="tr-bpa"><b>Boletín de aludes:</b> fuera de las zonas del ICGC. Consulta ${enlace}.</div>`;

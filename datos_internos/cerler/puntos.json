@@ -1,0 +1,327 @@
+{
+ "estacion": "cerler",
+ "fuente_coordenadas": "OpenStreetMap (ODbL), estaciones de remonte",
+ "fuente_altitud": "IGN MDT05 (CC BY 4.0), muestreado en el nodo de la estación",
+ "fuente_sectores": "Sectores de COTA por zonas de remontes, con el nombre del núcleo o del paraje de OSM (construccion/estacion_nueva.py)",
+ "criterio": "alta = la llegada más alta del sector; baja = la base más baja; media = la estación más cercana al punto medio",
+ "relieve_frente_a_osm": {
+  "cimas": 26,
+  "mediana_m": -1.0,
+  "media_abs_m": 1.8,
+  "a_20m_pct": 100.0
+ },
+ "fuera": [],
+ "sectores": [
+  {
+   "id": "cerler",
+   "nombre": "Cerler",
+   "remontes": 3,
+   "cotas": {
+    "alta": {
+     "lat": 42.56705,
+     "lon": 0.54185,
+     "m": 2022,
+     "ref": "Telesilla El Molino · llegada",
+     "osm": "way/19138503"
+    },
+    "media": {
+     "lat": 42.574,
+     "lon": 0.54613,
+     "m": 1854,
+     "ref": "Puentet · base",
+     "osm": "way/27153750"
+    },
+    "baja": {
+     "lat": 42.58699,
+     "lon": 0.54025,
+     "m": 1503,
+     "ref": "Telesilla El Molino · base",
+     "osm": "way/19138503"
+    }
+   }
+  },
+  {
+   "id": "gallinero",
+   "nombre": "Cogulla y Gallinero",
+   "remontes": 5,
+   "cotas": {
+    "alta": {
+     "lat": 42.54413,
+     "lon": 0.55595,
+     "m": 2619,
+     "ref": "Telesilla Gallinero · llegada",
+     "osm": "way/19200708"
+    },
+    "media": {
+     "lat": 42.55422,
+     "lon": 0.5586,
+     "m": 2152,
+     "ref": "Telesilla Gallinero · base",
+     "osm": "way/19200708"
+    },
+    "baja": {
+     "lat": 42.57317,
+     "lon": 0.5415,
+     "m": 1818,
+     "ref": "Telesilla Rincón del Cielo · base",
+     "osm": "way/27153584"
+    }
+   }
+  },
+  {
+   "id": "ampriu",
+   "nombre": "Ampriu y Castanesa",
+   "remontes": 6,
+   "cotas": {
+    "alta": {
+     "lat": 42.54934,
+     "lon": 0.59055,
+     "m": 2390,
+     "ref": "Telesilla Castanesa · llegada",
+     "osm": "way/991503599"
+    },
+    "media": {
+     "lat": 42.55225,
+     "lon": 0.6062,
+     "m": 2038,
+     "ref": "Telesilla Castanesa · base",
+     "osm": "way/991503599"
+    },
+    "baja": {
+     "lat": 42.5619,
+     "lon": 0.56762,
+     "m": 1900,
+     "ref": "Telesilla Ampriu · base",
+     "osm": "way/23322452"
+    }
+   }
+  }
+ ],
+ "remontes": [
+  {
+   "osm": "way/19138365",
+   "nombre": "Telesilla Robellons",
+   "tipo": "chair_lift",
+   "sector": "cerler",
+   "base": {
+    "lat": 42.57419,
+    "lon": 0.54511,
+    "m": 1856
+   },
+   "cima": {
+    "lat": 42.56649,
+    "lon": 0.54395,
+    "m": 1996
+   }
+  },
+  {
+   "osm": "way/19138392",
+   "nombre": "Telesilla Cogulla",
+   "tipo": "chair_lift",
+   "sector": "gallinero",
+   "base": {
+    "lat": 42.56598,
+    "lon": 0.54442,
+    "m": 1995
+   },
+   "cima": {
+    "lat": 42.55573,
+    "lon": 0.54263,
+    "m": 2368
+   }
+  },
+  {
+   "osm": "way/19138503",
+   "nombre": "Telesilla El Molino",
+   "tipo": "chair_lift",
+   "sector": "cerler",
+   "base": {
+    "lat": 42.58699,
+    "lon": 0.54025,
+    "m": 1503
+   },
+   "cima": {
+    "lat": 42.56705,
+    "lon": 0.54185,
+    "m": 2022
+   }
+  },
+  {
+   "osm": "way/19138537",
+   "nombre": "Telesilla Sarrau",
+   "tipo": "chair_lift",
+   "sector": "gallinero",
+   "base": {
+    "lat": 42.5655,
+    "lon": 0.54512,
+    "m": 1999
+   },
+   "cima": {
+    "lat": 42.5617,
+    "lon": 0.55223,
+    "m": 2322
+   }
+  },
+  {
+   "osm": "way/19138545",
+   "nombre": "Telesilla Basibé",
+   "tipo": "chair_lift",
+   "sector": "ampriu",
+   "base": {
+    "lat": 42.5592,
+    "lon": 0.56969,
+    "m": 1908
+   },
+   "cima": {
+    "lat": 42.55003,
+    "lon": 0.58976,
+    "m": 2377
+   }
+  },
+  {
+   "osm": "way/19200708",
+   "nombre": "Telesilla Gallinero",
+   "tipo": "chair_lift",
+   "sector": "gallinero",
+   "base": {
+    "lat": 42.55422,
+    "lon": 0.5586,
+    "m": 2152
+   },
+   "cima": {
+    "lat": 42.54413,
+    "lon": 0.55595,
+    "m": 2619
+   }
+  },
+  {
+   "osm": "way/23322452",
+   "nombre": "Telesilla Ampriu",
+   "tipo": "chair_lift",
+   "sector": "ampriu",
+   "base": {
+    "lat": 42.5619,
+    "lon": 0.56762,
+    "m": 1900
+   },
+   "cima": {
+    "lat": 42.56186,
+    "lon": 0.55265,
+    "m": 2322
+   }
+  },
+  {
+   "osm": "way/24307927",
+   "nombre": "Telesilla Batisielles",
+   "tipo": "chair_lift",
+   "sector": "ampriu",
+   "base": {
+    "lat": 42.55933,
+    "lon": 0.56835,
+    "m": 1905
+   },
+   "cima": {
+    "lat": 42.55496,
+    "lon": 0.55312,
+    "m": 2258
+   }
+  },
+  {
+   "osm": "way/27153584",
+   "nombre": "Telesilla Rincón del Cielo",
+   "tipo": "chair_lift",
+   "sector": "gallinero",
+   "base": {
+    "lat": 42.57317,
+    "lon": 0.5415,
+    "m": 1818
+   },
+   "cima": {
+    "lat": 42.55878,
+    "lon": 0.53507,
+    "m": 2311
+   }
+  },
+  {
+   "osm": "way/27153750",
+   "nombre": "Puentet",
+   "tipo": "drag_lift",
+   "sector": "cerler",
+   "base": {
+    "lat": 42.574,
+    "lon": 0.54613,
+    "m": 1854
+   },
+   "cima": {
+    "lat": 42.57232,
+    "lon": 0.54542,
+    "m": 1884
+   }
+  },
+  {
+   "osm": "way/259649617",
+   "nombre": "Terrain Park",
+   "tipo": "drag_lift",
+   "sector": "gallinero",
+   "base": {
+    "lat": 42.56743,
+    "lon": 0.53819,
+    "m": 2032
+   },
+   "cima": {
+    "lat": 42.56604,
+    "lon": 0.5376,
+    "m": 2067
+   }
+  },
+  {
+   "osm": "way/259653020",
+   "nombre": "Ampriu I",
+   "tipo": "platter",
+   "sector": "ampriu",
+   "base": {
+    "lat": 42.559,
+    "lon": 0.56838,
+    "m": 1906
+   },
+   "cima": {
+    "lat": 42.55854,
+    "lon": 0.56712,
+    "m": 1925
+   }
+  },
+  {
+   "osm": "way/259653022",
+   "nombre": "Ampriu II",
+   "tipo": "platter",
+   "sector": "ampriu",
+   "base": {
+    "lat": 42.55909,
+    "lon": 0.5683,
+    "m": 1905
+   },
+   "cima": {
+    "lat": 42.55837,
+    "lon": 0.56574,
+    "m": 1948
+   }
+  },
+  {
+   "osm": "way/991503599",
+   "nombre": "Telesilla Castanesa",
+   "tipo": "chair_lift",
+   "sector": "ampriu",
+   "base": {
+    "lat": 42.55225,
+    "lon": 0.6062,
+    "m": 2038
+   },
+   "cima": {
+    "lat": 42.54934,
+    "lon": 0.59055,
+    "m": 2390
+   }
+  }
+ ],
+ "generado_en": "2026-12-14T12:02:52Z"
+}

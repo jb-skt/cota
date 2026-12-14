@@ -359,7 +359,10 @@ def destino_de(estacion: str) -> Path:
 # El parte oficial de cada estación sin sensor abierto: la web lo enlaza
 # cuando COTA no puede dar el espesor (prevision.js → sueloDelDia).
 PARTES_OFICIALES = {"formigal-panticosa": PA.URL,
-                    "sierra-nevada": FUENTES["sierranevada_parte"].url_base}
+                    "sierra-nevada": FUENTES["sierranevada_parte"].url_base,
+                    "cerler": PA.PAGINAS["cerler"][0],
+                    "grandvalira": FUENTES["grandvalira_parte"].url_base,
+                    "astun-candanchu": FUENTES["astuncandanchu_parte"].url_base}
 
 
 def sin_observacion(estacion) -> dict:
@@ -380,14 +383,16 @@ PARTE_FORMIGAL = RAIZ / "web" / "datos" / "formigal-panticosa" / "parte.json"
 
 
 def nieve_formigal(estacion, ahora: datetime) -> dict:
-    """La nieve acumulada de Formigal: del parte de la estación si la fuente
-    está aprobada y el parte sirve (pipeline/parte_aramon.py lo escribe
-    antes); si no, «sin datos» con el enlace al parte."""
-    if FUENTES["aramon_parte"].estado == APROBADA and PARTE_FORMIGAL.exists():
+    """La nieve acumulada de Formigal y, desde el 2026-12-14, de Cerler (las
+    dos de Aramón): del parte de la estación si la fuente está aprobada y el
+    parte sirve (pipeline/parte_aramon.py lo escribe antes); si no, «sin
+    datos» con el enlace al parte."""
+    ruta = PARTE_FORMIGAL if estacion.id == "formigal-panticosa" else RAIZ / "web" / "datos" / estacion.id / "parte.json"
+    if FUENTES["aramon_parte"].estado == APROBADA and ruta.exists():
         try:
-            n = PA.nieve_suelo(json.loads(PARTE_FORMIGAL.read_text()), ahora)
+            n = PA.nieve_suelo(json.loads(ruta.read_text()), ahora)
         except (ValueError, KeyError) as e:
-            print(f"  parte de Formigal ilegible: {e}")
+            print(f"  parte de {estacion.nombre} ilegible: {e}")
             n = None
         if n:
             return n
@@ -577,7 +582,7 @@ def main(estacion: str = PILOTO) -> None:
         salida = {"estacion": {"id": est.id, "nombre": est.nombre,
                                "fuente": est.fuente}, **salida}
         salida["observado"] = None
-        salida["nieve_suelo"] = (nieve_formigal(est, ahora) if est.id == "formigal-panticosa"
+        salida["nieve_suelo"] = (nieve_formigal(est, ahora) if est.id in PA.PAGINAS
                                  else sin_observacion(est))
     escribe_json(destino, salida, separators=(",", ":"))
     print(f"Guardado {destino.relative_to(RAIZ)} · {len(sectores)} sectores · "

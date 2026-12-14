@@ -61,6 +61,21 @@ const ESTACION_PLAN = {
         sinPrincipiante: 'Desde Los Peñones el telesilla no deja en la zona de principiantes, que está en Borreguiles. Sal de Pradollano y sube en telecabina.' },
     ],
   },
+  // Grandvalira: los seis núcleos con aparcamiento y el remonte con el que se
+  // sube desde cada uno (nombres de OpenStreetMap). Peretol entra por el
+  // telesilla de Pla de les Pedres.
+  grandvalira: {
+    nombres: { encamp: 'Encamp', canillo: 'Canillo', tarter: 'El Tarter', soldeu: 'Soldeu y Peretol', 'grau-roig': 'Grau Roig', pas: 'Pas de la Casa' },
+    entradas: [
+      { id: 'encamp', etq: 'Encamp', remonte: 'TC Funicamp 1', sector: 'encamp' },
+      { id: 'canillo', etq: 'Canillo', remonte: 'TC8 Canillo', sector: 'canillo' },
+      { id: 'tarter', etq: 'El Tarter', remonte: 'TC10 Tarter', sector: 'tarter' },
+      { id: 'soldeu', etq: 'Soldeu', remonte: 'TC8 Soldeu', sector: 'soldeu' },
+      { id: 'peretol', etq: 'Peretol', remonte: 'TSD6 Pla de les Pedres Encamp', sector: 'soldeu' },
+      { id: 'grau-roig', etq: 'Grau Roig', remonte: 'TSD6 Pic Blanc', sector: 'grau-roig' },
+      { id: 'pas', etq: 'Pas de la Casa', remonte: 'TSD6 Font Negre', sector: 'pas' },
+    ],
+  },
 };
 export let ORDEN, ENTRADAS;
 let NOMBRE_SECTOR, estacionPlan;

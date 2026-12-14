@@ -190,13 +190,23 @@ meteorológico), `docs/PARTE.md` (el parte de Baqueira, preparado y sin conectar
   cada estación: `datos.js → ESTACIONES[…].tiene` (sustituye a `completa`); el
   menú (`estacion.js → menuDeEstacion`) esconde el resto. El plan es por
   estación (`ruta.js → ESTACION_PLAN, usaEstacion`). Sin Travesía (la hay
-  en la Val d'Aran y el Valle de Tena). Termómetros para verificarla: AEMET 5516D (2.856 m) y 5511
+  en la Val d'Aran, el Valle de Tena y Andorra). Termómetros para verificarla: AEMET 5516D (2.856 m) y 5511
   (3.092 m): `cota/aemet.py` (lector), `pipeline/aemet.py` (archivo en
   `verificacion/aemet/`) y `medicion/verificacion_aemet.py` (acierto, aparte
   del Pirineo). Sin `AEMET_API_KEY` sólo se archiva lo previsto. El parte y las
   cámaras sólo se enlazan: el aviso legal de sierranevada.es exige permiso
   escrito (D-27). Su API (`umb.sierranevada.es`) está vetada en su robots.txt:
   no pedirla.
+- **Grandvalira, Cerler y Astún-Candanchú** (2026-12-14, ROADMAP paso 7
+  ter). Las tres salen de `construccion/osm_estacion.py` (OSM) y
+  `construccion/estacion_nueva.py` (genérico: sectores remonte a remonte,
+  cotas en el MDT05, que cubre Andorra; comprueba el relieve frente a las
+  cimas de OSM). Grandvalira lo tiene todo, Travesía incluida
+  (`COTA_TRAVESIA=andorra`, boletín de aludes de meteo.ad sólo enlazado);
+  Cerler y Astún-Candanchú, sólo previsión y página (`tiene: []`). La nieve
+  de Cerler sale del parte de Aramón (`pipeline.parte_aramon --estacion
+  cerler`). overpass-api.de tiene vetado este equipo: las descargas van por
+  espejos (`osm_estacion.ESPEJOS`, `travesia_refugios.OVERPASS`).
 - **Baqueira 2026-27**: los cambios de pistas y el Mirador nuevo van en
   `datos_internos/baqueira_2026_27.json`, encima de OSM
   (`construccion/pistas_geojson.py → aplica_novedades`). Lo trazado a mano

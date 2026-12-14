@@ -1,4 +1,5 @@
-"""Zonas de travesía (Val d'Aran y Valle de Tena): qué se lee y qué se escribe.
+"""Zonas de travesía (Val d'Aran, Valle de Tena y Andorra): qué se lee y qué
+se escribe.
 
 Sin COTA_TRAVESIA todo sigue siendo la Val d'Aran con los ficheros de
 siempre; el Valle de Tena escribe en la carpeta de Formigal. Al norte de la
@@ -35,6 +36,15 @@ class Zonas(unittest.TestCase):
         # Nada de la Val d'Aran se pisa.
         for clave in ("mosaico", "osm", "c2c", "c2c_crudo", "refugios_crudo", "web"):
             self.assertNotEqual(t[clave], TZ.ZONAS["aran"][clave], clave)
+
+    def test_andorra_escribe_en_la_carpeta_de_grandvalira(self):
+        a = TZ.ZONAS["andorra"]
+        self.assertEqual(a["web"], TZ.RAIZ / "web" / "datos" / "grandvalira" / "travesia")
+        self.assertEqual(a["prevision"].parent.name, "grandvalira")
+        self.assertEqual(a["boletin"], "andorra")
+        for otra in ("aran", "tena"):
+            for clave in ("mosaico", "osm", "c2c", "c2c_crudo", "refugios_crudo", "web"):
+                self.assertNotEqual(a[clave], TZ.ZONAS[otra][clave], (otra, clave))
 
     def test_las_cajas_caen_dentro_del_relieve(self):
         for nombre, z in TZ.ZONAS.items():

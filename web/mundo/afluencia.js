@@ -28,11 +28,17 @@ import { partes } from './prevision.js';
 const DE_ACCESO = new Set(['TC Baqueira I', 'TC Baqueira II', 'TSD Bosque', 'TSD Dera Reina',
   'TSD Clot de Os', 'TSD Bonaigua', 'TSD Jorge Jordana', 'TSD Jesús Serra',
   // Sierra Nevada: las dos telecabinas de Pradollano y el telesilla de Los Peñones.
-  'Telecabina Al-Ándalus', 'Telecabina Borreguiles', 'Telesilla Virgen de las Nieves']);
+  'Telecabina Al-Ándalus', 'Telecabina Borreguiles', 'Telesilla Virgen de las Nieves',
+  // Grandvalira: lo que sube de cada pueblo y de cada aparcamiento de puerto.
+  'TC Funicamp 1', 'TC8 Canillo', 'TC10 Tarter', 'TSD4 Tarter', 'TC8 Soldeu', 'TSD6 Soldeu',
+  'TSD6 Pic Blanc', 'TSD6 Font Negre', 'TSD4 Pas de la Casa', 'TC10 Els Pioners']);
 // El núcleo de Baqueira 1800, donde coinciden los que suben de 1500 y los de
 // Orri, y el de Borreguiles, donde dejan las dos telecabinas.
 const NUCLEO = new Set(['TSD Mirador', 'TSD Pla de Baqueira', 'TSD Era Cabana', 'TSD Jorge Jordana',
-  'Telesilla Veleta', 'Telesilla Emile Allais', 'Telesilla Borreguiles I']);
+  'Telesilla Veleta', 'Telesilla Emile Allais', 'Telesilla Borreguiles I',
+  // Grandvalira: Espiolets (Soldeu) y la base de Grau Roig, donde se cruzan los
+  // dos lados del dominio.
+  'TSD6 Tosa Espiolets', 'TSD6 Solana', 'TSD4 Cubil', 'TSD6 Coma Blanca']);
 
 /**
  * Minutos de cola en un remonte.

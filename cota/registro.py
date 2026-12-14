@@ -496,6 +496,51 @@ FUENTES: dict[str, Fuente] = {
                "(como cota/parte_aramon.py) y pedir a Cetursa por dónde leerlo."),
     ),
 
+    # Grandvalira y Astún-Candanchú (2026-12-14): como Sierra Nevada, sin
+    # lector. Sus avisos legales piden autorización para reproducir; la web
+    # sólo enlaza el parte y las cámaras.
+    "grandvalira_parte": Fuente(
+        provider_id="grandvalira_parte",
+        cita="Estat de pistes de Grandvalira",
+        nombre="Estat de pistes de Grandvalira (gruix de neu, pistes i remuntadors per sector)",
+        organismo="Grandvalira Resorts",
+        url_base="https://www.grandvalira.com/ca/estat-de-pistes",
+        licencia="Sin licencia: aviso legal de grandvaliraresorts.com («Avís legal», 1.1)",
+        estado=PENDIENTE,
+        atribucion_requerida="Por definir en la autorización.",
+        redistribucion=("Prohibida sin autorización expresa: el aviso legal prohíbe reproducir "
+                        "y distribuir sus contenidos."),
+        autenticacion="Ninguna para quien visita la página.",
+        formato="HTML (no se lee)",
+        actualizacion="Diaria en temporada",
+        verificado_en="2026-12-14",
+        evidencia=("https://www.grandvaliraresorts.com/ca/notal-legal, leído el 2026-12-14. "
+                   "El parte de ese día: «Gruixos de neu (cm) 5-50», sin espesor por sector."),
+        notas=("Lo mismo vale para sus webcams (web/mundo/webcams.js, `imagenes: false`). "
+               "Con autorización, el lector sería como cota/parte_aramon.py."),
+    ),
+    "astuncandanchu_parte": Fuente(
+        provider_id="astuncandanchu_parte",
+        cita="Parte de nieve de Astún y de Candanchú",
+        nombre="Partes de nieve de Astún (astun.com) y Candanchú (candanchu.com)",
+        organismo="EIVASA (Astún) y Candanchú",
+        url_base="https://www.candanchu.com/es/parte-de-nieve",
+        licencia=("Sin licencia: astuncandanchu.com/condiciones-legales-uso-web (§5) y "
+                  "candanchu.com/es/legal"),
+        estado=PENDIENTE,
+        atribucion_requerida="Por definir en la autorización.",
+        redistribucion=("Prohibida sin autorización: los dos avisos legales piden permiso previo "
+                        "(«autorización escrita previa» en el de Candanchú)."),
+        autenticacion="Ninguna para quien visita la página.",
+        formato="HTML (no se lee)",
+        actualizacion="Diaria en temporada (Candanchú anuncia su parte a las 07:30)",
+        verificado_en="2026-12-14",
+        evidencia=("Leídos el 2026-12-14: Candanchú «LA ESTACIÓN ESTÁ CERRADA: NO HAY LECTURAS "
+                   "PUBLICADAS»; Astún, «Estación cerrada temporalmente»; el enlace al parte "
+                   "de astun.com (astuncandanchu.com/partenieve/partenieve) daba 404."),
+        notas="Las webcams de las dos, con el mismo aviso legal: sin enlazar todavía.",
+    ),
+
     # Previsión local de la Val d'Aran (D-24, docs/METEOARAN.md). Gente del
     # valle pidió que COTA la use; MeteoAran lo autorizó el 2026-11-14.
     "meteoaran": Fuente(

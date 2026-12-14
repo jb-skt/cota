@@ -264,3 +264,27 @@ aviso legal pide autorización escrita para reproducir o usar sus contenidos
 y el robots.txt de su API sólo permite `/media/`. La web dice que no hay
 sensor de nieve abierto y enlaza el parte:
 https://sierranevada.es/es/invierno/la-estacion/en-directo/parte-nieve/
+
+## Cerler (Aramón)
+
+Desde el 2026-12-14 el lector de Formigal lee también el parte de Cerler,
+que Aramón publica con la misma forma
+(https://www.aramon.com/cerler/partes/parteNieve; fuente `aramon_parte`, ya
+aprobada): `cota/parte_aramon.py → PAGINAS`, `pipeline.parte_aramon
+--estacion cerler` → `web/datos/cerler/parte.json`. La nieve acumulada de
+Cerler sale de ahí (el primer día, 25/30 cm, emitido a las 08:09).
+
+Al hacerlo salió un fallo del lector: con el bloque de etiquetas vacío (sin
+«Estación abierta» ni «cerrada») el patrón seguía hasta el siguiente párrafo
+de la página y tomaba «22 km» por el rótulo. Ahora no sale del bloque
+(`_TAGS`) y el rótulo queda vacío.
+
+## Grandvalira y Astún-Candanchú
+
+Sin lector. Los avisos legales de grandvalira.com y candanchu.com no
+permiten reproducir sus contenidos sin autorización: fuentes
+`grandvalira_parte` y `astuncandanchu_parte`, PENDIENTES
+(`cota/registro.py`). La web dice que no hay sensor de nieve abierto y
+enlaza el parte de cada una. El de Astún (astun.com) daba 404 el
+2026-12-14; se enlaza el de Candanchú.
+

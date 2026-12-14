@@ -18,6 +18,7 @@ import { estacionCon, PILOTO } from './datos.js';
 
 const A = (url, texto) => `<a href="${url}" target="_blank" rel="noopener">${texto}</a>`;
 const AEMET = 'https://www.aemet.es/es/eltiempo/prediccion/montana/boletin_peligro_aludes';
+const METEO_AD = 'https://www.meteo.ad/es/estadonieve/general';
 
 export const BOLETINES = {
   icgc: {
@@ -28,9 +29,17 @@ export const BOLETINES = {
   },
   aemet: {
     directo: false,
+    quien: 'el de AEMET para el Pirineo aragonés',
     enlace: A(AEMET, 'AEMET'),
     aviso: `${A(AEMET, 'AEMET')} (Pirineo aragonés)`,
     pie: 'Boletín de aludes: AEMET, enlazado (COTA no lo lee).',
+  },
+  andorra: {
+    directo: false,
+    quien: 'el del Servei Meteorològic d’Andorra',
+    enlace: A(METEO_AD, 'meteo.ad'),
+    aviso: `${A(METEO_AD, 'Servei Meteorològic d’Andorra')} (Andorra)`,
+    pie: 'Boletín de aludes: Servei Meteorològic d’Andorra, enlazado (COTA no lo lee).',
   },
 };
 
@@ -72,4 +81,14 @@ export function aplicaZona(z) {
   if (donde) donde.textContent = z.nombre;
   for (const el of document.querySelectorAll('[data-solo-boletin]')) el.hidden = el.dataset.soloBoletin !== z.boletin;
   for (const a of document.querySelectorAll('a[data-con-estacion]')) a.href = conEstacion(a.getAttribute('href'), z);
+  // Sin ortofoto en la zona (Andorra): la capa empieza apagada y lo dice.
+  if (z.sinOrtofoto) {
+    const orto = document.getElementById('optOrto');
+    if (orto) {
+      orto.checked = false;
+      orto.parentElement.append(`, no cubre ${z.sinOrtofoto}`);
+    }
+    const sat = document.querySelector('#fondo button[data-fondo="satelite"]');
+    if (sat) sat.title = `La ortofoto PNOA no cubre ${z.sinOrtofoto}`;
+  }
 }

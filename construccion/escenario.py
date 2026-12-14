@@ -142,6 +142,29 @@ def _sierra_nevada() -> Escenario:
         nombres=nombres, anclas=_anclas(internos, set(nombres)))
 
 
+def _nueva(id_: str, nombres: dict[str, str], lat0: float, lon0: float, angulo: float,
+           curvas: tuple[int, ...], raster_base_m: int, **resto) -> Escenario:
+    """Las estaciones del 2026-12-13 (construccion/estacion_nueva.py): un
+    panorama cada una, con sus entradas en datos_internos/<id>/."""
+    internos = INTERNOS / id_
+    return Escenario(
+        id=id_, estacion=id_, lat0=lat0, lon0=lon0, angulo=angulo,
+        k_prof=resto.pop("k_prof", 0.32), exageracion=resto.pop("exageracion", 1.60),
+        curvas=curvas, raster_base_m=raster_base_m,
+        mosaico=DIR_DEM / f"mosaico_{id_}.npz", internos=internos,
+        bosque=internos / "bosque.json", edificios=internos / "edificios.json",
+        salida=RAIZ / "web" / "datos" / id_,
+        campos=DIR_DEM / f"panorama_campos_{id_}.npz",
+        nombres=nombres, anclas=_anclas(internos, set(nombres)), **resto)
+
+
+CERLER = {"cerler": "Cerler", "gallinero": "Cogulla y Gallinero", "ampriu": "Ampriu y Castanesa"}
+ASTUN_CANDANCHU = {"tuca": "Candanchú La Tuca", "tobazo": "Candanchú El Tobazo",
+                   "raca": "Astún La Raca", "sarrios": "Astún Sarrios y Truchas"}
+GRANDVALIRA = {"encamp": "Encamp", "canillo": "Canillo", "tarter": "El Tarter",
+               "soldeu": "Soldeu y Peretol", "grau-roig": "Grau Roig", "pas": "Pas de la Casa"}
+
+
 def todos() -> dict[str, Escenario]:
     return {e.id: e for e in (
         _baqueira(),
@@ -151,6 +174,18 @@ def todos() -> dict[str, Escenario]:
                                "izas": "Izas-Sarrios", "sextas": "Sextas · Tres Hombres"},
                   42.775, -0.405, 120.0, (1600, 1800, 2000, 2200, 2400), 1180),
         _sierra_nevada(),
+        # Cámara elegida midiendo (docs/PANORAMA.md → «Grandvalira»). Ráster
+        # desde 1.180 m: el nivel 255 llega a 2.965, por encima del Pic de
+        # l'Estanyó (2.915), lo más alto del mosaico.
+        _nueva("grandvalira", GRANDVALIRA, 42.550, 1.660, 190.0,
+               (1400, 1600, 1800, 2000, 2200, 2400, 2600), 1180, k_prof=0.40, exageracion=1.40),
+        # Ráster desde 1.400 m (hasta 3.185): el Aneto, al este, se satura.
+        _nueva("cerler", CERLER, 42.570, 0.555, 170.0,
+               (1600, 1800, 2000, 2200, 2400, 2600), 1400,
+               k_prof=0.40, exageracion=1.40, ancho_min_m=7000.0),
+        _nueva("astun-candanchu", ASTUN_CANDANCHU, 42.792, -0.520, 225.0,
+               (1600, 1800, 2000, 2200, 2400), 1180,
+               k_prof=0.48, exageracion=1.40, ancho_min_m=7000.0),
     )}
 
 

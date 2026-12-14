@@ -182,3 +182,50 @@ teselas); las entradas, a `datos_internos/tena/`.
   zonas de aludes del ICGC no se ofrece (no cubre Aragón).
 - Nombres: los de OSM, a menudo en aragonés («Punda dero Garmo Negro»), con
   el de camptocamp al lado («Garmo Negro»); el buscador encuentra los dos.
+
+## Andorra (Grandvalira, 2026-12-14)
+
+Lo pidió Javier con la estación: «Crea grand valira como nueva estacion para
+COTA con todo, hasta con la parte de Travesía». Mismas páginas y mismos
+scripts, con `COTA_TRAVESIA=andorra` (`construccion/travesia_zona.py`). Con
+Grandvalira elegida, o con `?estacion=grandvalira`, se carga Andorra; se abre
+en el Pessons.
+
+```bash
+export COTA_TRAVESIA=andorra
+.venv/bin/python -m construccion.travesia_zona       # MDT05 42,47–42,65 N / 1,50–1,80 E
+.venv/bin/python -m construccion.travesia_osm
+.venv/bin/python -m construccion.travesia_c2c
+.venv/bin/python -m construccion.travesia            # ~2 min
+.venv/bin/python -m construccion.travesia_teselas
+.venv/bin/python -m construccion.travesia_refugios
+.venv/bin/python -m construccion.travesia_grafo
+```
+
+Todo va a `web/datos/grandvalira/travesia/` (9,8 MB, 7,7 de teselas); las
+entradas, a `datos_internos/andorra/`.
+
+- **Lo que hay** (2026-12-14): 37 cimas con itinerario conocido (Pessons,
+  Pic de l'Estanyó, Serrera, Font Negra, Juclar, Montmalús, Envalira…), 14
+  itinerarios en el mapa (1 de OSM y 13 de camptocamp con trazado dentro
+  del relieve, de 132 reseñas), 49 refugios de OSM (5 guardados, 39 libres,
+  5 cabañas), y para Planifica 175 nudos, 32 tramos con trazado y 22
+  salidas (Soldeu, Vall d'Incles, Ransol, Grau Roig, Pas de la Casa…).
+- **Pocos itinerarios en OSM.** En Andorra casi nadie ha etiquetado
+  `piste:type=skitour`: sale uno, frente a los 242 del Valle de Tena. El
+  mapa vive de camptocamp.
+- **El relieve.** El MDT05 del IGN cubre Andorra (medido frente a las cimas
+  de OSM: mediana −2 m). Francia queda «sin dato» como en Tena, salvo la
+  franja que el IGN trae junto a la frontera: el Rulhe da 2.783 m en el
+  MDT05 y 2.785 en OSM.
+- **Sin ortofoto.** El PNOA acaba en la frontera y en Andorra sale borroso:
+  Travesía abre con la ortofoto apagada («no cubre Andorra») y Planifica con
+  el mapa base del IGN, que sí dibuja Andorra
+  (`datos.js → travesia.sinOrtofoto`).
+- **Tiempo**: el punto COTA más cercano de Grandvalira, con su distancia.
+  Las cimas del norte (Incles, Juclar, Rulhe) quedan a 6–8 km de la base de
+  Soldeu, el punto más cercano.
+- **Boletín de aludes**: lo publica el Servei Meteorològic d'Andorra
+  (https://www.meteo.ad/es/estadonieve/general). COTA no lo lee: cada cima y
+  cada ruta lo enlazan y dicen que sin leerlo no hay grado. Sin capa de
+  zonas de aludes (la del ICGC no cubre Andorra).

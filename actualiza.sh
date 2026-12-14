@@ -86,6 +86,27 @@ if ! { "$PY" -m pipeline.export_prevision --estacion sierra-nevada \
   rm -f "$sierra/prevision.json" "$sierra/modelos.json" "$sierra/nieve_zonas.json"
 fi
 
+# Grandvalira (2026-12-14): como Sierra Nevada, con Modelos y nieve por zona.
+gv=web/datos/grandvalira
+if ! { "$PY" -m pipeline.export_prevision --estacion grandvalira \
+       && "$PY" -m pipeline.export_modelos --estacion grandvalira \
+       && "$PY" -m pipeline.nieve --exportar --estacion grandvalira \
+       && "$PY" -m pipeline.comprueba_publicacion --estacion grandvalira; }; then
+  echo "::warning::La previsión de Grandvalira ha fallado en esta actualización."
+  rm -f "$gv/prevision.json" "$gv/modelos.json" "$gv/nieve_zonas.json"
+fi
+
+# Cerler y Astún-Candanchú (2026-12-14): sólo la previsión. La nieve
+# acumulada de Cerler sale de su parte, que publica Aramón como el de Formigal.
+"$PY" -m pipeline.parte_aramon --estacion cerler || echo "::warning::El parte de Cerler no se ha podido actualizar."
+for est in cerler astun-candanchu; do
+  if ! { "$PY" -m pipeline.export_prevision --estacion "$est" \
+         && "$PY" -m pipeline.comprueba_publicacion --estacion "$est"; }; then
+    echo "::warning::La previsión de $est ha fallado en esta actualización."
+    rm -f "web/datos/$est/prevision.json"
+  fi
+done
+
 # Una página por estación para el buscador (formigal.html, sierra-nevada.html)
 # y el mapa del sitio, sacados de index.html (pipeline/paginas_estacion.mjs).
 # Si falla, la previsión se publica igual, sin esas páginas.

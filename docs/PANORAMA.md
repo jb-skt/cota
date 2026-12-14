@@ -93,6 +93,33 @@ La cámara se eligió midiendo, como las otras.
 - Sectores por la zona oficial de cada pista (`ZONA_DE_PISTA`) y por remonte
   (`SECTOR_DE`), en `construccion/estacion_sierra_nevada.py`.
 
+### Grandvalira, Cerler y Astún-Candanchú
+
+Las tres del 2026-12-14, un panorama cada una (`COTA_ESCENARIO=grandvalira`,
+`cerler`, `astun-candanchu`; `construccion/escenario.py → _nueva`). La
+cámara se eligió barriendo ángulo, profundidad y exageración con
+`panorama --medir` y quedándose con la que menos remontes y pistas tapa sin
+que la imagen salga demasiado alargada.
+
+| | Grandvalira | Cerler | Astún-Candanchú |
+|---|---|---|---|
+| Eje horizontal (`angulo`) | 190° | 170° | 225° |
+| Observador | al norte, mirando al sur | al norte, mirando al sur | al NE, mirando al SO |
+| Remontes / pistas ocultos | 11,4 % / 1,0 % | 8,3 % / 3,6 % | 6,5 % / 10,6 % |
+| Profundidad / exageración | 0,40 / 1,40 | 0,40 / 1,40 | 0,48 / 1,40 |
+| Ancho mínimo | por defecto | 7.000 m | 7.000 m |
+| Imagen | 1760 × 866 | 1760 × 1391 | 1760 × 958 |
+| Orden de las tarjetas | Pas de la Casa, Grau Roig, Soldeu y Peretol, Encamp, El Tarter, Canillo | Ampriu y Castanesa, Cogulla y Gallinero, Cerler | Sarrios y Truchas, La Raca, El Tobazo, La Tuca |
+
+- Grandvalira es larga (de Encamp a Pas de la Casa hay 14 km): con 74
+  remontes, el 11 % queda tapado por alguna loma; tres lo están más de un
+  25 %. Los remontes de menos de 18 px no se dibujan (48 de 74 sí).
+- Francia no tiene relieve en el MDT05 (al norte de Pas de la Casa y, en
+  Astún-Candanchú, el Somport): se ve como un hueco al fondo, no como un
+  valle.
+- Sectores: los oficiales de cada estación, remonte a remonte, en
+  `construccion/estacion_nueva.py → ESTACIONES[…]["sector_de"]`.
+
 ### La flecha del norte
 
 El norte del dibujo es (cos d, k·sen d), con `d = azimut_pantalla_derecha` y

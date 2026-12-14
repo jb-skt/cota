@@ -1,4 +1,5 @@
-"""El parte de Formigal-Panticosa (Aramón): lector, candado y nieve acumulada."""
+"""El parte de Aramón (Formigal-Panticosa y, desde el 2026-12-14, Cerler):
+lector, candado y nieve acumulada."""
 from __future__ import annotations
 
 import json
@@ -121,6 +122,43 @@ class Candado(unittest.TestCase):
             with mock.patch.object(X, "PARTE_FORMIGAL", f):
                 n = X.nieve_formigal(catalogo()["formigal-panticosa"], AHORA)
         self.assertEqual((n["origen"], n["cm"]), ("parte", 120))
+
+
+class Cerler(unittest.TestCase):
+    """Cerler publica su parte en la misma web de Aramón y con la misma forma."""
+
+    def test_etiquetas_vacias_no_toman_el_parrafo_de_despues(self):
+        # Así venía Cerler el 2026-12-14: el bloque de etiquetas vacío y, más
+        # abajo, otro párrafo («22 km») que el lector tomaba por el rótulo.
+        import re
+        vacio = re.sub(r'(<div class="intro-page__tags">).*?(</div>\s*</div>)', r"\1\n</div>\n</div><p>22 km</p>",
+                       abierta(), count=1, flags=re.S)
+        p = A.lee(vacio)
+        self.assertIsNone(p["rotulo"])
+        self.assertIsNone(p["abierta"])
+        self.assertEqual(p["cifras"]["espesor_cm"], {"min": 40, "max": 120})
+
+    def test_cerler_escribe_su_parte_con_su_pagina(self):
+        from pipeline import parte_aramon as E
+        aprobada = mock.patch.dict(FUENTES, {"aramon_parte": replace(FUENTES["aramon_parte"], estado=APROBADA)})
+        cliente = mock.Mock(texto=mock.Mock(return_value=abierta()))
+        with tempfile.TemporaryDirectory() as d, aprobada, \
+                mock.patch.object(E, "rutas", lambda est: (Path(d) / f"{est}.json", Path(d) / f"{est}.html")):
+            p = E.exporta(cliente, estacion="cerler")
+            self.assertTrue((Path(d) / "cerler.json").exists())
+        self.assertEqual(cliente.texto.call_args[0][0], "https://www.aramon.com/cerler/partes/parteNieve")
+        self.assertEqual((p["url"], p["fuente"]), A.PAGINAS["cerler"])
+
+    def test_la_nieve_de_cerler_sale_de_su_parte(self):
+        from pipeline import export_prevision as X
+        aprobada = mock.patch.dict(FUENTES, {"aramon_parte": replace(FUENTES["aramon_parte"], estado=APROBADA)})
+        url, cita = A.PAGINAS["cerler"]
+        with tempfile.TemporaryDirectory() as d, aprobada, mock.patch.object(X, "RAIZ", Path(d)):
+            f = Path(d) / "web" / "datos" / "cerler" / "parte.json"
+            f.parent.mkdir(parents=True)
+            f.write_text(json.dumps(A.normaliza(abierta(), "x", url, cita)))
+            n = X.nieve_formigal(catalogo()["cerler"], AHORA)
+        self.assertEqual((n["origen"], n["cm"], n["fuente"]), ("parte", 120, cita))
 
 
 if __name__ == "__main__":

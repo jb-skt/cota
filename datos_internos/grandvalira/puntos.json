@@ -1,0 +1,1137 @@
+{
+ "estacion": "grandvalira",
+ "fuente_coordenadas": "OpenStreetMap (ODbL), estaciones de remonte",
+ "fuente_altitud": "IGN MDT05 (CC BY 4.0), muestreado en el nodo de la estación",
+ "fuente_sectores": "Sectores del parte de la estación; reparto de remontes de COTA (construccion/estacion_nueva.py → sector_de)",
+ "criterio": "alta = la llegada más alta del sector; baja = la base más baja; media = la estación más cercana al punto medio",
+ "relieve_frente_a_osm": {
+  "cimas": 61,
+  "mediana_m": -2.0,
+  "media_abs_m": 6.8,
+  "a_20m_pct": 96.7
+ },
+ "fuera": [
+  "way/48928234 TK Bosc (no está en la lista de la estación)",
+  "way/361307158 Canaro (no está en la lista de la estación)",
+  "way/361512690 Canaro 2 (no está en la lista de la estación)",
+  "way/749009669 TK Pic Negre, trazado antiguo (disused)",
+  "way/88216631 Dôme de la Mine (Francia, fuera de Grandvalira)"
+ ],
+ "sectores": [
+  {
+   "id": "encamp",
+   "nombre": "Encamp",
+   "remontes": 7,
+   "cotas": {
+    "alta": {
+     "lat": 42.54263,
+     "lon": 1.66084,
+     "m": 2506,
+     "ref": "TC Funicamp 2 · llegada",
+     "osm": "way/1521957145"
+    },
+    "media": {
+     "lat": 42.5397,
+     "lon": 1.63099,
+     "m": 2089,
+     "ref": "TC Funicamp 1 · llegada",
+     "osm": "way/52172905"
+    },
+    "baja": {
+     "lat": 42.53545,
+     "lon": 1.58759,
+     "m": 1321,
+     "ref": "TC Funicamp 1 · base",
+     "osm": "way/52172905"
+    }
+   }
+  },
+  {
+   "id": "canillo",
+   "nombre": "Canillo",
+   "remontes": 7,
+   "cotas": {
+    "alta": {
+     "lat": 42.5571,
+     "lon": 1.63302,
+     "m": 2490,
+     "ref": "TK Encampadana · llegada",
+     "osm": "way/143323575"
+    },
+    "media": {
+     "lat": 42.55403,
+     "lon": 1.61595,
+     "m": 2028,
+     "ref": "TK Forn · base",
+     "osm": "way/261571997"
+    },
+    "baja": {
+     "lat": 42.56582,
+     "lon": 1.60145,
+     "m": 1538,
+     "ref": "TC8 Canillo · base",
+     "osm": "way/6563683"
+    }
+   }
+  },
+  {
+   "id": "tarter",
+   "nombre": "El Tarter",
+   "remontes": 10,
+   "cotas": {
+    "alta": {
+     "lat": 42.54906,
+     "lon": 1.6466,
+     "m": 2552,
+     "ref": "TSD6 Llosada · llegada",
+     "osm": "way/48928229"
+    },
+    "media": {
+     "lat": 42.56858,
+     "lon": 1.64673,
+     "m": 2133,
+     "ref": "TSD4 Tarter · llegada",
+     "osm": "way/52110421"
+    },
+    "baja": {
+     "lat": 42.57851,
+     "lon": 1.64609,
+     "m": 1674,
+     "ref": "TC10 Tarter · base",
+     "osm": "way/52110420"
+    }
+   }
+  },
+  {
+   "id": "soldeu",
+   "nombre": "Soldeu y Peretol",
+   "remontes": 14,
+   "cotas": {
+    "alta": {
+     "lat": 42.54902,
+     "lon": 1.64746,
+     "m": 2552,
+     "ref": "TSF4 Assaladors · llegada",
+     "osm": "way/48928230"
+    },
+    "media": {
+     "lat": 42.56007,
+     "lon": 1.67014,
+     "m": 2206,
+     "ref": "TK Espiolets · base",
+     "osm": "way/52171935"
+    },
+    "baja": {
+     "lat": 42.57454,
+     "lon": 1.66893,
+     "m": 1818,
+     "ref": "TSD6 Soldeu · base",
+     "osm": "way/48928232"
+    }
+   }
+  },
+  {
+   "id": "grau-roig",
+   "nombre": "Grau Roig",
+   "remontes": 14,
+   "cotas": {
+    "alta": {
+     "lat": 42.52549,
+     "lon": 1.7238,
+     "m": 2625,
+     "ref": "TSD6 Pic Blanc · llegada",
+     "osm": "way/48957249"
+    },
+    "media": {
+     "lat": 42.52604,
+     "lon": 1.71351,
+     "m": 2382,
+     "ref": "TK Coma Blanca III · base",
+     "osm": "way/52174952"
+    },
+    "baja": {
+     "lat": 42.54345,
+     "lon": 1.69875,
+     "m": 2037,
+     "ref": "TK Valira · base",
+     "osm": "way/758152303"
+    }
+   }
+  },
+  {
+   "id": "pas",
+   "nombre": "Pas de la Casa",
+   "remontes": 7,
+   "cotas": {
+    "alta": {
+     "lat": 42.52638,
+     "lon": 1.72396,
+     "m": 2602,
+     "ref": "TSD6 Font Negre · llegada",
+     "osm": "way/52174950"
+    },
+    "media": {
+     "lat": 42.53005,
+     "lon": 1.73063,
+     "m": 2294,
+     "ref": "TSF2 Coll dels Isards · llegada",
+     "osm": "way/52174965"
+    },
+    "baja": {
+     "lat": 42.5406,
+     "lon": 1.73339,
+     "m": 2112,
+     "ref": "TC10 Els Pioners · base",
+     "osm": "way/748996375"
+    }
+   }
+  }
+ ],
+ "remontes": [
+  {
+   "osm": "way/6561468",
+   "nombre": "TC8 Soldeu",
+   "tipo": "gondola",
+   "sector": "soldeu",
+   "base": {
+    "lat": 42.57611,
+    "lon": 1.66837,
+    "m": 1821
+   },
+   "cima": {
+    "lat": 42.56423,
+    "lon": 1.66463,
+    "m": 2262
+   }
+  },
+  {
+   "osm": "way/6563683",
+   "nombre": "TC8 Canillo",
+   "tipo": "gondola",
+   "sector": "canillo",
+   "base": {
+    "lat": 42.56582,
+    "lon": 1.60145,
+    "m": 1538
+   },
+   "cima": {
+    "lat": 42.55596,
+    "lon": 1.61611,
+    "m": 2046
+   }
+  },
+  {
+   "osm": "way/48928227",
+   "nombre": "TSD6 Solana",
+   "tipo": "chair_lift",
+   "sector": "soldeu",
+   "base": {
+    "lat": 42.56076,
+    "lon": 1.67375,
+    "m": 2122
+   },
+   "cima": {
+    "lat": 42.55461,
+    "lon": 1.65371,
+    "m": 2470
+   }
+  },
+  {
+   "osm": "way/48928228",
+   "nombre": "TSD6 Tosa Espiolets",
+   "tipo": "chair_lift",
+   "sector": "tarter",
+   "base": {
+    "lat": 42.56706,
+    "lon": 1.64219,
+    "m": 2076
+   },
+   "cima": {
+    "lat": 42.55886,
+    "lon": 1.65514,
+    "m": 2466
+   }
+  },
+  {
+   "osm": "way/48928229",
+   "nombre": "TSD6 Llosada",
+   "tipo": "chair_lift",
+   "sector": "tarter",
+   "base": {
+    "lat": 42.56636,
+    "lon": 1.642,
+    "m": 2071
+   },
+   "cima": {
+    "lat": 42.54906,
+    "lon": 1.6466,
+    "m": 2552
+   }
+  },
+  {
+   "osm": "way/48928230",
+   "nombre": "TSF4 Assaladors",
+   "tipo": "chair_lift",
+   "sector": "soldeu",
+   "base": {
+    "lat": 42.55356,
+    "lon": 1.66216,
+    "m": 2273
+   },
+   "cima": {
+    "lat": 42.54902,
+    "lon": 1.64746,
+    "m": 2552
+   }
+  },
+  {
+   "osm": "way/48928231",
+   "nombre": "TSF4 Solanelles",
+   "tipo": "chair_lift",
+   "sector": "soldeu",
+   "base": {
+    "lat": 42.55321,
+    "lon": 1.66273,
+    "m": 2274
+   },
+   "cima": {
+    "lat": 42.5466,
+    "lon": 1.65791,
+    "m": 2505
+   }
+  },
+  {
+   "osm": "way/48928232",
+   "nombre": "TSD6 Soldeu",
+   "tipo": "chair_lift",
+   "sector": "soldeu",
+   "base": {
+    "lat": 42.57454,
+    "lon": 1.66893,
+    "m": 1818
+   },
+   "cima": {
+    "lat": 42.56425,
+    "lon": 1.66493,
+    "m": 2263
+   }
+  },
+  {
+   "osm": "way/48928236",
+   "nombre": "TK Bassots",
+   "tipo": "platter",
+   "sector": "soldeu",
+   "base": {
+    "lat": 42.56279,
+    "lon": 1.66616,
+    "m": 2253
+   },
+   "cima": {
+    "lat": 42.56173,
+    "lon": 1.66659,
+    "m": 2269
+   }
+  },
+  {
+   "osm": "way/48957246",
+   "nombre": "TSF4 Llac del Cubil",
+   "tipo": "chair_lift",
+   "sector": "grau-roig",
+   "base": {
+    "lat": 42.53805,
+    "lon": 1.67574,
+    "m": 2264
+   },
+   "cima": {
+    "lat": 42.53429,
+    "lon": 1.68243,
+    "m": 2469
+   }
+  },
+  {
+   "osm": "way/48957247",
+   "nombre": "TSD4 Cubil",
+   "tipo": "chair_lift",
+   "sector": "grau-roig",
+   "base": {
+    "lat": 42.53042,
+    "lon": 1.69673,
+    "m": 2109
+   },
+   "cima": {
+    "lat": 42.53497,
+    "lon": 1.68334,
+    "m": 2457
+   }
+  },
+  {
+   "osm": "way/48957248",
+   "nombre": "TSD Coma Blanca",
+   "tipo": "chair_lift",
+   "sector": "grau-roig",
+   "base": {
+    "lat": 42.52977,
+    "lon": 1.69742,
+    "m": 2109
+   },
+   "cima": {
+    "lat": 42.52606,
+    "lon": 1.71268,
+    "m": 2385
+   }
+  },
+  {
+   "osm": "way/48957249",
+   "nombre": "TSD6 Pic Blanc",
+   "tipo": "chair_lift",
+   "sector": "grau-roig",
+   "base": {
+    "lat": 42.53072,
+    "lon": 1.69721,
+    "m": 2107
+   },
+   "cima": {
+    "lat": 42.52549,
+    "lon": 1.7238,
+    "m": 2625
+   }
+  },
+  {
+   "osm": "way/48957256",
+   "nombre": "TSD6 Pla de les Pedres Soldeu",
+   "tipo": "chair_lift",
+   "sector": "soldeu",
+   "base": {
+    "lat": 42.55356,
+    "lon": 1.68042,
+    "m": 2122
+   },
+   "cima": {
+    "lat": 42.54661,
+    "lon": 1.65966,
+    "m": 2498
+   }
+  },
+  {
+   "osm": "way/48957257",
+   "nombre": "TSD6 Pla de les Pedres Encamp",
+   "tipo": "chair_lift",
+   "sector": "soldeu",
+   "base": {
+    "lat": 42.55514,
+    "lon": 1.68711,
+    "m": 1967
+   },
+   "cima": {
+    "lat": 42.54315,
+    "lon": 1.66158,
+    "m": 2510
+   }
+  },
+  {
+   "osm": "way/48957258",
+   "nombre": "TK Escola",
+   "tipo": "platter",
+   "sector": "soldeu",
+   "base": {
+    "lat": 42.56349,
+    "lon": 1.66018,
+    "m": 2245
+   },
+   "cima": {
+    "lat": 42.56225,
+    "lon": 1.66244,
+    "m": 2273
+   }
+  },
+  {
+   "osm": "way/52110420",
+   "nombre": "TC10 Tarter",
+   "tipo": "gondola",
+   "sector": "tarter",
+   "base": {
+    "lat": 42.57851,
+    "lon": 1.64609,
+    "m": 1674
+   },
+   "cima": {
+    "lat": 42.56861,
+    "lon": 1.64287,
+    "m": 2086
+   }
+  },
+  {
+   "osm": "way/52110421",
+   "nombre": "TSD4 Tarter",
+   "tipo": "chair_lift",
+   "sector": "tarter",
+   "base": {
+    "lat": 42.57744,
+    "lon": 1.64899,
+    "m": 1695
+   },
+   "cima": {
+    "lat": 42.56858,
+    "lon": 1.64673,
+    "m": 2133
+   }
+  },
+  {
+   "osm": "way/52163683",
+   "nombre": "TSF4 Enradort",
+   "tipo": "chair_lift",
+   "sector": "encamp",
+   "base": {
+    "lat": 42.5383,
+    "lon": 1.67535,
+    "m": 2264
+   },
+   "cima": {
+    "lat": 42.53895,
+    "lon": 1.66153,
+    "m": 2448
+   }
+  },
+  {
+   "osm": "way/52163704",
+   "nombre": "TSD4 Portella",
+   "tipo": "chair_lift",
+   "sector": "canillo",
+   "base": {
+    "lat": 42.55358,
+    "lon": 1.61327,
+    "m": 1975
+   },
+   "cima": {
+    "lat": 42.55266,
+    "lon": 1.62807,
+    "m": 2460
+   }
+  },
+  {
+   "osm": "way/52163710",
+   "nombre": "TSF4 Júnior",
+   "tipo": "chair_lift",
+   "sector": "canillo",
+   "base": {
+    "lat": 42.55368,
+    "lon": 1.6132,
+    "m": 1975
+   },
+   "cima": {
+    "lat": 42.55548,
+    "lon": 1.61594,
+    "m": 2045
+   }
+  },
+  {
+   "osm": "way/52163714",
+   "nombre": "TK Llosada",
+   "tipo": "platter",
+   "sector": "tarter",
+   "base": {
+    "lat": 42.55378,
+    "lon": 1.63985,
+    "m": 2384
+   },
+   "cima": {
+    "lat": 42.54918,
+    "lon": 1.64649,
+    "m": 2552
+   }
+  },
+  {
+   "osm": "way/52163736",
+   "nombre": "TSF4 els Clots",
+   "tipo": "chair_lift",
+   "sector": "canillo",
+   "base": {
+    "lat": 42.5527,
+    "lon": 1.63769,
+    "m": 2386
+   },
+   "cima": {
+    "lat": 42.55254,
+    "lon": 1.6285,
+    "m": 2455
+   }
+  },
+  {
+   "osm": "way/52163739",
+   "nombre": "TSF4 Colibrí",
+   "tipo": "chair_lift",
+   "sector": "encamp",
+   "base": {
+    "lat": 42.54368,
+    "lon": 1.65598,
+    "m": 2384
+   },
+   "cima": {
+    "lat": 42.54288,
+    "lon": 1.6607,
+    "m": 2504
+   }
+  },
+  {
+   "osm": "way/52171935",
+   "nombre": "TK Espiolets",
+   "tipo": "drag_lift",
+   "sector": "soldeu",
+   "base": {
+    "lat": 42.56007,
+    "lon": 1.67014,
+    "m": 2206
+   },
+   "cima": {
+    "lat": 42.56094,
+    "lon": 1.66689,
+    "m": 2271
+   }
+  },
+  {
+   "osm": "way/52171940",
+   "nombre": "TK Fonts Roges",
+   "tipo": "drag_lift",
+   "sector": "tarter",
+   "base": {
+    "lat": 42.56706,
+    "lon": 1.64244,
+    "m": 2078
+   },
+   "cima": {
+    "lat": 42.56259,
+    "lon": 1.65132,
+    "m": 2333
+   }
+  },
+  {
+   "osm": "way/52171943",
+   "nombre": "TSF4 Pi de Migdia",
+   "tipo": "chair_lift",
+   "sector": "tarter",
+   "base": {
+    "lat": 42.57061,
+    "lon": 1.64034,
+    "m": 2037
+   },
+   "cima": {
+    "lat": 42.56697,
+    "lon": 1.64697,
+    "m": 2146
+   }
+  },
+  {
+   "osm": "way/52171944",
+   "nombre": "TSF2 Riba",
+   "tipo": "chair_lift",
+   "sector": "tarter",
+   "base": {
+    "lat": 42.57044,
+    "lon": 1.6401,
+    "m": 2038
+   },
+   "cima": {
+    "lat": 42.56857,
+    "lon": 1.64254,
+    "m": 2080
+   }
+  },
+  {
+   "osm": "way/52172905",
+   "nombre": "TC Funicamp 1",
+   "tipo": "gondola",
+   "sector": "encamp",
+   "base": {
+    "lat": 42.53545,
+    "lon": 1.58759,
+    "m": 1321
+   },
+   "cima": {
+    "lat": 42.5397,
+    "lon": 1.63099,
+    "m": 2089
+   }
+  },
+  {
+   "osm": "way/52174944",
+   "nombre": "TSF4 La Solana",
+   "tipo": "chair_lift",
+   "sector": "pas",
+   "base": {
+    "lat": 42.54091,
+    "lon": 1.73257,
+    "m": 2115
+   },
+   "cima": {
+    "lat": 42.53472,
+    "lon": 1.72548,
+    "m": 2276
+   }
+  },
+  {
+   "osm": "way/52174946",
+   "nombre": "TSD4 Pas de la Casa",
+   "tipo": "chair_lift",
+   "sector": "pas",
+   "base": {
+    "lat": 42.5409,
+    "lon": 1.73297,
+    "m": 2114
+   },
+   "cima": {
+    "lat": 42.52826,
+    "lon": 1.72036,
+    "m": 2534
+   }
+  },
+  {
+   "osm": "way/52174950",
+   "nombre": "TSD6 Font Negre",
+   "tipo": "chair_lift",
+   "sector": "pas",
+   "base": {
+    "lat": 42.53972,
+    "lon": 1.73319,
+    "m": 2121
+   },
+   "cima": {
+    "lat": 42.52638,
+    "lon": 1.72396,
+    "m": 2602
+   }
+  },
+  {
+   "osm": "way/52174952",
+   "nombre": "TK Coma Blanca III",
+   "tipo": "t-bar",
+   "sector": "grau-roig",
+   "base": {
+    "lat": 42.52604,
+    "lon": 1.71351,
+    "m": 2382
+   },
+   "cima": {
+    "lat": 42.5215,
+    "lon": 1.71449,
+    "m": 2470
+   }
+  },
+  {
+   "osm": "way/52174956",
+   "nombre": "TSD4 Les Antenes",
+   "tipo": "chair_lift",
+   "sector": "grau-roig",
+   "base": {
+    "lat": 42.53219,
+    "lon": 1.70093,
+    "m": 2120
+   },
+   "cima": {
+    "lat": 42.53198,
+    "lon": 1.71824,
+    "m": 2523
+   }
+  },
+  {
+   "osm": "way/52174958",
+   "nombre": "TK Montmalús",
+   "tipo": "drag_lift",
+   "sector": "grau-roig",
+   "base": {
+    "lat": 42.52547,
+    "lon": 1.69778,
+    "m": 2150
+   },
+   "cima": {
+    "lat": 42.51896,
+    "lon": 1.69248,
+    "m": 2389
+   }
+  },
+  {
+   "osm": "way/52174959",
+   "nombre": "TK Clot",
+   "tipo": "platter",
+   "sector": "grau-roig",
+   "base": {
+    "lat": 42.52576,
+    "lon": 1.69856,
+    "m": 2150
+   },
+   "cima": {
+    "lat": 42.52698,
+    "lon": 1.70086,
+    "m": 2182
+   }
+  },
+  {
+   "osm": "way/52174960",
+   "nombre": "TSF4 Xavi",
+   "tipo": "chair_lift",
+   "sector": "grau-roig",
+   "base": {
+    "lat": 42.52986,
+    "lon": 1.69655,
+    "m": 2109
+   },
+   "cima": {
+    "lat": 42.52722,
+    "lon": 1.70161,
+    "m": 2190
+   }
+  },
+  {
+   "osm": "way/52174963",
+   "nombre": "TSF4 Costa Rodona",
+   "tipo": "chair_lift",
+   "sector": "pas",
+   "base": {
+    "lat": 42.53716,
+    "lon": 1.72624,
+    "m": 2220
+   },
+   "cima": {
+    "lat": 42.53098,
+    "lon": 1.71959,
+    "m": 2535
+   }
+  },
+  {
+   "osm": "way/52174965",
+   "nombre": "TSF2 Coll dels Isards",
+   "tipo": "chair_lift",
+   "sector": "pas",
+   "base": {
+    "lat": 42.53634,
+    "lon": 1.73337,
+    "m": 2148
+   },
+   "cima": {
+    "lat": 42.53005,
+    "lon": 1.73063,
+    "m": 2294
+   }
+  },
+  {
+   "osm": "way/143323575",
+   "nombre": "TK Encampadana",
+   "tipo": "platter",
+   "sector": "canillo",
+   "base": {
+    "lat": 42.55411,
+    "lon": 1.63136,
+    "m": 2421
+   },
+   "cima": {
+    "lat": 42.5571,
+    "lon": 1.63302,
+    "m": 2490
+   }
+  },
+  {
+   "osm": "way/143323576",
+   "nombre": "TK2 Llac del Cubil",
+   "tipo": "t-bar",
+   "sector": "grau-roig",
+   "base": {
+    "lat": 42.53792,
+    "lon": 1.67537,
+    "m": 2264
+   },
+   "cima": {
+    "lat": 42.53403,
+    "lon": 1.68235,
+    "m": 2466
+   }
+  },
+  {
+   "osm": "way/143428585",
+   "nombre": "TK Pessons I",
+   "tipo": "platter",
+   "sector": "grau-roig",
+   "base": {
+    "lat": 42.5313,
+    "lon": 1.69789,
+    "m": 2107
+   },
+   "cima": {
+    "lat": 42.53095,
+    "lon": 1.70021,
+    "m": 2130
+   }
+  },
+  {
+   "osm": "way/261571997",
+   "nombre": "TK Forn",
+   "tipo": "platter",
+   "sector": "canillo",
+   "base": {
+    "lat": 42.55403,
+    "lon": 1.61595,
+    "m": 2028
+   },
+   "cima": {
+    "lat": 42.55517,
+    "lon": 1.61619,
+    "m": 2043
+   }
+  },
+  {
+   "osm": "way/261573063",
+   "nombre": "TK Riba",
+   "tipo": "drag_lift",
+   "sector": "tarter",
+   "base": {
+    "lat": 42.56969,
+    "lon": 1.6402,
+    "m": 2046
+   },
+   "cima": {
+    "lat": 42.56805,
+    "lon": 1.64148,
+    "m": 2072
+   }
+  },
+  {
+   "osm": "way/261577226",
+   "nombre": "TK El Peretol",
+   "tipo": "drag_lift",
+   "sector": "soldeu",
+   "base": {
+    "lat": 42.56024,
+    "lon": 1.68236,
+    "m": 1935
+   },
+   "cima": {
+    "lat": 42.55907,
+    "lon": 1.68122,
+    "m": 1960
+   }
+  },
+  {
+   "osm": "way/261581918",
+   "nombre": "TK Pessons II",
+   "tipo": "platter",
+   "sector": "grau-roig",
+   "base": {
+    "lat": 42.53194,
+    "lon": 1.69832,
+    "m": 2102
+   },
+   "cima": {
+    "lat": 42.53118,
+    "lon": 1.7002,
+    "m": 2128
+   }
+  },
+  {
+   "osm": "way/261583958",
+   "nombre": "TK Cortals",
+   "tipo": "drag_lift",
+   "sector": "encamp",
+   "base": {
+    "lat": 42.54164,
+    "lon": 1.66043,
+    "m": 2492
+   },
+   "cima": {
+    "lat": 42.54248,
+    "lon": 1.66018,
+    "m": 2500
+   }
+  },
+  {
+   "osm": "way/271448756",
+   "nombre": "TK Cortals II",
+   "tipo": "platter",
+   "sector": "encamp",
+   "base": {
+    "lat": 42.54304,
+    "lon": 1.65856,
+    "m": 2458
+   },
+   "cima": {
+    "lat": 42.54179,
+    "lon": 1.66015,
+    "m": 2491
+   }
+  },
+  {
+   "osm": "way/627105209",
+   "nombre": "TSF4 Planell de la Font",
+   "tipo": "chair_lift",
+   "sector": "soldeu",
+   "base": {
+    "lat": 42.56616,
+    "lon": 1.67146,
+    "m": 2066
+   },
+   "cima": {
+    "lat": 42.55995,
+    "lon": 1.66521,
+    "m": 2333
+   }
+  },
+  {
+   "osm": "way/748996375",
+   "nombre": "TC10 Els Pioners",
+   "tipo": "gondola",
+   "sector": "pas",
+   "base": {
+    "lat": 42.5406,
+    "lon": 1.73339,
+    "m": 2112
+   },
+   "cima": {
+    "lat": 42.53697,
+    "lon": 1.73302,
+    "m": 2145
+   }
+  },
+  {
+   "osm": "way/749555979",
+   "nombre": "TK Pic Negre 1",
+   "tipo": "platter",
+   "sector": "pas",
+   "base": {
+    "lat": 42.53022,
+    "lon": 1.73205,
+    "m": 2273
+   },
+   "cima": {
+    "lat": 42.52278,
+    "lon": 1.72742,
+    "m": 2460
+   }
+  },
+  {
+   "osm": "way/751010281",
+   "nombre": "TK Cortals III",
+   "tipo": "j-bar",
+   "sector": "encamp",
+   "base": {
+    "lat": 42.54382,
+    "lon": 1.65586,
+    "m": 2385
+   },
+   "cima": {
+    "lat": 42.54526,
+    "lon": 1.66039,
+    "m": 2461
+   }
+  },
+  {
+   "osm": "way/758152301",
+   "nombre": "TK Moreto",
+   "tipo": "platter",
+   "sector": "grau-roig",
+   "base": {
+    "lat": 42.53094,
+    "lon": 1.69678,
+    "m": 2109
+   },
+   "cima": {
+    "lat": 42.53136,
+    "lon": 1.69531,
+    "m": 2136
+   }
+  },
+  {
+   "osm": "way/758152303",
+   "nombre": "TK Valira",
+   "tipo": "drag_lift",
+   "sector": "grau-roig",
+   "base": {
+    "lat": 42.54345,
+    "lon": 1.69875,
+    "m": 2037
+   },
+   "cima": {
+    "lat": 42.54477,
+    "lon": 1.69444,
+    "m": 2073
+   }
+  },
+  {
+   "osm": "way/758157003",
+   "nombre": "TK Gall de Bosc",
+   "tipo": "j-bar",
+   "sector": "soldeu",
+   "base": {
+    "lat": 42.56379,
+    "lon": 1.66089,
+    "m": 2246
+   },
+   "cima": {
+    "lat": 42.56277,
+    "lon": 1.6628,
+    "m": 2268
+   }
+  },
+  {
+   "osm": "way/758795067",
+   "nombre": "TK Bordes",
+   "tipo": "drag_lift",
+   "sector": "soldeu",
+   "base": {
+    "lat": 42.55724,
+    "lon": 1.68441,
+    "m": 1950
+   },
+   "cima": {
+    "lat": 42.55552,
+    "lon": 1.68522,
+    "m": 1975
+   }
+  },
+  {
+   "osm": "way/1228587486",
+   "nombre": "TSF4 Seig",
+   "tipo": "chair_lift",
+   "sector": "canillo",
+   "base": {
+    "lat": 42.56025,
+    "lon": 1.62374,
+    "m": 2215
+   },
+   "cima": {
+    "lat": 42.55744,
+    "lon": 1.63268,
+    "m": 2485
+   }
+  },
+  {
+   "osm": "way/1450694403",
+   "nombre": "Refugi",
+   "tipo": "drag_lift",
+   "sector": "tarter",
+   "base": {
+    "lat": 42.56689,
+    "lon": 1.64081,
+    "m": 2062
+   },
+   "cima": {
+    "lat": 42.56594,
+    "lon": 1.64109,
+    "m": 2071
+   }
+  },
+  {
+   "osm": "way/1521957145",
+   "nombre": "TC Funicamp 2",
+   "tipo": "gondola",
+   "sector": "encamp",
+   "base": {
+    "lat": 42.5397,
+    "lon": 1.63099,
+    "m": 2089
+   },
+   "cima": {
+    "lat": 42.54263,
+    "lon": 1.66084,
+    "m": 2506
+   }
+  }
+ ],
+ "generado_en": "2026-12-14T10:16:15Z"
+}

@@ -61,9 +61,54 @@ class FormigalEnElCatalogo(unittest.TestCase):
         for p in self.e.puntos:
             self.assertIn((round(p.lat, 5), round(p.lon, 5)), objetivo)
 
-    def test_grandvalira_sigue_sin_altitud(self):
-        for p in catalogo()["grandvalira"].puntos:
-            self.assertIsNone(p.altitud_m)
+
+class EstacionesNuevas(unittest.TestCase):
+    """Grandvalira, Cerler y Astún-Candanchú (2026-12-14,
+    construccion/estacion_nueva.py): sectores × tres cotas medidas."""
+
+    # id: (sectores en orden, altitud mínima y máxima que anuncia la estación,
+    # con margen; un punto fuera es un fallo del MDT o del reparto).
+    ESPERADO = {
+        "grandvalira": (["encamp", "canillo", "tarter", "soldeu", "grau-roig", "pas"], 1250, 2700),
+        "cerler": (["cerler", "gallinero", "ampriu"], 1450, 2700),
+        "astun-candanchu": (["tuca", "tobazo", "raca", "sarrios"], 1450, 2450),
+    }
+
+    def test_sectores_y_tres_cotas_medidas_en_orden(self):
+        cat = catalogo()
+        objetivo = set(puntos_objetivo())
+        for eid, (sectores, lo, hi) in self.ESPERADO.items():
+            e = cat[eid]
+            with self.subTest(e=eid):
+                self.assertEqual([s for s, _ in e.sectores], sectores)
+                self.assertEqual(len(e.puntos), 3 * len(sectores))
+                for s in sectores:
+                    alta, media, base = (next(p for p in e.puntos if p.sector == s and p.exposicion == x)
+                                         for x in ("alta", "media", "base"))
+                    self.assertGreater(alta.altitud_m, media.altitud_m)
+                    self.assertGreater(media.altitud_m, base.altitud_m)
+                for p in e.puntos:
+                    self.assertEqual(p.fuente_altitud, "IGN MDT05 (5 m)")
+                    self.assertIn("OpenStreetMap way/", p.fuente_coordenada)
+                    self.assertTrue(lo <= p.altitud_m <= hi, (p.id, p.altitud_m))
+                    # Una sola ingesta: actualiza.sh baja también sus puntos.
+                    self.assertIn((round(p.lat, 5), round(p.lon, 5)), objetivo)
+
+    def test_el_relieve_vale_en_andorra(self):
+        """El MDT05 cubre Andorra: lo midió estacion_nueva.py contra las cimas
+        de OSM con altitud escrita y quedó en puntos.json."""
+        doc = json.loads((RAIZ / "datos_internos" / "grandvalira" / "puntos.json").read_text())
+        r = doc["relieve_frente_a_osm"]
+        self.assertGreaterEqual(r["cimas"], 30)
+        self.assertLess(abs(r["mediana_m"]), 10)
+        self.assertGreater(r["a_20m_pct"], 90)
+
+    def test_los_enlaces_entre_valles_no_dan_cota(self):
+        """La telecabina de Benasque y la de Astún-Candanchú salen de donde no
+        se esquía o de la otra estación: no pueden ser la base de un sector."""
+        for eid, osm in (("cerler", "way/1503685096"), ("astun-candanchu", "way/1387991144")):
+            for p in catalogo()[eid].puntos:
+                self.assertNotIn(osm, p.fuente_coordenada)
 
 
 class SierraNevadaEnElCatalogo(unittest.TestCase):

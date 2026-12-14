@@ -3,10 +3,10 @@
 Cada coordenada lleva su fuente. Donde no hay fuente verificada para la
 altitud, el campo va a `None` y se declara: es preferible a inventar una cota.
 
-Baqueira, Formigal-Panticosa y Sierra Nevada tienen altitudes verificadas: sus cotas son
-estaciones de remonte reales de OpenStreetMap con la altura medida sobre el
-MDT05 del IGN. Grandvalira tiene coordenadas de OpenStreetMap y **altitud
-pendiente**: Andorra no está en el MDT05 y hace falta otro modelo del terreno.
+Todas tienen altitudes verificadas: sus cotas son estaciones de remonte
+reales de OpenStreetMap con la altura medida sobre el MDT05 del IGN. El MDT05
+cubre también Andorra (comprobado el 2026-12-13 en Grandvalira contra 61
+cimas de OSM con altitud escrita: mediana −2 m, el 96,7 % a menos de 20 m).
 """
 from __future__ import annotations
 
@@ -112,6 +112,8 @@ def _desde_construccion(estacion: str) -> tuple[tuple[Punto, ...], tuple[tuple[s
 
 _FORMIGAL_PUNTOS, _FORMIGAL_SECTORES = _desde_construccion("formigal-panticosa")
 _NEVADA_PUNTOS, _NEVADA_SECTORES = _desde_construccion("sierra-nevada")
+# Las del 2026-12-13 (construccion/estacion_nueva.py).
+_NUEVAS = {e: _desde_construccion(e) for e in ("grandvalira", "cerler", "astun-candanchu")}
 
 
 FORMIGAL = Estacion(
@@ -148,15 +150,35 @@ GRANDVALIRA = Estacion(
     nombre="Grandvalira",
     pais="AD", region="Andorra",
     zona_horaria="Europe/Andorra",
-    fuente="OpenStreetMap vía Nominatim, consultado 2026-10-14",
-    nota=("Altitudes SIN VERIFICAR. Andorra no está cubierta por el MDT del "
-          "IGN español; hará falta otra fuente de elevación. Paso 3."),
-    puntos=(
-        Punto("grandvalira-pas", "Pas de la Casa", 42.54471, 1.73349, None,
-              "pas-de-la-casa", "base", "OSM node/64954437", "sin verificar"),
-        Punto("grandvalira-soldeu", "Soldeu", 42.57678, 1.66784, None,
-              "soldeu", "base", "OSM node/64954538", "sin verificar"),
-    ),
+    fuente="OpenStreetMap (remontes) + IGN MDT05 (altitud) + grandvalira.com (sectores)",
+    nota=("Seis sectores con tres cotas cada uno: estaciones de remonte reales "
+          "con su altura medida sobre el MDT05. Los sectores son los del parte "
+          "de la estación, con Peretol dentro de Soldeu "
+          "(construccion/estacion_nueva.py)."),
+    puntos=_NUEVAS["grandvalira"][0],
+    sectores=_NUEVAS["grandvalira"][1],
+)
+
+CERLER = Estacion(
+    id="cerler", nombre="Cerler",
+    pais="ES", region="Huesca / Valle de Benasque",
+    zona_horaria="Europe/Madrid",
+    fuente="OpenStreetMap (remontes) + IGN MDT05 (altitud)",
+    nota=("Sectores con tres cotas cada uno: estaciones de remonte reales con su "
+          "altura medida sobre el MDT05 (construccion/estacion_nueva.py)."),
+    puntos=_NUEVAS["cerler"][0], sectores=_NUEVAS["cerler"][1],
+)
+
+# Una sola estación: la telecabina Astún-Candanchú (OSM way/1387991144) las une.
+ASTUN_CANDANCHU = Estacion(
+    id="astun-candanchu", nombre="Astún-Candanchú",
+    pais="ES", region="Huesca / Valle del Aragón",
+    zona_horaria="Europe/Madrid",
+    fuente="OpenStreetMap (remontes) + IGN MDT05 (altitud)",
+    nota=("Cuatro sectores con tres cotas cada uno, dos en Candanchú y dos en "
+          "Astún: estaciones de remonte reales con su altura medida sobre el "
+          "MDT05. Los sectores son de COTA (construccion/estacion_nueva.py)."),
+    puntos=_NUEVAS["astun-candanchu"][0], sectores=_NUEVAS["astun-candanchu"][1],
 )
 
 
@@ -172,7 +194,8 @@ def catalogo() -> dict[str, Estacion]:
               "MDT05."),
         puntos=baq_puntos,
     )
-    return {e.id: e for e in (baqueira, FORMIGAL, SIERRA_NEVADA, GRANDVALIRA)}
+    return {e.id: e for e in (baqueira, FORMIGAL, SIERRA_NEVADA, GRANDVALIRA,
+                                CERLER, ASTUN_CANDANCHU) if e.puntos}
 
 
 def puntos_verificacion() -> tuple[Punto, ...]:

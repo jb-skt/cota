@@ -122,7 +122,7 @@ function fechaDe(doc, i) {
 // replaceState (no llena el historial) y sin tocar el #ancla ni las claves
 // de otros componentes (mod_* es de la sección «Modelos»).
 // El corazón de cada estación; en las demás, el sector central del panorama.
-const CENTRO = ['baqueira', 'borreguiles'];
+const CENTRO = ['baqueira', 'borreguiles', 'soldeu', 'gallinero', 'raca'];
 const PV_DEFECTO = { sector: 'baqueira', nivel: 'media', paso: 1, vista: 'tramos' };
 const COTAS_PREV = ['alta', 'media', 'baja'];
 

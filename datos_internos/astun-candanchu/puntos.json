@@ -1,0 +1,659 @@
+{
+ "estacion": "astun-candanchu",
+ "fuente_coordenadas": "OpenStreetMap (ODbL), estaciones de remonte",
+ "fuente_altitud": "IGN MDT05 (CC BY 4.0), muestreado en el nodo de la estación",
+ "fuente_sectores": "Sectores de COTA: Candanchú en dos (La Tuca al oeste, El Tobazo al este) y Astún en dos (La Raca y Sarrios-Truchas), con nombres de parajes y remontes de OSM (construccion/estacion_nueva.py)",
+ "criterio": "alta = la llegada más alta del sector; baja = la base más baja; media = la estación más cercana al punto medio",
+ "relieve_frente_a_osm": {
+  "cimas": 23,
+  "mediana_m": 3.0,
+  "media_abs_m": 8.1,
+  "a_20m_pct": 82.6
+ },
+ "fuera": [],
+ "sectores": [
+  {
+   "id": "tuca",
+   "nombre": "Candanchú La Tuca",
+   "remontes": 14,
+   "cotas": {
+    "alta": {
+     "lat": 42.77161,
+     "lon": -0.5564,
+     "m": 2240,
+     "ref": "Rey Juan Carlos · llegada",
+     "osm": "way/198748074"
+    },
+    "media": {
+     "lat": 42.77055,
+     "lon": -0.54247,
+     "m": 1912,
+     "ref": "Tuca · base",
+     "osm": "way/198748073"
+    },
+    "baja": {
+     "lat": 42.78702,
+     "lon": -0.53768,
+     "m": 1586,
+     "ref": "Pista Grande I · base",
+     "osm": "way/259141596"
+    }
+   }
+  },
+  {
+   "id": "tobazo",
+   "nombre": "Candanchú El Tobazo",
+   "remontes": 6,
+   "cotas": {
+    "alta": {
+     "lat": 42.77561,
+     "lon": -0.5326,
+     "m": 1982,
+     "ref": "Reina Sofía · llegada",
+     "osm": "way/198747243"
+    },
+    "media": {
+     "lat": 42.78182,
+     "lon": -0.53202,
+     "m": 1724,
+     "ref": "Navarros · base",
+     "osm": "way/1236889112"
+    },
+    "baja": {
+     "lat": 42.78646,
+     "lon": -0.53016,
+     "m": 1516,
+     "ref": "Reina Sofía · base",
+     "osm": "way/198747243"
+    }
+   }
+  },
+  {
+   "id": "raca",
+   "nombre": "Astún La Raca",
+   "remontes": 8,
+   "cotas": {
+    "alta": {
+     "lat": 42.79397,
+     "lon": -0.50494,
+     "m": 2274,
+     "ref": "Telesilla Cima Raca · llegada",
+     "osm": "way/198741008"
+    },
+    "media": {
+     "lat": 42.80177,
+     "lon": -0.49909,
+     "m": 1988,
+     "ref": "Prado Blanco I · base",
+     "osm": "way/198741576"
+    },
+    "baja": {
+     "lat": 42.80675,
+     "lon": -0.51344,
+     "m": 1661,
+     "ref": "Manantiales · base",
+     "osm": "way/231104139"
+    }
+   }
+  },
+  {
+   "id": "sarrios",
+   "nombre": "Astún Sarrios y Truchas",
+   "remontes": 5,
+   "cotas": {
+    "alta": {
+     "lat": 42.81459,
+     "lon": -0.49139,
+     "m": 2148,
+     "ref": "Telesilla Truchas · llegada",
+     "osm": "way/198741577"
+    },
+    "media": {
+     "lat": 42.80452,
+     "lon": -0.49726,
+     "m": 1931,
+     "ref": "Sarrios I · base",
+     "osm": "way/259144824"
+    },
+    "baja": {
+     "lat": 42.80995,
+     "lon": -0.50553,
+     "m": 1715,
+     "ref": "Telesilla Truchas · base",
+     "osm": "way/198741577"
+    }
+   }
+  }
+ ],
+ "remontes": [
+  {
+   "osm": "way/198741008",
+   "nombre": "Telesilla Cima Raca",
+   "tipo": "chair_lift",
+   "sector": "raca",
+   "base": {
+    "lat": 42.8099,
+    "lon": -0.50427,
+    "m": 1725
+   },
+   "cima": {
+    "lat": 42.79397,
+    "lon": -0.50494,
+    "m": 2274
+   }
+  },
+  {
+   "osm": "way/198741405",
+   "nombre": "Telesilla Pastores",
+   "tipo": "chair_lift",
+   "sector": "raca",
+   "base": {
+    "lat": 42.80859,
+    "lon": -0.5092,
+    "m": 1694
+   },
+   "cima": {
+    "lat": 42.80179,
+    "lon": -0.50565,
+    "m": 2029
+   }
+  },
+  {
+   "osm": "way/198741406",
+   "nombre": "Slalom II",
+   "tipo": "drag_lift",
+   "sector": "raca",
+   "base": {
+    "lat": 42.80801,
+    "lon": -0.4996,
+    "m": 1795
+   },
+   "cima": {
+    "lat": 42.80206,
+    "lon": -0.50333,
+    "m": 2015
+   }
+  },
+  {
+   "osm": "way/198741407",
+   "nombre": "Slalom I",
+   "tipo": "drag_lift",
+   "sector": "raca",
+   "base": {
+    "lat": 42.808,
+    "lon": -0.49953,
+    "m": 1795
+   },
+   "cima": {
+    "lat": 42.80205,
+    "lon": -0.50327,
+    "m": 2014
+   }
+  },
+  {
+   "osm": "way/198741408",
+   "nombre": "Telesilla Aguila",
+   "tipo": "chair_lift",
+   "sector": "sarrios",
+   "base": {
+    "lat": 42.80768,
+    "lon": -0.49824,
+    "m": 1809
+   },
+   "cima": {
+    "lat": 42.79932,
+    "lon": -0.49171,
+    "m": 2105
+   }
+  },
+  {
+   "osm": "way/198741576",
+   "nombre": "Prado Blanco I",
+   "tipo": "drag_lift",
+   "sector": "raca",
+   "base": {
+    "lat": 42.80177,
+    "lon": -0.49909,
+    "m": 1988
+   },
+   "cima": {
+    "lat": 42.80176,
+    "lon": -0.50307,
+    "m": 2022
+   }
+  },
+  {
+   "osm": "way/198741577",
+   "nombre": "Telesilla Truchas",
+   "tipo": "chair_lift",
+   "sector": "sarrios",
+   "base": {
+    "lat": 42.80995,
+    "lon": -0.50553,
+    "m": 1715
+   },
+   "cima": {
+    "lat": 42.81459,
+    "lon": -0.49139,
+    "m": 2148
+   }
+  },
+  {
+   "osm": "way/198741578",
+   "nombre": "Prado Blanco II",
+   "tipo": "drag_lift",
+   "sector": "raca",
+   "base": {
+    "lat": 42.80182,
+    "lon": -0.4991,
+    "m": 1988
+   },
+   "cima": {
+    "lat": 42.80182,
+    "lon": -0.50307,
+    "m": 2021
+   }
+  },
+  {
+   "osm": "way/198741701",
+   "nombre": "Telesilla Canal Roya",
+   "tipo": "chair_lift",
+   "sector": "sarrios",
+   "base": {
+    "lat": 42.80744,
+    "lon": -0.4913,
+    "m": 1924
+   },
+   "cima": {
+    "lat": 42.80331,
+    "lon": -0.48338,
+    "m": 2132
+   }
+  },
+  {
+   "osm": "way/231104139",
+   "nombre": "Manantiales",
+   "tipo": "drag_lift",
+   "sector": "raca",
+   "base": {
+    "lat": 42.80675,
+    "lon": -0.51344,
+    "m": 1661
+   },
+   "cima": {
+    "lat": 42.80671,
+    "lon": -0.51063,
+    "m": 1717
+   }
+  },
+  {
+   "osm": "way/259144824",
+   "nombre": "Sarrios I",
+   "tipo": "drag_lift",
+   "sector": "sarrios",
+   "base": {
+    "lat": 42.80452,
+    "lon": -0.49726,
+    "m": 1931
+   },
+   "cima": {
+    "lat": 42.79942,
+    "lon": -0.49486,
+    "m": 2087
+   }
+  },
+  {
+   "osm": "way/259144825",
+   "nombre": "Sarrios II",
+   "tipo": "drag_lift",
+   "sector": "sarrios",
+   "base": {
+    "lat": 42.80452,
+    "lon": -0.4972,
+    "m": 1931
+   },
+   "cima": {
+    "lat": 42.79944,
+    "lon": -0.49478,
+    "m": 2086
+   }
+  },
+  {
+   "osm": "way/1561316064",
+   "nombre": "Balsas",
+   "tipo": "chair_lift",
+   "sector": "raca",
+   "base": {
+    "lat": 42.80196,
+    "lon": -0.50432,
+    "m": 2023
+   },
+   "cima": {
+    "lat": 42.79522,
+    "lon": -0.50345,
+    "m": 2218
+   }
+  },
+  {
+   "osm": "way/198747233",
+   "nombre": "Príncipe de Asturias II",
+   "tipo": "drag_lift",
+   "sector": "tuca",
+   "base": {
+    "lat": 42.78527,
+    "lon": -0.53958,
+    "m": 1595
+   },
+   "cima": {
+    "lat": 42.78285,
+    "lon": -0.54307,
+    "m": 1642
+   }
+  },
+  {
+   "osm": "way/198747235",
+   "nombre": "Príncipe de Asturias I",
+   "tipo": "drag_lift",
+   "sector": "tuca",
+   "base": {
+    "lat": 42.78529,
+    "lon": -0.53979,
+    "m": 1595
+   },
+   "cima": {
+    "lat": 42.78322,
+    "lon": -0.54331,
+    "m": 1636
+   }
+  },
+  {
+   "osm": "way/198747237",
+   "nombre": "Tortiellas",
+   "tipo": "chair_lift",
+   "sector": "tuca",
+   "base": {
+    "lat": 42.78202,
+    "lon": -0.54473,
+    "m": 1620
+   },
+   "cima": {
+    "lat": 42.77281,
+    "lon": -0.54527,
+    "m": 1997
+   }
+  },
+  {
+   "osm": "way/198747239",
+   "nombre": "Puente",
+   "tipo": "drag_lift",
+   "sector": "tobazo",
+   "base": {
+    "lat": 42.78598,
+    "lon": -0.53763,
+    "m": 1587
+   },
+   "cima": {
+    "lat": 42.78358,
+    "lon": -0.53723,
+    "m": 1664
+   }
+  },
+  {
+   "osm": "way/198747240",
+   "nombre": "Tobazo",
+   "tipo": "chair_lift",
+   "sector": "tobazo",
+   "base": {
+    "lat": 42.78818,
+    "lon": -0.52985,
+    "m": 1546
+   },
+   "cima": {
+    "lat": 42.77627,
+    "lon": -0.53482,
+    "m": 1972
+   }
+  },
+  {
+   "osm": "way/198747242",
+   "nombre": "Alto Aragón",
+   "tipo": "chair_lift",
+   "sector": "tobazo",
+   "base": {
+    "lat": 42.78649,
+    "lon": -0.53389,
+    "m": 1556
+   },
+   "cima": {
+    "lat": 42.77637,
+    "lon": -0.53497,
+    "m": 1971
+   }
+  },
+  {
+   "osm": "way/198747243",
+   "nombre": "Reina Sofía",
+   "tipo": "chair_lift",
+   "sector": "tobazo",
+   "base": {
+    "lat": 42.78646,
+    "lon": -0.53016,
+    "m": 1516
+   },
+   "cima": {
+    "lat": 42.77561,
+    "lon": -0.5326,
+    "m": 1982
+   }
+  },
+  {
+   "osm": "way/198748073",
+   "nombre": "Tuca",
+   "tipo": "chair_lift",
+   "sector": "tuca",
+   "base": {
+    "lat": 42.77055,
+    "lon": -0.54247,
+    "m": 1912
+   },
+   "cima": {
+    "lat": 42.7756,
+    "lon": -0.53362,
+    "m": 1968
+   }
+  },
+  {
+   "osm": "way/198748074",
+   "nombre": "Rey Juan Carlos",
+   "tipo": "chair_lift",
+   "sector": "tuca",
+   "base": {
+    "lat": 42.77031,
+    "lon": -0.54241,
+    "m": 1909
+   },
+   "cima": {
+    "lat": 42.77161,
+    "lon": -0.5564,
+    "m": 2240
+   }
+  },
+  {
+   "osm": "way/198748075",
+   "nombre": "Zapatilla",
+   "tipo": "drag_lift",
+   "sector": "tuca",
+   "base": {
+    "lat": 42.77053,
+    "lon": -0.54312,
+    "m": 1910
+   },
+   "cima": {
+    "lat": 42.77306,
+    "lon": -0.54468,
+    "m": 1993
+   }
+  },
+  {
+   "osm": "way/259141561",
+   "nombre": "Aralar",
+   "tipo": "drag_lift",
+   "sector": "tobazo",
+   "base": {
+    "lat": 42.78599,
+    "lon": -0.53617,
+    "m": 1579
+   },
+   "cima": {
+    "lat": 42.78437,
+    "lon": -0.53601,
+    "m": 1627
+   }
+  },
+  {
+   "osm": "way/259141574",
+   "nombre": "Debutantes I",
+   "tipo": "drag_lift",
+   "sector": "tuca",
+   "base": {
+    "lat": 42.78647,
+    "lon": -0.53986,
+    "m": 1599
+   },
+   "cima": {
+    "lat": 42.78756,
+    "lon": -0.54188,
+    "m": 1631
+   }
+  },
+  {
+   "osm": "way/259141577",
+   "nombre": "Debutantes II",
+   "tipo": "drag_lift",
+   "sector": "tuca",
+   "base": {
+    "lat": 42.78632,
+    "lon": -0.54058,
+    "m": 1603
+   },
+   "cima": {
+    "lat": 42.7878,
+    "lon": -0.54523,
+    "m": 1650
+   }
+  },
+  {
+   "osm": "way/259141578",
+   "nombre": "Debutantes III",
+   "tipo": "drag_lift",
+   "sector": "tuca",
+   "base": {
+    "lat": 42.78654,
+    "lon": -0.53978,
+    "m": 1599
+   },
+   "cima": {
+    "lat": 42.78813,
+    "lon": -0.54086,
+    "m": 1634
+   }
+  },
+  {
+   "osm": "way/259141590",
+   "nombre": "Nido",
+   "tipo": "drag_lift",
+   "sector": "tuca",
+   "base": {
+    "lat": 42.78381,
+    "lon": -0.54459,
+    "m": 1613
+   },
+   "cima": {
+    "lat": 42.78106,
+    "lon": -0.54173,
+    "m": 1700
+   }
+  },
+  {
+   "osm": "way/259141596",
+   "nombre": "Pista Grande I",
+   "tipo": "drag_lift",
+   "sector": "tuca",
+   "base": {
+    "lat": 42.78702,
+    "lon": -0.53768,
+    "m": 1586
+   },
+   "cima": {
+    "lat": 42.78975,
+    "lon": -0.53971,
+    "m": 1665
+   }
+  },
+  {
+   "osm": "way/259141598",
+   "nombre": "Pista Grande II",
+   "tipo": "drag_lift",
+   "sector": "tuca",
+   "base": {
+    "lat": 42.7868,
+    "lon": -0.53879,
+    "m": 1594
+   },
+   "cima": {
+    "lat": 42.78966,
+    "lon": -0.54057,
+    "m": 1677
+   }
+  },
+  {
+   "osm": "way/259141610",
+   "nombre": "Slalom",
+   "tipo": "drag_lift",
+   "sector": "tuca",
+   "base": {
+    "lat": 42.78568,
+    "lon": -0.53876,
+    "m": 1593
+   },
+   "cima": {
+    "lat": 42.78347,
+    "lon": -0.5386,
+    "m": 1675
+   }
+  },
+  {
+   "osm": "way/259141622",
+   "nombre": "Tuca Blanca",
+   "tipo": "drag_lift",
+   "sector": "tuca",
+   "base": {
+    "lat": 42.77012,
+    "lon": -0.54283,
+    "m": 1909
+   },
+   "cima": {
+    "lat": 42.76861,
+    "lon": -0.54564,
+    "m": 2012
+   }
+  },
+  {
+   "osm": "way/1236889112",
+   "nombre": "Navarros",
+   "tipo": "platter",
+   "sector": "tobazo",
+   "base": {
+    "lat": 42.78182,
+    "lon": -0.53202,
+    "m": 1724
+   },
+   "cima": {
+    "lat": 42.77494,
+    "lon": -0.52965,
+    "m": 1972
+   }
+  }
+ ],
+ "generado_en": "2026-12-14T12:02:57Z"
+}

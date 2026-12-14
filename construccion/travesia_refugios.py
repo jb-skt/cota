@@ -37,8 +37,11 @@ RAIZ = Path(__file__).resolve().parent.parent
 CRUDO = Z["refugios_crudo"]
 TRAVESIA = Z["web"] / "travesia.json"
 SALIDA = Z["web"] / "travesia_refugios.json"
-# Overpass se cae a menudo: se prueba el principal y dos espejos, dos veces.
-OVERPASS = ["https://overpass-api.de/api/interpreter", "https://overpass.kumi.systems/api/interpreter",
+# Overpass se cae a menudo: se prueban tres espejos, varias veces. Desde el
+# 2026-12-14 overpass-api.de tiene vetado este equipo y contesta 200 con un
+# JSON de error («permanently banned»): no se le pide nada.
+OVERPASS = ["https://maps.mail.ru/osm/tools/overpass/api/interpreter",
+            "https://overpass.kumi.systems/api/interpreter",
             "https://overpass.private.coffee/api/interpreter"]
 # Overpass contesta 406 a quien no se identifica.
 AGENTE = "COTA-construccion/1.0 (https://github.com/jb-skt/cota)"
@@ -60,18 +63,24 @@ out center tags;"""
 
 
 def consulta_overpass(q):
-    """La respuesta de Overpass a `q`, probando el principal y dos espejos."""
+    """La respuesta de Overpass a `q`, probando los espejos. Una respuesta sin
+    `elements` (un veto, un error en JSON) es un fallo, no una zona vacía."""
+    import time
     ultimo = None
-    for _ in range(2):
+    for vuelta in range(6):
         for url in OVERPASS:
             pet = urllib.request.Request(url, data=urllib.parse.urlencode({"data": q}).encode(),
                                          headers={"User-Agent": AGENTE, "Accept": "application/json"})
             try:
                 with urllib.request.urlopen(pet, timeout=180, context=CTX) as r:
-                    return json.load(r)
+                    doc = json.load(r)
+                if "elements" not in doc:
+                    raise RuntimeError(f"respuesta sin elementos: {str(doc)[:160]}")
+                return doc
             except Exception as e:      # noqa: BLE001 — se prueba el siguiente
                 ultimo = e
                 print(f"  {url}: {e}")
+        time.sleep(15 * (vuelta + 1))
     raise ultimo
 
 

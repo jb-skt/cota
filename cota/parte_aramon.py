@@ -39,6 +39,15 @@ URL = "https://www.aramon.com/formigal-panticosa/partes/parteNieve"
 ZONA = ZoneInfo("Europe/Madrid")
 CITA = "Parte de nieve de Formigal-Panticosa (Aramón)"
 
+# Cerler es también de Aramón y su parte sale en la misma web con la misma
+# forma (visto el 2026-12-14: «Emitido a las 8:09 h del 14 de diciembre de
+# 2026», franja «Live» con Espesor de nieve «25/30»). Misma fuente aprobada
+# (`cota/registro.py → aramon_parte`), otra página.
+PAGINAS = {
+    "formigal-panticosa": (URL, CITA),
+    "cerler": ("https://www.aramon.com/cerler/partes/parteNieve", "Parte de nieve de Cerler (Aramón)"),
+}
+
 # Los mismos umbrales que el sensor de Bonaigua (pipeline/observado.py): por
 # debajo de 10 cm, sin nieve; 30 cm para esquiar es convención de COTA.
 UMBRALES_CM = {"sin_nieve": 10, "esquiable": 30}
@@ -61,7 +70,9 @@ CIFRAS = {
 
 _EMITIDO = re.compile(
     r"Emitido a las (\d{1,2}):(\d{2})\s*h del (\d{1,2}) de ([a-záéíóú]+) de (\d{4})", re.I)
-_TAGS = re.compile(r'class="intro-page__tags".*?<p[^>]*>(.*?)</p>', re.S)
+# El párrafo DENTRO del bloque de etiquetas. Con la estación abierta el bloque
+# va vacío (Cerler, 2026-12-14) y buscar el primer <p> de después daba «22 km».
+_TAGS = re.compile(r'class="intro-page__tags"[^>]*>(?:(?!</div>).)*?<p[^>]*>(.*?)</p>', re.S)
 _CIFRA = re.compile(
     r'class="item-stats__value">(.*?)</p>.*?class="item-stats__label">(.*?)</p>', re.S)
 
@@ -128,22 +139,22 @@ def lee(html: str) -> dict:
             "aviso": aviso, "cifras": cifras, "crudo": crudo}
 
 
-def normaliza(html: str, consultado_en: str) -> dict:
-    """`web/datos/formigal-panticosa/parte.json`."""
+def normaliza(html: str, consultado_en: str, url: str = URL, cita: str = CITA) -> dict:
+    """`web/datos/<estación>/parte.json`."""
     p = lee(html)
     if p["emitido"] is None:
         return fallido("La página no trae la hora de emisión del parte: ha cambiado su forma.",
-                       consultado_en)
-    return {"estado": "ok", "fuente": CITA, "url": URL, "consultado_en": consultado_en, **p}
+                       consultado_en, url, cita)
+    return {"estado": "ok", "fuente": cita, "url": url, "consultado_en": consultado_en, **p}
 
 
-def pendiente(motivo: str) -> dict:
-    return {"estado": "pendiente_autorizacion", "motivo": motivo, "fuente": CITA, "url": URL}
+def pendiente(motivo: str, url: str = URL, cita: str = CITA) -> dict:
+    return {"estado": "pendiente_autorizacion", "motivo": motivo, "fuente": cita, "url": url}
 
 
-def fallido(error: str, consultado_en: str) -> dict:
+def fallido(error: str, consultado_en: str, url: str = URL, cita: str = CITA) -> dict:
     return {"estado": "error", "error": error, "consultado_en": consultado_en,
-            "fuente": CITA, "url": URL}
+            "fuente": cita, "url": url}
 
 
 def _fecha_legible(iso: str) -> str:
@@ -169,7 +180,7 @@ def nieve_suelo(parte: dict, ahora: datetime) -> dict | None:
         return None
     em = parte["emitido"]
     esp = (parte.get("cifras") or {}).get("espesor_cm")
-    base = {"estacion": None, "origen": "parte", "fuente": CITA, "umbrales_cm": UMBRALES_CM,
+    base = {"estacion": None, "origen": "parte", "fuente": parte.get("fuente", CITA), "umbrales_cm": UMBRALES_CM,
             "lecturas": 1, "hasta": em,
             "parte": {"url": parte.get("url", URL), "emitido": em, "abierta": parte.get("abierta"),
                       "rotulo": parte.get("rotulo"), "espesor_cm": esp}}

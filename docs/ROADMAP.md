@@ -152,8 +152,8 @@ sigue, por orden, y lo que espera una decisión.
 6. **Mapa con zoom y desplazamiento** sobre el panorama (requisito de Javier
    del 2026-10-11; el visor 3D de MapLibre se retiró).
 7. **Segunda estación: Formigal-Panticosa.** Se elige antes que Grandvalira
-   porque el MDT05 del IGN la cubre (Andorra necesitaría otro modelo del
-   terreno). Tres fases; la web de Baqueira no se toca en ninguna.
+   porque se creía que el MDT05 del IGN no cubría Andorra (el 2026-12-14 se
+   midió que sí: paso 7 ter). Tres fases; la web de Baqueira no se toca en ninguna.
 
    **Fase 1 · previsión del motor por sector y cota** (2026-10-27, rama
    `formigal-fase1`, sin publicar en `main`):
@@ -296,6 +296,31 @@ sigue, por orden, y lo que espera una decisión.
    - ~~**ICON-EU** (todas las estaciones): el DWD cambió las rutas y la malla.~~
      **Hecho el 2026-12-08** (`docs/MOTOR.md`). Con la malla nueva sale
      +0,38 °C (8-13 dic), como antes; COTA ya no corrige sesgos (§5.16).
+7 ter. **Grandvalira, Cerler y Astún-Candanchú** (2026-12-14, pedidas por
+   Javier: Grandvalira «con todo, hasta con la parte de Travesía»; Cerler y
+   Astún-Candanchú básicas, sin Travesía).
+   - **Relieve.** El MDT05 del IGN cubre Andorra: frente a las 61 cimas de OSM
+     con altitud, mediana −2 m y el 96,7 % a menos de 20 m. Francia sale a 0 y
+     se guarda como sin dato. `construccion/estacion_nueva.py` (genérico) lo
+     comprueba en cada estación y lo deja en `puntos.json`.
+   - **Grandvalira**: 6 sectores (los oficiales de grandvalira.com; Peretol
+     va con Soldeu) × 3 cotas, panorama, previsión de 14 días, plan del día,
+     Modelos, nieve por zona, webcams (sólo enlaces), página propia y
+     Travesía y Planifica (zona `andorra`, `docs/TRAVESIA.md`). Cotas: Encamp
+     1.321–2.089–2.506 m, Canillo 1.538–2.028–2.490, El Tarter
+     1.674–2.133–2.552, Soldeu y Peretol 1.818–2.206–2.552, Grau Roig
+     2.037–2.382–2.625, Pas de la Casa 2.112–2.294–2.602.
+   - **Cerler**: 3 sectores (Cerler; Cogulla y Gallinero; Ampriu y
+     Castanesa), panorama, previsión y página. La nieve acumulada, del parte
+     de Aramón (`docs/PARTE.md`).
+   - **Astún-Candanchú**: una sola estación porque la telecabina
+     Astún-Candanchú las une; 4 sectores (La Tuca, El Tobazo, La Raca,
+     Sarrios y Truchas), panorama, previsión y página. El buscador la
+     encuentra por «Astún» y por «Candanchú».
+   - Falta: permiso de Grandvalira y de Astún/Candanchú para el parte y las
+     cámaras (D-29); plan, Modelos y nieve por zona de Cerler y
+     Astún-Candanchú si se piden; no hay termómetro abierto dentro de ninguna
+     de las tres para verificarlas.
 8. **Pendientes del libro de marca**: proporción cromática. Hecho el
    2026-10-26: escala tipográfica por tokens (`--tipo-h1/h2/label`) e iconos
    del libro en toda la previsión, el panel y «El día» (falta la luna: el
@@ -357,6 +382,7 @@ sigue, por orden, y lo que espera una decisión.
 | D-24 | MeteoAran: archivar su autorización y decidir la cota de nieve | **Autorizada el 2026-11-14** e integrada (Modelos, archivo, medición; `docs/METEOARAN.md`). Falta pegar el texto de su respuesta en `cota/registro.py`. Medido: la cota de nieve de COTA va ~340 m más alta que la suya; la XEMA no decide quién acierta. Revisar la convención (isocero − 200 m) con el invierno |
 | D-27 | ¿Se pide permiso a Cetursa (Sierra Nevada) para el parte, las cámaras y sus termómetros (Veleta, Borreguiles, Pradollano)? | Su aviso legal (leído el 2026-12-07) exige autorización escrita. Mientras tanto la web sólo enlaza. Con permiso: lector del parte, `imagenes: true` en `webcams.js` y Feratel en la página de privacidad |
 | ~~D-28~~ | ~~Clave de AEMET OpenData~~ | **Resuelto el 2026-12-08**: en los secretos de GitHub (`AEMET_API_KEY`). Para usarla en el Mac falta en `.env`. Permite mirar también qué hay en Formigal |
+| D-29 | ¿Se pide permiso a Grandvalira y a Astún/Candanchú para el parte y las cámaras? | Sus avisos legales (leídos el 2026-12-14) no permiten reproducir sin autorización. La web sólo enlaza. Con permiso: lector del parte e `imagenes: true` en `webcams.js` |
 | D-19 | ¿Se pide al SAIH Ebro permiso para leer sus telenivómetros? | Única observación abierta dentro de Formigal-Panticosa (Sarrios N014). El aviso legal de la CHE autoriza reproducir citando el origen, pero es genérico; su JSON no está documentado y la web sirve una cadena de certificados incompleta. Ver `cota/registro.py → saih_ebro` |
 
 ## Riesgos

@@ -32,9 +32,12 @@ test('el dominio es cotameteo.es en todo lo que lo nombra', () => {
 
 test('una página por zona, con su estación fija y sin rastro de Baqueira', () => {
   // Panticosa tuvo página hasta el 2026-12-13; vercel.json la lleva a Formigal.
-  assert.deepEqual(escritas, ['formigal.html', 'sierra-nevada.html']);
+  assert.deepEqual(escritas, ['formigal.html', 'sierra-nevada.html', 'grandvalira.html', 'cerler.html', 'astun-candanchu.html']);
   for (const [f, estacion, zona, nombre] of [['formigal.html', 'formigal-panticosa', 'formigal', 'Formigal'],
-    ['sierra-nevada.html', 'sierra-nevada', 'sierra-nevada', 'Sierra Nevada']]) {
+    ['sierra-nevada.html', 'sierra-nevada', 'sierra-nevada', 'Sierra Nevada'],
+    ['grandvalira.html', 'grandvalira', 'grandvalira', 'Grandvalira'],
+    ['cerler.html', 'cerler', 'cerler', 'Cerler'],
+    ['astun-candanchu.html', 'astun-candanchu', 'astun-candanchu', 'Astún-Candanchú']]) {
     const h = lee(f);
     assert.equal(meta(h, /<title>([^<]+)<\/title>/), `COTA: el tiempo en ${nombre} a 14 días, por sector y cota`);
     assert.equal(meta(h, /<meta name="cota:estacion" content="([^"]+)">/), estacion);
@@ -57,7 +60,7 @@ test('el mapa del sitio lista las páginas públicas y no las de noindex', () =>
   const locs = [...s.matchAll(/<loc>([^<]+)<\/loc>/g)].map(m => m[1]);
   assert.equal(locs[0], `${origen}/`);
   assert.ok(!locs.includes(`${origen}/panticosa.html`));
-  for (const f of ['formigal.html', 'sierra-nevada.html', 'modelos.html', 'plan.html', 'webcams.html', 'travesia.html', 'planifica.html', 'privacidad.html']) {
+  for (const f of ['formigal.html', 'sierra-nevada.html', 'grandvalira.html', 'cerler.html', 'astun-candanchu.html', 'modelos.html', 'plan.html', 'webcams.html', 'travesia.html', 'planifica.html', 'privacidad.html']) {
     assert.ok(locs.includes(`${origen}/${f}`), f);
   }
   for (const f of ['index.html', '404.html']) assert.ok(!locs.includes(`${origen}/${f}`), f);

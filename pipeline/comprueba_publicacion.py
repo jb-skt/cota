@@ -95,8 +95,8 @@ def fallos(ahora: datetime | None = None, estacion: str = PILOTO) -> list[str]:
         if edad > timedelta(hours=36):
             mal.append(f"pasada de {modelo} de hace {edad}")
 
-    # Modelos y nieve por zona: los tienen Baqueira y Sierra Nevada.
-    for f in (("modelos.json", "nieve_zonas.json") if estacion in (PILOTO, "sierra-nevada") else ()):
+    # Modelos y nieve por zona: los tienen Baqueira, Sierra Nevada y Grandvalira.
+    for f in (("modelos.json", "nieve_zonas.json") if estacion in (PILOTO, "sierra-nevada", "grandvalira") else ()):
         try:
             json.loads((ruta_de(estacion).parent / f).read_text())
         except (OSError, ValueError) as e:

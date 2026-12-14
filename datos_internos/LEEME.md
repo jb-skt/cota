@@ -25,6 +25,11 @@ motivo, y exponían interioridades del modelo.
 | `sierra-nevada/puntos.json` | `construccion/estacion_sierra_nevada.py` (remontes de OSM + MDT05 del IGN) | `cota/estaciones.py` |
 | `sierra-nevada/{pistas,remontes,lugares}.geojson`, `bosque.json`, `edificios.json` | `construccion/estacion_sierra_nevada.py` | `construccion/panorama.py`, `relieve_render.py`, `rutas_sol.py`, `solar.py` |
 | `sierra-nevada/solar_zonas.json` | `construccion/solar.py --exportar` | `pipeline/nieve.py` |
+| `{grandvalira,cerler,astun-candanchu}/osm_*_raw.json` | `construccion/osm_estacion.py` (Overpass, 2026-12-13/14, sin metadatos de editores) | `construccion/estacion_nueva.py` |
+| `{grandvalira,cerler,astun-candanchu}/puntos.json` | `construccion/estacion_nueva.py` (remontes de OSM + MDT05 del IGN, con la comprobación del relieve frente a las cimas de OSM) | `cota/estaciones.py` |
+| `{grandvalira,cerler,astun-candanchu}/{pistas,remontes,lugares}.geojson`, `bosque.json`, `edificios.json` | `construccion/estacion_nueva.py` | `construccion/panorama.py`, `relieve_render.py`, `rutas_sol.py`, `solar.py` |
+| `grandvalira/solar_zonas.json` | `construccion/solar.py --exportar` | `pipeline/nieve.py` |
+| `andorra/travesia_*.json` | `COTA_TRAVESIA=andorra` (`construccion/travesia_osm.py`, `travesia_c2c.py`, `travesia_refugios.py`) | `construccion/travesia.py`, `travesia_grafo.py` |
 | `cruce_parte.json` | a mano (2026-10-27): excepciones del cruce entre el parte de Baqueira y OSM; sólo nombres, ningún estado | `cota/parte.py → cruza_grupo` (vía `pipeline/parte.py`) |
 
 **Se versionan a propósito.** `bosque.json` y `edificios.json` salen de
