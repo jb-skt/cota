@@ -115,6 +115,33 @@ const ESTACION_PLAN = {
       { id: 'astun', etq: 'Astún', remonte: 'Telesilla Pastores', sector: 'raca' },
     ],
   },
+  // Formigal (2026-12-14). Entradas: los aparcamientos de OSM de Sextas, de
+  // Sarrios (El Cantal), de Anayet y del Portalet, con el remonte de al lado.
+  'formigal-panticosa': {
+    // Aramón aplazó la apertura el 3 de diciembre «hasta que la situación
+    // permita garantizar una apertura en condiciones», sin fecha.
+    temporada: { abre: null, cierra: null, visto: '2026-12-14', fuente: 'el aviso de Aramón del 3 de diciembre' },
+    nombres: { sextas: 'Sextas y Tres Hombres', izas: 'Izas-Sarrios', anayet: 'Anayet', portalet: 'Portalet' },
+    entradas: [
+      { id: 'sextas', etq: 'Sextas', remonte: 'Sallent', sector: 'sextas' },
+      { id: 'sarrios', etq: 'Sarrios (El Cantal)', remonte: 'Collado', sector: 'izas' },
+      { id: 'anayet', etq: 'Anayet', remonte: 'Anayet', sector: 'anayet' },
+      { id: 'portalet', etq: 'Portalet', remonte: 'Espelunciecha', sector: 'portalet' },
+    ],
+  },
+  // Cerler (2026-12-14). Entradas: el aparcamiento de El Molino, en el
+  // pueblo, y el de Ampriu, con el telesilla de al lado.
+  cerler: {
+    // Abierta el 3 de diciembre según el aviso de Aramón de ese día («mantiene
+    // su apertura»); el día exacto en que abrió no se leyó. Sin cierre
+    // anunciado. Su parte (Aramón, aprobado) manda sobre estas fechas.
+    temporada: { abre: '2026-12-03', cierra: null, visto: '2026-12-14', fuente: 'el aviso de Aramón del 3 de diciembre' },
+    nombres: { cerler: 'Cerler', gallinero: 'Cogulla y Gallinero', ampriu: 'Ampriu y Castanesa' },
+    entradas: [
+      { id: 'molino', etq: 'Cerler, El Molino', remonte: 'Telesilla El Molino', sector: 'cerler' },
+      { id: 'ampriu', etq: 'Ampriu', remonte: 'Telesilla Ampriu', sector: 'ampriu' },
+    ],
+  },
 };
 export let ORDEN, ENTRADAS;
 
@@ -122,6 +149,24 @@ export let ORDEN, ENTRADAS;
 const fechaLarga = (f, conDia = true) => new Intl.DateTimeFormat('es-ES',
   { ...(conDia && { weekday: 'long' }), day: 'numeric', month: 'long', timeZone: 'UTC' })
   .format(new Date(`${f}T12:00:00Z`)).replace(',', '');
+
+/** Lo que dice el parte de la estación (el de Aramón, y los que se activen
+ *  con su autorización: pipeline/partes_estacion.py) para ese día: `cerrada`
+ *  con la frase, `abierta` si funciona algún remonte, o null si el parte no
+ *  es de ese día o no lo dice. Vale para su día y, si se emitió por la
+ *  tarde, para el siguiente. */
+export function estadoPorParte(ep, fecha) {
+  if (!ep || ep.estado !== 'ok' || !ep.emitido) return null;
+  const dia = ep.emitido.slice(0, 10);
+  const manana = new Date(`${dia}T12:00:00Z`);
+  manana.setUTCDate(manana.getUTCDate() + 1);
+  const vale = fecha === dia || (fecha === manana.toISOString().slice(0, 10) && +ep.emitido.slice(11, 13) >= 14);
+  if (!vale) return null;
+  if (ep.abierta === false) {
+    return { cerrada: `Según el parte de la estación del ${fechaLarga(dia, false)} a las ${ep.emitido.slice(11, 16)}, está cerrada. El plan del día saldrá cuando abra.` };
+  }
+  return (ep.cifras?.remontes || 0) > 0 ? { abierta: true } : null;
+}
 
 /** ¿Está cerrada la estación ese día según las fechas que ha anunciado? La
  *  frase que lo explica, o null si ese día abre. */
@@ -1478,7 +1523,9 @@ export function pintaRuta(cont, doc, pano, sol, normaliza, op) {
   const cerrada = !!pt?.estacionCerrada;
   // Fuera de las fechas anunciadas, cerrada; salvo que el parte de ese día
   // diga que funciona.
-  const temporada = pt && !cerrada ? null : cerradaPorTemporada(fecha);
+  // Y el parte de la estación del día, si lo hay, manda sobre las fechas.
+  const porParte = estadoPorParte(op.estadoParte, fecha);
+  const temporada = (pt && !cerrada) || porParte?.abierta ? null : (porParte?.cerrada || cerradaPorTemporada(fecha));
   const esperando = !!temporada || cerrada || suelo.estado === 'sin_nieve' || suelo.estado === 'poca';
   const x = extras(op, fecha);
   // El Plan C (itinerarios) es sólo del avanzado que no evita las negras.
@@ -1606,12 +1653,15 @@ export function pintaRuta(cont, doc, pano, sol, normaliza, op) {
             `<label class="rt-check"><input type="checkbox" data-zona="${id}"${x.zonas.includes(id) ? ' checked' : ''}> ${nombre(id)}</label>`).join('')}</fieldset>
         </div><small class="rt-ayuda" id="rtPisadasAyuda">${esc(pt?.pisado && !cerrada
           ? `Pistas pisadas según ${pt.demo ? 'el parte de demostración' : `el parte de Baqueira de las ${pt.hora}`}.${op.soloPisadas == null && op.nivel === 'debutante' ? ' Para principiantes va marcado de entrada.' : ''}`
-          : `Qué pistas están pisadas lo dice el parte de la estación${op.parte ? ' de ese día' : ', que COTA aún no lee'}: sin él, el plan no puede elegirlas.`)}</small>`)}
+          : op.estadoParte?.estado === 'ok'
+            // Aramón: COTA lee su parte, pero no dice pista a pista qué está pisado.
+            ? 'Qué pistas están pisadas no lo dice el parte de la estación: el plan no puede elegirlas.'
+            : `Qué pistas están pisadas lo dice el parte de la estación${op.parte ? ' de ese día' : ', que COTA aún no lee'}: sin él, el plan no puede elegirlas.`)}</small>`)}
       </div>
     </section>
     <header class="mu-cap rt-res">
       <p class="mu-cap__kick">${esperando
-        ? (temporada ? '<span class="mu-natur mu-natur--obs">Calendario</span> Sin plan por ahora'
+        ? (temporada ? `<span class="mu-natur mu-natur--obs">${porParte?.cerrada ? 'Parte' : 'Calendario'}</span> Sin plan por ahora`
           : cerrada ? `<span class="mu-natur mu-natur--obs">${pt.demo ? 'Demo' : 'Parte'}</span> Sin plan por ahora`
           : '<span class="mu-natur mu-natur--obs">Observado</span> Sin plan por ahora')
         : '<span class="mu-natur mu-natur--est">Estimado</span> Propuesta COTA'}</p>
@@ -1758,7 +1808,8 @@ export function pintaRuta(cont, doc, pano, sol, normaliza, op) {
   if (esperando) {
     // El primer día de la previsión con la estación abierta y nieve
     // suficiente, si lo hay.
-    const conNieve = dias.find(d => d.fecha > fecha && !cerradaPorTemporada(d.fecha) && sueloDe(d.fecha).estado === 'hay');
+    const conNieve = dias.find(d => d.fecha > fecha && !estadoPorParte(op.estadoParte, d.fecha)?.cerrada
+      && (estadoPorParte(op.estadoParte, d.fecha)?.abierta || !cerradaPorTemporada(d.fecha)) && sueloDe(d.fecha).estado === 'hay');
     cont.classList.remove('rt-calculando');
     cont.innerHTML = `${cabecera}
       <div role="tabpanel" id="ruta-panel" aria-labelledby="ruta-dia-${fecha}" class="rt-espera">

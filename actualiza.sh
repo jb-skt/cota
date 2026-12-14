@@ -68,10 +68,14 @@ formigal=web/datos/formigal-panticosa/prevision.json
 # Su nieve acumulada sale del parte de la estación (pipeline/parte_aramon.py),
 # que va antes. Mientras la fuente esté pendiente no pide nada.
 "$PY" -m pipeline.parte_aramon || echo "::warning::El parte de Formigal-Panticosa no se ha podido actualizar."
+# Completa desde el 2026-12-14: también Modelos y la nieve por zona.
+fp=web/datos/formigal-panticosa
 if ! { "$PY" -m pipeline.export_prevision --estacion formigal-panticosa \
+       && "$PY" -m pipeline.export_modelos --estacion formigal-panticosa \
+       && "$PY" -m pipeline.nieve --exportar --estacion formigal-panticosa \
        && "$PY" -m pipeline.comprueba_publicacion --estacion formigal-panticosa; }; then
   echo "::warning::La previsión de Formigal-Panticosa ha fallado en esta actualización."
-  rm -f "$formigal"
+  rm -f "$formigal" "$fp/modelos.json" "$fp/nieve_zonas.json"
 fi
 
 # Tercera estación (Sierra Nevada): como Formigal, y además Modelos y la nieve
@@ -106,16 +110,22 @@ if ! { "$PY" -m pipeline.export_prevision --estacion astun-candanchu \
   rm -f "$ac/prevision.json" "$ac/modelos.json" "$ac/nieve_zonas.json"
 fi
 
-# Cerler (2026-12-14): sólo la previsión. Su nieve acumulada sale de su
-# parte, que publica Aramón como el de Formigal.
+# Cerler (completa desde el 2026-12-14): como Formigal. Su nieve acumulada
+# sale de su parte, que publica Aramón.
 "$PY" -m pipeline.parte_aramon --estacion cerler || echo "::warning::El parte de Cerler no se ha podido actualizar."
-for est in cerler; do
-  if ! { "$PY" -m pipeline.export_prevision --estacion "$est" \
-         && "$PY" -m pipeline.comprueba_publicacion --estacion "$est"; }; then
-    echo "::warning::La previsión de $est ha fallado en esta actualización."
-    rm -f "web/datos/$est/prevision.json"
-  fi
-done
+ce=web/datos/cerler
+if ! { "$PY" -m pipeline.export_prevision --estacion cerler \
+       && "$PY" -m pipeline.export_modelos --estacion cerler \
+       && "$PY" -m pipeline.nieve --exportar --estacion cerler \
+       && "$PY" -m pipeline.comprueba_publicacion --estacion cerler; }; then
+  echo "::warning::La previsión de Cerler ha fallado en esta actualización."
+  rm -f "$ce/prevision.json" "$ce/modelos.json" "$ce/nieve_zonas.json"
+fi
+
+# Partes de las demás estaciones (pipeline/partes_estacion.py). Cada lector
+# está escrito y probado, pero con candado: mientras su fuente siga
+# PENDIENTE en cota/registro.py no pide nada.
+"$PY" -m pipeline.partes_estacion || echo "::warning::Los partes de estación no se han podido actualizar."
 
 # Una página por estación para el buscador (formigal.html, sierra-nevada.html)
 # y el mapa del sitio, sacados de index.html (pipeline/paginas_estacion.mjs).

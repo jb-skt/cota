@@ -202,7 +202,8 @@ ESTACIONES = {
         # Sale de Benasque (~1.140 m), donde no se esquía: no da cota.
         "sin_cota": {1503685096},
         "fuera": {},
-        "lugares": (),
+        # Para la nieve por zona: las cimas de cada lado del dominio.
+        "lugares": ("Punta Gallinero", "La Cogulla", "Tuca de Baciver", "Pico Sarllé"),
     },
     # ── Astún-Candanchú ────────────────────────────────────────────────────
     "astun-candanchu": {

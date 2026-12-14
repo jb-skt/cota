@@ -23,7 +23,7 @@ MIN_HORAS = 36          # la web enseña hoy y mañana como mínimo
 MIN_MIEMBROS = 2        # un consenso de un solo modelo no es un consenso
 PILOTO = "baqueira-beret"
 # Las que publican también modelos.json y nieve_zonas.json (actualiza.sh).
-COMPLETAS = (PILOTO, "sierra-nevada", "grandvalira", "astun-candanchu")
+COMPLETAS = (PILOTO, "sierra-nevada", "grandvalira", "astun-candanchu", "formigal-panticosa", "cerler")
 
 
 def ruta_de(estacion: str = PILOTO) -> Path:

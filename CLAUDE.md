@@ -213,8 +213,9 @@ meteorológico), `docs/PARTE.md` (el parte de Baqueira, preparado y sin conectar
   del día, Modelos, nieve por zona y página de webcams. Qué secciones tiene
   cada estación: `datos.js → ESTACIONES[…].tiene` (sustituye a `completa`); el
   menú (`estacion.js → menuDeEstacion`) esconde el resto. El plan es por
-  estación (`ruta.js → ESTACION_PLAN, usaEstacion`). Sin Travesía (la hay
-  en la Val d'Aran, el Valle de Tena y Andorra). Termómetros para verificarla: AEMET 5516D (2.856 m) y 5511
+  estación (`ruta.js → ESTACION_PLAN, usaEstacion`). Travesía desde el
+  2026-12-14 (`COTA_TRAVESIA=nevada`), **sin boletín de aludes oficial**: AEMET
+  no lo emite para Sierra Nevada y la página lo dice (`boletin: 'ninguno'`). Termómetros para verificarla: AEMET 5516D (2.856 m) y 5511
   (3.092 m): `cota/aemet.py` (lector), `pipeline/aemet.py` (archivo en
   `verificacion/aemet/`) y `medicion/verificacion_aemet.py` (acierto, aparte
   del Pirineo). Sin `AEMET_API_KEY` sólo se archiva lo previsto. El parte y las
@@ -226,10 +227,14 @@ meteorológico), `docs/PARTE.md` (el parte de Baqueira, preparado y sin conectar
   `construccion/estacion_nueva.py` (genérico: sectores remonte a remonte,
   cotas en el MDT05, que cubre Andorra; comprueba el relieve frente a las
   cimas de OSM). Grandvalira lo tiene todo, Travesía incluida
-  (`COTA_TRAVESIA=andorra`, boletín de aludes de meteo.ad sólo enlazado);
-  Cerler, sólo previsión y página (`tiene: []`). La nieve
-  de Cerler sale del parte de Aramón (`pipeline.parte_aramon --estacion
-  cerler`). **Astún-Candanchú, completa desde el 2026-12-14** (lo pidió
+  (`COTA_TRAVESIA=andorra`, boletín de aludes de meteo.ad sólo enlazado).
+  **Formigal y Cerler, completas desde el 2026-12-14** («completalas»): nieve
+  por zona, Modelos, plan (Formigal: Sextas, Sarrios, Anayet y Portalet;
+  Cerler: El Molino y Ampriu), webcams de Aramón enlazadas y, en Cerler,
+  Travesía del Valle de Benasque (`COTA_TRAVESIA=benasque`). La nieve de las
+  dos sale del parte de Aramón (`pipeline.parte_aramon [--estacion cerler]`),
+  y ese parte manda sobre las fechas en el plan (`parteSimple: true`,
+  `ruta.js → estadoPorParte`). **Astún-Candanchú, completa desde el 2026-12-14** (lo pidió
   Javier): nieve por zona, Modelos, plan del día (tres entradas; el plan no
   cambia de estación porque ningún remonte las une: la telecabina de OSM
   está sólo proyectada y queda fuera), webcams de las dos enlazadas y
@@ -237,7 +242,15 @@ meteorológico), `docs/PARTE.md` (el parte de Baqueira, preparado y sin conectar
 - **Toda estación nueva entra completa** (Javier, 2026-12-14: «que sea
   siempre la versión completa al máximo detalle»; «el que más completo está
   es BAQUEIRA»): se sigue `docs/NUEVA_ESTACION.md` entera. Lo que no se pueda
-  (permiso, sensor) se enlaza, se registra como pendiente y se dice. overpass-api.de tiene vetado este equipo: las descargas van por
+  (permiso, sensor) se enlaza, se registra como pendiente y se dice.
+- **Partes con candado** (2026-12-14, Javier: «escribe algún código que te
+  permita leer automáticamente el parte de la estación»): lectores escritos y
+  probados para Grandvalira y Candanchú (`cota/partes_estacion.py`,
+  `pipeline/partes_estacion.py`, en `actualiza.sh`) que no piden nada
+  mientras su fuente siga PENDIENTE. Astún y Sierra Nevada no tienen página
+  que se pueda leer sin permiso (widget con clave; API vetada en robots.txt).
+  Cartas sin enviar y qué activar el día del sí: `docs/AUTORIZACIONES.md`.
+- overpass-api.de tiene vetado este equipo: las descargas van por
   espejos (`travesia_refugios.OVERPASS`, que usa también `osm_estacion`).
 - **Baqueira 2026-27**: los cambios de pistas y el Mirador nuevo van en
   `datos_internos/baqueira_2026_27.json`, encima de OSM
@@ -613,7 +626,9 @@ meteorológico), `docs/PARTE.md` (el parte de Baqueira, preparado y sin conectar
   4 abr (baqueira.es da 403: la fecha, de Nevasport); Sierra Nevada sin fecha
   para esquiar (cierre 25 abr); Grandvalira 4 dic – 4 abr (grandvalira.com);
   Astún-Candanchú abrió el 4 dic y cerró el 11 a la espera de nieve, sin
-  fecha de reapertura ni de cierre (`pausa`, astuncandanchu.com).
+  fecha de reapertura ni de cierre (`pausa`, astuncandanchu.com); Formigal
+  aplazó la apertura el 3 dic sin fecha (aviso de Aramón); Cerler abierta (su
+  parte del 14 dic: 10 remontes).
   Grandvalira abrió por sectores: sin parte, el plan supone abierto todo.
 - **Formigal: la nieve acumulada sale del parte de la estación** (2026-11-28,
   `docs/PARTE.md` → «Formigal-Panticosa»): sin sensor abierto, decir «sin

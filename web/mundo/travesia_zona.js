@@ -20,6 +20,8 @@ const A = (url, texto) => `<a href="${url}" target="_blank" rel="noopener">${tex
 const AEMET = 'https://www.aemet.es/es/eltiempo/prediccion/montana/boletin_peligro_aludes';
 const METEO_AD = 'https://www.meteo.ad/es/estadonieve/general';
 
+const AEMET_NEVADA = 'https://www.aemet.es/es/eltiempo/prediccion/montana?w=&p=nev1';
+
 export const BOLETINES = {
   icgc: {
     directo: true,
@@ -40,6 +42,16 @@ export const BOLETINES = {
     enlace: A(METEO_AD, 'meteo.ad'),
     aviso: `${A(METEO_AD, 'Servei Meteorològic d’Andorra')} (Andorra)`,
     pie: 'Boletín de aludes: Servei Meteorològic d’Andorra, enlazado (COTA no lo lee).',
+  },
+  // Sierra Nevada (2026-12-14): no hay boletín de aludes oficial. AEMET sólo
+  // los publica para el Pirineo, Guadarrama, Picos de Europa y el Cordel.
+  // Se dice, y se enlaza su predicción de montaña, que sí la hay.
+  ninguno: {
+    directo: false,
+    enlace: A(AEMET_NEVADA, 'la predicción de montaña de AEMET'),
+    frase: `no se publica ninguno oficial para Sierra Nevada. Sin boletín no hay grado: no significa peligro bajo. Antes de salir, mira al menos ${A(AEMET_NEVADA, 'la predicción de montaña de AEMET')}.`,
+    aviso: `no se publica ninguno para Sierra Nevada (AEMET sólo los emite para el Pirineo, Guadarrama, Picos de Europa y el Cordel). Mira al menos ${A(AEMET_NEVADA, 'la predicción de montaña de AEMET')}`,
+    pie: 'Boletín de aludes: no se publica ninguno oficial para Sierra Nevada.',
   },
 };
 

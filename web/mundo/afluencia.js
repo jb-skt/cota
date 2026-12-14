@@ -34,14 +34,20 @@ const DE_ACCESO = new Set(['TC Baqueira I', 'TC Baqueira II', 'TSD Bosque', 'TSD
   'TSD6 Pic Blanc', 'TSD6 Font Negre', 'TSD4 Pas de la Casa', 'TC10 Els Pioners',
   // Astún-Candanchú: lo que sale de los aparcamientos de cada una.
   'Pista Grande I', 'Pista Grande II', 'Tobazo', 'Alto Aragón', 'Reina Sofía',
-  'Telesilla Pastores', 'Telesilla Truchas', 'Telesilla Cima Raca']);
+  'Telesilla Pastores', 'Telesilla Truchas', 'Telesilla Cima Raca',
+  // Formigal: Sextas, El Cantal (Sarrios), Anayet y el Portalet.
+  'Sallent', 'Furco', 'Collado', 'Lanuza', 'Sarrios', 'Anayet', 'Garmet', 'Espelunciecha',
+  // Cerler: la telecabina de Benasque, El Molino en el pueblo y Ampriu.
+  'Telecabina Benasque - Cerler', 'Telesilla El Molino', 'Telesilla Ampriu', 'Telesilla Basibé']);
 // El núcleo de Baqueira 1800, donde coinciden los que suben de 1500 y los de
 // Orri, y el de Borreguiles, donde dejan las dos telecabinas.
 const NUCLEO = new Set(['TSD Mirador', 'TSD Pla de Baqueira', 'TSD Era Cabana', 'TSD Jorge Jordana',
   'Telesilla Veleta', 'Telesilla Emile Allais', 'Telesilla Borreguiles I',
   // Grandvalira: Espiolets (Soldeu) y la base de Grau Roig, donde se cruzan los
   // dos lados del dominio.
-  'TSD6 Tosa Espiolets', 'TSD6 Solana', 'TSD4 Cubil', 'TSD Coma Blanca']);
+  'TSD6 Tosa Espiolets', 'TSD6 Solana', 'TSD4 Cubil', 'TSD Coma Blanca',
+  // Cerler: Cota 2.000, donde salen el Cogulla y el Sarrau.
+  'Telesilla Cogulla', 'Telesilla Sarrau']);
 
 /**
  * Minutos de cola en un remonte.

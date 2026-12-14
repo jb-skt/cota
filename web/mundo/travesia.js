@@ -463,7 +463,7 @@ function montaBuscador() {
     if (li) elige(opciones[li.dataset.k]);
   });
   $('nCimas').textContent = `${st.tr.cimas.length} cimas con itinerario conocido, ${st.tr.itinerarios.length} itinerarios`
-    + (st.salidas.length ? ` y ${st.salidas.length} salidas` : '');
+    + (st.salidas.length ? ` y ${st.salidas.length} ${st.salidas.length === 1 ? 'salida' : 'salidas'}` : '');
 }
 
 /** El nombre de lo elegido, en el campo (salvo si se está escribiendo). */
@@ -529,6 +529,7 @@ async function pideBoletin() {
 
 function boletinHtml(zona) {
   const enlace = Z.bol.enlace;
+  if (Z.bol.frase) return `<div class="tr-bpa"><b>Boletín de aludes:</b> ${Z.bol.frase}</div>`;
   if (!Z.bol.directo) {
     return `<div class="tr-bpa"><b>Boletín de aludes:</b> COTA no lee todavía ${Z.bol.quien}.
       Consúltalo antes de salir en ${enlace}. Sin leerlo no hay grado: no significa peligro bajo.</div>`;

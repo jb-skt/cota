@@ -36,20 +36,29 @@ código sirve de ejemplo para cada paso.
 | Página propia, buscador y sitemap | `index.html` | paso 12 | siempre se puede |
 | Verificación de la previsión | termómetros de la XEMA (`puntos_verificacion`) | paso 7 | se dice que no está verificada allí |
 
-Estado el 2026-12-14 (✔ hecho, ↗ sólo enlazado, ✘ no hay):
+Estado el 2026-12-14 (✔ hecho, ↗ sólo enlazado, ✘ no hay; «candado»: lector
+escrito y probado que no pide nada hasta que la estación lo autorice,
+docs/AUTORIZACIONES.md):
 
 | | Baqueira | Sierra Nevada | Grandvalira | Astún-Candanchú | Formigal | Cerler |
 |---|---|---|---|---|---|---|
 | Previsión y panorama | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |
 | Observado y nieve medida | ✔ XEMA | ✘ (AEMET sólo verifica) | ✘ | ✘ | parte de Aramón | parte de Aramón |
-| Parte oficial | preparado, sin permiso | ↗ | ↗ | ↗ | nieve sí | nieve sí |
-| Nieve por zona y Modelos | ✔ | ✔ | ✔ | ✔ | ✘ | ✘ |
-| Plan del día y fechas | ✔ | ✔ | ✔ | ✔ | ✘ | ✘ |
-| Webcams | ✔ con imagen | ↗ | ↗ | ↗ | ✘ | ✘ |
-| Travesía y Planifica | ✔ boletín leído | ✘ | ✔ boletín ↗ | ✔ boletín ↗ | ✔ boletín ↗ | ✘ |
+| Parte oficial | candado | ↗ (sin lector: robots.txt) | candado | Candanchú: candado; Astún ↗ | ✔ leído | ✔ leído |
+| Nieve por zona y Modelos | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |
+| Plan del día y fechas | ✔ | ✔ | ✔ | ✔ | ✔ (manda el parte) | ✔ (manda el parte) |
+| Webcams | ✔ con imagen | ↗ | ↗ | ↗ | ↗ | ↗ |
+| Travesía y Planifica | ✔ boletín leído | ✔ sin boletín oficial | ✔ boletín ↗ | ✔ boletín ↗ | ✔ boletín ↗ | ✔ boletín ↗ |
 
-Formigal y Cerler se quedaron a medias por decisión de Javier («solo
-básico»). Para completarlas basta con seguir esta receta desde el paso 7.
+Las seis completas desde el 2026-12-14 (Javier: «completalas»). Lo que
+queda depende de otros: los permisos de partes y webcams
+(docs/AUTORIZACIONES.md) y un sensor de nieve abierto dentro de cada
+estación, que sólo tiene Baqueira.
+
+El parte de la estación, cuando se lee (Aramón; los demás con permiso),
+manda sobre las fechas de temporada en el plan del día: si dice cerrada no
+hay plan; si funciona algún remonte, sí (`ruta.js → estadoPorParte`, con
+`parteSimple: true` en `datos.js`).
 
 ---
 

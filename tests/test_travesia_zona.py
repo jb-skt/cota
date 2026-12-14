@@ -55,6 +55,22 @@ class Zonas(unittest.TestCase):
             for clave in ("mosaico", "osm", "c2c", "c2c_crudo", "refugios_crudo", "web"):
                 self.assertNotEqual(a[clave], TZ.ZONAS[otra][clave], (otra, clave))
 
+    def test_benasque_y_nevada_escriben_en_su_estacion(self):
+        for zona, est, bol in (("benasque", "cerler", "aemet"), ("nevada", "sierra-nevada", "ninguno")):
+            z = TZ.ZONAS[zona]
+            self.assertEqual(z["web"], TZ.RAIZ / "web" / "datos" / est / "travesia")
+            self.assertEqual(z["prevision"].parent.name, est)
+            self.assertEqual(z["boletin"], bol)
+            for otra in TZ.ZONAS:
+                if otra == zona:
+                    continue
+                for clave in ("mosaico", "osm", "c2c", "c2c_crudo", "refugios_crudo", "web"):
+                    self.assertNotEqual(z[clave], TZ.ZONAS[otra][clave], (zona, otra, clave))
+
+    def test_los_boletines_son_de_la_lista(self):
+        for nombre, z in TZ.ZONAS.items():
+            self.assertIn(z["boletin"], ("icgc", "aemet", "andorra", "ninguno"), nombre)
+
     def test_las_cajas_caen_dentro_del_relieve(self):
         for nombre, z in TZ.ZONAS.items():
             lat0, lat1, lon0, lon1 = z["dem"]

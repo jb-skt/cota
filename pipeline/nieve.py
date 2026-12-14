@@ -631,13 +631,18 @@ def exportar(estacion: str = PILOTO):
     from cota.consenso import fase as fase_en
     from construccion import solar as S
 
-    internos, datos = ((RAIZ / "datos_internos", DIR_DATOS) if estacion == PILOTO else
-                       (RAIZ / "datos_internos" / estacion, DIR_DATOS / estacion))
-    solar = json.loads((internos / "solar_zonas.json").read_text())
+    from construccion.escenario import todos
+    # El sol y el panorama son del escenario de la estación (en Formigal, el
+    # de su zona: datos_internos/formigal-panticosa/formigal y
+    # web/datos/formigal-panticosa/formigal); la previsión y la salida, de la
+    # estación.
+    esc = next(e for e in todos().values() if e.estacion == estacion)
+    datos = DIR_DATOS if estacion == PILOTO else DIR_DATOS / estacion
+    solar = json.loads((esc.internos / "solar_zonas.json").read_text())
     # La previsión sale del motor COTA (export_prevision.py), la misma que
     # pinta la app.
     prev = json.loads((datos / "prevision.json").read_text())
-    pano = json.loads((datos / "panorama.json").read_text())
+    pano = json.loads((esc.salida / "panorama.json").read_text())
     sector_de = {l["nombre"]: l["sector"] for l in pano.get("lugares", [])}
 
     def cotas_de(z):

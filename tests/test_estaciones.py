@@ -212,6 +212,9 @@ class ComprobacionPorEstacion(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d:
             (Path(d) / "formigal-panticosa").mkdir()
             (Path(d) / "formigal-panticosa" / "prevision.json").write_text(self.doc(sectores))
+            # Formigal es completa desde el 2026-12-14: también Modelos y nieve.
+            for f in ("modelos.json", "nieve_zonas.json"):
+                (Path(d) / "formigal-panticosa" / f).write_text("{}")
             original, C.DATOS = C.DATOS, Path(d)
             try:
                 return C.fallos(datetime(2026, 10, 15, 17, 10, tzinfo=timezone.utc),

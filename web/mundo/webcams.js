@@ -139,6 +139,26 @@ const CAMARAS_ASTUN_CANDANCHU = [
   { sector: 'sarrios', nombre: 'Astún: Canal Roya', url: null },
 ];
 
+/** Formigal-Panticosa y Cerler (Aramón): las cámaras de sus páginas
+ *  (2026-12-14), con el nombre de Aramón, en los sectores de COTA por el
+ *  remonte o el lugar que nombran (OSM). Petrosos y Sabocos son remontes de
+ *  Panticosa. La web de Aramón no publica condiciones para sus cámaras y
+ *  nadie se las ha pedido: se enlazan, sin imagen, hasta tener permiso. */
+const CAMARAS_FORMIGAL = [
+  { sector: 'izas', nombre: 'Cantal', url: null },
+  { sector: 'anayet', nombre: 'Anayet', url: null },
+  { sector: 'anayet', nombre: 'Garmet', url: null },
+  { sector: 'panticosa', nombre: 'Petrosos', url: null },
+  { sector: 'panticosa', nombre: 'Sabocos', url: null },
+];
+const CAMARAS_CERLER = [
+  { sector: 'gallinero', nombre: 'Cota 2.000', url: null },
+  { sector: 'ampriu', nombre: 'Ampriu', url: null },
+  { sector: 'ampriu', nombre: 'Castanesa', url: null },
+];
+// Lo que dice la lista cuando no hay imágenes porque aún no se han pedido.
+const SIN_PEDIR = 'COTA no enseña aquí las imágenes: aún no tiene permiso de Aramón para usarlas.';
+
 const ESTACIONES_WC = {
   'baqueira-beret': { imagenes: true, sectores: SECTORES_BAQUEIRA, camaras: CAMARAS_BAQUEIRA },
   'sierra-nevada': {
@@ -162,6 +182,18 @@ const ESTACIONES_WC = {
     sectores: [{ id: 'tuca', nombre: 'Candanchú La Tuca' }, { id: 'tobazo', nombre: 'Candanchú El Tobazo' },
                { id: 'raca', nombre: 'Astún La Raca' }, { id: 'sarrios', nombre: 'Astún Sarrios y Truchas' }],
     camaras: CAMARAS_ASTUN_CANDANCHU,
+  },
+  'formigal-panticosa': {
+    imagenes: false, motivo: SIN_PEDIR, nombre: 'Formigal-Panticosa',
+    pagina: 'https://www.aramon.com/formigal-panticosa/webcam-formigal-panticosa.html',
+    sectores: [{ id: 'sextas', nombre: 'Sextas y Tres Hombres' }, { id: 'izas', nombre: 'Izas-Sarrios' },
+               { id: 'anayet', nombre: 'Anayet' }, { id: 'portalet', nombre: 'Portalet' }, { id: 'panticosa', nombre: 'Panticosa' }],
+    camaras: CAMARAS_FORMIGAL,
+  },
+  cerler: {
+    imagenes: false, motivo: SIN_PEDIR, nombre: 'Cerler', pagina: 'https://www.aramon.com/cerler/webcam-cerler.html',
+    sectores: [{ id: 'cerler', nombre: 'Cerler' }, { id: 'gallinero', nombre: 'Cogulla y Gallinero' }, { id: 'ampriu', nombre: 'Ampriu y Castanesa' }],
+    camaras: CAMARAS_CERLER,
   },
 };
 // Las páginas de la estación: una, o una por estación cuando son dos.
@@ -324,7 +356,8 @@ function cierra() {
 /** Sin permiso para las imágenes: qué cámaras hay y dónde verlas. */
 function pintaLista() {
   const pags = PAGINAS();
-  $('wcLista').innerHTML = `<p class="wc-permiso">COTA no enseña aquí las imágenes: ${EST.quien || `${EST.nombre} pide`} autorización ${EST.permiso || 'escrita'} para usarlas. Se ven en directo en ${pags.length > 1 ? 'sus páginas' : 'su página'}.
+  const porque = EST.motivo || `COTA no enseña aquí las imágenes: ${EST.quien || `${EST.nombre} pide`} autorización ${EST.permiso || 'escrita'} para usarlas.`;
+  $('wcLista').innerHTML = `<p class="wc-permiso">${porque} Se ven en directo en ${pags.length > 1 ? 'sus páginas' : 'su página'}.
       ${pags.map(p => `<a class="wc-boton" href="${p.url}" target="_blank" rel="noopener">Ver las webcams de ${p.nombre}</a>`).join(' ')}</p>
     <div class="wc-nombres">${SECTORES.filter(s => CAMARAS.some(c => c.sector === s.id)).map(s => `<section id="${s.id}" aria-labelledby="wc-t-${s.id}">
       <h2 class="wc-sector__tit" id="wc-t-${s.id}">${s.nombre}</h2>

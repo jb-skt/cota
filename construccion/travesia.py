@@ -586,9 +586,11 @@ def main():
                     "Cimas e itinerarios: OpenStreetMap (ODbL)",
                     "Cimas sin pico en OSM y reseñas: camptocamp.org (CC BY-SA)",
                     "Itinerarios: camptocamp.org (CC BY-SA); lo derivado de ellos, con la misma licencia",
-                    "Zonas y boletín de aludes: ICGC (consulta en directo; licencia de la capa por confirmar)"
-                    if Z["boletin"] == "icgc" else
-                    "Boletín de aludes: AEMET, Pirineo aragonés (enlazado; COTA no lo lee)"],
+                    {"icgc": "Zonas y boletín de aludes: ICGC (consulta en directo; licencia de la capa por confirmar)",
+                     "aemet": "Boletín de aludes: AEMET, Pirineo aragonés (enlazado; COTA no lo lee)",
+                     # Hasta el 2026-12-14 Andorra salía como «AEMET»: era falso.
+                     "andorra": "Boletín de aludes: Servei Meteorològic d'Andorra (enlazado; COTA no lo lee)",
+                     "ninguno": "Boletín de aludes: no se publica ninguno oficial para esta zona"}[Z["boletin"]]],
         "cimas": cimas,
         "itinerarios": itinerarios,
         # Pueblos, para ubicarse (OSM, place=town|village|hamlet).

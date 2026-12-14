@@ -265,3 +265,29 @@ las entradas, a `datos_internos/aragon/`.
   2026-12-14). Desde Astún y Candanchú camptocamp no trae ningún tramo con
   trazado: Travesía las enseña como punto de partida, Planifica todavía no.
 - **Boletín de aludes**: AEMET, Pirineo aragonés, enlazado como en Tena.
+
+## Valle de Benasque (Cerler) y Sierra Nevada (2026-12-14)
+
+Javier: «completalas». Los mismos siete scripts con `COTA_TRAVESIA=benasque`
+y `COTA_TRAVESIA=nevada` (`construccion/travesia_zona.py`).
+
+- **Benasque**: del Posets (oeste) a la Maladeta y el Aneto (este), de
+  Castejón de Sos a la frontera. 37 cimas (Aneto, Posets, Perdiguero,
+  Castanesa…), 52 itinerarios (37 de OSM y 15 de camptocamp con trazado),
+  47 refugios de OSM y, para Planifica, 101 nudos y 18 salidas. Se abre en
+  el Pico de Castanesa, encima de Ampriu. Boletín: AEMET, Pirineo aragonés,
+  enlazado. 12 MB en `web/datos/cerler/travesia/` (9 de teselas).
+- **Sierra Nevada**: del Caballo (oeste) a la Alcazaba (este). Poca
+  travesía cartografiada: 13 cimas (Mulhacén, Veleta, Caballo, Río Seco…),
+  8 itinerarios (3 de OSM y 5 de camptocamp con trazado), 24 refugios y una
+  sola salida en Planifica. Es lo que hay en OSM y camptocamp; no se
+  completa a mano. Se abre en el Veleta. 6,7 MB en
+  `web/datos/sierra-nevada/travesia/`.
+- **Sin boletín de aludes oficial en Sierra Nevada.** AEMET sólo los emite
+  para el Pirineo, Guadarrama, Picos de Europa y el Cordel (leído en
+  aemet.es el 2026-12-14). La página lo dice (`boletin: 'ninguno'` en
+  `web/mundo/travesia_zona.js`), recuerda que sin boletín no hay grado y
+  enlaza la predicción de montaña de AEMET.
+- **Pie de fuentes de Andorra**: hasta este día `travesia.json` de Andorra
+  decía «AEMET, Pirineo aragonés»; ahora cada boletín tiene su texto
+  (`construccion/travesia.py`) y Andorra cita el Servei Meteorològic.

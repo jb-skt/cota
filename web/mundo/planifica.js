@@ -550,7 +550,8 @@ function pintaAludes() {
   };
   caja.hidden = false;
   caja.innerHTML = `<h2>Aludes y pendientes</h2>
-    ${!Z.bol.directo
+    ${Z.bol.frase ? `<p class="tr-bpa"><b>Boletín de aludes:</b> ${Z.bol.frase}</p>`
+      : !Z.bol.directo
       ? `<p class="tr-bpa"><b>Boletín de aludes:</b> COTA no lee todavía ${Z.bol.quien}. Consúltalo antes de salir en ${enlace}. Sin leerlo no hay grado: no significa peligro bajo.</p>`
       : zonas.length ? zonas.map(boletin).join('') : `<p class="tr-bpa"><b>Boletín de aludes:</b> fuera de las zonas del ICGC. Consulta ${enlace}.</p>`}
     <ul class="pl-pendientes">${r.tramos.map((t, k) => `<li>${esc(r.paradas[k].nudo.nombre || 'Inicio')} → ${esc(r.paradas[k + 1].nudo.nombre || 'final')}: <b>${t.tramo.pct_35}&nbsp;%</b> por encima de 35° (${t.tramo.pct_30}&nbsp;% por encima de 30°)</li>`).join('')}</ul>

@@ -493,7 +493,8 @@ FUENTES: dict[str, Fuente] = {
                "Pradollano: pedirlos en la misma autorización. "
                "El mismo aviso legal alcanza a sus webcams: web/mundo/webcams.js las tiene "
                "con `imagenes: false`. Con la autorización hay que escribir el lector "
-               "(como cota/parte_aramon.py) y pedir a Cetursa por dónde leerlo."),
+               "(como cota/parte_aramon.py) y pedir a Cetursa por dónde leerlo. "
+               "Carta en docs/AUTORIZACIONES.md."),
     ),
 
     # Grandvalira y Astún-Candanchú (2026-12-14): como Sierra Nevada, sin
@@ -517,7 +518,10 @@ FUENTES: dict[str, Fuente] = {
         evidencia=("https://www.grandvaliraresorts.com/ca/notal-legal, leído el 2026-12-14. "
                    "El parte de ese día: «Gruixos de neu (cm) 5-50», sin espesor por sector."),
         notas=("Lo mismo vale para sus webcams (web/mundo/webcams.js, `imagenes: false`). "
-               "Con autorización, el lector sería como cota/parte_aramon.py."),
+               "Lector escrito y probado el 2026-12-14, con candado: "
+               "cota/partes_estacion.py → lee_grandvalira, sobre "
+               "/ca/estacio/estat-de-pistes (robots.txt no la cierra). Con la "
+               "autorización se activa como dice docs/AUTORIZACIONES.md."),
     ),
     "astuncandanchu_parte": Fuente(
         provider_id="astuncandanchu_parte",
@@ -540,7 +544,13 @@ FUENTES: dict[str, Fuente] = {
                    "de astun.com (astuncandanchu.com/partenieve/partenieve) daba 404."),
         notas=("Las webcams de las dos, con el mismo aviso legal, sólo se enlazan desde el "
                "2026-12-14 (web/mundo/webcams.js, `imagenes: false`): candanchu.com/es/webcams "
-               "y astun.com/webcams."),
+               "y astun.com/webcams. Lector de Candanchú escrito y probado el 2026-12-14, "
+               "con candado: cota/partes_estacion.py → lee_candanchu, sobre "
+               "candanchu.com/data/estado.json, que su llms.txt anuncia como el parte del "
+               "día en JSON (pero su aviso legal pide «autorización escrita previa»). "
+               "Astún, sin lector: su parte sólo sale en un widget que pide "
+               "xmlpartes.astun.com con una clave escrita en su JavaScript; sin permiso "
+               "no se usa. Cartas en docs/AUTORIZACIONES.md."),
     ),
 
     # Previsión local de la Val d'Aran (D-24, docs/METEOARAN.md). Gente del

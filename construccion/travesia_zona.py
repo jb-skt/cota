@@ -5,7 +5,8 @@ Travesía y «Planifica tu travesía» nacieron para la Val d'Aran (alrededor de
 Baqueira). Desde el 2026-12-13 hay una segunda zona, el **Valle de Tena**,
 la de Formigal (lo pidió Javier), y desde el 2026-12-14 otras dos,
 **Andorra** alrededor de Grandvalira y el **Valle del Aragón** alrededor de
-Astún-Candanchú. Los scripts de construcción
+Astún-Candanchú, y luego el **Valle de Benasque** (Cerler) y **Sierra
+Nevada**. Los scripts de construcción
 (`travesia_c2c`, `travesia_osm`, `travesia`, `travesia_refugios`,
 `travesia_teselas`, `travesia_grafo`, `travesia_zonas`) son los mismos para
 todas; esta tabla dice de dónde lee y dónde escribe cada una.
@@ -110,6 +111,45 @@ ZONAS = {
         "web": RAIZ / "web" / "datos" / "astun-candanchu" / "travesia",
         "prevision": RAIZ / "web" / "datos" / "astun-candanchu" / "prevision.json",
         "boletin": "aemet",
+    },
+    # Valle de Benasque alrededor de Cerler (2026-12-14, lo pidió Javier:
+    # todas las estaciones completas). Del Posets (oeste) a la Maladeta y el
+    # Aneto (este); de Castejón de Sos (sur) a la frontera. Francia, al norte,
+    # «sin dato».
+    "benasque": {
+        "nombre": "Valle de Benasque (Cerler)",
+        "mosaico": DEM / "mosaico_travesia_benasque.npz",
+        "dem": (42.50, 42.72, 0.40, 0.72),
+        "caja_c2c": (0.38, 42.48, 0.74, 42.74),
+        "caja_cimas": (42.52, 42.70, 0.42, 0.70),
+        "cimas_base": [],
+        "osm": RAIZ / "datos_internos" / "benasque" / "travesia_osm.json",
+        "c2c": RAIZ / "datos_internos" / "benasque" / "travesia_c2c.json",
+        "c2c_crudo": RAIZ / "cache" / "c2c" / "crudo_benasque.json",
+        "refugios_crudo": RAIZ / "datos_internos" / "benasque" / "travesia_refugios_osm.json",
+        "web": RAIZ / "web" / "datos" / "cerler" / "travesia",
+        "prevision": RAIZ / "web" / "datos" / "cerler" / "prevision.json",
+        "boletin": "aemet",
+    },
+    # Sierra Nevada (2026-12-14): del Caballo y el Tajo de los Machos (oeste) a
+    # la Alcazaba y el Puntal de Vacares (este), con el Veleta y el Mulhacén.
+    # Para Sierra Nevada no se publica boletín de aludes oficial: AEMET sólo
+    # los emite para el Pirineo, Guadarrama, Picos de Europa y el Cordel
+    # (aemet.es, leído el 2026-12-14).
+    "nevada": {
+        "nombre": "Sierra Nevada",
+        "mosaico": DEM / "mosaico_travesia_nevada.npz",
+        "dem": (36.98, 37.14, -3.50, -3.20),
+        "caja_c2c": (-3.52, 36.96, -3.18, 37.16),
+        "caja_cimas": (37.00, 37.12, -3.48, -3.22),
+        "cimas_base": [],
+        "osm": RAIZ / "datos_internos" / "nevada" / "travesia_osm.json",
+        "c2c": RAIZ / "datos_internos" / "nevada" / "travesia_c2c.json",
+        "c2c_crudo": RAIZ / "cache" / "c2c" / "crudo_nevada.json",
+        "refugios_crudo": RAIZ / "datos_internos" / "nevada" / "travesia_refugios_osm.json",
+        "web": RAIZ / "web" / "datos" / "sierra-nevada" / "travesia",
+        "prevision": RAIZ / "web" / "datos" / "sierra-nevada" / "prevision.json",
+        "boletin": "ninguno",
     },
 }
 

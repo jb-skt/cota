@@ -15,7 +15,7 @@ import { join } from 'node:path';
 const tmp = mkdtempSync(join(tmpdir(), 'cota-plan-'));
 cpSync(new URL('../web/mundo/', import.meta.url), tmp, { recursive: true });
 writeFileSync(join(tmp, 'package.json'), '{"type":"module"}');
-const { calculaRuta, usaEstacion, cerradaPorTemporada, ENTRADAS, NIVELES_ESQUI, ABRE, ULTIMA_SUBIDA, CIERRA } = await import(join(tmp, 'ruta.js'));
+const { calculaRuta, usaEstacion, cerradaPorTemporada, estadoPorParte, ENTRADAS, NIVELES_ESQUI, ABRE, ULTIMA_SUBIDA, CIERRA } = await import(join(tmp, 'ruta.js'));
 const { normaliza } = await import(join(tmp, 'meteo.js'));
 
 const dato = f => JSON.parse(readFileSync(new URL(`../web/datos/${f}`, import.meta.url)));
@@ -163,11 +163,14 @@ test('Sierra Nevada: plan para cada día, nivel y aparcamiento, con las mismas r
 // Las estaciones completas que llegaron después (2026-12-14), con las mismas
 // reglas. En Astún-Candanchú, además, el plan no cambia de estación: ningún
 // remonte une Astún y Candanchú.
-for (const [id, dominio] of [['grandvalira', null],
-  ['astun-candanchu', { tuca: 'Candanchú', tobazo: 'Candanchú', raca: 'Astún', sarrios: 'Astún' }]]) {
+// Formigal y Cerler, igual (2026-12-14). Formigal guarda el panorama y las
+// pistas en la carpeta de su zona.
+for (const [id, dominio, zona = ''] of [['grandvalira', null],
+  ['astun-candanchu', { tuca: 'Candanchú', tobazo: 'Candanchú', raca: 'Astún', sarrios: 'Astún' }],
+  ['formigal-panticosa', null, 'formigal/'], ['cerler', null]]) {
   test(`${id}: plan para cada día, nivel y aparcamiento, con las mismas reglas`, async () => {
     const en = f => dato(`${id}/${f}`);
-    const docE = en('prevision.json'), solE = en('pistas_sol.json'), panoE = en('panorama.json');
+    const docE = en('prevision.json'), solE = en(`${zona}pistas_sol.json`), panoE = en(`${zona}panorama.json`);
     usaEstacion(id);
     const { ENTRADAS: entradas } = await import(join(tmp, 'ruta.js'));
     for (const fecha of new Set(docE.horas.map(h => h.slice(0, 10)))) for (const n of NIVELES_ESQUI) for (const e of entradas) {
@@ -212,10 +215,27 @@ test('con la estación cerrada no hay plan', () => {
   assert.match(cerradaPorTemporada('2026-12-14', p2), /vuelve a abrir el sábado 19 de diciembre/);
   assert.equal(cerradaPorTemporada('2026-12-19', p2), null);
   // Cada estación con plan tiene sus fechas.
-  for (const id of ['baqueira-beret', 'sierra-nevada', 'grandvalira', 'astun-candanchu']) {
+  for (const id of ['baqueira-beret', 'sierra-nevada', 'grandvalira', 'astun-candanchu', 'formigal-panticosa', 'cerler']) {
     usaEstacion(id);
     assert.doesNotMatch(cerradaPorTemporada('2027-01-10') || '', /no tiene las fechas/, id);
   }
   usaEstacion('baqueira-beret');
+});
+
+// El parte de la estación del día manda sobre las fechas (2026-12-14): si
+// dice cerrada, no hay plan aunque el calendario diga abierta; si funciona
+// algún remonte, hay plan aunque el calendario no lo sepa. Vale para su día
+// y, emitido por la tarde, para el siguiente.
+test('el parte del día manda sobre las fechas de temporada', () => {
+  const cerrada = { estado: 'ok', emitido: '2026-12-03T12:54', abierta: false, cifras: { remontes: null } };
+  assert.match(estadoPorParte(cerrada, '2026-12-03').cerrada, /parte de la estación del 3 de diciembre a las 12:54, está cerrada/);
+  assert.equal(estadoPorParte(cerrada, '2026-12-04'), null);       // de mediodía: no vale para mañana
+  assert.equal(estadoPorParte(cerrada, '2026-12-14'), null);
+  const abierta = { estado: 'ok', emitido: '2026-12-14T16:32', abierta: null, cifras: { remontes: 10 } };
+  assert.deepEqual(estadoPorParte(abierta, '2026-12-14'), { abierta: true });
+  assert.deepEqual(estadoPorParte(abierta, '2026-12-15'), { abierta: true });
+  assert.equal(estadoPorParte(abierta, '2026-12-16'), null);
+  assert.equal(estadoPorParte({ estado: 'pendiente' }, '2026-12-14'), null);
+  assert.equal(estadoPorParte(null, '2026-12-14'), null);
 });
 

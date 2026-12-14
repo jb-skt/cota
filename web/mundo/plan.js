@@ -168,6 +168,9 @@ async function inicia() {
       afluencia: doc.afluencia || null,   // colas medidas, cuando las haya
       // Cierres del parte de Baqueira, sólo para su día (hoy, sin parte).
       parte: paraRuta(paquete.parte, vigencia(paquete.parte), paquete.pistasSol),
+      // Abierta o cerrada según el parte de la estación (Aramón; los demás,
+      // cuando se autoricen): manda sobre las fechas de temporada.
+      estadoParte: paquete.estadoParte,
       alCambiar: v => {
         if (v.fecha) plan.dia = v.fecha;
         if (v.inicio) { plan.inicio = v.inicio; guarda(CLAVE_INICIO, v.inicio); }

@@ -122,7 +122,8 @@ export const ESTACIONES = {
   // Javier las quitó («nadie entra»). Su sector sigue en el motor y en
   // prevision.json: da el tiempo de las cimas de ese lado en Travesía.
   'formigal-panticosa': {
-    nombre: 'Formigal', datos: '../datos/formigal-panticosa/', tiene: ['travesia'],
+    nombre: 'Formigal', datos: '../datos/formigal-panticosa/',
+    tiene: ['nieve', 'plan', 'modelos', 'webcams', 'travesia'], parteSimple: true,
     pais: 'es', zonaGeo: 'pirineo-aragones', cotas: [1503, 2263],
     travesia: {
       nombre: 'Valle de Tena', datos: 'datos/formigal-panticosa/travesia/', cima: 'Pico de Anayet', boletin: 'aemet',
@@ -141,8 +142,13 @@ export const ESTACIONES = {
   // con Parador y Río juntas (construccion/estacion_sierra_nevada.py).
   'sierra-nevada': {
     nombre: 'Sierra Nevada', datos: '../datos/sierra-nevada/',
+    tiene: ['nieve', 'plan', 'modelos', 'webcams', 'travesia'],
     pais: 'es', zonaGeo: 'penibetico', cotas: [2138, 3301],
-    tiene: ['nieve', 'plan', 'modelos', 'webcams'],
+    // Sin boletín de aludes oficial para Sierra Nevada (travesia_zona.js).
+    travesia: {
+      nombre: 'Sierra Nevada', datos: 'datos/sierra-nevada/travesia/', cima: 'Pico del Veleta', boletin: 'ninguno',
+      ejemplos: 'Veleta, Mulhacén, Caballo, Río Seco',
+    },
     zonas: {
       'sierra-nevada': {
         nombre: 'Sierra Nevada', datos: '../datos/sierra-nevada/', lat: 37.075, lon: -3.390,
@@ -174,10 +180,15 @@ export const ESTACIONES = {
       },
     },
   },
-  // Básicas (2026-12-14): previsión por sector y cota, panorama y página.
+  // Completa desde el 2026-12-14 (entró básica ese mismo día).
   cerler: {
-    nombre: 'Cerler', datos: '../datos/cerler/', tiene: [],
+    nombre: 'Cerler', datos: '../datos/cerler/',
+    tiene: ['nieve', 'plan', 'modelos', 'webcams', 'travesia'], parteSimple: true,
     pais: 'es', zonaGeo: 'pirineo-aragones', cotas: [1503, 2619],
+    travesia: {
+      nombre: 'Valle de Benasque', datos: 'datos/cerler/travesia/', cima: 'Pico de Castanesa', boletin: 'aemet',
+      ejemplos: 'Aneto, Posets, Castanesa, Benasque',
+    },
     zonas: {
       cerler: {
         nombre: 'Cerler', datos: '../datos/cerler/', lat: 42.570, lon: 0.555,
@@ -312,7 +323,7 @@ export async function cargar(forzada = null, { pistas = true } = {}) {
   // Todo a la vez: antes cada fichero esperaba al anterior y la montaña
   // tardaba un segundo largo más en salir (medido en producción: seis
   // peticiones seguidas, de 2,65 a 3,7 s).
-  const [panorama, prevision, nieve, laminas, pistasSol, parte] = await Promise.all([
+  const [panorama, prevision, nieve, laminas, pistasSol, parte, estadoParte] = await Promise.all([
     json(`${est.dirZona}panorama.json`),
     // La previsión sale del motor COTA (export_prevision.py), no de terceros.
     json(`${est.datos}prevision.json`).then(d => ({ d }), e => ({ error: e.message })),
@@ -322,17 +333,22 @@ export async function cargar(forzada = null, { pistas = true } = {}) {
     // Ladera y horizonte de cada pista (rutas_sol.py): la base del plan del
     // día. La portada no las usa (130 KB): sólo las pide el plan, o el parte
     // de demostración, que se inventa sobre ellas.
-    est.tiene.includes('plan') && (pistas || demoParte) ? json(`${est.datos}pistas_sol.json`).catch(() => null) : null,
+    // Va con el panorama: en Formigal, en la carpeta de su zona.
+    est.tiene.includes('plan') && (pistas || demoParte) ? json(`${est.dirZona}pistas_sol.json`).catch(() => null) : null,
     // El parte de Baqueira (pipeline/parte.py). Hoy dice «pendiente de
     // autorización»; con ?demo=parte se pinta uno inventado (parte.js). Las
     // demás estaciones no tienen parte: null, y la web dice «sin parte».
     conParte && !demoParte ? cargaParte(base(`${est.datos}parte.json`)) : null,
+    // El parte sencillo (abierta, remontes, espesor) de las que lo tienen
+    // leído: Formigal y Cerler (Aramón). Sólo lo usa el plan.
+    est.parteSimple && pistas ? json(`${est.datos}parte.json`).catch(() => null) : null,
   ]);
   const resultado = { panorama: rotulos(panorama), prevision: null, nieve, laminas, errorMeteo: null };
   // Si falla la meteorología se conserva el relieve y se dice que no hay datos.
   if (prevision.error) resultado.errorMeteo = prevision.error;
   else resultado.prevision = soloZona(rotulos(prevision.d), est);
   if (pistasSol) resultado.pistasSol = pistasSol;
+  if (estadoParte) resultado.estadoParte = estadoParte;
   resultado.parte = conParte && demoParte ? parteDemo(resultado.panorama, pistasSol) : parte;
   return resultado;
 }

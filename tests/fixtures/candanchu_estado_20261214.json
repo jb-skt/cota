@@ -1,0 +1,65 @@
+{
+ "estacion": "cerrada",
+ "cierre_mensaje": "NOS VEMOS LA TEMPORADA QUE VIENE",
+ "apertura_prevista": "04.12.2026",
+ "emitido": "",
+ "fecha_parte": "13.04.2026",
+ "temporada": "2026-2027",
+ "resumen": {
+  "pistas_abiertas": 0,
+  "pistas_totales": 57,
+  "remontes_abiertos": 0,
+  "remontes_totales": 22,
+  "km_esquiables": 0.0,
+  "km_totales": 50.0,
+  "espesor_min_cm": 0,
+  "espesor_max_cm": 0,
+  "calidad_nieve": "POLVO",
+  "pistas_pct": 0,
+  "remontes_pct": 0,
+  "km_pct": 0,
+  "accesos": "ABIERTO",
+  "trineos": "CERRADO",
+  "parking": "SIN DATO",
+  "temperatura_base": 0.0,
+  "temperatura_cima": 0.0,
+  "nieve_ult24_cm": 0,
+  "tiempo": "DESPEJADO",
+  "observaciones": ""
+ },
+ "aludes": {
+  "nivel": 1,
+  "texto": "Débil",
+  "detalle": "N–NE > 2.000 M · A.LURTE / AEMET"
+ },
+ "nieve_cotas": [
+  [
+   "Tobazo Bajo y Pista Grande",
+   1500,
+   0,
+   "Polvo",
+   false
+  ],
+  [
+   "Tobazo",
+   2020,
+   0,
+   "Polvo",
+   false
+  ],
+  [
+   "Rinconada",
+   2020,
+   0,
+   "Polvo",
+   false
+  ],
+  [
+   "Tuca Blanca",
+   2400,
+   0,
+   "Polvo",
+   false
+  ]
+ ]
+}
