@@ -18,6 +18,7 @@ quién y qué se activa el día que contesten. Las cartas son borradores:
 | Grandvalira | `grandvalira_parte`, PENDIENTE | `cota/partes_estacion.py → lee_grandvalira`, probado, con candado | enlazadas, sin imagen | la autorización (parte e imágenes) |
 | Astún-Candanchú | `astuncandanchu_parte`, PENDIENTE | Candanchú: `lee_candanchu`, probado, con candado. Astún: sin lector | enlazadas, sin imagen | las dos autorizaciones y, de Astún, por dónde leer su parte |
 | Sierra Nevada | `sierranevada_parte`, PENDIENTE | sin lector | enlazadas, sin imagen | la autorización y por dónde leer el parte |
+| Todas las españolas (resumen) | `atudem_parte`, **APROBADA sin autorización** (Javier, 2026-12-14) | `cota/parte_atudem.py`, en marcha para Baqueira, Astún-Candanchú y Sierra Nevada | — | la autorización de ATUDEM (carta abajo) |
 
 Por qué Astún y Sierra Nevada no tienen lector:
 
@@ -27,6 +28,22 @@ Por qué Astún y Sierra Nevada no tienen lector:
 - **Sierra Nevada**: la página del parte llega vacía y el navegador pide los
   valores a `umb.sierranevada.es`, cuyo `robots.txt` lo prohíbe todo salvo
   `/media/`. No se lee saltándose el `robots.txt`.
+
+## ATUDEM: publicado antes de tener el permiso
+
+ATUDEM publica en https://www.atudem.es/20151009/Partes-nieve.aspx el parte
+resumido que le manda cada estación española (abierta o cerrada, remontes,
+pistas, km, espesor, tipo de nieve). Su aviso legal (§4) pide autorización
+escrita para reproducirlo. **Javier decidió el 2026-12-14 publicarlo sin
+esperar** («publica sin autorización»), como las webcams de Baqueira, y pedir
+el permiso a la vez. Lo usan Baqueira, Astún-Candanchú y Sierra Nevada:
+«La estación hoy», el plan del día y, en las dos últimas, la nieve
+acumulada (`cota/parte_atudem.py`, `pipeline/parte_atudem.py`).
+
+Si ATUDEM contesta que no, o pide otra cosa: `cota/registro.py →
+atudem_parte` a PENDIENTE (deja de pedirse y cada parte_atudem.json dice
+«pendiente»), y la web vuelve sola a como estaba. Si contesta que sí, se
+pega su respuesta en `evidencia` y se anotan sus condiciones.
 
 ## El día que contesten que sí
 
@@ -171,6 +188,40 @@ protección de datos.
 >    enlazando. Hoy sólo las enlazamos.
 >
 > Citaremos Sierra Nevada donde salga el dato.
+>
+> Gracias,
+> Javier
+
+### ATUDEM (presidencia@atudem.es)
+
+La dirección es la que da su aviso legal para cuestiones de propiedad
+intelectual. La carta dice que COTA ya lo enseña: es lo que hay desde el
+2026-12-14.
+
+> **Asunto:** COTA y ATUDEM: permiso para usar el parte de nieve
+>
+> Hola:
+>
+> Soy Javier García, de COTA (https://cotameteo.es), una web de meteorología
+> de montaña para esquiadores. COTA da la previsión de cada estación por
+> sector y por cota y propone un plan del día por sus pistas y remontes.
+>
+> Desde el 14 de diciembre, COTA enseña para Baqueira Beret, Astún-Candanchú
+> y Sierra Nevada el resumen de vuestro parte de nieve: si la estación está
+> abierta, remontes, pistas y kilómetros abiertos, espesor y tipo de nieve,
+> con la hora del parte, citando a ATUDEM y enlazando a vuestra página. Lo
+> leemos tres veces al día, con una sola petición cada vez.
+>
+> Hemos visto que vuestro aviso legal pide autorización escrita para
+> reproducir los contenidos de la web, así que os la pedimos:
+>
+> 1. Permiso para leer el parte de nieve de vuestra web unas pocas veces al
+>    día y enseñar ese resumen en COTA, citándoos y enlazando.
+> 2. Si tenéis una forma mejor de leerlo (un fichero o una API), o la hora a
+>    la que manda su parte cada estación, nos vendría muy bien.
+>
+> Si preferís que no lo usemos o que lo hagamos de otra manera, decídnoslo y
+> lo cambiamos ese mismo día.
 >
 > Gracias,
 > Javier

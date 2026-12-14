@@ -50,6 +50,11 @@ done
 # sirve para reintentar sin volver a bajar: lo de hace más de dos días sobra.
 find datos_cota/cache_http -type f -mtime +2 -delete 2>/dev/null || true
 
+# El parte resumido de ATUDEM (pipeline/parte_atudem.py): una petición para
+# Baqueira, Astún-Candanchú y Sierra Nevada. Va antes de las exportaciones:
+# la nieve acumulada de las dos últimas sale de aquí. Si falla, cada
+# parte_atudem.json lo dice y la previsión sale igual.
+"$PY" -m pipeline.parte_atudem || echo "::warning::El parte de ATUDEM no se ha podido actualizar."
 "$PY" -m pipeline.export_prevision
 "$PY" -m pipeline.export_modelos
 "$PY" -m pipeline.nieve --exportar

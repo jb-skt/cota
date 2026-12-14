@@ -244,6 +244,33 @@ export function resumenEstacion(parte, vig) {
   };
 }
 
+/** «La estación hoy» con un parte sencillo (el de Aramón o el de ATUDEM:
+ *  abierta, remontes, pistas, km y espesor, sin el detalle por pista). Vale
+ *  para el día en que se emitió; las cifras llegan como número con su total
+ *  aparte (ATUDEM) o como {abiertos, total} (Aramón). Sin total, sin cifra. */
+export function resumenSimple(ep) {
+  if (!ep || ep.estado !== 'ok' || !ep.emitido) return null;
+  const c = ep.cifras || {}, t = ep.totales || {};
+  const par = (v, tot) => (v && typeof v === 'object' ? (v.abiertos != null ? v : null)
+    : v != null ? { abiertos: v, total: tot || null } : null);
+  const fecha = ep.emitido.slice(0, 10), hora = ep.emitido.slice(11, 16);
+  const esp = c.espesor_cm;
+  const remontes = par(c.remontes, t.remontes);
+  // Sin rótulo (Cerler), abierta si funciona algún remonte, como el plan
+  // (ruta.js → estadoPorParte); cero remontes sin rótulo no la da por cerrada.
+  const abierta = ep.abierta ?? (remontes?.abiertos > 0 ? true : null);
+  return {
+    simple: true, abierta,
+    km: par(c.km, t.km), pistas: par(c.pistas, t.pistas), remontes,
+    // Con la estación cerrada el espesor no es una medida (marca 0/0).
+    espesor: abierta && esp && esp.max != null && esp.max > 0 ? esp : null,
+    calidad: abierta ? c.calidad || null : null,
+    aviso: ep.aviso || null,
+    vig: { estado: 'ok', apertura: true, demo: false, fecha, hora, fuente: ep.fuente, url: ep.url,
+           texto: `${ep.fuente || 'Parte de la estación'}, actualizado a las ${hora}.` },
+  };
+}
+
 /* ----------------------------------------------------- el plan */
 
 /** Lo que el plan del día necesita del parte: qué remontes y tramos quitar,

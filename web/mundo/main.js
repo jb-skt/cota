@@ -37,7 +37,7 @@ import * as ui from './ui.js';
 import { pintaDia, pintaPrevision, partes, marcaHoraPegas, valoraSector, factor } from './prevision.js';
 import { pintaSemana } from './semana.js';
 import { Vida, cedeAlTiempo } from './vida.js';
-import { vigencia, porSector, remontesAbiertos, resumenEstacion, cargaParte, PARTE_DIRECTO } from './parte.js';
+import { vigencia, porSector, remontesAbiertos, resumenEstacion, resumenSimple, cargaParte, PARTE_DIRECTO } from './parte.js';
 
 const $ = id => document.getElementById(id);
 
@@ -357,7 +357,8 @@ function contextoBloques() {
 // «El día» sólo depende del día elegido y de la hora actual; la hora mirada
 // sólo cambia la hora marcada en «Dónde y cuándo hay pegas». Rehacerlo en cada cambio de
 // «Momento» costaba maquetarlo entero.
-const firmaHoy = ({ iAhora }) => JSON.stringify([app.dia, iAhora, app.parte?.actualizado_fuente ?? null, vigencia(app.parte).apertura]);
+const firmaHoy = ({ iAhora }) => JSON.stringify([app.dia, iAhora, app.parte?.actualizado_fuente ?? null, vigencia(app.parte).apertura,
+  app.estadoParte?.emitido ?? null]);
 
 function pintaHoy({ doc, iAhora, iSel }) {
   if (igualQueLoPintado('hoy', doc, firmaHoy({ iAhora }))) {
@@ -367,7 +368,8 @@ function pintaHoy({ doc, iAhora, iSel }) {
   pintado.hoy = { doc, firma: firmaHoy({ iAhora }) };
   pintaDia($('hoy'), doc, app.pano, normaliza, {
     fecha: app.dia, iAhora, iSel,
-    parte: { resumen: resumenEstacion(app.parte, vigencia(app.parte)) },
+    // El parte completo de Baqueira manda; sin él, el sencillo (Aramón o ATUDEM).
+    parte: { resumen: resumenEstacion(app.parte, vigencia(app.parte)) || resumenSimple(app.estadoParte) },
     // Al cambiar de día, las cifras entran con el mismo fundido que la tabla.
     alElegirDia: f => { app.dia = f; repinta('hoy'); aparece($('hoy-panel')); aparece($('hoy').querySelector('.mu-cap__tit')); },
     alElegirHora: (k, sector) => { if (sector) ponSectorPrev(sector); verHora(k); },
@@ -701,6 +703,7 @@ async function inicia() {
   app.nieve = paquete.nieve;
   app.pistasSol = paquete.pistasSol;
   app.parte = paquete.parte;
+  app.estadoParte = paquete.estadoParte || null;
   app.laminas = paquete.laminas;
   app.escenarios = escenarios(app.pano);
 

@@ -250,6 +250,21 @@ meteorológico), `docs/PARTE.md` (el parte de Baqueira, preparado y sin conectar
   mientras su fuente siga PENDIENTE. Astún y Sierra Nevada no tienen página
   que se pueda leer sin permiso (widget con clave; API vetada en robots.txt).
   Cartas sin enviar y qué activar el día del sí: `docs/AUTORIZACIONES.md`.
+- **Parte de ATUDEM, publicado sin autorización** (2026-12-14, Javier:
+  «publica sin autorización», como las webcams). ATUDEM publica el parte
+  resumido de cada estación española (abierta, remontes, pistas, km,
+  espesor, tipo de nieve) en una página que responde a cualquier programa;
+  su aviso legal (§4) pide permiso escrito, que se le pide a la vez (carta en
+  `docs/AUTORIZACIONES.md`). `cota/parte_atudem.py` y
+  `pipeline/parte_atudem.py` (una petición, antes de las exportaciones)
+  escriben `parte_atudem.json` para Baqueira, Astún-Candanchú y Sierra Nevada
+  (`parteAtudem: true` en `datos.js`). Lo usan «La estación hoy»
+  (`parte.js → resumenSimple`, que pinta también el parte de Aramón de
+  Formigal y Cerler), el plan del día (`estadoPorParte`) y la nieve acumulada
+  de Astún-Candanchú y Sierra Nevada (`export_prevision.py → nieve_atudem`;
+  Baqueira sigue con el sensor de Bonaigua). La página da una sola hora para
+  todas las estaciones, sin fecha. Si ATUDEM pide que no: `atudem_parte` a
+  PENDIENTE y todo vuelve a como estaba.
 - overpass-api.de tiene vetado este equipo: las descargas van por
   espejos (`travesia_refugios.OVERPASS`, que usa también `osm_estacion`).
 - **Baqueira 2026-27**: los cambios de pistas y el Mirador nuevo van en

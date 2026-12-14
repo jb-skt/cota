@@ -7,6 +7,16 @@ llegue la autorización se activa con los pasos de «El día de la autorización
 Para verlo antes: **`/?demo=parte`** y **`/plan.html?demo=parte`**. Es un parte
 inventado sobre el inventario real de OSM, rotulado «Demo» en todas partes.
 
+## Mientras tanto, el resumen de ATUDEM (2026-12-14)
+
+Sin el parte de la estación, Baqueira enseña el resumen que publica ATUDEM
+(abierta o cerrada, remontes, pistas y km, espesor, tipo de nieve) en «La
+estación hoy» y en el plan del día: `cota/parte_atudem.py`,
+`web/datos/parte_atudem.json`. Javier decidió publicarlo sin la autorización
+de ATUDEM (docs/AUTORIZACIONES.md). No da nada por pista ni por sensor: eso
+sigue esperando a Baqueira. Con el parte de Baqueira vigente, manda el suyo
+(`main.js → pintaHoy`).
+
 ## Visto el 14 de noviembre de 2026
 
 La web de la estación ya enseña el parte de pretemporada («Estado de la

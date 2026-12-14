@@ -81,6 +81,10 @@ function soloZona(doc, est) {
  *  esconde las demás (estacion.js).
  *    nieve     estado de la nieve por zona (nieve_zonas.json)
  *    parte     parte.json de la estación (hoy, sólo el de Baqueira)
+ *  `parteSimple`: tiene parte.json sencillo (abierta, remontes, espesor) leído
+ *  de su web (Aramón). `parteAtudem`: el mismo parte sencillo, del resumen
+ *  que publica ATUDEM (parte_atudem.json, pipeline/parte_atudem.py). Lo usan
+ *  «La estación hoy» y el plan del día.
  *    plan, modelos, webcams, travesia: su página
  *  `pais` y `zonaGeo`: dónde sale en la pantalla de elección (eleccion.js),
  *  agrupada por zona y filtrada por país. `cotas`: la estación de remonte más
@@ -99,7 +103,7 @@ export const ESTACIONES = {
   'baqueira-beret': {
     nombre: 'Baqueira Beret', datos: '../datos/',
     pais: 'es', zonaGeo: 'pirineo-catalan', cotas: [1473, 2599],
-    tiene: ['nieve', 'parte', 'plan', 'modelos', 'webcams', 'travesia'],
+    tiene: ['nieve', 'parte', 'plan', 'modelos', 'webcams', 'travesia'], parteAtudem: true,
     // Travesía y Planifica (mundo/travesia_zona.js): carpeta de sus datos,
     // relativa a web/ (construccion/travesia_zona.py), cima que se abre al
     // entrar, ejemplos del buscador y boletín de aludes.
@@ -142,7 +146,7 @@ export const ESTACIONES = {
   // con Parador y Río juntas (construccion/estacion_sierra_nevada.py).
   'sierra-nevada': {
     nombre: 'Sierra Nevada', datos: '../datos/sierra-nevada/',
-    tiene: ['nieve', 'plan', 'modelos', 'webcams', 'travesia'],
+    tiene: ['nieve', 'plan', 'modelos', 'webcams', 'travesia'], parteAtudem: true,
     pais: 'es', zonaGeo: 'penibetico', cotas: [2138, 3301],
     // Sin boletín de aludes oficial para Sierra Nevada (travesia_zona.js).
     travesia: {
@@ -202,7 +206,7 @@ export const ESTACIONES = {
   // lanzadera; ningún remonte las une). Completa desde el 2026-12-14.
   'astun-candanchu': {
     nombre: 'Astún-Candanchú', datos: '../datos/astun-candanchu/',
-    tiene: ['nieve', 'plan', 'modelos', 'webcams', 'travesia'],
+    tiene: ['nieve', 'plan', 'modelos', 'webcams', 'travesia'], parteAtudem: true,
     pais: 'es', zonaGeo: 'pirineo-aragones', cotas: [1516, 2274],
     travesia: {
       nombre: 'Valle del Aragón', datos: 'datos/astun-candanchu/travesia/', cima: 'Tuca Blanca', boletin: 'aemet',
@@ -340,8 +344,11 @@ export async function cargar(forzada = null, { pistas = true } = {}) {
     // demás estaciones no tienen parte: null, y la web dice «sin parte».
     conParte && !demoParte ? cargaParte(base(`${est.datos}parte.json`)) : null,
     // El parte sencillo (abierta, remontes, espesor) de las que lo tienen
-    // leído: Formigal y Cerler (Aramón). Sólo lo usa el plan.
-    est.parteSimple && pistas ? json(`${est.datos}parte.json`).catch(() => null) : null,
+    // leído: Formigal y Cerler (Aramón); Baqueira, Astún-Candanchú y Sierra
+    // Nevada (ATUDEM). Lo usan «La estación hoy» y el plan. Pesa 1 KB. Con
+    // ?demo=parte no: el real no se mezcla con el inventado.
+    est.parteSimple ? json(`${est.datos}parte.json`).catch(() => null)
+      : est.parteAtudem && !demoParte ? json(`${est.datos}parte_atudem.json`).catch(() => null) : null,
   ]);
   const resultado = { panorama: rotulos(panorama), prevision: null, nieve, laminas, errorMeteo: null };
   // Si falla la meteorología se conserva el relieve y se dice que no hay datos.

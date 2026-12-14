@@ -482,24 +482,38 @@ export function dato(icono_, etq, valor, pie) {
 
 /** «La estación hoy»: los totales del parte oficial, en la métrica compacta
  *  del libro de marca (cap. 9, «Información de referencia»): punto de estado,
- *  etiqueta y cifra, y la hora del parte. Sólo el día del parte. */
+ *  etiqueta y cifra, y la hora del parte. Sólo el día del parte. Con el
+ *  parte completo de Baqueira (parte.js → resumenEstacion) van también los
+ *  km pisados, accesos y aparcamientos; con uno sencillo (Aramón o ATUDEM,
+ *  parte.js → resumenSimple), el estado de la estación, el espesor y el tipo
+ *  de nieve, y no se pinta lo que el parte no trae. */
 function estacionHoy(e) {
-  const par = c => (c && c.total ? `${c.abiertos}<small>/${c.total}</small>` : '—');
+  const cifra = n => (Number.isInteger(n) ? miles(n) : n.toFixed(1).replace('.', ','));
+  const par = c => (c && c.total ? `${cifra(c.abiertos)}<small>/${cifra(c.total)}</small>` : '—');
   const est = c => (!c || !c.total ? 'sin_datos' : c.abiertos === 0 ? 'cerrado' : 'abierto');
   const fila = (etq, c, extra = '') => `<div class="pv-parte__m">${pastilla(est(c))}<span>${etq}${extra}</span><strong>${par(c)}</strong></div>`;
+  // Parte sencillo: la cifra sola si no trae el total (Aramón).
+  const filaS = (etq, c) => (!c ? '' : `<div class="pv-parte__m">${pastilla(c.abiertos === 0 ? 'cerrado' : 'abierto')}<span>${etq}</span><strong>${cifra(c.abiertos)}${c.total ? `<small>/${cifra(c.total)}</small>` : ''}</strong></div>`);
+  const filas = e.simple
+    ? [`<div class="pv-parte__m">${pastilla(e.abierta === true ? 'abierto' : e.abierta === false ? 'cerrado' : 'sin_datos')}<span>Estación</span><strong>${e.abierta === true ? 'Abierta' : e.abierta === false ? 'Cerrada' : '—'}</strong></div>`,
+       filaS('Kilómetros esquiables', e.km), filaS('Remontes', e.remontes), filaS('Pistas', e.pistas),
+       e.espesor ? `<div class="pv-parte__m">${iconoEstado('abierto')}<span>Espesor de nieve</span><strong>${e.espesor.min != null && e.espesor.min !== e.espesor.max ? `${Math.round(e.espesor.min)}–` : ''}${Math.round(e.espesor.max)}<small> cm</small></strong></div>` : '',
+       e.calidad ? `<div class="pv-parte__m">${iconoEstado('abierto')}<span>Tipo de nieve</span><strong>${esc(e.calidad[0].toUpperCase() + e.calidad.slice(1))}</strong></div>` : '']
+    : [fila('Kilómetros esquiables', e.km), fila('Kilómetros pisados', e.kmPisados), fila('Remontes', e.remontes),
+       fila('Pistas', e.pistas),
+       fila('Accesos', e.accesos, e.cadenas.length ? ` <small>(cadenas: ${esc(e.cadenas.join(', '))})</small>` : ''),
+       fila('Aparcamientos', e.aparcamientos)];
+  const nota = e.simple
+    ? `${esc(e.vig.texto)}${e.aviso ? ` ${esc(e.aviso)}` : ''}${e.vig.url ? ` <a href="${esc(e.vig.url)}" target="_blank" rel="noopener">Ver el parte</a>` : ''}`
+    : `${esc(e.vig.texto)} El estado de cada remonte y pista, en el panel de su sector.`;
   return `<section class="pv-parte" aria-label="La estación hoy, según su parte">
     <div class="pv-parte__cab"><h3>La estación hoy</h3>
       <span class="mu-natur ${e.vig.demo ? 'mu-natur--sim">Demo' : 'mu-natur--obs">Parte oficial'}</span></div>
     <div class="pv-parte__rej">
-      ${fila('Kilómetros esquiables', e.km)}
-      ${fila('Kilómetros pisados', e.kmPisados)}
-      ${fila('Remontes', e.remontes)}
-      ${fila('Pistas', e.pistas)}
-      ${fila('Accesos', e.accesos, e.cadenas.length ? ` <small>(cadenas: ${esc(e.cadenas.join(', '))})</small>` : '')}
-      ${fila('Aparcamientos', e.aparcamientos)}
+      ${filas.join('')}
       <div class="pv-parte__m">${iconoEstado(e.vig.demo ? 'sin_datos' : 'abierto')}<span>Última actualización</span><strong>${e.vig.demo ? 'Demo' : esc(e.vig.hora)}</strong></div>
     </div>
-    <p class="pv-leyenda__nota">${esc(e.vig.texto)} El estado de cada remonte y pista, en el panel de su sector.</p>
+    <p class="pv-leyenda__nota">${nota}</p>
   </section>`;
 }
 
@@ -518,7 +532,7 @@ export function pintaDia(cont, doc, pano, normaliza, op) {
   const r = resumenDia(doc, fecha, op.iAhora, normaliza);
   if (!r) { cont.innerHTML = ''; return; }
 
-  const est = op.parte?.resumen;                     // parte.js → resumenEstacion
+  const est = op.parte?.resumen;                     // parte.js → resumenEstacion o resumenSimple
   const parteHoy = est && { fecha: est.vig.fecha, pistas: est.pistas?.abiertos ?? 0, hora: est.vig.hora, demo: !!est.vig.demo };
   const suelo = sueloDelDia(doc, fecha, op.iAhora, normaliza, parteHoy);
   const sinNieve = suelo.estado === 'sin_nieve' || suelo.estado === 'poca';

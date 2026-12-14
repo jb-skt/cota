@@ -65,6 +65,7 @@ from cota import consenso as C
 from cota.descenso import gradiente_local, temperatura_en_punto
 from cota.estaciones import catalogo
 from cota import parte_aramon as PA
+from cota import parte_atudem as PT
 from cota.registro import APROBADA, FUENTES
 from cota.escritura import escribe_json
 from pipeline.export_modelos import MODELOS, PROVEEDOR, PERFIL, ultimas_pasadas
@@ -399,6 +400,24 @@ def nieve_aramon(estacion, ahora: datetime) -> dict:
     return sin_observacion(estacion)
 
 
+def nieve_atudem(estacion, ahora: datetime) -> dict:
+    """La nieve acumulada de las estaciones sin sensor ni parte propio leído
+    (Astún-Candanchú y Sierra Nevada): del parte que publica ATUDEM
+    (pipeline/parte_atudem.py lo escribe antes), con las mismas reglas que el
+    de Aramón: cerrada o parte de más de 30 h, «sin datos». Si no sirve, «sin
+    datos» con el enlace al parte de la estación."""
+    ruta = RAIZ / "web" / "datos" / estacion.id / "parte_atudem.json"
+    if FUENTES["atudem_parte"].estado == APROBADA and ruta.exists():
+        try:
+            n = PA.nieve_suelo(json.loads(ruta.read_text()), ahora)
+        except (ValueError, KeyError) as e:
+            print(f"  parte de ATUDEM de {estacion.nombre} ilegible: {e}")
+            n = None
+        if n:
+            return n
+    return sin_observacion(estacion)
+
+
 def main(estacion: str = PILOTO) -> None:
     est = catalogo()[estacion]
     destino = destino_de(estacion)
@@ -583,6 +602,7 @@ def main(estacion: str = PILOTO) -> None:
                                "fuente": est.fuente}, **salida}
         salida["observado"] = None
         salida["nieve_suelo"] = (nieve_aramon(est, ahora) if est.id in PA.PAGINAS
+                                 else nieve_atudem(est, ahora) if est.id in PT.ESTACIONES
                                  else sin_observacion(est))
     escribe_json(destino, salida, separators=(",", ":"))
     print(f"Guardado {destino.relative_to(RAIZ)} · {len(sectores)} sectores · "

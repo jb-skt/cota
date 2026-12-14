@@ -436,6 +436,43 @@ FUENTES: dict[str, Fuente] = {
                "franja «Live», y la descarga guarda el HTML crudo para completarlo."),
     ),
 
+    # Aprobada por Javier el 2026-12-14 («publica sin autorización») A PESAR de
+    # que el aviso legal de ATUDEM (§4) pide autorización escrita para
+    # reproducir sus contenidos: la misma decisión que con las webcams de
+    # Baqueira. Se le pide el permiso a la vez (docs/AUTORIZACIONES.md). Si
+    # ATUDEM pide otra cosa, se pasa a PENDIENTE y no se pide nada más.
+    "atudem_parte": Fuente(
+        provider_id="atudem_parte",
+        cita="Parte de nieve de ATUDEM",
+        nombre="Parte de nieve de ATUDEM (resumen por estación: apertura, remontes, pistas, km, espesor)",
+        organismo="Asociación Turística de Estaciones de Esquí y Montaña (ATUDEM)",
+        url_base="https://www.atudem.es/20151009/Partes-nieve.aspx",
+        licencia=("Sin licencia: aviso legal de atudem.es (§4, propiedad intelectual): la "
+                  "reproducción total o parcial y el uso «requiere en todo caso de previa "
+                  "autorización escrita»"),
+        estado=APROBADA,
+        atribucion_requerida="Citar el parte de ATUDEM y enlazarlo.",
+        redistribucion=("Prohibida sin autorización escrita según su aviso legal. Publicado "
+                        "por decisión de Javier del 2026-12-14; autorización pedida a "
+                        "presidencia@atudem.es (docs/AUTORIZACIONES.md)."),
+        autenticacion=("Ninguna: HTML servido por su servidor, 200 a cualquier User-Agent; "
+                       "robots.txt «User-agent: * / Disallow:» vacío (comprobado el 2026-12-14)."),
+        formato=("HTML: «Última actualización HH:MM» (sin fecha) y una fila por estación con "
+                 "estado (title Abierta/Cerrada), remontes, pistas y km abiertos y totales, "
+                 "espesor mín./máx., tipo de nieve y observaciones"),
+        actualizacion="Diaria en temporada; la página da una sola hora para todas las estaciones",
+        verificado_en="2026-12-14",
+        evidencia=("https://www.atudem.es/aviso_legal.aspx y robots.txt leídos el 2026-12-14; "
+                   "tabla guardada en tests/fixtures/atudem_partes_20261214.html. Javier, "
+                   "2026-12-14: «publica sin autorización»."),
+        notas=("Para las estaciones sin otro parte leído: Baqueira (mientras baqueira_parte "
+               "siga pendiente), Astún-Candanchú y Sierra Nevada. Lector en "
+               "cota/parte_atudem.py, descarga en pipeline/parte_atudem.py (una petición por "
+               "actualización), parte_atudem.json en la carpeta de cada estación. Lo usan "
+               "«La estación hoy», el plan del día y, en Astún-Candanchú y Sierra Nevada, la "
+               "nieve acumulada."),
+    ),
+
     # ------------------------------------------- PENDIENTES DE AUTORIZACIÓN
     # Preparada y sin conectar (D-05). El día que Baqueira autorice: pasar
     # `estado` a APROBADA, poner en `evidencia` el texto de la autorización y
