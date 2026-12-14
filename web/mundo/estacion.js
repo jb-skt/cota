@@ -1,123 +1,43 @@
-/* COTA · buscador de estación en la cabecera.
+/* COTA · tu estación en la cabecera.
  *
- * Lo pidió Javier el 2026-10-28 en lugar del selector segmentado. Es el
- * buscador que la cabecera tuvo hasta el 2026-10-14 (mismo aspecto), ahora
- * con resultados: se escribe una estación, una zona o un sector («Anayet»,
- * «Beret», «Sallent») y se elige con el ratón o con el teclado (flechas,
- * Intro, Esc), como un combobox de ARIA. Al enfocarlo sin escribir enseña
- * todas las estaciones, para que se sepa cuáles hay.
- *
- * Elegir lleva a la portada de esa estación (y abre el sector, si se buscó
- * un sector) y se recuerda mientras dura la visita.
+ * Hasta el 2026-12-14 la cabecera tenía un buscador de estación (lo pidió
+ * Javier el 2026-10-28). Desde entonces es un botón con el nombre de la
+ * estación que abre la pantalla de elección (eleccion.js), donde también se
+ * busca por estación, valle, pueblo o sector. La primera visita a la portada
+ * la abre sola (el <script> del <head> de index.html marca
+ * `data-eleccion="primera"`).
  */
 
-import { ESTACIONES, PILOTO, estacionActual } from './datos.js';
-
-// Sólo mientras dura la visita (sessionStorage): desde el 2026-11-14 la
-// portada abre siempre en Baqueira, la estación piloto, y quien eligió otra
-// la conserva al pasar de una página a otra, no al volver otro día.
-function guarda(clave, valor) {
-  try { sessionStorage.setItem(clave, valor); } catch { /* modo privado: sin memoria */ }
-}
+import { ESTACIONES, PILOTO, estacionActual, estacionCon, vaSinParametro } from './datos.js';
 
 /** Dirección de la portada de una estación, zona y sector. Las zonas con
  *  página propia (`pagina` en ESTACIONES: formigal.html, sierra-nevada.html) van
- *  a ella; Baqueira, a la portada. */
+ *  a ella; Baqueira, a la portada, con `?estacion=` si tu estación es otra
+ *  (sin él, la portada abriría tu estación). */
 export function urlEstacion(id, zona = null, sector = null) {
   const zonas = ESTACIONES[id].zonas;
   const z = zonas[zona] ? zona : Object.keys(zonas)[0];
   const pagina = zonas[z].pagina || '';
   const q = new URLSearchParams();
-  if (!pagina && id !== PILOTO) q.set('estacion', id);
+  if (!pagina && !vaSinParametro(id)) q.set('estacion', id);
   if (!pagina && zona && Object.keys(zonas).length > 1) q.set('zona', zona);
   if (sector) q.set('sector', sector);
   const s = q.toString();
   return `./${pagina}${s ? `?${s}` : ''}`;
 }
 
-export function vaA(id, zona = null, sector = null) {
-  guarda('cota.estacion', id);
-  if (zona) guarda(`cota.zona.${id}`, zona);
-  location.href = urlEstacion(id, zona, sector);
-}
+const eleccion = () => import('./eleccion.js');
 
-const normal = t => t.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
-
-/** Una entrada por zona (panorama) y una por sector. */
-function entradas() {
-  const lista = [];
-  for (const [id, e] of Object.entries(ESTACIONES)) {
-    for (const [zona, z] of Object.entries(e.zonas)) {
-      const varias = Object.keys(e.zonas).length > 1;
-      lista.push({ id, zona, sector: null, nombre: z.nombre, detalle: z.region,
-                   claves: [z.nombre, e.nombre, ...(z.alias || [])].map(normal) });
-      for (const [sid, snombre] of Object.entries(z.sectores || {})) {
-        if (normal(snombre) === normal(z.nombre)) continue;   // «Panticosa · Panticosa»
-        lista.push({ id, zona, sector: sid, nombre: snombre,
-                     detalle: `Sector de ${varias ? z.nombre : e.nombre}`, claves: [normal(snombre)] });
-      }
-    }
-  }
-  return lista;
-}
-
-/** Coincidencias de `texto`: primero las que empiezan así, después las que
- *  lo contienen. Sin texto, sólo las estaciones. */
-function busca(texto, lista) {
-  const q = normal(texto);
-  if (!q) return lista.filter(x => !x.sector);
-  const empieza = lista.filter(x => x.claves.some(c => c.startsWith(q) || c.split(/[\s·'-]+/).some(p => p.startsWith(q))));
-  const contiene = lista.filter(x => !empieza.includes(x) && x.claves.some(c => c.includes(q)));
-  return [...empieza, ...contiene].slice(0, 8);
-}
-
-export function iniciaBuscador(form = document.getElementById('buscador')) {
-  if (!form) return;
-  const campo = form.querySelector('input');
-  const lista = form.querySelector('[role="listbox"]');
-  const todas = entradas();
-  let res = [], activa = -1;
-
-  const pinta = () => {
-    lista.innerHTML = res.length
-      ? res.map((r, k) =>
-        `<li role="option" id="buscaOp${k}" aria-selected="${k === activa}" data-k="${k}">` +
-        `<b>${r.nombre}</b><small>${r.detalle ?? ''}</small></li>`).join('')
-      : '<li class="mu-buscador__nada" role="presentation">Ninguna estación con ese nombre</li>';
-    lista.hidden = false;
-    campo.setAttribute('aria-expanded', 'true');
-    if (activa >= 0) campo.setAttribute('aria-activedescendant', `buscaOp${activa}`);
-    else campo.removeAttribute('aria-activedescendant');
-  };
-  const cierra = () => {
-    lista.hidden = true; activa = -1;
-    campo.setAttribute('aria-expanded', 'false');
-    campo.removeAttribute('aria-activedescendant');
-  };
-  const elige = r => { if (r) vaA(r.id, r.zona, r.sector); };
-  const actualiza = () => { res = busca(campo.value, todas); activa = res.length ? 0 : -1; pinta(); };
-
-  campo.addEventListener('focus', actualiza);
-  campo.addEventListener('input', actualiza);
-  campo.addEventListener('keydown', e => {
-    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
-      e.preventDefault();
-      if (lista.hidden) actualiza();
-      else if (res.length) {
-        activa = (activa + (e.key === 'ArrowDown' ? 1 : res.length - 1)) % res.length;
-        pinta();
-      }
-    } else if (e.key === 'Escape') {
-      if (!lista.hidden) { e.preventDefault(); e.stopPropagation(); cierra(); }
-    }
-  });
-  form.addEventListener('submit', e => { e.preventDefault(); elige(res[Math.max(activa, 0)]); });
-  // pointerdown y no click: el click llega después del blur del campo.
-  lista.addEventListener('pointerdown', e => {
-    const li = e.target.closest('[data-k]');
-    if (li) { e.preventDefault(); elige(res[+li.dataset.k]); }
-  });
-  campo.addEventListener('blur', cierra);
+/** El botón de la cabecera: el nombre de la estación que enseña la página.
+ *  En plan, webcams y modelos, si tu estación no tiene esa sección la página
+ *  enseña Baqueira (datos.js → estacionCon), y el botón también. */
+function botonEstacion(boton = document.getElementById('botonEstacion')) {
+  if (!boton) return;
+  const pagina = location.pathname.split('/').pop();
+  const aqui = SECCION[pagina] || (pagina === 'planifica.html' ? 'travesia' : null);
+  const est = aqui ? estacionCon(aqui) : estacionActual();
+  boton.querySelector('b').textContent = est.zonas[est.zona].nombre;
+  boton.addEventListener('click', () => eleccion().then(m => m.abreEleccion()));
 }
 
 /** Menú de la cabecera en el teléfono: es una tira que se recorre de lado.
@@ -148,7 +68,7 @@ const SECCION = { 'plan.html': 'plan', 'webcams.html': 'webcams', 'modelos.html'
  *  hoy sólo en la Val d'Aran), enseña Baqueira y el menú se queda igual. */
 function menuDeEstacion(nav = document.querySelector('.mu-nav')) {
   const est = estacionActual();
-  if (!nav || est.id === PILOTO) return;
+  if (!nav || (est.id === PILOTO && vaSinParametro(PILOTO))) return;
   const aqui = SECCION[nav.querySelector('[aria-current="page"]')?.getAttribute('href')];
   if (aqui && !est.tiene.includes(aqui)) return;
   const portada = urlEstacion(est.id, est.zona);
@@ -162,6 +82,10 @@ function menuDeEstacion(nav = document.querySelector('.mu-nav')) {
   if (marca) marca.href = portada;
 }
 
-iniciaBuscador();
+botonEstacion();
 bordeMenu();
 menuDeEstacion();
+if (document.documentElement.dataset.eleccion === 'primera') eleccion().then(m => m.abreEleccion({ primera: true }));
+else {
+  try { if (sessionStorage.getItem('cota.aviso')) eleccion().then(m => m.avisoGuardada()); } catch { /* sin almacenamiento */ }
+}

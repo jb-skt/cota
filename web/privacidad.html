@@ -47,14 +47,12 @@
   </nav>
 
   <div class="mu-cabecera__dcha">
-    <!-- Esta página sólo existe para Baqueira; el buscador lleva a la
-         portada de la estación que se elija (mundo/estacion.js). -->
-    <form class="mu-buscador" role="search" id="buscador">
-      <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="4.6" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M10.4 10.4 L14 14" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
-      <input id="campoBuscador" type="search" placeholder="Buscar estación…" aria-label="Buscar estación"
-             autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="buscaLista">
-      <ul class="mu-buscador__lista" id="buscaLista" role="listbox" aria-label="Estaciones" hidden></ul>
-    </form>
+    <!-- Esta página sólo existe para Baqueira; el botón de la
+         cabecera abre la elección de estación (mundo/estacion.js). -->
+    <button class="mu-estacion" type="button" id="botonEstacion" aria-haspopup="dialog">
+      <span><b id="botonEstacionNombre">Baqueira Beret</b><small>Cambiar de estación</small></span>
+      <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </button>
   </div>
 </header>
 
@@ -85,11 +83,14 @@
         <tr><td>Nivel, punto de salida y preferencias del plan del día</td><td>Recordar tu plan</td><td>Hasta que borres los datos del navegador</td></tr>
         <tr><td>Hora de salida, ritmo, recorrido y fondo del mapa de «Planifica tu travesía»</td><td>Recordar tu travesía</td><td>Hasta que borres los datos del navegador</td></tr>
         <tr><td>Copia de las páginas y de la última previsión descargada</td><td>Que la web funcione sin cobertura</td><td>Hasta que borres los datos del navegador</td></tr>
-        <tr><td>Estación elegida en el buscador</td><td>Mantenerla al pasar de una página a otra</td><td>Hasta que cierres la pestaña</td></tr>
+        <tr><td>Tu estación, la que elegiste al entrar o desde la cabecera</td><td>Que COTA abra en ella la próxima vez</td><td>Hasta que la cambies o borres los datos del navegador</td></tr>
+        <tr><td>Aviso de la estación que acabas de elegir</td><td>Enseñarlo en la página siguiente</td><td>Hasta que cierres la pestaña</td></tr>
       </tbody>
     </table>
     <p>Son datos de almacenamiento local y una copia de la propia web, no cookies, y son estrictamente necesarios para lo que pides: por eso no hace
       falta tu consentimiento. Puedes borrarlos cuando quieras desde los ajustes de tu navegador.</p>
+    <p>Si pulsas «Más cerca de mí» al elegir estación, el navegador te pide tu ubicación. Se usa sólo en tu navegador para ordenar
+      las estaciones por distancia: no se envía a COTA ni se guarda.</p>
   </section>
 
   <section>

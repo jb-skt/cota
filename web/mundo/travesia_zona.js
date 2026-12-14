@@ -14,7 +14,7 @@
  *     dice.
  */
 
-import { estacionCon, PILOTO } from './datos.js';
+import { estacionCon, vaSinParametro } from './datos.js';
 
 const A = (url, texto) => `<a href="${url}" target="_blank" rel="noopener">${texto}</a>`;
 const AEMET = 'https://www.aemet.es/es/eltiempo/prediccion/montana/boletin_peligro_aludes';
@@ -55,7 +55,7 @@ export function zonaTravesia() {
     bol: BOLETINES[z.boletin],
     // Para los enlaces entre Travesía y Planifica: fuera de Baqueira llevan
     // la estación, y así valen también en otra pestaña o compartidos.
-    q: est.id === PILOTO ? '' : `estacion=${est.id}`,
+    q: vaSinParametro(est.id, 'travesia') ? '' : `estacion=${est.id}`,
   };
 }
 

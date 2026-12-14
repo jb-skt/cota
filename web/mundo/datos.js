@@ -81,10 +81,24 @@ function soloZona(doc, est) {
  *  esconde las demás (estacion.js).
  *    nieve     estado de la nieve por zona (nieve_zonas.json)
  *    parte     parte.json de la estación (hoy, sólo el de Baqueira)
- *    plan, modelos, webcams, travesia: su página */
+ *    plan, modelos, webcams, travesia: su página
+ *  `pais` y `zonaGeo`: dónde sale en la pantalla de elección (eleccion.js),
+ *  agrupada por zona y filtrada por país. `cotas`: la estación de remonte más
+ *  baja y la más alta que usa el motor (cota/estaciones.py, IGN MDT05); las
+ *  comprueba tests/test_cotas_web.py. */
+export const PAISES = { es: 'España', ad: 'Andorra' };
+/** Zonas geográficas, en el orden en que salen (Javier, 2026-12-14: el
+ *  Pirineo catalán, antes que el aragonés). */
+export const ZONAS_GEO = {
+  'pirineo-catalan':  { nombre: 'Pirineo catalán', pais: 'es' },
+  'pirineo-aragones': { nombre: 'Pirineo aragonés', pais: 'es' },
+  'pirineo-andorra':  { nombre: 'Pirineo andorrano', pais: 'ad' },
+  'penibetico':       { nombre: 'Sistema Penibético', pais: 'es' },
+};
 export const ESTACIONES = {
   'baqueira-beret': {
     nombre: 'Baqueira Beret', datos: '../datos/',
+    pais: 'es', zonaGeo: 'pirineo-catalan', cotas: [1473, 2599],
     tiene: ['nieve', 'parte', 'plan', 'modelos', 'webcams', 'travesia'],
     // Travesía y Planifica (mundo/travesia_zona.js): carpeta de sus datos,
     // relativa a web/ (construccion/travesia_zona.py), cima que se abre al
@@ -109,6 +123,7 @@ export const ESTACIONES = {
   // prevision.json: da el tiempo de las cimas de ese lado en Travesía.
   'formigal-panticosa': {
     nombre: 'Formigal', datos: '../datos/formigal-panticosa/', tiene: ['travesia'],
+    pais: 'es', zonaGeo: 'pirineo-aragones', cotas: [1503, 2263],
     travesia: {
       nombre: 'Valle de Tena', datos: 'datos/formigal-panticosa/travesia/', cima: 'Pico de Anayet', boletin: 'aemet',
       ejemplos: 'Anayet, Balaitús, Respomuso, Sallent',
@@ -126,6 +141,7 @@ export const ESTACIONES = {
   // con Parador y Río juntas (construccion/estacion_sierra_nevada.py).
   'sierra-nevada': {
     nombre: 'Sierra Nevada', datos: '../datos/sierra-nevada/',
+    pais: 'es', zonaGeo: 'penibetico', cotas: [2138, 3301],
     tiene: ['nieve', 'plan', 'modelos', 'webcams'],
     zonas: {
       'sierra-nevada': {
@@ -140,6 +156,7 @@ export const ESTACIONES = {
   // dentro de Soldeu (construccion/estacion_nueva.py).
   grandvalira: {
     nombre: 'Grandvalira', datos: '../datos/grandvalira/',
+    pais: 'ad', zonaGeo: 'pirineo-andorra', cotas: [1321, 2625],
     tiene: ['nieve', 'plan', 'modelos', 'webcams', 'travesia'],
     travesia: {
       nombre: 'Andorra (Grandvalira)', datos: 'datos/grandvalira/travesia/', cima: 'Pessons', boletin: 'andorra',
@@ -160,6 +177,7 @@ export const ESTACIONES = {
   // Básicas (2026-12-14): previsión por sector y cota, panorama y página.
   cerler: {
     nombre: 'Cerler', datos: '../datos/cerler/', tiene: [],
+    pais: 'es', zonaGeo: 'pirineo-aragones', cotas: [1503, 2619],
     zonas: {
       cerler: {
         nombre: 'Cerler', datos: '../datos/cerler/', lat: 42.570, lon: 0.555,
@@ -172,6 +190,7 @@ export const ESTACIONES = {
   // Astún y Candanchú, una estación desde la telecabina que las une.
   'astun-candanchu': {
     nombre: 'Astún-Candanchú', datos: '../datos/astun-candanchu/', tiene: [],
+    pais: 'es', zonaGeo: 'pirineo-aragones', cotas: [1516, 2274],
     zonas: {
       'astun-candanchu': {
         nombre: 'Astún-Candanchú', datos: '../datos/astun-candanchu/', lat: 42.792, lon: -0.520,
@@ -184,14 +203,47 @@ export const ESTACIONES = {
 };
 export const PILOTO = 'baqueira-beret';
 
-function leeGuardado(clave) {
-  try { return sessionStorage.getItem(clave); } catch { return null; }
+/* Tu estación (2026-12-14, lo pidió Javier): la primera vez se elige en la
+ * pantalla de elección (eleccion.js) y se guarda en este navegador; las
+ * siguientes, la portada abre en ella (el <script> del <head> de index.html
+ * se adelanta). Sólo la guarda una elección expresa: la pantalla o el botón
+ * de la cabecera. Entrar por un enlace a formigal.html no la cambia. Así no
+ * vuelve lo que se quitó el 2026-11-14 (quien buscaba Formigal una vez se
+ * quedaba en Formigal para siempre). */
+export const MI_ESTACION = 'cota.mi-estacion';
+
+/** `{ id, zona, pagina }` de tu estación, o null si no hay o no es válida. */
+export function miEstacion() {
+  try {
+    const m = JSON.parse(localStorage.getItem(MI_ESTACION));
+    return m && ESTACIONES[m.id] ? m : null;
+  } catch { return null; }
 }
-// Hasta el 2026-11-14 la estación se guardaba para siempre: quien buscó
-// Formigal una vez volvía siempre a Formigal. Se borra lo que quedó.
+
+/** Guarda tu estación. `pagina` va también: el <head> de index.html la lee
+ *  antes de que haya módulos. Devuelve false si el navegador no deja guardar. */
+export function guardaMiEstacion(id, zona = null) {
+  const zonas = ESTACIONES[id].zonas;
+  const z = zonas[zona] ? zona : Object.keys(zonas)[0];
+  try {
+    localStorage.setItem(MI_ESTACION, JSON.stringify({ id, zona: z, pagina: zonas[z].pagina || '' }));
+    return true;
+  } catch { return false; }
+}
+
+// Lo guardado antes del 2026-11-14 (sin elegirlo nadie) se borra.
 try {
   for (const k of Object.keys(localStorage)) if (k === 'cota.estacion' || k.startsWith('cota.zona.')) localStorage.removeItem(k);
 } catch { /* sin almacenamiento */ }
+
+/** ¿Abre la página esta estación sin `?estacion=`? Sin él, abre tu estación
+ *  si tiene esa sección; si no, Baqueira. Los enlaces internos llevan
+ *  `?estacion=` sólo cuando hace falta. */
+export function vaSinParametro(id, seccion = null) {
+  const mia = miEstacion()?.id;
+  const porDefecto = mia && (!seccion || ESTACIONES[mia].tiene.includes(seccion)) ? mia : PILOTO;
+  return id === porDefecto;
+}
 
 /** La estación y la zona que lleva fijas la página en sus `<meta name="cota:…">`.
  *  Sólo las tienen las páginas propias de cada zona (formigal.html,
@@ -205,16 +257,17 @@ export function estacionDePagina() {
   } catch { return null; }        // en Node (pruebas) no hay documento
 }
 
-/** Estación y zona de esta visita: la que lleva fija la página; si no, la de
- *  la URL (`?estacion=…&zona=…`) o la elegida en esta visita. Sin ninguna,
- *  Baqueira. Con `forzada` se pide una concreta. */
+/** Estación y zona que se están mirando: la que lleva fija la página; si no,
+ *  la de la URL (`?estacion=…&zona=…`) o tu estación. Sin ninguna, Baqueira.
+ *  Con `forzada` se pide una concreta. */
 export function estacionActual(forzada = null) {
   const q = new URLSearchParams(location.search);
   const fija = forzada ? null : estacionDePagina();
-  let id = forzada || fija?.id || q.get('estacion') || leeGuardado('cota.estacion') || PILOTO;
+  const mia = miEstacion();
+  let id = forzada || fija?.id || q.get('estacion') || mia?.id || PILOTO;
   if (!ESTACIONES[id]) id = PILOTO;
   const est = ESTACIONES[id];
-  let zona = fija?.zona || q.get('zona') || leeGuardado(`cota.zona.${id}`);
+  let zona = fija?.zona || q.get('zona') || (mia?.id === id ? mia.zona : null);
   if (!est.zonas[zona]) zona = Object.keys(est.zonas)[0];
   const z = est.zonas[zona];
   return { id, zona, ...est, dirZona: z.datos, lat: z.lat, lon: z.lon };

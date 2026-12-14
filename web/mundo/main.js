@@ -17,9 +17,9 @@ import { cargar, recargaPrevision, indiceDeHora, instanteDe, escenarios, operati
     location.replace(`plan.html${location.search}`);
   } else if (!estacionDePagina()) {
     // Formigal y Sierra Nevada tienen su página (formigal.html, sierra-nevada.html):
-    // la portada con `?estacion=…` (enlaces viejos) o con esa estación
-    // elegida en esta visita lleva allí, para que cada estación tenga una
-    // sola dirección.
+    // la portada con `?estacion=…` (enlaces viejos) o con una de ellas como
+    // tu estación lleva allí, para que cada estación tenga una sola
+    // dirección. Con tu estación ya lo hace antes el <head> de index.html.
     const est = estacionActual();
     const pagina = est.zonas[est.zona].pagina;
     if (pagina) {

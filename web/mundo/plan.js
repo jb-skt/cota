@@ -9,7 +9,7 @@
  * etapa abierta) va en la dirección, para poder compartirla.
  */
 
-import { cargar, indiceDeHora, estacionCon, PILOTO } from './datos.js';
+import { cargar, indiceDeHora, estacionCon, vaSinParametro, PILOTO } from './datos.js';
 import { urlEstacion } from './estacion.js';
 import { normaliza } from './meteo.js';
 import { pintaRuta, usaEstacion, quierePisadas, ENTRADAS, NIVELES_ESQUI, ORDEN, ABRE, CIERRA } from './ruta.js';
@@ -78,7 +78,7 @@ function leeURL() {
 function escribeURL() {
   const q = new URLSearchParams();
   const pon = (clave, valor, defecto) => { if (valor != null && valor !== defecto) q.set(clave, valor); };
-  pon('estacion', ES_PILOTO ? null : EST.id);
+  pon('estacion', vaSinParametro(EST.id, 'plan') ? null : EST.id);
   pon('dia', plan.dia);
   pon('aparco', plan.inicio, DEFECTO.inicio);
   pon('nivel', plan.nivel, DEFECTO.nivel);
@@ -105,7 +105,7 @@ function enlaceCompleto(fecha, desdeMin) {
     dia: fecha, aparco: plan.inicio, nivel: plan.nivel, plan_alt: plan.objetivo, plan_desde: aHora(desdeMin),
     plan_sin_negras: plan.sinNegras ? '1' : '0', plan_sin_comer: plan.sinComida ? '1' : '0', plan_zonas: plan.zonas.join(','),
   });
-  if (!ES_PILOTO) q.set('estacion', EST.id);
+  if (!vaSinParametro(EST.id, 'plan')) q.set('estacion', EST.id);
   if (plan.durMin != null) q.set('plan_dur', String(plan.durMin));
   q.set('plan_pisadas', quierePisadas(plan) ? '1' : '0');
   return `${location.origin}${location.pathname}?${q}`;
@@ -187,7 +187,11 @@ async function inicia() {
       alListo: pinta,
       alCompartir: comparte,
       // «Ver en la montaña»: la portada a esa hora.
-      alVerHora: i => { location.href = `${urlEstacion(EST.id)}?hora=${encodeURIComponent(doc.horas[i])}#hero`; },
+      alVerHora: i => {
+        const u = new URL(urlEstacion(EST.id), location.href);
+        u.searchParams.set('hora', doc.horas[i]); u.hash = 'hero';
+        location.href = u.href;
+      },
     });
     anuncia();
   };

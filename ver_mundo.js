@@ -574,7 +574,7 @@ async function estado(pagina) {
   for (const e of erroresPM) mal(`consola en modelos.html: ${e}`);
   await pm.screenshot({ path: path.join(SALIDA, 'modelos.png'), fullPage: false });
 
-  console.log('\n8c. Segunda estación: Formigal (buscador de la cabecera)');
+  console.log('\n8c. Segunda estación: Formigal (elección desde la cabecera)');
   // Contexto aparte: elegir estación se recuerda en la visita y no debe
   // tocar lo que se ha comprobado de Baqueira.
   const ctxF = await navegador.newContext({ viewport: { width: 1440, height: 900 } });
@@ -621,27 +621,77 @@ async function estado(pagina) {
   const planF = await pf.evaluate(() => document.body.innerText);
   if (/Baqueira|Beret|Bonaigua/.test(planF) && !/Anayet|Sextas/.test(planF)) ok('plan.html sigue en Baqueira aunque se haya elegido Formigal');
   else mal('plan.html no enseña el plan de Baqueira tras elegir Formigal');
-  // El buscador: un sector lleva a su estación con el panel abierto…
-  await pf.fill('#campoBuscador', 'anay');
-  await pf.waitForSelector('#buscaLista:not([hidden]) [role="option"]');
-  const opcion = await pf.textContent('#buscaLista [role="option"]');
-  await Promise.all([pf.waitForNavigation({ waitUntil: 'networkidle' }), pf.press('#campoBuscador', 'Enter')]);
+  // La elección de estación (2026-12-14, sustituye al buscador): desde el
+  // botón de la cabecera, un sector lleva a su estación con el panel abierto…
+  const eligeEn = async (texto) => {
+    await pf.click('#botonEstacion');
+    await pf.waitForSelector('dialog.mu-eleccion[open] input');
+    await pf.fill('dialog.mu-eleccion input', texto);
+    await Promise.all([pf.waitForNavigation({ waitUntil: 'networkidle' }), pf.press('dialog.mu-eleccion input', 'Enter')]);
+  };
+  await eligeEn('anay');
   // Formigal tiene su página (formigal.html) desde que cada estación tiene dirección propia.
-  const trasBuscar = await pf.evaluate(() => [location.pathname + location.search, document.title]);
-  if (/Anayet/.test(opcion) && /formigal\.html/.test(trasBuscar[0]) && /sector=anayet/.test(trasBuscar[0])) ok(`buscador: «anay» → ${trasBuscar[0]}`);
-  else mal(`buscador: «anay» dio «${opcion}» y ${JSON.stringify(trasBuscar)}`);
-  // …y escribir «baq» devuelve a Baqueira, sin parámetros en la dirección.
-  await pf.fill('#campoBuscador', 'baq');
-  await pf.waitForSelector('#buscaLista:not([hidden]) [role="option"]');
-  await Promise.all([pf.waitForNavigation({ waitUntil: 'networkidle' }), pf.press('#campoBuscador', 'Enter')]);
+  const trasBuscar = await pf.evaluate(() => [location.pathname + location.search, localStorage.getItem('cota.mi-estacion'),
+    document.getElementById('botonEstacionNombre')?.textContent]);
+  if (/formigal\.html/.test(trasBuscar[0]) && /sector=anayet/.test(trasBuscar[0])) ok(`elección: «anay» → ${trasBuscar[0]}`);
+  else mal(`elección: «anay» dio ${JSON.stringify(trasBuscar)}`);
+  if (/"id":"formigal-panticosa"/.test(trasBuscar[1] || '')) ok('elección: Formigal queda guardada como tu estación');
+  else mal(`elección: guardado ${trasBuscar[1]}`);
+  if (trasBuscar[2] === 'Formigal') ok('cabecera: el botón dice Formigal');
+  else mal(`cabecera: el botón dice «${trasBuscar[2]}»`);
+  // …la portada, la siguiente vez, abre en ella…
+  await pf.goto(raiz, { waitUntil: 'networkidle' });
+  if (/formigal\.html$/.test(pf.url())) ok('siguiente visita: la portada lleva a formigal.html');
+  else mal(`siguiente visita: la portada se queda en ${pf.url()}`);
+  // …y elegir «baq» devuelve a Baqueira, sin parámetros en la dirección.
+  await eligeEn('baq');
   await pf.waitForFunction(() => document.querySelectorAll('#resumenes [data-sector]').length > 0,
     null, { timeout: 15000 }).catch(() => {});
   const vuelta = await pf.evaluate(() => [location.search, document.getElementById('nombreEstacion')?.textContent,
     document.querySelectorAll('#resumenes button[data-sector]').length]);
-  if (vuelta[0] === '' && vuelta[1] === 'Baqueira Beret' && vuelta[2] === 4) ok('el buscador vuelve a Baqueira (sin parámetros en la dirección)');
+  if (vuelta[0] === '' && vuelta[1] === 'Baqueira Beret' && vuelta[2] === 4) ok('la elección vuelve a Baqueira (sin parámetros en la dirección)');
   else mal(`vuelta a Baqueira: ${JSON.stringify(vuelta)}`);
   for (const e of erroresF) mal(`consola (Formigal): ${e}`);
   await ctxF.close();
+
+  console.log('\n8c bis. Primera visita: elegir estación');
+  // Con un navegador «de persona»: a los robots (y al Chromium sin pantalla,
+  // que se anuncia «HeadlessChrome») no se les pone la pantalla delante.
+  const ctxP = await navegador.newContext({ viewport: { width: 390, height: 844 },
+    userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1' });
+  const pp = await ctxP.newPage();
+  const erroresP = [];
+  pp.on('pageerror', e => erroresP.push(String(e)));
+  await pp.goto(raiz, { waitUntil: 'networkidle' });
+  await pp.waitForSelector('dialog.mu-eleccion[open]', { timeout: 8000 }).catch(() => {});
+  const vp = await pp.evaluate(() => {
+    const d = document.querySelector('dialog.mu-eleccion[open]');
+    return d && {
+      titulo: d.querySelector('h1')?.textContent, hay: d.querySelectorAll('.mu-el__hay li').length,
+      cerrar: !d.querySelector('[data-cierra]').hidden,
+      zonas: [...d.querySelectorAll('.mu-el__zcab h2')].map(h => h.textContent),
+      tarjetas: d.querySelectorAll('.mu-el-est').length,
+      ancho: document.documentElement.scrollWidth,
+    };
+  });
+  if (vp && vp.titulo === 'Elige tu estación' && vp.hay === 3 && !vp.cerrar) ok('primera visita: «Elige tu estación», qué hay en COTA y sin «Cerrar»');
+  else mal(`primera visita: ${JSON.stringify(vp)}`);
+  if (vp && vp.zonas[0] === 'Pirineo catalán' && vp.tarjetas >= 6) ok(`primera visita: ${vp.tarjetas} estaciones en ${vp.zonas.join(', ')}`);
+  else mal(`primera visita: zonas ${JSON.stringify(vp?.zonas)}`);
+  if (vp && vp.ancho <= 390) ok('primera visita: cabe en 390 px');
+  else mal(`primera visita: ancho ${vp?.ancho}`);
+  await pp.keyboard.press('Escape');
+  if (await pp.$('dialog.mu-eleccion[open]')) ok('primera visita: Esc no la cierra');
+  else mal('primera visita: Esc la cerró sin elegir');
+  await pp.screenshot({ path: path.join(SALIDA, 'eleccion.png'), fullPage: false });
+  // Quien llega de un buscador va a Baqueira sin pantalla delante.
+  const pg = await ctxP.newPage();
+  await pg.goto(raiz, { waitUntil: 'networkidle', referer: 'https://www.google.com/' });
+  await pg.waitForTimeout(800);
+  if (!(await pg.$('dialog.mu-eleccion[open]'))) ok('desde Google: sin pantalla de elección');
+  else mal('desde Google: sale la pantalla de elección');
+  for (const e of erroresP) mal(`consola (primera visita): ${e}`);
+  await ctxP.close();
 
   console.log('\n8d. Tercera estación: Sierra Nevada');
   const ctxS = await navegador.newContext({ viewport: { width: 1440, height: 900 } });

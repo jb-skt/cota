@@ -44,7 +44,7 @@ function cambia(html, patron, nuevo, que) {
 const lista = nombres => nombres.length < 2 ? nombres.join('')
   : `${nombres.slice(0, -1).join(', ')} y ${nombres.at(-1)}`;
 
-export function datosEstructurados(origen, z, url) {
+export function datosEstructurados(origen, z, url, pais = 'es') {
   return {
     '@context': 'https://schema.org',
     '@graph': [
@@ -54,7 +54,7 @@ export function datosEstructurados(origen, z, url) {
         inLanguage: 'es-ES', isPartOf: { '@id': `${origen}/#web` },
         about: {
           '@type': 'SkiResort', name: z.nombre,
-          address: { '@type': 'PostalAddress', addressRegion: z.region, addressCountry: 'ES' },
+          address: { '@type': 'PostalAddress', addressRegion: z.region, addressCountry: pais.toUpperCase() },
           geo: { '@type': 'GeoCoordinates', latitude: z.lat, longitude: z.lon },
         },
       },
@@ -63,7 +63,7 @@ export function datosEstructurados(origen, z, url) {
 }
 
 /** La página de una zona a partir del HTML de la portada. */
-export function paginaZona(index, origen, idEstacion, idZona, z) {
+export function paginaZona(index, origen, idEstacion, idZona, z, pais = 'es') {
   const url = `${origen}/${z.pagina}`;
   const titulo = `COTA: el tiempo en ${z.nombre} a 14 días, por sector y cota`;
   const sectores = Object.values(z.sectores || {});
@@ -85,9 +85,11 @@ export function paginaZona(index, origen, idEstacion, idZona, z) {
   h = cambia(h, /<link rel="canonical" href="[^"]*">/,
     `<link rel="canonical" href="${url}">`, 'el canonical');
   h = cambia(h, /(<script type="application\/ld\+json" id="datosEstructurados">\n)[^\n]*(\n<\/script>)/,
-    `$1${JSON.stringify(datosEstructurados(origen, z, url)).replace(/</g, '\\u003c')}$2`, 'los datos estructurados');
+    `$1${JSON.stringify(datosEstructurados(origen, z, url, pais)).replace(/</g, '\\u003c')}$2`, 'los datos estructurados');
   h = cambia(h, /<span id="nombreEstacion">[^<]*<\/span>/,
     `<span id="nombreEstacion">${escapa(z.nombre)}</span>`, 'el nombre de la estación');
+  h = cambia(h, /<b id="botonEstacionNombre">[^<]*<\/b>/,
+    `<b id="botonEstacionNombre">${escapa(z.nombre)}</b>`, 'el botón de la cabecera');
   return h;
 }
 
@@ -115,7 +117,7 @@ export async function genera(web) {
     if (id === PILOTO) continue;
     for (const [idZona, z] of Object.entries(est.zonas)) {
       if (!z.pagina) continue;
-      writeFileSync(join(web, z.pagina), paginaZona(index, origen, id, idZona, z));
+      writeFileSync(join(web, z.pagina), paginaZona(index, origen, id, idZona, z, est.pais));
       escritas.push(z.pagina);
     }
   }

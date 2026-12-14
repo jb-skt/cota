@@ -36,11 +36,39 @@
 <link rel="modulepreload" href="mundo/publicidad.js">
 <link rel="modulepreload" href="mundo/conexion.js">
 <script>
+// Tu estación (mundo/datos.js → miEstacion), antes de pintar nada: si es una
+// con página propia, se va a ella; si no hay ninguna guardada, se marca la
+// primera visita y mundo/estacion.js abre la elección. No en las páginas de
+// estación (llevan <meta name="cota:estacion">) ni con ?estacion=. Tampoco a
+// quien llega de un buscador u otra web (busca Baqueira: no se le pone una
+// pantalla delante, y Google no la toma por un intersticial) ni a los robots.
+(function () {
+  if (document.querySelector('meta[name="cota:estacion"]')) return;
+  if (new URLSearchParams(location.search).get('estacion')) return;
+  var mia;
+  try { mia = JSON.parse(localStorage.getItem('cota.mi-estacion')); } catch (e) { return; }
+  if (mia && /^[a-z0-9-]+\.html$/.test(mia.pagina || '')) {
+    window.__cotaSeVa = true;
+    location.replace(mia.pagina + location.search + location.hash);
+    return;
+  }
+  if (mia) return;
+  var deFuera = false;
+  try { deFuera = !!document.referrer && new URL(document.referrer).host !== location.host; } catch (e) { /* referrer raro */ }
+  if (deFuera || /bot|crawl|spider|slurp|lighthouse|headless/i.test(navigator.userAgent)) return;
+  document.documentElement.setAttribute('data-eleccion', 'primera');
+  // Si el módulo no llega, la portada no se queda tapada.
+  setTimeout(function () {
+    if (!document.querySelector('dialog.mu-eleccion')) document.documentElement.removeAttribute('data-eleccion');
+  }, 6000);
+})();
+</script>
+<script>
 (function () {
   // Sólo en Baqueira, que es lo que abre la portada sin parámetros.
   // Las páginas de otras estaciones (formigal.html…) llevan <meta name="cota:estacion">.
-  if (document.querySelector('meta[name="cota:estacion"]')) return;
-  try { if (new URLSearchParams(location.search).get('estacion') || sessionStorage.getItem('cota.estacion')) return; } catch (e) { return; }
+  if (document.querySelector('meta[name="cota:estacion"]') || window.__cotaSeVa) return;
+  if (new URLSearchParams(location.search).get('estacion')) return;
   var pide = function (ruta) {
     var url = new URL(ruta, location.href).href;
     var p = fetch(url, { cache: 'no-cache' }).then(function (r) { if (!r.ok) throw new Error(ruta + ': ' + r.status); return r.json(); });
@@ -106,12 +134,10 @@
   </nav>
 
   <div class="mu-cabecera__dcha">
-    <form class="mu-buscador" role="search" id="buscador">
-      <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="4.6" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M10.4 10.4 L14 14" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
-      <input id="campoBuscador" type="search" placeholder="Buscar estación…" aria-label="Buscar estación"
-             autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="buscaLista">
-      <ul class="mu-buscador__lista" id="buscaLista" role="listbox" aria-label="Estaciones" hidden></ul>
-    </form>
+    <button class="mu-estacion" type="button" id="botonEstacion" aria-haspopup="dialog">
+      <span><b id="botonEstacionNombre">Baqueira Beret</b><small>Cambiar de estación</small></span>
+      <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </button>
     <div class="mu-reloj"><span id="reloj">--:--</span><small>Hora local</small></div>
   </div>
 </header>

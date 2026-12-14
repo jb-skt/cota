@@ -1,0 +1,291 @@
+/* COTA · pantalla de elección de estación.
+ *
+ * Lo pidió Javier el 2026-12-14 (maqueta aprobada el mismo día): la primera
+ * vez que se entra en la portada se elige la estación, que se guarda en este
+ * navegador (datos.js → guardaMiEstacion); las siguientes, COTA abre en ella.
+ * La misma pantalla se abre desde el botón de la cabecera para cambiarla.
+ *
+ * Primera vez: ocupa la pantalla, dice qué hay en COTA y no se cierra sin
+ * elegir. Para cambiar: sin esos tres puntos y con «Cerrar».
+ *
+ * Las estaciones salen agrupadas por zona geográfica (ZONAS_GEO, en su
+ * orden) y, dentro, de oeste a este. Se buscan por nombre, región, alias o
+ * sector (un sector abre la estación con su panel); se filtran por país y se
+ * ordenan por cercanía con la ubicación del navegador, que no se guarda.
+ * Añadir una estación o un país es tocar datos.js, no esta pantalla.
+ */
+
+import { ESTACIONES, PAISES, ZONAS_GEO, PILOTO, estacionActual, estacionDePagina, guardaMiEstacion, miEstacion } from './datos.js';
+import { urlEstacion } from './estacion.js';
+import { iconoLineal } from './ui.js';
+
+const SECCION = { plan: 'Plan del día', webcams: 'Webcams', travesia: 'Travesía', modelos: 'Modelos' };
+const normal = t => t.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
+const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+// Punto de miles desde cuatro cifras (guía editorial): «2.599 m».
+const miles = n => String(n).replace(/\B(?=(\d{3})+$)/g, '.');
+
+/** Una entrada por zona de estación (hoy, una por estación). */
+const LISTA = Object.entries(ESTACIONES).flatMap(([id, e]) => Object.entries(e.zonas).map(([zona, z]) => ({
+  id, zona, nombre: z.nombre, region: z.region, lat: z.lat, lon: z.lon,
+  pais: e.pais, zonaGeo: e.zonaGeo, cotas: e.cotas, tiene: e.tiene,
+  sectores: Object.entries(z.sectores || {}),
+  claves: [z.nombre, e.nombre, z.region, ZONAS_GEO[e.zonaGeo]?.nombre || '', ...(z.alias || [])].map(normal),
+})));
+
+function km(a, b) {
+  const r = Math.PI / 180, dLat = (b.lat - a.lat) * r, dLon = (b.lon - a.lon) * r;
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(a.lat * r) * Math.cos(b.lat * r) * Math.sin(dLon / 2) ** 2;
+  return 2 * 6371 * Math.asin(Math.sqrt(h));
+}
+
+/** Perfil de la estación a escala común (1.000–3.400 m): la cima en su cota
+ *  más alta y la línea de puntos en la más baja. */
+function perfil(cotas) {
+  if (!cotas) return '';
+  const [base, alta] = cotas;
+  const y = m => 70 - (m - 1000) / 2400 * 62;
+  const yb = y(base), ya = y(alta), mid = (yb + ya) / 2;
+  const monte = `M4 74 L4 ${yb + 4} C14 ${yb} 22 ${mid + 6} 30 ${mid} C36 ${mid - 4} 38 ${ya + 6} 44 ${ya} C48 ${ya - 2} 52 ${ya + 8} 56 ${ya + 14} C62 ${mid} 66 ${mid + 4} 70 ${yb + 2} L70 74 Z`;
+  const curva = `M18 ${mid + 10} C28 ${mid + 2} 36 ${ya + 14} 46 ${ya + 10} C52 ${ya + 12} 58 ${mid + 6} 64 ${mid + 14}`;
+  return `<svg class="mu-el-est__perfil" viewBox="0 0 128 76" aria-hidden="true">
+    <path class="monte" d="${monte}"/><path class="curva" d="${curva}"/>
+    <line class="base" x1="0" x2="74" y1="${yb}" y2="${yb}"/>
+    <text class="alta" x="76" y="${Math.max(ya + 3, 9)}">${miles(alta)} m</text>
+    <text x="76" y="${yb + 3}">${miles(base)} m</text></svg>`;
+}
+
+const lista = n => n.length < 2 ? n.join('') : `${n.slice(0, -1).join(', ')} y ${n.at(-1)}`;
+
+/** Lo que hay en COTA, en tres puntos. El tercero sale de las estaciones que
+ *  tienen plan del día, para no prometerlo donde no está. */
+function queHay() {
+  const conPlan = LISTA.filter(e => e.tiene.includes('plan')).map(e => e.nombre);
+  const puntos = [
+    ['relieve', 'Cada sector, en tres cotas',
+      'Cima, media ladera y base de cada sector: hora a hora los tres primeros días y por tramos hasta 14 días.'],
+    ['racha', 'Viento, visibilidad y nieve',
+      'Rachas arriba, ventisca, si se ve y cuánta nieve nueva cae en cada sector.'],
+    ['r-silla', 'Plan del día',
+      `Un recorrido por la estación según tu nivel y el tiempo de cada hora. En ${lista(conPlan)}.`],
+  ];
+  return `<ul class="mu-el__hay">${puntos.map(([ico, t, d]) =>
+    `<li>${iconoLineal(ico, 22)}<b>${t}</b><span>${d}</span></li>`).join('')}</ul>`;
+}
+
+const LUPA = '<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="4.6" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M10.4 10.4 L14 14" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>';
+const PUNTO = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 14.5s4.8-4.4 4.8-8.1A4.8 4.8 0 0 0 3.2 6.4c0 3.7 4.8 8.1 4.8 8.1z" fill="none" stroke="currentColor" stroke-width="1.5"/><circle cx="8" cy="6.4" r="1.7" fill="currentColor"/></svg>';
+const FLECHA = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h9M8.5 4.5 12 8l-3.5 3.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const MARCA = document.querySelector('.mu-marca svg')?.outerHTML || '';
+
+/** Curvas de nivel del fondo: las del símbolo, repetidas y estiradas. */
+function curvas() {
+  let d = '';
+  for (let k = 0; k < 16; k++) {
+    const y = 120 + k * 34, a = 70 + k * 3;
+    d += `<path opacity="${(0.05 + k * 0.012).toFixed(3)}" d="M-50 ${y + 120} C150 ${y + 110} 260 ${y + 40} 380 ${y - a + 30} S560 ${y - a - 20} 640 ${y - a + 40} S780 ${y + 60} 900 ${y - 10} S1080 ${y - a - 40} 1180 ${y - a + 10} S1360 ${y + 70} 1500 ${y + 90}"/>`;
+  }
+  return d;
+}
+
+let dlg = null;
+const estado = { pais: 'todos', texto: '', yo: null, primera: false };
+
+function crea() {
+  dlg = document.createElement('dialog');
+  dlg.className = 'mu-eleccion';
+  dlg.setAttribute('aria-labelledby', 'elTitulo');
+  dlg.innerHTML = `
+    <div class="mu-el__fondo" aria-hidden="true"><svg viewBox="0 0 1400 700" preserveAspectRatio="xMidYMid slice"><g>${curvas()}</g></svg></div>
+    <div class="mu-el__in">
+      <div class="mu-el__cab">
+        <span class="mu-el__marca">${MARCA}<span translate="no">COTA</span></span>
+        <button class="mu-el__cerrar" type="button" data-cierra>
+          <svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+          Cerrar
+        </button>
+      </div>
+      <div class="mu-el__hero">
+        <span class="mu-el__etq" data-etq></span>
+        <h1 id="elTitulo" data-titulo></h1>
+        <p data-texto></p>
+        <div data-hay></div>
+      </div>
+      <div class="mu-el__filtros" role="search">
+        <label class="mu-el__busca">${LUPA}
+          <span class="mu-oculto">Buscar estación</span>
+          <input type="search" autocomplete="off" spellcheck="false" placeholder="Estación, valle, pueblo o sector">
+        </label>
+        <div class="mu-el__seg" role="group" aria-label="País" data-paises></div>
+        <button class="mu-el__cerca" type="button" aria-pressed="false" data-cerca>${PUNTO} Más cerca de mí</button>
+        <p class="mu-el__nota" aria-live="polite" data-nota></p>
+      </div>
+      <div data-lista></div>
+      <p class="mu-el__pie">COTA hace su propia previsión con tres modelos (GFS, IFS e ICON-EU) llevados a la altitud de cada cota. Las cotas de cada tarjeta son la estación de remonte más baja y la más alta que usa COTA (IGN MDT05). Tu ubicación, si la pides, se usa sólo en este navegador para ordenar la lista y no se guarda.</p>
+    </div>`;
+  document.body.append(dlg);
+  const q = sel => dlg.querySelector(sel);
+  const campo = q('input');
+
+  q('[data-lista]').addEventListener('click', ev => {
+    const b = ev.target.closest('[data-id]');
+    if (b) elige(b.dataset.id, b.dataset.zona, b.dataset.sector || null);
+  });
+  campo.addEventListener('input', () => { estado.texto = campo.value; pinta(); });
+  campo.addEventListener('keydown', ev => {
+    // Intro con un solo resultado: se elige sin ir al ratón.
+    if (ev.key !== 'Enter') return;
+    const l = filtradas();
+    if (l.length === 1) elige(l[0].id, l[0].zona, l[0].sector);
+  });
+  q('[data-paises]').addEventListener('click', ev => {
+    const b = ev.target.closest('button');
+    if (b) { estado.pais = b.dataset.pais; pintaPaises(); pinta(); }
+  });
+  q('[data-cerca]').addEventListener('click', cercania);
+  q('[data-cierra]').addEventListener('click', cierra);
+  // Esc: la primera vez no cierra (hay que elegir).
+  dlg.addEventListener('cancel', ev => { if (estado.primera) ev.preventDefault(); });
+}
+
+/** Las estaciones que pasan el filtro. Si el texto es de un sector, la
+ *  entrada lleva ese sector para abrir su panel. */
+function filtradas() {
+  const t = normal(estado.texto);
+  const res = [];
+  for (const e of LISTA) {
+    if (estado.pais !== 'todos' && e.pais !== estado.pais) continue;
+    if (!t || e.claves.some(c => c.includes(t))) { res.push({ ...e, sector: null }); continue; }
+    const s = e.sectores.find(([, n]) => normal(n).includes(t));
+    if (s) res.push({ ...e, sector: s[0], nombreSector: s[1] });
+  }
+  return res;
+}
+
+function tarjeta(e, i, mia) {
+  const dist = estado.yo ? `<span class="mu-el-est__dist">a ${miles(Math.round(km(estado.yo, e)))} km</span>` : '';
+  const tuya = mia?.id === e.id ? '<span class="mu-el-est__tuya">Tu estación</span>' : '';
+  const chips = e.tiene.filter(s => SECCION[s]).map(s => `<span>${SECCION[s]}</span>`).join('');
+  const sectores = e.sector
+    ? `Sector ${esc(e.nombreSector)}.`
+    : `${e.sectores.length} ${e.sectores.length === 1 ? 'sector' : 'sectores'}: ${esc(lista(e.sectores.map(([, n]) => n)))}.`;
+  return `<li><button class="mu-el-est" type="button" data-id="${e.id}" data-zona="${e.zona}" ${e.sector ? `data-sector="${e.sector}"` : ''}
+      style="--i:${i}" ${mia?.id === e.id ? 'aria-current="true"' : ''}>
+    ${dist}${tuya}
+    <span class="mu-el-est__region">${esc(e.region)}</span>
+    <span class="mu-el-est__nombre">${esc(e.nombre)}</span>
+    ${perfil(e.cotas)}
+    <span class="mu-el-est__sectores">${sectores}</span>
+    <span class="mu-el-est__pie"><span class="mu-el-est__chips">${chips || '<span>Previsión por sector</span>'}</span>
+      <span class="mu-el-est__ir" aria-hidden="true">${FLECHA}</span></span>
+  </button></li>`;
+}
+
+function pinta() {
+  const res = filtradas(), mia = miEstacion();
+  const caja = dlg.querySelector('[data-lista]');
+  let html = '', i = 0;
+  if (estado.yo) {
+    res.sort((a, b) => km(estado.yo, a) - km(estado.yo, b));
+    html = `<section class="mu-el__zona"><div class="mu-el__zcab"><h2>Por cercanía</h2></div>
+      <ul class="mu-el__rejilla">${res.map(e => tarjeta(e, i++, mia)).join('')}</ul></section>`;
+  } else {
+    for (const [zid, z] of Object.entries(ZONAS_GEO)) {
+      const deZona = res.filter(e => e.zonaGeo === zid).sort((a, b) => a.lon - b.lon);
+      if (!deZona.length) continue;
+      html += `<section class="mu-el__zona" aria-labelledby="elz-${zid}"><div class="mu-el__zcab"><h2 id="elz-${zid}">${z.nombre}</h2><span class="mu-el__etq">${PAISES[z.pais]}</span></div>
+        <ul class="mu-el__rejilla">${deZona.map(e => tarjeta(e, i++, mia)).join('')}</ul></section>`;
+    }
+  }
+  caja.innerHTML = res.length ? html
+    : `<p class="mu-el__vacio">Ninguna estación coincide con «${esc(estado.texto.trim())}». Prueba con el valle o un pueblo cercano.</p>`;
+  if (!estado.yo) dlg.querySelector('[data-nota]').textContent = estado.texto.trim() ? `${res.length} de ${LISTA.length} estaciones` : '';
+}
+
+function pintaPaises() {
+  const n = id => LISTA.filter(e => id === 'todos' || e.pais === id).length;
+  // Con un solo país no hay nada que filtrar.
+  const paises = Object.keys(PAISES).filter(p => n(p));
+  dlg.querySelector('[data-paises]').innerHTML = paises.length < 2 ? '' : [['todos', 'Todas'], ...paises.map(p => [p, PAISES[p]])]
+    .map(([id, nombre]) => `<button type="button" data-pais="${id}" aria-pressed="${estado.pais === id}">${nombre} <small>${n(id)}</small></button>`).join('');
+}
+
+function cercania() {
+  const boton = dlg.querySelector('[data-cerca]'), nota = dlg.querySelector('[data-nota]');
+  if (estado.yo) { estado.yo = null; boton.setAttribute('aria-pressed', 'false'); nota.textContent = ''; pinta(); return; }
+  if (!navigator.geolocation) { nota.textContent = 'Este navegador no da la ubicación.'; return; }
+  nota.textContent = 'Buscando tu ubicación…';
+  navigator.geolocation.getCurrentPosition(
+    p => {
+      estado.yo = { lat: p.coords.latitude, lon: p.coords.longitude };
+      boton.setAttribute('aria-pressed', 'true');
+      nota.textContent = 'Distancia en línea recta desde donde estás.';
+      pinta();
+    },
+    () => { nota.textContent = 'No se ha podido saber dónde estás. Busca la estación por su nombre o su valle.'; },
+    { timeout: 8000, maximumAge: 600000 });
+}
+
+/** Elegir: se guarda y se va a la portada de esa estación. Si ya se está en
+ *  ella, sólo se cierra. */
+function elige(id, zona, sector) {
+  const antes = miEstacion()?.id;
+  const ok = guardaMiEstacion(id, zona);
+  try {
+    sessionStorage.setItem('cota.aviso', ok ? (antes !== id ? 'guardada' : '') : 'sin-memoria');
+  } catch { /* sin almacenamiento */ }
+  const fija = estacionDePagina();
+  const enSuPortada = !sector && document.getElementById('hero')
+    && (fija ? fija.id === id : estacionActual().id === id && id === PILOTO);
+  if (enSuPortada) { cierra(); avisoGuardada(); return; }
+  location.href = urlEstacion(id, zona, sector);
+}
+
+export function abreEleccion({ primera = false } = {}) {
+  if (!dlg) crea();
+  estado.primera = primera; estado.texto = '';
+  dlg.classList.toggle('is-primera', primera);
+  dlg.querySelector('[data-cierra]').hidden = primera;
+  dlg.querySelector('[data-etq]').textContent = primera ? 'El tiempo de la estación, por sector y cota' : 'Cambiar de estación';
+  dlg.querySelector('[data-titulo]').textContent = primera ? 'Elige tu estación' : 'Otra estación';
+  dlg.querySelector('[data-texto]').textContent = primera
+    ? 'La próxima vez COTA abrirá directamente en ella. Se guarda sólo en este navegador y se cambia desde la cabecera.'
+    : 'La que elijas pasa a ser la que abre COTA en este navegador.';
+  dlg.querySelector('[data-hay]').innerHTML = primera ? queHay() : '';
+  const campo = dlg.querySelector('input');
+  campo.value = '';
+  pintaPaises(); pinta();
+  dlg.showModal();
+  dlg.scrollTop = 0;
+  delete document.documentElement.dataset.eleccion;
+  // En el teléfono no se abre el teclado solo: taparía la lista.
+  if (matchMedia('(hover: hover)').matches) campo.focus({ preventScroll: true });
+  else {
+    const titulo = dlg.querySelector('[data-titulo]');
+    titulo.tabIndex = -1;
+    titulo.focus({ preventScroll: true });
+  }
+}
+
+function cierra() {
+  dlg.classList.add('is-saliendo');
+  setTimeout(() => { dlg.close(); dlg.classList.remove('is-saliendo'); }, 240);
+}
+
+/** Aviso tras elegir (también en la página a la que se llega). */
+export function avisoGuardada() {
+  let que = null;
+  try { que = sessionStorage.getItem('cota.aviso'); sessionStorage.removeItem('cota.aviso'); } catch { return; }
+  if (!que) return;
+  const est = estacionActual();
+  const nombre = est.zonas[est.zona].nombre;
+  const texto = que === 'guardada' ? `${nombre} es ahora tu estación en este navegador.`
+    : `Este navegador no deja guardar la estación: COTA la pedirá otra vez en la próxima visita.`;
+  const av = document.createElement('div');
+  av.className = 'mu-el-aviso'; av.setAttribute('role', 'status');
+  av.innerHTML = `<span>${esc(texto)}</span><button type="button">Cambiar</button>`;
+  av.querySelector('button').addEventListener('click', () => { av.remove(); abreEleccion(); });
+  document.body.append(av);
+  requestAnimationFrame(() => av.classList.add('is-visible'));
+  setTimeout(() => { av.classList.remove('is-visible'); setTimeout(() => av.remove(), 300); }, 6000);
+}

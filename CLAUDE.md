@@ -59,6 +59,29 @@ meteorológico), `docs/PARTE.md` (el parte de Baqueira, preparado y sin conectar
 
 ## Estado (2026-10-15)
 
+- **Tu estación, elegida la primera vez** (2026-12-14, lo pidió Javier;
+  maqueta aprobada el mismo día, rama `eleccion-estacion`). La primera visita
+  a la portada abre a pantalla completa «Elige tu estación»
+  (`mundo/eleccion.js`): qué hay en COTA en tres puntos (cada sector en tres
+  cotas, viento/visibilidad/nieve y el plan del día con las estaciones que lo
+  tienen), buscador por estación, valle, pueblo o sector (un sector abre su
+  panel), filtro por país, «Más cerca de mí» (ubicación sólo en el
+  navegador) y las estaciones por zona geográfica (`datos.js → ZONAS_GEO`, en
+  su orden: Pirineo catalán primero, lo pidió Javier) con su perfil a escala y
+  sus cotas (`cotas`, comprobadas contra el motor en
+  `tests/test_cotas_web.py`). Cada estación lleva `pais` y `zonaGeo`: añadir
+  una o un país es tocar `datos.js`. La elección se guarda en
+  `localStorage['cota.mi-estacion']` (`datos.js → miEstacion,
+  guardaMiEstacion`) y el `<head>` de index.html lleva a su página antes de
+  pintar. Sólo la guarda una elección expresa (la pantalla o el botón de la
+  cabecera); entrar por un enlace a formigal.html no. Sin `?estacion=`, las
+  páginas abren tu estación (`vaSinParametro` decide cuándo los enlaces lo
+  llevan). No se enseña a quien llega de otra web (Google: no es un
+  intersticial y quien busca Baqueira la ve) ni a robots o Chromium sin
+  pantalla. **La cabecera ya no tiene buscador**: el nombre de la estación es
+  el botón que abre la elección. Sustituye a lo del 2026-11-14 («la estación
+  elegida vale sólo en la visita»). Maqueta:
+  `~/Documents/Claude/cota-propuestas/eleccion-estacion.html`.
 - **Menú de seis entradas** (2026-11-30, lo pidió Javier: reducir los títulos
   de arriba para la usabilidad). Hoy, Previsión, Plan, Webcams, Travesía y
   Modelos. Fuera «Estación» (hacía lo mismo que el logo); «El día» pasa a
@@ -521,7 +544,7 @@ meteorológico), `docs/PARTE.md` (el parte de Baqueira, preparado y sin conectar
   `docs/REVISION_USABILIDAD_2026-11-14.md`): los enlaces a `#hoy` y
   `#prevision` desde otra página vuelven al ancla tras pintar
   (`main.js → vuelveAlAncla`); la estación elegida vale sólo en la visita
-  (`sessionStorage`), la portada abre en Baqueira; favicon, iconos, miniatura
+  (`sessionStorage`; desde el 2026-12-14, tu estación se guarda: ver arriba); favicon, iconos, miniatura
   para compartir y manifest (`construccion/iconos.js`, libro cap. 16; las
   `og:` llevan el dominio propio desde el 2026-11-28); en el teléfono el buscador es una lupa,
   el menú se desvanece por la derecha y el titular del hero cabe en una
