@@ -96,6 +96,11 @@ meteorológico), `docs/PARTE.md` (el parte de Baqueira, preparado y sin conectar
   captura que flota con scroll-driven animations (sólo si el navegador las
   tiene), y al llegar a cada sección número con máscara, texto escalonado y
   captura que se abre con `clip-path`. Con movimiento reducido, sólo fundidos.
+  Cuarta vuelta: en la portada, en lugar de los botones, el buscador
+  directamente (`#elBusca`, combobox ARIA con desplegable al pulsar o
+  escribir: nombre, valle, pueblo, alias o sector; flechas, Intro y Esc) y
+  dos enlaces, a la lista y a qué hay en COTA. La lista de abajo, igual, con
+  su propio filtro (`[data-filtro]`).
 - **Pico bajo cada caja de sector** (2026-12-14): fuera el palito gris que
   bajaba de cada caja a su cota alta. Javier probó primero una línea
   horizontal por tramo de sector (bx0–bx1) y no le gustó; de tres maquetas

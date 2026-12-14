@@ -130,7 +130,7 @@ function crea() {
   dlg.innerHTML = `
     <div class="mu-el__progreso" aria-hidden="true"></div>
     <div class="mu-el__portada">
-      <img class="mu-el__foto" src="${FOTO}" alt="" decoding="async" fetchpriority="high">
+      <div class="mu-el__fotomarco"><img class="mu-el__foto" src="${FOTO}" alt="" decoding="async" fetchpriority="high"></div>
       <div class="mu-el__cab">
         <span class="mu-el__marca">${MARCA}<span translate="no">COTA</span></span>
         <button class="mu-el__cerrar" type="button" data-cierra>
@@ -138,15 +138,24 @@ function crea() {
           Cerrar
         </button>
       </div>
-      <div class="mu-el__lema" data-lema>
-        <span class="mu-el__etq">Previsión de montaña para esquiar</span>
-        <h1 id="elTitulo"><span>El tiempo cambia.</span> <span>Tu plan también.</span></h1>
-        <p>Cada sector de tu estación, en la cima, a media ladera y en la base. Para hoy, para el fin de semana y hasta 14 días.</p>
-        <div class="mu-el__acciones">
-          <button class="mu-el__cta" type="button" data-baja="#elLista">Elige tu estación
-            <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3v9M4.5 8.5 8 12l3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
-          </button>
-          <button class="mu-el__ver" type="button" data-baja="#elQue">Qué hay en COTA</button>
+      <div class="mu-el__centro">
+        <div class="mu-el__lema" data-lema>
+          <span class="mu-el__etq">Previsión de montaña para esquiar</span>
+          <h1 id="elTitulo"><span>El tiempo cambia.</span> <span>Tu plan también.</span></h1>
+          <p>Cada sector de tu estación, en la cima, a media ladera y en la base. Para hoy, para el fin de semana y hasta 14 días.</p>
+        </div>
+        <div class="mu-el__elige" role="search">
+          <label class="mu-el__combo" for="elBusca">${LUPA}
+            <span class="mu-oculto">Elige tu estación</span>
+            <input id="elBusca" type="search" role="combobox" aria-autocomplete="list" aria-expanded="false"
+              aria-controls="elSugerencias" autocomplete="off" spellcheck="false" enterkeyhint="go"
+              placeholder="Elige tu estación: nombre, valle, pueblo o sector" data-busca>
+          </label>
+          <ul class="mu-el__sug" id="elSugerencias" role="listbox" aria-label="Estaciones" hidden data-sug></ul>
+          <p class="mu-el__atajos">
+            <button type="button" data-baja="#elLista">Ver todas las estaciones</button>
+            <button type="button" data-baja="#elQue">Qué hay en COTA</button>
+          </p>
         </div>
       </div>
       <span class="mu-el__desliza" aria-hidden="true"></span>
@@ -160,7 +169,7 @@ function crea() {
       <div class="mu-el__filtros" role="search">
         <label class="mu-el__busca">${LUPA}
           <span class="mu-oculto">Buscar estación</span>
-          <input type="search" autocomplete="off" spellcheck="false" placeholder="Estación, valle, pueblo o sector">
+          <input type="search" autocomplete="off" spellcheck="false" placeholder="Estación, valle, pueblo o sector" data-filtro>
         </label>
         <div class="mu-el__seg" role="group" aria-label="País" data-paises></div>
         <button class="mu-el__cerca" type="button" aria-pressed="false" data-cerca>${PUNTO} Más cerca de mí</button>
@@ -171,7 +180,8 @@ function crea() {
     </div>`;
   document.body.append(dlg);
   const q = sel => dlg.querySelector(sel);
-  const campo = q('input');
+  const campo = q('[data-filtro]');
+  combo(q('[data-busca]'), q('[data-sug]'));
 
   q('[data-lista]').addEventListener('click', ev => {
     const b = ev.target.closest('[data-id]');
@@ -196,6 +206,87 @@ function crea() {
   }));
   // Esc: la primera vez no cierra (hay que elegir).
   dlg.addEventListener('cancel', ev => { if (estado.primera) ev.preventDefault(); });
+}
+
+/** Sugerencias del buscador de la portada: todas las estaciones si no hay
+ *  texto; si lo hay, primero las que empiezan por él, luego las que lo
+ *  contienen (nombre, valle, pueblo, alias) y por último las que lo tienen
+ *  en un sector, que abren ese sector. */
+function sugerencias(texto) {
+  const t = normal(texto);
+  if (!t) return LISTA.map(e => ({ e, sector: null, peso: 0 }));
+  const res = [];
+  for (const e of LISTA) {
+    if (e.claves.some(c => c.startsWith(t) || c.includes(' ' + t))) res.push({ e, sector: null, peso: 0 });
+    else if (e.claves.some(c => c.includes(t))) res.push({ e, sector: null, peso: 1 });
+    else {
+      const s = e.sectores.find(([, n]) => normal(n).includes(t));
+      if (s) res.push({ e, sector: s, peso: 2 });
+    }
+  }
+  return res.sort((a, b) => a.peso - b.peso);
+}
+
+/** Resalta lo escrito dentro de un nombre (sin tildes al comparar). */
+function resalta(nombre, texto) {
+  const t = normal(texto), i = t ? normal(nombre).indexOf(t) : -1;
+  if (i < 0) return esc(nombre);
+  return `${esc(nombre.slice(0, i))}<mark>${esc(nombre.slice(i, i + t.length))}</mark>${esc(nombre.slice(i + t.length))}`;
+}
+
+/** El buscador de la portada: un combobox con su lista (patrón ARIA 1.2).
+ *  Se abre al pulsar en él o al escribir; flechas para moverse, Intro para
+ *  elegir, Esc para cerrar la lista. */
+function combo(input, ul) {
+  let items = [], activo = -1;
+  const pon = k => {
+    activo = k;
+    ul.querySelectorAll('[role="option"]').forEach((li, j) => li.setAttribute('aria-selected', String(j === k)));
+    const li = ul.children[k];
+    if (li?.getAttribute('role') === 'option') { input.setAttribute('aria-activedescendant', li.id); li.scrollIntoView({ block: 'nearest' }); }
+    else input.removeAttribute('aria-activedescendant');
+  };
+  const cierraSug = () => { ul.hidden = true; input.setAttribute('aria-expanded', 'false'); input.removeAttribute('aria-activedescendant'); activo = -1; };
+  const abre = () => {
+    items = sugerencias(input.value);
+    ul.innerHTML = items.length ? items.map(({ e, sector }, k) => `
+      <li role="option" id="elSug${k}" aria-selected="false" data-k="${k}">
+        <span class="mu-el__sugnom">${resalta(e.nombre, sector ? '' : input.value)}</span>
+        <span class="mu-el__sugreg">${sector ? `Sector ${resalta(sector[1], input.value)}` : resalta(e.region, input.value)}</span>
+        <span class="mu-el__sugpais">${esc(PAISES[e.pais] || '')}</span>
+      </li>`).join('')
+      : `<li class="mu-el__sugnada" role="presentation">Ninguna estación con «${esc(input.value.trim())}». Abajo están todas.</li>`;
+    ul.hidden = false; input.setAttribute('aria-expanded', 'true');
+    pon(input.value.trim() && items.length ? 0 : -1);
+  };
+  const escoge = k => {
+    const it = items[k];
+    if (!it) return;
+    cierraSug();
+    input.value = it.sector ? `${it.e.nombre}, ${it.sector[1]}` : it.e.nombre;
+    elige(it.e.id, it.e.zona, it.sector?.[0] || null);
+  };
+  input.addEventListener('input', abre);
+  input.addEventListener('pointerdown', () => { if (ul.hidden) requestAnimationFrame(abre); });
+  input.addEventListener('focus', () => {
+    // En el teléfono el teclado tapa media pantalla: el buscador sube arriba.
+    if (matchMedia('(max-width: 760px)').matches) {
+      const y = input.getBoundingClientRect().top - 72;
+      if (y > 0) dlg.scrollBy({ top: y, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+    }
+  });
+  input.addEventListener('keydown', ev => {
+    const n = items.length;
+    if (ev.key === 'ArrowDown') { ev.preventDefault(); if (ul.hidden) abre(); else if (n) pon((activo + 1) % n); }
+    else if (ev.key === 'ArrowUp') { ev.preventDefault(); if (!ul.hidden && n) pon(activo <= 0 ? n - 1 : activo - 1); }
+    else if (ev.key === 'Enter') { ev.preventDefault(); if (!ul.hidden) escoge(activo >= 0 ? activo : (n === 1 ? 0 : -1)); }
+    else if (ev.key === 'Escape' && !ul.hidden) { ev.preventDefault(); ev.stopPropagation(); cierraSug(); }
+  });
+  // pointerdown en la lista: que el campo no pierda el foco antes del clic.
+  ul.addEventListener('pointerdown', ev => ev.preventDefault());
+  ul.addEventListener('click', ev => { const li = ev.target.closest('[role="option"]'); if (li) escoge(+li.dataset.k); });
+  ul.addEventListener('pointermove', ev => { const li = ev.target.closest('[role="option"]'); if (li && +li.dataset.k !== activo) pon(+li.dataset.k); });
+  input.addEventListener('blur', () => setTimeout(cierraSug, 0));
 }
 
 /** Las estaciones que pasan el filtro. Si el texto es de un sector, la
@@ -301,14 +392,19 @@ export function abreEleccion({ primera = false } = {}) {
   const que = dlg.querySelector('[data-que]');
   que.innerHTML = primera ? funciones() : '';
   if (primera) aparece(que);
-  const campo = dlg.querySelector('input');
-  campo.value = '';
+  const campo = dlg.querySelector('[data-filtro]');
+  const busca = dlg.querySelector('[data-busca]');
+  campo.value = ''; busca.value = '';
+  dlg.querySelector('[data-sug]').hidden = true;
+  busca.setAttribute('aria-expanded', 'false');
   pintaPaises(); pinta();
   dlg.showModal();
   dlg.scrollTop = 0;
   delete document.documentElement.dataset.eleccion;
   // En el teléfono no se abre el teclado solo: taparía la lista.
-  if (matchMedia('(hover: hover)').matches) campo.focus({ preventScroll: true });
+  // La primera vez, el buscador de la portada (sin abrir el desplegable:
+  // eso lo hace quien escribe o pulsa en él).
+  if (matchMedia('(hover: hover)').matches) (primera ? busca : campo).focus({ preventScroll: true });
   else {
     const titulo = dlg.querySelector(primera ? '#elTitulo' : '#elTitulo2');
     titulo.tabIndex = -1;

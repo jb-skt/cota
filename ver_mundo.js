@@ -629,9 +629,9 @@ async function estado(pagina) {
   // botón de la cabecera, un sector lleva a su estación con el panel abierto…
   const eligeEn = async (texto) => {
     await pf.click('#botonEstacion');
-    await pf.waitForSelector('dialog.mu-eleccion[open] input');
-    await pf.fill('dialog.mu-eleccion input', texto);
-    await Promise.all([pf.waitForNavigation({ waitUntil: 'networkidle' }), pf.press('dialog.mu-eleccion input', 'Enter')]);
+    await pf.waitForSelector('dialog.mu-eleccion[open] [data-filtro]');
+    await pf.fill('dialog.mu-eleccion [data-filtro]', texto);
+    await Promise.all([pf.waitForNavigation({ waitUntil: 'networkidle' }), pf.press('dialog.mu-eleccion [data-filtro]', 'Enter')]);
   };
   await eligeEn('anay');
   // Formigal tiene su página (formigal.html) desde que cada estación tiene dirección propia.
@@ -687,6 +687,15 @@ async function estado(pagina) {
   else mal(`primera visita: foto de ${vp?.foto} px`);
   if (vp && vp.ancho <= 390) ok('primera visita: cabe en 390 px');
   else mal(`primera visita: ancho ${vp?.ancho}`);
+  // El buscador de la portada: desplegable al escribir; «anay» es un sector.
+  await pp.fill('#elBusca', 'anay');
+  const sug = await pp.evaluate(() => ({
+    abierto: document.getElementById('elBusca').getAttribute('aria-expanded'),
+    ops: [...document.querySelectorAll('#elSugerencias [role="option"]')].map(li => li.innerText.replace(/\s+/g, ' ')),
+  }));
+  if (sug.abierto === 'true' && sug.ops.length === 1 && /Formigal/.test(sug.ops[0]) && /Anayet/.test(sug.ops[0])) ok('buscador de la portada: «anay» propone Formigal, sector Anayet');
+  else mal(`buscador de la portada: ${JSON.stringify(sug)}`);
+  await pp.keyboard.press('Escape');   // cierra el desplegable
   await pp.keyboard.press('Escape');
   if (await pp.$('dialog.mu-eleccion[open]')) ok('primera visita: Esc no la cierra');
   else mal('primera visita: Esc la cerró sin elegir');
