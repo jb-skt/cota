@@ -804,10 +804,10 @@ async function inicia() {
     }
   };
   ajustaModo();
-  ui.ponPalitos($('resumenes'), app.pano);   // el primer pintado fue antes de fijar el modo
+  ui.ponDominios($('resumenes'), app.pano);   // el primer pintado fue antes de fijar el modo
   addEventListener('resize', () => {
     ajustaModo();
-    ui.ponPalitos($('resumenes'), app.pano);
+    ui.ponDominios($('resumenes'), app.pano);
   }, { passive: true });
 
   // No gastar batería pintando una pestaña que nadie ve.

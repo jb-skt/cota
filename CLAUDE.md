@@ -83,6 +83,18 @@ meteorológico), `docs/PARTE.md` (el parte de Baqueira, preparado y sin conectar
   el botón que abre la elección. Sustituye a lo del 2026-11-14 («la estación
   elegida vale sólo en la visita»). Maqueta:
   `~/Documents/Claude/cota-propuestas/eleccion-estacion.html`.
+  Segunda vuelta (el mismo día, lo pidió Javier: «más atractivo», con la
+  imagen del libro): portada a sangre con la foto de montaña del libro de
+  marca tal cual sale de él (`web/imagenes/montana-amanecer.webp`, 1.650 ×
+  929, la mayor que tiene; el `<head>` la precarga en la primera visita), el
+  lema de la marca y cuatro cifras (estaciones y países contados de
+  `ESTACIONES`; 3 cotas, 14 días, 3 modelos) en lugar de los tres puntos. Para
+  cambiar de estación, la foto en franja y sin lema.
+- **Tramo de cada sector sobre la montaña** (2026-12-14, lo pidió Javier con
+  un boceto): fuera el palito gris que bajaba de cada caja a su cota alta; una
+  línea horizontal a la altura de la caja, de `bx0` a `bx1` del panorama, con
+  un punto en cada extremo (`ui.js → pintaResumenes, ponDominios`; en azul
+  señal el sector elegido).
 - **Menú de seis entradas** (2026-11-30, lo pidió Javier: reducir los títulos
   de arriba para la usabilidad). Hoy, Previsión, Plan, Webcams, Travesía y
   Modelos. Fuera «Estación» (hacía lo mismo que el logo); «El día» pasa a

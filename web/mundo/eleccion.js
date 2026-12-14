@@ -57,28 +57,34 @@ function perfil(cotas) {
 
 const lista = n => n.length < 2 ? n.join('') : `${n.slice(0, -1).join(', ')} y ${n.at(-1)}`;
 
-/** Lo que hay en COTA, en tres puntos. El tercero sale de las estaciones que
- *  tienen plan del día, para no prometerlo donde no está. */
-function queHay() {
-  const conPlan = LISTA.filter(e => e.tiene.includes('plan')).map(e => e.nombre);
-  const puntos = [
-    ['relieve', 'Cada sector, en tres cotas',
-      'Cima, media ladera y base de cada sector: hora a hora los tres primeros días y por tramos hasta 14 días.'],
-    ['racha', 'Viento, visibilidad y nieve',
-      'Rachas arriba, ventisca, si se ve y cuánta nieve nueva cae en cada sector.'],
-    ['r-silla', 'Plan del día',
-      `Un recorrido por la estación según tu nivel y el tiempo de cada hora. En ${lista(conPlan)}.`],
+/** Lo que hay en COTA, en cifras que salen de los datos (las estaciones y
+ *  los países se cuentan; 3 cotas, 14 días y 3 modelos son el motor). */
+function cifras() {
+  const paises = Object.keys(PAISES).filter(p => LISTA.some(e => e.pais === p)).map(p => PAISES[p]);
+  const n = LISTA.length;
+  const items = [
+    [n, `${n === 1 ? 'estación' : 'estaciones'} en ${lista(paises)}`],
+    [3, 'cotas por sector: cima, media ladera y base'],
+    [14, 'días de previsión, hora a hora los tres primeros'],
+    [3, 'modelos (GFS, IFS e ICON-EU) en una sola previsión'],
   ];
-  return `<ul class="mu-el__hay">${puntos.map(([ico, t, d]) =>
-    `<li>${iconoLineal(ico, 22)}<b>${t}</b><span>${d}</span></li>`).join('')}</ul>`;
+  return items.map(([c, t], k) => `<li style="--k:${k}"><b>${c}</b><span>${t}</span></li>`).join('');
 }
+
+/** Las estaciones con plan del día, para decirlo sin prometerlo en las demás. */
+const conPlan = () => lista(LISTA.filter(e => e.tiene.includes('plan')).map(e => e.nombre));
+
+// La foto del libro de marca (cap. «La montaña ocupa el primer plano»), tal
+// cual sale de él: 1.650 × 929, la mayor que tiene. Ruta relativa a este
+// módulo, para que valga también desde 404.html.
+const FOTO = new URL('../imagenes/montana-amanecer.webp?v=1', import.meta.url).href;
 
 const LUPA = '<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="4.6" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M10.4 10.4 L14 14" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>';
 const PUNTO = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 14.5s4.8-4.4 4.8-8.1A4.8 4.8 0 0 0 3.2 6.4c0 3.7 4.8 8.1 4.8 8.1z" fill="none" stroke="currentColor" stroke-width="1.5"/><circle cx="8" cy="6.4" r="1.7" fill="currentColor"/></svg>';
 const FLECHA = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h9M8.5 4.5 12 8l-3.5 3.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 const MARCA = document.querySelector('.mu-marca svg')?.outerHTML || '';
 
-/** Curvas de nivel del fondo: las del símbolo, repetidas y estiradas. */
+/** Curvas de nivel del fondo de la lista: las del símbolo, repetidas y estiradas. */
 function curvas() {
   let d = '';
   for (let k = 0; k < 16; k++) {
@@ -96,8 +102,8 @@ function crea() {
   dlg.className = 'mu-eleccion';
   dlg.setAttribute('aria-labelledby', 'elTitulo');
   dlg.innerHTML = `
-    <div class="mu-el__fondo" aria-hidden="true"><svg viewBox="0 0 1400 700" preserveAspectRatio="xMidYMid slice"><g>${curvas()}</g></svg></div>
-    <div class="mu-el__in">
+    <div class="mu-el__portada">
+      <img class="mu-el__foto" src="${FOTO}" alt="" decoding="async" fetchpriority="high">
       <div class="mu-el__cab">
         <span class="mu-el__marca">${MARCA}<span translate="no">COTA</span></span>
         <button class="mu-el__cerrar" type="button" data-cierra>
@@ -105,11 +111,21 @@ function crea() {
           Cerrar
         </button>
       </div>
-      <div class="mu-el__hero">
-        <span class="mu-el__etq" data-etq></span>
-        <h1 id="elTitulo" data-titulo></h1>
+      <div class="mu-el__lema" data-lema>
+        <span class="mu-el__etq">Previsión de montaña para esquiar</span>
+        <h1 id="elTitulo"><span>El tiempo cambia.</span> <span>Tu plan también.</span></h1>
+        <p>Cada sector de tu estación, en la cima, a media ladera y en la base. Para hoy, para el fin de semana y hasta 14 días.</p>
+        <button class="mu-el__cta" type="button" data-baja>Elige tu estación
+          <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3v9M4.5 8.5 8 12l3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+      </div>
+      <ul class="mu-el__cifras" data-cifras></ul>
+    </div>
+    <div class="mu-el__in" id="elLista">
+      <div class="mu-el__fondo" aria-hidden="true"><svg viewBox="0 0 1400 700" preserveAspectRatio="xMidYMid slice"><g>${curvas()}</g></svg></div>
+      <div class="mu-el__intro">
+        <h2 id="elTitulo2" data-titulo>Elige tu estación</h2>
         <p data-texto></p>
-        <div data-hay></div>
       </div>
       <div class="mu-el__filtros" role="search">
         <label class="mu-el__busca">${LUPA}
@@ -121,7 +137,7 @@ function crea() {
         <p class="mu-el__nota" aria-live="polite" data-nota></p>
       </div>
       <div data-lista></div>
-      <p class="mu-el__pie">COTA hace su propia previsión con tres modelos (GFS, IFS e ICON-EU) llevados a la altitud de cada cota. Las cotas de cada tarjeta son la estación de remonte más baja y la más alta que usa COTA (IGN MDT05). Tu ubicación, si la pides, se usa sólo en este navegador para ordenar la lista y no se guarda.</p>
+      <p class="mu-el__pie">COTA hace su propia previsión: baja los modelos GFS, IFS e ICON-EU a la altitud real de cada cota y mide cada día cuánto acierta. Las cotas de cada tarjeta son la estación de remonte más baja y la más alta que usa COTA (IGN MDT05). Tu ubicación, si la pides, se usa sólo en este navegador para ordenar la lista y no se guarda.</p>
     </div>`;
   document.body.append(dlg);
   const q = sel => dlg.querySelector(sel);
@@ -144,6 +160,10 @@ function crea() {
   });
   q('[data-cerca]').addEventListener('click', cercania);
   q('[data-cierra]').addEventListener('click', cierra);
+  q('[data-baja]').addEventListener('click', () => {
+    const quieto = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    q('#elLista').scrollIntoView({ behavior: quieto ? 'auto' : 'smooth', block: 'start' });
+  });
   // Esc: la primera vez no cierra (hay que elegir).
   dlg.addEventListener('cancel', ev => { if (estado.primera) ev.preventDefault(); });
 }
@@ -245,13 +265,13 @@ export function abreEleccion({ primera = false } = {}) {
   if (!dlg) crea();
   estado.primera = primera; estado.texto = '';
   dlg.classList.toggle('is-primera', primera);
+  dlg.setAttribute('aria-labelledby', primera ? 'elTitulo' : 'elTitulo2');
   dlg.querySelector('[data-cierra]').hidden = primera;
-  dlg.querySelector('[data-etq]').textContent = primera ? 'El tiempo de la estación, por sector y cota' : 'Cambiar de estación';
-  dlg.querySelector('[data-titulo]').textContent = primera ? 'Elige tu estación' : 'Otra estación';
+  dlg.querySelector('[data-titulo]').textContent = primera ? 'Elige tu estación' : 'Cambiar de estación';
   dlg.querySelector('[data-texto]').textContent = primera
-    ? 'La próxima vez COTA abrirá directamente en ella. Se guarda sólo en este navegador y se cambia desde la cabecera.'
+    ? `COTA la recordará en este navegador y la próxima vez abrirá directamente en ella. Con plan del día: ${conPlan()}.`
     : 'La que elijas pasa a ser la que abre COTA en este navegador.';
-  dlg.querySelector('[data-hay]').innerHTML = primera ? queHay() : '';
+  dlg.querySelector('[data-cifras]').innerHTML = primera ? cifras() : '';
   const campo = dlg.querySelector('input');
   campo.value = '';
   pintaPaises(); pinta();
@@ -261,7 +281,7 @@ export function abreEleccion({ primera = false } = {}) {
   // En el teléfono no se abre el teclado solo: taparía la lista.
   if (matchMedia('(hover: hover)').matches) campo.focus({ preventScroll: true });
   else {
-    const titulo = dlg.querySelector('[data-titulo]');
+    const titulo = dlg.querySelector(primera ? '#elTitulo' : '#elTitulo2');
     titulo.tabIndex = -1;
     titulo.focus({ preventScroll: true });
   }

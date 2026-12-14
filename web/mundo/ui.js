@@ -179,8 +179,10 @@ export function iconoLineal(id, tam) {
 
 /* Componente «etiqueta de mapa + métrica» del libro (web-float y la
  * etiqueta del mapa móvil): caja clara con el nombre del sector, la
- * naturaleza del dato, la temperatura y la altitud de la cota alta, y un
- * palito hasta el punto exacto de esa cota sobre el relieve. */
+ * naturaleza del dato, la temperatura y la altitud de la cota alta. Hasta el
+ * 2026-12-14 un palito bajaba de cada caja a su cota alta; Javier lo cambió
+ * por una línea horizontal que marca el tramo de la montaña que es de cada
+ * sector (bx0–bx1 de construccion/panorama.py), a la altura de la caja. */
 /** Línea de apertura del parte en un resumen de sector: estado con su
  *  símbolo y las pistas abiertas (con los remontes además la caja se
  *  ensanchaba hasta pisar a la de al lado; están en el panel). Sólo con parte vigente (o la demostración); sin él
@@ -229,7 +231,10 @@ export function pintaResumenes(cont, pano, estado, luz, sel, parte = null, pegas
   const demo = estado.origen === 'demo';
   // Todo lo de la portada es previsión: sólo se rotula lo que no lo es.
   const natur = demo ? '<span class="mu-natur mu-natur--sim">Simulado</span>' : '';
-  cont.innerHTML = pano.sectores.map(s => {
+  const dominios = pano.sectores.filter(s => estado.sectores[s.id] && s.bx1 > s.bx0).map(s =>
+    `<i class="mu-dominio" data-sector="${s.id}" data-sel="${sel === s.id ? 'si' : 'no'}"
+      style="left:${(s.bx0 / pano.ancho * 100).toFixed(2)}%;width:${((s.bx1 - s.bx0) / pano.ancho * 100).toFixed(2)}%"></i>`).join('');
+  cont.innerHTML = `<div class="mu-dominios" aria-hidden="true">${dominios}</div>` + pano.sectores.map(s => {
     const sec = estado.sectores[s.id];
     if (!sec) return '';
     // La caja es un botón: abre el panel del sector, como la montaña.
@@ -241,10 +246,9 @@ export function pintaResumenes(cont, pano, estado, luz, sel, parte = null, pegas
         ${cuerpoTarjeta(sec, luz, pegas?.[s.id])}
         ${lineaParte(parte?.[s.id])}
       </button>
-      <i class="mu-res__palito" aria-hidden="true" hidden></i>
     </div>`;
   }).join('');
-  ponPalitos(cont, pano);
+  ponDominios(cont, pano);
 }
 
 /** En pantalla estrecha los resúmenes no caben sobre el cielo sin pisarse:
@@ -263,37 +267,16 @@ export function pintaChipsSector(cont, pano, estado, luz, sel, parte = null, peg
   }).join('');
 }
 
-/** Cada palito sale del pie de la caja y acaba en la cota alta del sector
- *  (la que da la temperatura). Si la caja ya tapa ese punto, no hay palito. */
-export function ponPalitos(cont, pano, intentos = 3) {
-  const W = cont.clientWidth;
-  // Recién cargada la página la capa aún puede no tener ancho: se reintenta
-  // en los fotogramas siguientes (en el móvil va oculta y se deja estar).
-  if (!W) { if (intentos > 0) requestAnimationFrame(() => ponPalitos(cont, pano, intentos - 1)); return; }
-  // Por debajo de 1.000 px la escena se recorre de lado y deja de medir lo
-  // que la capa de encima: el palito apuntaría a otro sitio.
-  const ajustada = document.getElementById('escenaWrap')?.dataset.modo !== 'recorrer';
-  const H = W * pano.alto / pano.ancho;            // la escena guarda la proporción del panorama
-  const top = cont.offsetTop;
-  // Primero se mide todo y luego se escribe: medir después de cada escritura
-  // obligaba al navegador a maquetar la página una vez por sector.
-  const medidas = [...cont.children].map(el => {
-    const s = pano.sectores.find(x => x.id === el.dataset.sector);
-    const p = s?.cotas?.alta?.p;
-    const palito = el.querySelector('.mu-res__palito');
-    if (!p || !palito) return null;
-    const bx = parseFloat(el.style.left) / 100 * W;
-    const by = el.querySelector('.mu-res__caja').offsetHeight;
-    return { palito, dx: p[0] / pano.ancho * W - bx, dy: p[1] / pano.alto * H - top - by };
-  });
-  for (const m of medidas) {
-    if (!m) continue;
-    const { palito, dx, dy } = m;
-    palito.hidden = !ajustada || dy < 8;
-    if (palito.hidden) continue;
-    palito.style.height = `${Math.hypot(dx, dy).toFixed(1)}px`;
-    palito.style.transform = `rotate(${(-Math.atan2(dx, dy) * 180 / Math.PI).toFixed(2)}deg)`;
-  }
+/** Las líneas de cada sector van a la altura de la temperatura de las
+ *  cajas, y sólo cuando la escena se ve entera: por debajo de 1.000 px se
+ *  recorre de lado y deja de medir lo que la capa de encima. */
+export function ponDominios(cont, pano, intentos = 3) {
+  const capa = cont.querySelector('.mu-dominios');
+  if (!capa) return;
+  const alto = cont.querySelector('.mu-res__caja')?.offsetHeight || 0;
+  if (!alto) { if (intentos > 0) requestAnimationFrame(() => ponDominios(cont, pano, intentos - 1)); return; }
+  capa.hidden = document.getElementById('escenaWrap')?.dataset.modo === 'recorrer';
+  capa.style.top = `${Math.round(alto * 0.4)}px`;
 }
 
 /* ----------------------------------------------------------------- panel */

@@ -277,14 +277,24 @@ main:focus { outline: none; }
    operativo, es la selección; además el panel lo nombra). */
 .mu-res[data-sel="si"] .mu-res__caja { border-color: var(--senal); box-shadow: 0 0 0 1px var(--senal); }
 .mu-res[data-sel="si"] .mu-res__nom { color: var(--marino); }
-.mu-res__palito {
-  position: absolute; left: 50%; top: 100%; width: 1px; margin-left: -.5px;
-  background: #fff; transform-origin: top center;
+/* El tramo de montaña de cada sector (ui.js → pintaResumenes): una línea a
+   la altura de la caja, de un límite al otro, con un punto en cada extremo.
+   Pasa por detrás de la caja; entre dos sectores queda un hueco. */
+.mu-dominios { position: absolute; left: 0; right: 0; height: 0; pointer-events: none; }
+.mu-dominio {
+  position: absolute; top: 0; height: 1.5px; margin-top: -.75px;
+  background: rgba(255,255,255,.55); background-clip: content-box;
+  padding: 0 7px; box-sizing: border-box;
+  transition: background-color var(--dur-corta) var(--ease-out);
 }
-.mu-res__palito::after {
-  content: ''; position: absolute; left: -2px; bottom: -2.5px;
-  width: 5px; height: 5px; border-radius: 50%; background: #fff;
+.mu-dominio::before, .mu-dominio::after {
+  content: ''; position: absolute; top: -2.25px; width: 6px; height: 6px; border-radius: 50%;
+  background: #fff; box-shadow: 0 0 0 2px rgba(16,36,58,.35);
 }
+.mu-dominio::before { left: 4px; }
+.mu-dominio::after { right: 4px; }
+.mu-dominio[data-sel="si"] { background-color: var(--senal); }
+.mu-dominio[data-sel="si"]::before, .mu-dominio[data-sel="si"]::after { background: var(--senal); }
 .mu-natur--sim { background: #FFF0D6; color: #A06715; }   /* píldora «Simulado» del libro */
 
 .mu-notas {
@@ -377,40 +387,100 @@ html:has(dialog.mu-eleccion[open]) { overflow: hidden; }
 .mu-eleccion[open] { opacity: 1; }
 @starting-style { .mu-eleccion[open] { opacity: 0; } }
 .mu-eleccion.is-saliendo { opacity: 0; transform: scale(1.01); pointer-events: none; }
-.mu-el__fondo { position: absolute; inset: 0 0 auto 0; height: min(80vh, 760px); pointer-events: none; overflow: hidden; }
+/* La portada: la foto del libro a sangre, el lema y las cifras encima. */
+.mu-el__portada {
+  position: relative; isolation: isolate; overflow: hidden;
+  min-height: min(100svh, 940px); display: grid; grid-template-rows: auto 1fr auto;
+  padding: 0 var(--gutter); padding-top: env(safe-area-inset-top, 0px);
+}
+.mu-el__foto {
+  position: absolute; inset: 0; z-index: -2; width: 100%; height: 100%;
+  object-fit: cover; object-position: 62% 40%;
+  animation: mu-el-foto 2.4s var(--ease-out) both;
+}
+@keyframes mu-el-foto { from { transform: scale(1.06); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+/* Velos en marino: arriba para la marca, a la izquierda para el lema y
+   abajo para las cifras, que funden con la lista. */
+.mu-el__portada::before {
+  content: ""; position: absolute; inset: 0; z-index: -1;
+  background:
+    linear-gradient(180deg, rgba(16,36,58,.55) 0%, rgba(16,36,58,0) 18%),
+    linear-gradient(90deg, rgba(16,36,58,.82) 0%, rgba(16,36,58,.5) 38%, rgba(16,36,58,0) 66%),
+    linear-gradient(0deg, var(--marino) 0%, rgba(16,36,58,.86) 16%, rgba(16,36,58,0) 46%);
+}
+.mu-el__cab { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 76px; max-width: 1240px; width: 100%; margin: 0 auto; }
+.mu-el__lema { align-self: center; max-width: 1240px; width: 100%; margin: 0 auto; padding: 24px 0 40px; }
+.mu-el__lema > * { max-width: 720px; }
+.mu-el__lema h1 {
+  font-family: var(--fuente-titulo); font-weight: 300; letter-spacing: -.015em;
+  font-size: clamp(48px, 5.6vw + 14px, 104px); line-height: .96; margin: 16px 0 22px; outline: none;
+  text-wrap: balance; text-shadow: 0 2px 30px rgba(16,36,58,.35);
+}
+.mu-el__lema h1 span { display: block; animation: mu-el-sube .9s var(--ease-out) both; }
+/* La segunda línea en azul señal, como «ahora» en la portada de cada estación. */
+.mu-el__lema h1 span + span { color: var(--senal); font-weight: 400; animation-delay: .12s; }
+.mu-el__lema p { font-size: clamp(17px, .5vw + 14px, 20px); line-height: 1.5; color: #E4EDF3; margin: 0 0 30px; max-width: 560px; animation: mu-el-sube .9s .24s var(--ease-out) both; }
+.mu-el__lema .mu-el__etq { animation: mu-el-sube .9s var(--ease-out) both; }
+@keyframes mu-el-sube { from { opacity: 0; transform: translateY(18px); } }
+.mu-el__cta {
+  display: inline-flex; align-items: center; gap: 10px; min-height: 52px; padding: 0 22px 0 24px;
+  border: 0; border-radius: 999px; background: var(--senal); color: #fff; font: inherit; font-size: 16px; font-weight: 600; cursor: pointer;
+  box-shadow: 0 14px 30px -12px rgba(27,110,243,.7);
+  transition: transform var(--dur-pulsa) var(--ease-out), box-shadow var(--dur-corta) var(--ease-out);
+  animation: mu-el-sube .9s .36s var(--ease-out) both;
+}
+.mu-el__cta svg { width: 18px; height: 18px; transition: transform var(--dur-corta) var(--ease-out); }
+.mu-el__cta:active { transform: scale(.97); }
+.mu-el__cta:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+@media (hover: hover) and (pointer: fine) { .mu-el__cta:hover svg { transform: translateY(3px); } }
+/* Las cifras: métrica XL del libro, en fila sobre el pie de la foto. */
+.mu-el__cifras {
+  list-style: none; margin: 0 auto; padding: 0 0 clamp(28px, 5vh, 56px); max-width: 1240px; width: 100%;
+  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: clamp(16px, 2.6vw, 40px);
+}
+.mu-el__cifras:empty { display: none; }
+.mu-el__cifras li { padding-top: 14px; border-top: 1px solid rgba(255,255,255,.28); animation: mu-el-sube .8s var(--ease-out) both; animation-delay: calc(.5s + var(--k, 0) * 80ms); }
+.mu-el__cifras b { display: block; font-family: var(--fuente-titulo); font-weight: 300; font-size: clamp(44px, 3.4vw + 16px, 72px); line-height: 1; letter-spacing: -.02em; }
+.mu-el__cifras span { display: block; margin-top: 6px; font-size: 14px; line-height: 1.4; color: var(--niebla); max-width: 230px; }
+@media (max-width: 760px) {
+  .mu-el__portada { min-height: 100svh; }
+  .mu-el__foto { object-position: 72% 50%; }
+  .mu-el__portada::before {
+    background:
+      linear-gradient(180deg, rgba(16,36,58,.6) 0%, rgba(16,36,58,0) 16%),
+      linear-gradient(0deg, var(--marino) 0%, rgba(16,36,58,.9) 38%, rgba(16,36,58,.25) 70%, rgba(16,36,58,.1) 100%);
+  }
+  .mu-el__lema { align-self: end; padding-bottom: 28px; }
+  .mu-el__cifras { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px 16px; }
+  .mu-el__cifras span { font-size: 13px; }
+}
+/* Para cambiar de estación: la foto en franja, sin lema ni cifras. */
+.mu-eleccion:not(.is-primera) .mu-el__portada { min-height: 0; height: clamp(140px, 22vh, 220px); }
+.mu-eleccion:not(.is-primera) .mu-el__lema { display: none; }
+.mu-eleccion:not(.is-primera) .mu-el__portada::before { background: linear-gradient(0deg, var(--marino) 0%, rgba(16,36,58,.35) 60%, rgba(16,36,58,.55) 100%); }
+
+/* La lista, con las curvas de nivel del símbolo de fondo. */
+.mu-el__fondo { position: absolute; inset: 0 0 auto 0; height: 560px; pointer-events: none; overflow: hidden; z-index: -1; }
 .mu-el__fondo svg { position: absolute; left: -10%; width: 120%; height: 100%; }
 .mu-el__fondo path { fill: none; stroke: #fff; stroke-width: 1.2; stroke-linecap: round; vector-effect: non-scaling-stroke; }
 .mu-el__fondo g { animation: mu-el-deriva 90s linear infinite alternate; }
 @keyframes mu-el-deriva { to { transform: translateX(-6%); } }
-.mu-el__fondo::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(16,36,58,0) 40%, var(--marino) 100%); }
-.mu-el__in { position: relative; max-width: 1240px; margin: 0 auto; padding: 0 var(--gutter) 64px; padding-top: env(safe-area-inset-top, 0px); }
-.mu-el__cab { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 72px; }
+.mu-el__fondo::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, var(--marino) 0%, rgba(16,36,58,0) 30%, rgba(16,36,58,0) 50%, var(--marino) 100%); }
+.mu-el__in { position: relative; isolation: isolate; max-width: 1240px; margin: 0 auto; padding: clamp(40px, 7vh, 80px) var(--gutter) 64px; }
+.mu-el__intro { margin-bottom: 20px; }
+.mu-el__intro h2 { font-family: var(--fuente-titulo); font-weight: 300; font-size: clamp(36px, 2.6vw + 20px, 60px); line-height: 1.02; margin: 0 0 10px; outline: none; }
+.mu-el__intro p { font-size: 16px; line-height: 1.5; color: var(--niebla); max-width: 640px; margin: 0; }
+.mu-eleccion:not(.is-primera) .mu-el__in { padding-top: 8px; }
 .mu-el__marca { display: inline-flex; align-items: center; gap: 9px; }
 .mu-el__marca svg { width: 44px; height: 23px; display: block; color: #fff; }
 .mu-el__marca span { font-family: var(--fuente-titulo); font-weight: 400; letter-spacing: 6px; font-size: 19px; }
 .mu-el__cerrar {
   display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 16px;
-  border: 1px solid rgba(255,255,255,.28); border-radius: 999px; background: none; color: #fff; cursor: pointer;
+  border: 1px solid rgba(255,255,255,.4); border-radius: 999px; background: rgba(16,36,58,.35); color: #fff; cursor: pointer;
   transition: background var(--dur-corta) var(--ease-out), transform var(--dur-pulsa) var(--ease-out);
 }
 .mu-el__cerrar:active { transform: scale(.97); }
 .mu-el__etq { font-size: var(--tipo-label); font-weight: 600; letter-spacing: .14em; text-transform: uppercase; color: var(--niebla); }
-.mu-el__hero { padding: clamp(28px, 7vh, 96px) 0 clamp(24px, 4vh, 40px); }
-.mu-el__hero h1 {
-  font-family: var(--fuente-titulo); font-weight: 300; letter-spacing: -.01em;
-  font-size: clamp(48px, 5.2vw + 18px, 100px); line-height: .98; margin: 14px 0 16px; outline: none;
-}
-.mu-el__hero > p { font-size: 17px; line-height: 1.5; color: var(--niebla); max-width: 560px; margin: 0; }
-/* Qué hay en COTA: tres puntos, sólo la primera vez. */
-.mu-el__hay {
-  list-style: none; margin: clamp(28px, 5vh, 48px) 0 0; padding: 0;
-  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(16px, 2.4vw, 32px);
-}
-.mu-el__hay li { display: grid; grid-template-columns: auto 1fr; column-gap: 12px; row-gap: 4px; padding-top: 16px; border-top: 1px solid rgba(255,255,255,.16); }
-.mu-el__hay svg { grid-row: span 2; color: var(--niebla); margin-top: 1px; }
-.mu-el__hay b { font-size: 16px; font-weight: 600; }
-.mu-el__hay span { font-size: 14px; line-height: 1.5; color: var(--niebla); }
-@media (max-width: 760px) { .mu-el__hay { grid-template-columns: 1fr; gap: 0; } .mu-el__hay li { padding: 12px 0; } }
 
 .mu-el__filtros {
   position: sticky; top: 0; z-index: 2; display: flex; flex-wrap: wrap; align-items: center; gap: 10px;
@@ -489,7 +559,7 @@ html:has(dialog.mu-eleccion[open]) { overflow: hidden; }
 .mu-el__vacio { margin: 40px 0; font-size: 17px; color: var(--niebla); }
 .mu-el__pie { margin: 48px 0 0; padding-top: 20px; border-top: 1px solid rgba(255,255,255,.1); font-size: 13px; line-height: 1.5; color: var(--niebla); max-width: 720px; }
 @media (prefers-reduced-motion: reduce) {
-  .mu-el__fondo g, .mu-el-est { animation: none; }
+  .mu-el__fondo g, .mu-el-est, .mu-el__foto, .mu-el__lema *, .mu-el__cifras li, .mu-el__lema h1 span { animation: none; }
 }
 
 /* Aviso tras elegir estación */

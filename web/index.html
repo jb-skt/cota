@@ -57,6 +57,11 @@
   try { deFuera = !!document.referrer && new URL(document.referrer).host !== location.host; } catch (e) { /* referrer raro */ }
   if (deFuera || /bot|crawl|spider|slurp|lighthouse|headless/i.test(navigator.userAgent)) return;
   document.documentElement.setAttribute('data-eleccion', 'primera');
+  // La foto de la pantalla de elección, pedida ya (mundo/eleccion.js).
+  var foto = document.createElement('link');
+  foto.rel = 'preload'; foto.as = 'image'; foto.href = 'imagenes/montana-amanecer.webp?v=1';
+  foto.setAttribute('fetchpriority', 'high');
+  document.head.appendChild(foto);
   // Si el módulo no llega, la portada no se queda tapada.
   setTimeout(function () {
     if (!document.querySelector('dialog.mu-eleccion')) document.documentElement.removeAttribute('data-eleccion');

@@ -595,6 +595,8 @@ async function estado(pagina) {
         .filter(t => /Plan|Modelos/.test(t)),
       travesia: [...document.querySelectorAll('.mu-nav a')].find(a => !a.hidden && /Travesía/.test(a.textContent))?.getAttribute('href') || '',
       sub: document.getElementById('subtitulo')?.textContent || '',
+      dominios: document.querySelectorAll('.mu-dominios:not([hidden]) .mu-dominio').length
+        - document.querySelectorAll('.mu-res__palito').length * 100,
     }));
     const nombreZ = 'Formigal';
     if (v.nombre === nombreZ) ok(`${nombreZ}: título`);
@@ -609,6 +611,8 @@ async function estado(pagina) {
     if (v.travesia.includes('estacion=formigal-panticosa')) ok(`${nombreZ}: Travesía en el menú, la del Valle de Tena`);
     else mal(`${nombreZ}: Travesía en el menú «${v.travesia}»`);
     // Desde el 2026-11-15 la portada no explica el método (está en Modelos).
+    if (v.dominios === sectores.length) ok(`${nombreZ}: una línea de tramo por sector, sin palitos`);
+    else mal(`${nombreZ}: ${v.dominios} líneas de tramo para ${sectores.length} sectores`);
     if (!v.sub.trim()) ok(`${nombreZ}: sin subtítulo de método en la portada`);
     else mal(`${nombreZ}: subtítulo «${v.sub.slice(0, 90)}»`);
   };
@@ -667,17 +671,20 @@ async function estado(pagina) {
   const vp = await pp.evaluate(() => {
     const d = document.querySelector('dialog.mu-eleccion[open]');
     return d && {
-      titulo: d.querySelector('h1')?.textContent, hay: d.querySelectorAll('.mu-el__hay li').length,
+      titulo: d.querySelector('h1')?.textContent, hay: d.querySelectorAll('.mu-el__cifras li').length,
+      foto: d.querySelector('.mu-el__foto')?.naturalWidth || 0,
       cerrar: !d.querySelector('[data-cierra]').hidden,
       zonas: [...d.querySelectorAll('.mu-el__zcab h2')].map(h => h.textContent),
       tarjetas: d.querySelectorAll('.mu-el-est').length,
       ancho: document.documentElement.scrollWidth,
     };
   });
-  if (vp && vp.titulo === 'Elige tu estación' && vp.hay === 3 && !vp.cerrar) ok('primera visita: «Elige tu estación», qué hay en COTA y sin «Cerrar»');
+  if (vp && /El tiempo cambia/.test(vp.titulo) && vp.hay === 4 && !vp.cerrar) ok('primera visita: el lema, las cuatro cifras y sin «Cerrar»');
   else mal(`primera visita: ${JSON.stringify(vp)}`);
   if (vp && vp.zonas[0] === 'Pirineo catalán' && vp.tarjetas >= 6) ok(`primera visita: ${vp.tarjetas} estaciones en ${vp.zonas.join(', ')}`);
   else mal(`primera visita: zonas ${JSON.stringify(vp?.zonas)}`);
+  if (vp && vp.foto >= 1600) ok(`primera visita: la foto del libro, ${vp.foto} px de ancho`);
+  else mal(`primera visita: foto de ${vp?.foto} px`);
   if (vp && vp.ancho <= 390) ok('primera visita: cabe en 390 px');
   else mal(`primera visita: ancho ${vp?.ancho}`);
   await pp.keyboard.press('Escape');
