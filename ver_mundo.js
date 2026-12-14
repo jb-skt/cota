@@ -425,7 +425,7 @@ async function estado(pagina) {
     // Sin nieve acumulada (o con la estación cerrada) el plan no se calcula:
     // lo dice y espera a que la haya.
     if (plan1.espera) {
-      if (/nieve acumulada|remonte abierto/.test(plan1.espera) && !plan1.linea && !plan1.alt.length) ok(`sin nieve, el plan espera: «${plan1.espera}»`);
+      if (/nieve acumulada|remonte abierto|está cerrada/.test(plan1.espera) && !plan1.linea && !plan1.alt.length) ok(`sin nieve, el plan espera: «${plan1.espera}»`);
       else mal(`plan en espera: ${JSON.stringify(plan1)}`);
     } else {
       if (plan1.linea && plan1.mapa && !plan1.boton) ok('el plan sale completo (etapas y mapa), sin botón para desplegarlo');

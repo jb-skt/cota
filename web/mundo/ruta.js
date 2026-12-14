@@ -42,9 +42,22 @@ const mayuscula = s => s.charAt(0).toUpperCase() + s.slice(1);
  * `sinPrincipiante`: por qué desde ahí no hay plan para él.
  * Baqueira: Orri es el aparcamiento entre Baqueira y Beret, en la base común
  * de Jorge Jordana y Jesús Serra. Sierra Nevada: en Pradollano no hay pistas
- * de debutantes; se sube en telecabina a Borreguiles y se baja igual. */
+ * de debutantes; se sube en telecabina a Borreguiles y se baja igual.
+ *
+ * `temporada`: las fechas de apertura y cierre que ha ANUNCIADO la estación,
+ * con su fuente y el día en que se leyeron. Fuera de ellas no hay plan (lo
+ * pidió Javier el 2026-12-14: «si la estación está cerrada NO PUEDES proponer
+ * plan del día»). `abre: null`: aún no ha anunciado cuándo abre para
+ * esquiar, y tampoco hay plan. Las estaciones las mueven con la nieve
+ * (Baqueira, dos veces en 2026): hay que tenerlas al día. Un parte del día
+ * con pistas abiertas manda sobre ellas. */
 const ESTACION_PLAN = {
   'baqueira-beret': {
+    // baqueira.es no se deja leer (403): la fecha es la que dieron Nevasport y
+    // Lugares de Nieve el 2026-12-14; el cierre, el de su noticia de inicio de
+    // temporada.
+    temporada: { abre: '2026-12-19', cierra: '2027-04-04', visto: '2026-12-14',
+                 fuente: 'el anuncio de Baqueira Beret recogido por Nevasport' },
     nombres: { beret: 'Beret', baciver: 'Baciver', baqueira: 'Baqueira', bonaigua: 'Bonaigua' },
     entradas: [
       { id: 'baqueira', etq: 'Baqueira 1500', remonte: 'TC Baqueira I', sector: 'baqueira' },
@@ -54,6 +67,9 @@ const ESTACION_PLAN = {
     ],
   },
   'sierra-nevada': {
+    // Desde el 28 de noviembre sólo abre para paseo y trineos; la apertura
+    // para esquiar no tiene fecha (sierranevada.es, 2026-12-14).
+    temporada: { abre: null, cierra: '2027-04-25', visto: '2026-12-14', fuente: 'sierranevada.es' },
     nombres: { parador: 'Parador y Río', veleta: 'Veleta', borreguiles: 'Borreguiles', dilar: 'Loma Dílar', laguna: 'Laguna' },
     entradas: [
       { id: 'pradollano', etq: 'Pradollano', remonte: 'Telecabina Al-Ándalus', sector: 'parador', quedate: 'borreguiles' },
@@ -65,6 +81,8 @@ const ESTACION_PLAN = {
   // sube desde cada uno (nombres de OpenStreetMap). Peretol entra por el
   // telesilla de Pla de les Pedres.
   grandvalira: {
+    temporada: { abre: '2026-12-04', cierra: '2027-04-04', visto: '2026-12-14',
+                 fuente: 'grandvalira.com' },
     nombres: { encamp: 'Encamp', canillo: 'Canillo', tarter: 'El Tarter', soldeu: 'Soldeu y Peretol', 'grau-roig': 'Grau Roig', pas: 'Pas de la Casa' },
     entradas: [
       { id: 'encamp', etq: 'Encamp', remonte: 'TC Funicamp 1', sector: 'encamp' },
@@ -78,6 +96,21 @@ const ESTACION_PLAN = {
   },
 };
 export let ORDEN, ENTRADAS;
+
+// «sábado 19 de diciembre» (Intl pone una coma tras el día de la semana).
+const fechaLarga = (f, conDia = true) => new Intl.DateTimeFormat('es-ES',
+  { ...(conDia && { weekday: 'long' }), day: 'numeric', month: 'long', timeZone: 'UTC' })
+  .format(new Date(`${f}T12:00:00Z`)).replace(',', '');
+
+/** ¿Está cerrada la estación ese día según las fechas que ha anunciado? La
+ *  frase que lo explica, o null si ese día abre. */
+export function cerradaPorTemporada(fecha, t = ESTACION_PLAN[estacionPlan].temporada) {
+  if (!t) return 'COTA no tiene las fechas de temporada de esta estación: sin ellas no propone recorrido.';
+  if (!t.abre) return `La estación aún no ha anunciado cuándo abre para esquiar (${t.fuente}, visto el ${fechaLarga(t.visto, false)}). El plan del día saldrá cuando abra.`;
+  if (fecha < t.abre) return `Según ${t.fuente}, abre el ${fechaLarga(t.abre)}. El plan del día saldrá cuando abra.`;
+  if (t.cierra && fecha > t.cierra) return `Según ${t.fuente}, la temporada acabó el ${fechaLarga(t.cierra)}.`;
+  return null;
+}
 let NOMBRE_SECTOR, estacionPlan;
 /** Elige la estación del plan. La llaman la página (plan.js) y el cálculo
  *  aparte (ruta_calculo.js), cada uno en su hilo. */
@@ -151,8 +184,8 @@ const EXCEPCIONAL = 2.75;              // sólo polvo o polvo acumulado, con bue
 
 // Horario: primera subida a las 9:00, última a las 16:30, remontes cerrados
 // a las 17:00. Es el horario habitual de temporada, no el oficial del día.
-// (Viven en afluencia.js, que es ligero: la portada los necesita para los
-// esquiadores y los remontes sin cargar el plan entero.)
+// (Viven en afluencia.js, que es ligero: la portada necesita la velocidad de
+// los remontes sin cargar el plan entero.)
 export { ABRE, ULTIMA_SUBIDA, CIERRA, velocidadLinea };
 
 const CARAS = ['norte', 'este', 'sur', 'oeste'];
@@ -1273,7 +1306,7 @@ function adelanta(w, doc, dias, fecha, op) {
   };
   for (const n of NIVELES_ESQUI) pon(fecha, n.id, op.inicio);
   for (const e of ENTRADAS) pon(fecha, op.nivel, e.id);
-  for (const d of dias) pon(d.fecha, op.nivel, op.inicio);
+  for (const d of dias) if (!cerradaPorTemporada(d.fecha)) pon(d.fecha, op.nivel, op.inicio);
 }
 
 /** Lo que el plan sabe del parte, en una frase. */
@@ -1292,11 +1325,13 @@ function avisoParte(parte, pt, soloPisadas = false) {
 }
 
 /** Sin nieve o con la estación cerrada: el titular y la nota del plan. */
-function tituloEspera(cerrada, suelo, pt) {
+function tituloEspera(cerrada, suelo, pt, temporada) {
+  if (temporada) return 'La estación está cerrada';
   if (cerrada) return 'La estación no tiene ningún remonte abierto';
   return suelo.estado === 'poca' ? 'Poca nieve acumulada para esquiar' : 'No hay nieve acumulada para esquiar';
 }
-function notaEspera(cerrada, suelo, pt, dia) {
+function notaEspera(cerrada, suelo, pt, dia, temporada) {
+  if (temporada) return temporada;
   if (cerrada) return `Según ${pt.demo ? 'el parte de demostración' : `el parte de Baqueira de las ${pt.hora}`}, no funciona ningún remonte. El plan del día saldrá cuando la estación abra.`;
   const u = suelo.s?.umbrales_cm || { esquiable: 30 };
   const nueva = Math.round(suelo.nueva || 0);
@@ -1414,7 +1449,10 @@ export function pintaRuta(cont, doc, pano, sol, normaliza, op) {
   };
   const suelo = sueloDe(fecha);
   const cerrada = !!pt?.estacionCerrada;
-  const esperando = cerrada || suelo.estado === 'sin_nieve' || suelo.estado === 'poca';
+  // Fuera de las fechas anunciadas, cerrada; salvo que el parte de ese día
+  // diga que funciona.
+  const temporada = pt && !cerrada ? null : cerradaPorTemporada(fecha);
+  const esperando = !!temporada || cerrada || suelo.estado === 'sin_nieve' || suelo.estado === 'poca';
   const x = extras(op, fecha);
   // El Plan C (itinerarios) es sólo del avanzado que no evita las negras.
   const altIds = op.nivel === 'experto' && !x.sinNegras ? ['A', 'B', 'C'] : ['A', 'B'];
@@ -1546,10 +1584,11 @@ export function pintaRuta(cont, doc, pano, sol, normaliza, op) {
     </section>
     <header class="mu-cap rt-res">
       <p class="mu-cap__kick">${esperando
-        ? (cerrada ? `<span class="mu-natur mu-natur--obs">${pt.demo ? 'Demo' : 'Parte'}</span> Sin plan por ahora`
+        ? (temporada ? '<span class="mu-natur mu-natur--obs">Calendario</span> Sin plan por ahora'
+          : cerrada ? `<span class="mu-natur mu-natur--obs">${pt.demo ? 'Demo' : 'Parte'}</span> Sin plan por ahora`
           : '<span class="mu-natur mu-natur--obs">Observado</span> Sin plan por ahora')
         : '<span class="mu-natur mu-natur--est">Estimado</span> Propuesta COTA'}</p>
-      <h2 class="mu-cap__tit">${esperando ? esc(tituloEspera(cerrada, suelo, pt))
+      <h2 class="mu-cap__tit">${esperando ? esc(tituloEspera(cerrada, suelo, pt, temporada))
         : calculando ? 'Calculando el plan…' : esc(ruta?.titular || (fallo ? 'No se ha podido calcular el plan' : 'Sin plan para este día'))}</h2>
     </header></div>`;
 
@@ -1689,13 +1728,15 @@ export function pintaRuta(cont, doc, pano, sol, normaliza, op) {
 
   const foco = focoDe(cont);
   if (esperando) {
-    // El primer día de la previsión con nieve suficiente, si lo hay.
-    const conNieve = dias.find(d => d.fecha > fecha && sueloDe(d.fecha).estado === 'hay');
+    // El primer día de la previsión con la estación abierta y nieve
+    // suficiente, si lo hay.
+    const conNieve = dias.find(d => d.fecha > fecha && !cerradaPorTemporada(d.fecha) && sueloDe(d.fecha).estado === 'hay');
     cont.classList.remove('rt-calculando');
     cont.innerHTML = `${cabecera}
       <div role="tabpanel" id="ruta-panel" aria-labelledby="ruta-dia-${fecha}" class="rt-espera">
-        <p class="pv-nota">${esc(notaEspera(cerrada, suelo, pt, dias.find(d => d.fecha === fecha)))}</p>
-        ${conNieve ? `<p class="pv-nota">Con la nieve prevista, ${esc(conNieve.largo)} podría haber suficiente.</p>
+        <p class="pv-nota">${esc(notaEspera(cerrada, suelo, pt, dias.find(d => d.fecha === fecha), temporada))}</p>
+        ${conNieve ? `<p class="pv-nota">${temporada ? `${mayuscula(conNieve.largo)} ya abre y hay nieve acumulada para esquiar.`
+            : `Con la nieve prevista, ${esc(conNieve.largo)} podría haber suficiente.`}</p>
           <p class="rt-acciones"><button type="button" class="rt-ver" data-otrodia="${conNieve.fecha}">Ver el plan ${esc(conNieve.largo.startsWith('el ') ? `del ${conNieve.largo.slice(3)}` : `de ${conNieve.largo}`)}</button></p>` : ''}
       </div>`;
     controles();

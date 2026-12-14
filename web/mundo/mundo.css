@@ -185,19 +185,16 @@ main:focus { outline: none; }
   stroke-width: 2.6px; stroke-linejoin: round;
 }
 .pa-rotulo .pa-cota { font-weight: 400; fill: var(--acero); font-variant-numeric: tabular-nums; }
-/* Capa de vida (vida.js): vehículos con el pictograma del libro (§05) y
-   esquiadores diminutos. Sin halo: son detalle, no protagonistas. */
+/* Capa de vida (vida.js): vehículos con el pictograma del libro (§05). Sin
+   halo: son detalle, no protagonistas. */
 .vi-veh { fill: none; stroke: var(--marino); stroke-width: 1.35; stroke-linecap: round; stroke-linejoin: round; }
 .vi-veh .vi-relleno { fill: #fff; }
-/* Vehículo que sube sin gente, y los que bajan de vuelta (siempre vacíos):
-   más tenues y de trazo fino; el que va ocupado es el que se ve. */
-.vi-veh--vacio, .vi-veh--vuelta { stroke-width: 1; opacity: .45; }
+/* Los que bajan de vuelta, vacíos: más tenues y de trazo fino. */
+.vi-veh--vuelta { stroke-width: 1; opacity: .45; }
 .vi-veh--vuelta .vi-relleno { fill: none; }
-.vi-esq { color: var(--marino); }
-.vi-esq path, .vi-esq circle { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 /* Donde nieva, llueve o hay niebla, la infraestructura se apaga: manda el tiempo. */
 .pa-pistas [data-sector], .pa-remontes [data-sector], .pa-rotulo, .vi-veh { transition: opacity .8s; }
-[data-cede="si"]:not(.vi-esq) { opacity: .35; }   /* los esquiadores lo aplican en vida.js */
+[data-cede="si"] { opacity: .35; }
 .mu-escena[data-curvas="no"] .pa-curvas,
 .mu-escena[data-pistas="no"] .pa-pistas { display: none; }
 

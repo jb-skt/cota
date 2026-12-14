@@ -284,8 +284,7 @@ function pintaTodo() {
   // La nieve acumulada medida decide si el viento puede levantar nieve en
   // las crestas; los escenarios no la traen y sólo cuenta lo que nieva.
   app.mundo?.aplica(estado, luz, { nieveAcumuladaCm: doc.nieve_suelo?.cm ?? null });
-  // Esquiadores del instante mirado y, encima, que el tiempo mande.
-  const notaVida = app.vida.afluencia(fecha, doc.afluencia || null, estado);
+  // Donde manda el tiempo, la infraestructura se apaga.
   cedeAlTiempo($('escena'), estado);
   // Lo que condiciona el esquí en cada sector a la hora mirada (el mismo
   // condicionante de «El día»), para la tarjeta.
@@ -315,8 +314,8 @@ function pintaTodo() {
 
   // Sin parte oficial por remonte, los vehículos están quietos (libro §15).
   $('notaVida').textContent = vig.apertura
-    ? `${notaVida} Remontes abiertos según ${vig.demo ? 'el parte de demostración' : `el parte de las ${vig.hora}`}.`
-    : notaVida;
+    ? `Remontes abiertos según ${vig.demo ? 'el parte de demostración' : `el parte de las ${vig.hora}`}.`
+    : '';
   $('notaEscena').textContent = esc
     ? 'Escenario simulado sobre el relieve real. Los valores del tiempo son inventados.' : '';
 

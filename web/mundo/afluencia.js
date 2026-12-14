@@ -63,21 +63,9 @@ export function espera(r, minuto, fecha, medida) {
   return { min: Math.round(min), medida: false };
 }
 
-/* Temporada SUPUESTA: la habitual de Baqueira, de principios de diciembre a
- * principios de abril. NO es el calendario oficial del año (no hay fuente
- * conectada); es una convención declarada, como el horario de 9:00 a 17:00
- * del plan del día. Fuera de ella no se dibuja afluencia. */
-export const TEMPORADA = { desde: '12-01', hasta: '04-12' };
-
-/** ¿Cae «2027-01-10» dentro de la temporada supuesta? */
-export function enTemporada(fecha) {
-  const md = fecha.slice(5, 10);
-  return md >= TEMPORADA.desde || md <= TEMPORADA.hasta;
-}
-
 /* Horario: primera subida a las 9:00, última a las 16:30, remontes cerrados
  * a las 17:00. Es el horario habitual de temporada, no el oficial del día.
- * En minutos del día. Lo usan el plan (ruta.js) y la vida de la montaña. */
+ * En minutos del día. Los usa el plan (ruta.js). */
 export const ABRE = 9 * 60, ULTIMA_SUBIDA = 16 * 60 + 30, CIERRA = 17 * 60;
 
 /* Velocidad de línea de un remonte, m/s, por su tipo: desembragable (TSD) y

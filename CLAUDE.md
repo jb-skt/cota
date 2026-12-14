@@ -382,16 +382,12 @@ meteorológico), `docs/PARTE.md` (el parte de Baqueira, preparado y sin conectar
   hay, nada) y dos o tres cifras con icono (rachas arriba, visibilidad y lo
   que cae). Con parte, estado y pistas abiertas; los remontes, en el panel
   (con ellos la caja pisaba a la de al lado). Sin la nota de 0 a 100.
-- **Esquiadores y remontes con un solo reloj** (2026-11-16, lo pidió Javier;
-  `web/mundo/vida.js`, `docs/PANORAMA.md` → «La vida de la estación»): todo a
-  6× la realidad; remontes a la velocidad de línea de su tipo y con ida y
-  vuelta, ocupados según la carga del sector; esquiadores con velocidad y
-  virajes de la dificultad de su pista, en grupos, con paradas y espera
-  arriba; gente por sector según cola estimada, hora y tiempo. Sigue valiendo
-  lo de siempre: remontes sólo con parte «abierto», esquiadores sólo en
-  temporada y horario, todo rotulado «estimado». Para verlo fuera de
-  temporada hay que servir la previsión con las fechas movidas a enero y
-  `?demo=parte` (así se probó, con Playwright).
+- **Remontes con un solo reloj** (2026-11-16, `web/mundo/vida.js`,
+  `docs/PANORAMA.md` → «La vida de la estación»): todo a 6× la realidad,
+  cada remonte a la velocidad de línea de su tipo, con ida y vuelta, y sólo
+  con parte «abierto». **Sin esquiadores desde el 2026-12-14** (Javier:
+  «quítalos siempre, bórralos del código, no me gustan»): salían con la
+  estación cerrada.
 - **Pistas y remontes del sector, como los cuenta Baqueira** (2026-11-16, lo
   pidió Javier: «es de donde podremos beber la información»). `ui.js →
   inventario` (uno solo, con parte o sin él; sustituye a `inventarioParte` e
@@ -573,6 +569,18 @@ meteorológico), `docs/PARTE.md` (el parte de Baqueira, preparado y sin conectar
   2026-10-23 a entonces enseñaba un recorrido «Simulado»). Con un parte de
   ese día que da remontes abiertos, se calcula aunque el sensor marque poca.
   Fuera de temporada se ve el plan con `?demo=parte` antes de las 16 h.
+- **Con la estación cerrada no hay plan** (2026-12-14, Javier: «si la
+  estación está cerrada NO PUEDES proponer plan del día»). Cada estación con
+  plan lleva las fechas que ha ANUNCIADO, con fuente y día leído
+  (`ruta.js → ESTACION_PLAN[…].temporada`, `cerradaPorTemporada`): antes de
+  abrir, después de cerrar o sin fecha de apertura (`abre: null`), el plan
+  dice «La estación está cerrada» y cuándo abre, y no calcula nada. **Hay que
+  tenerlas al día**: las estaciones las mueven con la nieve (Baqueira, del 28
+  de noviembre al 5 y al 19 de diciembre de 2026). Un parte del día con
+  pistas abiertas manda sobre ellas. Fechas del 2026-12-14: Baqueira 19 dic –
+  4 abr (baqueira.es da 403: la fecha, de Nevasport); Sierra Nevada sin fecha
+  para esquiar (cierre 25 abr); Grandvalira 4 dic – 4 abr (grandvalira.com).
+  Grandvalira abrió por sectores: sin parte, el plan supone abierto todo.
 - **Formigal: la nieve acumulada sale del parte de la estación** (2026-11-28,
   `docs/PARTE.md` → «Formigal-Panticosa»): sin sensor abierto, decir «sin
   datos» era falso, porque Aramón publica el espesor en su parte

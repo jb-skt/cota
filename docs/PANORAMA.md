@@ -239,34 +239,19 @@ manda y la infraestructura no compite con él.
   repartidos de forma irregular con semilla por nombre. Libro §15: sólo se
   animan con parte «abierto» confirmado; hoy no hay parte, así que están quietos
   y la nota de la escena lo dice.
-- **Esquiadores = afluencia ESTIMADA**: salen de la misma estimación de colas
-  del plan del día (`afluencia.js`), para la hora del «Momento». Carga del
-  sector = media de minutos de cola / 6 (entre 0,15 y 1); esquiadores =
-  carga × pistas del sector / 5. Sólo en la temporada supuesta (1 dic – 12 abr,
-  convención en `afluencia.js → TEMPORADA`) y en el horario supuesto
-  (9:00–17:00, el de `ruta.js`). Siempre bajan: la línea de la pista se filtra
-  para que la y del dibujo sólo crezca y se suaviza con Chaikin; los virajes
-  son un vaivén horizontal. No indican pistas abiertas, y la nota lo dice.
+- **Sin esquiadores** (2026-12-14, Javier: «quítalos siempre, bórralos del
+  código, no me gustan»). Hasta entonces bajaban figuras con la afluencia
+  estimada, sólo con una temporada supuesta (1 dic – 12 abr) y el horario:
+  salían en Baqueira y Formigal con las dos cerradas.
 - **Un solo reloj** (2026-11-16): la montaña va seis veces más deprisa que
-  la realidad (`ACELERA`) y a esa escala cada cosa lleva su velocidad. Los
-  remontes abiertos, la de línea de su tipo (la del plan del día,
-  `ruta.js → velocidadLinea`: desembragable y telecabina 5 m/s, silla fija
-  2,3, telesquí 3), con ida y vuelta como un cable: suben por un lado y bajan
-  vacíos por el otro. De los que suben, van ocupados más o menos según lo
-  lleno que esté su sector. Los esquiadores bajan a la velocidad de la
-  dificultad de su pista (verde 5 m/s con virajes anchos; roja 10; negra,
-  viraje corto), se reparten más por azules y rojas que por negras, uno de
-  cada tres baja acompañado, alguno para a media pista y, al acabar, tarda en
-  reaparecer lo que la cola y la subida. Convención de COTA.
-- **Cuánta gente por sector**: la cola media estimada de sus remontes (6 min
-  = a tope), por la hora del día (pico a media mañana, bajón al comer, salida
-  antes del cierre) y por el tiempo que hace allí (la nota de
-  `valoraSector`: con ventisca o niebla cerrada queda un tercio). A tope, un
-  esquiador por cada 3,2 pistas del sector; 90 figuras como mucho.
+  la realidad (`ACELERA`). Los remontes abiertos, a la velocidad de línea de
+  su tipo (la del plan del día, `ruta.js → velocidadLinea`: desembragable y
+  telecabina 5 m/s, silla fija 2,3, telesquí 3), con ida y vuelta como un
+  cable: suben por un lado y bajan vacíos por el otro.
 - **La infraestructura cede al tiempo**: en un sector con precipitación,
   niebla, nube baja o alguna cota dentro de la nube, sus pistas, remontes,
   rótulos y vehículos bajan al 35 %.
-- Con `prefers-reduced-motion` nada se mueve; fuera de pantalla no se anima.
+- Con `prefers-reduced-motion` nada se mueve.
 
 ---
 

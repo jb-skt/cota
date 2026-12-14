@@ -338,8 +338,8 @@ export class Mundo {
     this.reducido = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     this.t0 = 0;
     this._redimensiona();
-    // Fuera de pantalla no se pinta, como los esquiadores (vida.js): seguía
-    // gastando un fotograma de cada dos mientras se leía el resto de la página.
+    // Fuera de pantalla no se pinta: seguía gastando un fotograma de cada
+    // dos mientras se leía el resto de la página.
     this.visible = true;
     new IntersectionObserver(([e]) => { this.visible = e.isIntersecting; }).observe(escena);
     addEventListener('resize', () => { this._redimensiona(); this._pinta(0); }, { passive: true });

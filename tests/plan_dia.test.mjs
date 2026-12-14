@@ -15,7 +15,7 @@ import { join } from 'node:path';
 const tmp = mkdtempSync(join(tmpdir(), 'cota-plan-'));
 cpSync(new URL('../web/mundo/', import.meta.url), tmp, { recursive: true });
 writeFileSync(join(tmp, 'package.json'), '{"type":"module"}');
-const { calculaRuta, usaEstacion, ENTRADAS, NIVELES_ESQUI, ABRE, ULTIMA_SUBIDA, CIERRA } = await import(join(tmp, 'ruta.js'));
+const { calculaRuta, usaEstacion, cerradaPorTemporada, ENTRADAS, NIVELES_ESQUI, ABRE, ULTIMA_SUBIDA, CIERRA } = await import(join(tmp, 'ruta.js'));
 const { normaliza } = await import(join(tmp, 'meteo.js'));
 
 const dato = f => JSON.parse(readFileSync(new URL(`../web/datos/${f}`, import.meta.url)));
@@ -159,3 +159,23 @@ test('Sierra Nevada: plan para cada día, nivel y aparcamiento, con las mismas r
     }
   }
 });
+
+// Javier, 2026-12-14: «si la estación está cerrada NO PUEDES proponer plan
+// del día». Fuera de las fechas que ha anunciado la estación, o sin fecha de
+// apertura, cerradaPorTemporada da el motivo y pintaRuta no calcula nada.
+test('con la estación cerrada no hay plan', () => {
+  const t = { abre: '2026-12-19', cierra: '2027-04-04', visto: '2026-12-14', fuente: 'la estación' };
+  assert.match(cerradaPorTemporada('2026-12-14', t), /abre el sábado 19 de diciembre/);
+  assert.equal(cerradaPorTemporada('2026-12-19', t), null);
+  assert.equal(cerradaPorTemporada('2027-04-04', t), null);
+  assert.match(cerradaPorTemporada('2027-04-05', t), /acabó/);
+  assert.match(cerradaPorTemporada('2027-01-10', { ...t, abre: null }), /no ha anunciado/);
+  assert.match(cerradaPorTemporada('2027-01-10', null), /no tiene las fechas/);
+  // Cada estación con plan tiene sus fechas.
+  for (const id of ['baqueira-beret', 'sierra-nevada', 'grandvalira']) {
+    usaEstacion(id);
+    assert.doesNotMatch(cerradaPorTemporada('2027-01-10') || '', /no tiene las fechas/, id);
+  }
+  usaEstacion('baqueira-beret');
+});
+
