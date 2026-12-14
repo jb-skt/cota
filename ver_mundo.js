@@ -574,7 +574,7 @@ async function estado(pagina) {
   for (const e of erroresPM) mal(`consola en modelos.html: ${e}`);
   await pm.screenshot({ path: path.join(SALIDA, 'modelos.png'), fullPage: false });
 
-  console.log('\n8c. Segunda estación: Formigal y Panticosa (buscador de la cabecera)');
+  console.log('\n8c. Segunda estación: Formigal (buscador de la cabecera)');
   // Contexto aparte: elegir estación se recuerda en la visita y no debe
   // tocar lo que se ha comprobado de Baqueira.
   const ctxF = await navegador.newContext({ viewport: { width: 1440, height: 900 } });
@@ -592,30 +592,35 @@ async function estado(pagina) {
       tarjetas: [...document.querySelectorAll('#resumenes button[data-sector]')].map(b => b.dataset.sector),
       lamina: [...document.querySelectorAll('.mu-lamina')].find(i => i.style.opacity === '1')?.src || '',
       soloBaqueira: [...document.querySelectorAll('.mu-nav a')].filter(a => !a.hidden).map(a => a.textContent)
-        .filter(t => /Plan|Modelos|Travesía/.test(t)),
+        .filter(t => /Plan|Modelos/.test(t)),
+      travesia: [...document.querySelectorAll('.mu-nav a')].find(a => !a.hidden && /Travesía/.test(a.textContent))?.getAttribute('href') || '',
       sub: document.getElementById('subtitulo')?.textContent || '',
     }));
-    const nombreZ = zona === 'formigal' ? 'Formigal' : 'Panticosa';
+    const nombreZ = 'Formigal';
     if (v.nombre === nombreZ) ok(`${nombreZ}: título`);
     else mal(`${nombreZ}: título «${v.nombre}»`);
     if (JSON.stringify([...v.tarjetas].sort()) === JSON.stringify([...sectores].sort())) ok(`${nombreZ}: sectores ${v.tarjetas.join(', ')}`);
     else mal(`${nombreZ}: sectores ${v.tarjetas.join(', ')} en vez de ${sectores.join(', ')}`);
-    if (v.lamina.includes(`formigal-panticosa/${zona}/relieve/`)) ok(`${nombreZ}: lámina de relieve propia`);
+    if (v.lamina.includes('formigal-panticosa/formigal/relieve/')) ok(`${nombreZ}: lámina de relieve propia`);
     else mal(`${nombreZ}: lámina «${v.lamina}»`);
-    if (!v.soloBaqueira.length) ok(`${nombreZ}: sin Plan, Modelos ni Travesía en el menú (sólo Baqueira)`);
+    if (!v.soloBaqueira.length) ok(`${nombreZ}: sin Plan ni Modelos en el menú (sólo Baqueira)`);
     else mal(`${nombreZ}: el menú enlaza ${v.soloBaqueira.join(', ')}`);
+    // Travesía del Valle de Tena (2026-12-13).
+    if (v.travesia.includes('estacion=formigal-panticosa')) ok(`${nombreZ}: Travesía en el menú, la del Valle de Tena`);
+    else mal(`${nombreZ}: Travesía en el menú «${v.travesia}»`);
     // Desde el 2026-11-15 la portada no explica el método (está en Modelos).
     if (!v.sub.trim()) ok(`${nombreZ}: sin subtítulo de método en la portada`);
     else mal(`${nombreZ}: subtítulo «${v.sub.slice(0, 90)}»`);
   };
   await miraZona('formigal', ['sextas', 'izas', 'anayet', 'portalet']);
-  await miraZona('panticosa', ['panticosa']);
+  // Panticosa ya no es una zona (2026-12-13): un enlace viejo abre Formigal.
+  await miraZona('panticosa', ['sextas', 'izas', 'anayet', 'portalet']);
   // Elegida otra estación, el plan (sólo Baqueira) sigue siendo el de Baqueira.
   await pf.goto(raiz.replace(/\/$/, '/plan.html'), { waitUntil: 'networkidle' });
   await pf.waitForTimeout(1500);
   const planF = await pf.evaluate(() => document.body.innerText);
-  if (/Baqueira|Beret|Bonaigua/.test(planF) && !/Anayet|Sextas|Panticosa ahora/.test(planF)) ok('plan.html sigue en Baqueira aunque se haya elegido Panticosa');
-  else mal('plan.html no enseña el plan de Baqueira tras elegir Panticosa');
+  if (/Baqueira|Beret|Bonaigua/.test(planF) && !/Anayet|Sextas/.test(planF)) ok('plan.html sigue en Baqueira aunque se haya elegido Formigal');
+  else mal('plan.html no enseña el plan de Baqueira tras elegir Formigal');
   // El buscador: un sector lleva a su estación con el panel abierto…
   await pf.fill('#campoBuscador', 'anay');
   await pf.waitForSelector('#buscaLista:not([hidden]) [role="option"]');
@@ -635,7 +640,7 @@ async function estado(pagina) {
     document.querySelectorAll('#resumenes button[data-sector]').length]);
   if (vuelta[0] === '' && vuelta[1] === 'Baqueira Beret' && vuelta[2] === 4) ok('el buscador vuelve a Baqueira (sin parámetros en la dirección)');
   else mal(`vuelta a Baqueira: ${JSON.stringify(vuelta)}`);
-  for (const e of erroresF) mal(`consola (Formigal-Panticosa): ${e}`);
+  for (const e of erroresF) mal(`consola (Formigal): ${e}`);
   await ctxF.close();
 
   console.log('\n8d. Tercera estación: Sierra Nevada');

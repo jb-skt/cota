@@ -27,12 +27,13 @@ test('el dominio es cotameteo.es en todo lo que lo nombra', () => {
   assert.match(readFileSync(join(WEB, 'robots.txt'), 'utf8'), new RegExp(`Sitemap: ${origen}/sitemap.xml`));
   const vercel = JSON.parse(readFileSync(join(WEB, 'vercel.json'), 'utf8'));
   assert.ok(vercel.redirects.some(r => r.destination === `${origen}/$1` && r.permanent));
+  assert.ok(vercel.redirects.some(r => r.source === '/panticosa.html' && r.destination === '/formigal.html' && r.permanent));
 });
 
 test('una página por zona, con su estación fija y sin rastro de Baqueira', () => {
-  assert.deepEqual(escritas, ['formigal.html', 'panticosa.html', 'sierra-nevada.html']);
+  // Panticosa tuvo página hasta el 2026-12-13; vercel.json la lleva a Formigal.
+  assert.deepEqual(escritas, ['formigal.html', 'sierra-nevada.html']);
   for (const [f, estacion, zona, nombre] of [['formigal.html', 'formigal-panticosa', 'formigal', 'Formigal'],
-    ['panticosa.html', 'formigal-panticosa', 'panticosa', 'Panticosa'],
     ['sierra-nevada.html', 'sierra-nevada', 'sierra-nevada', 'Sierra Nevada']]) {
     const h = lee(f);
     assert.equal(meta(h, /<title>([^<]+)<\/title>/), `COTA: el tiempo en ${nombre} a 14 días, por sector y cota`);
@@ -55,7 +56,8 @@ test('el mapa del sitio lista las páginas públicas y no las de noindex', () =>
   const s = lee('sitemap.xml');
   const locs = [...s.matchAll(/<loc>([^<]+)<\/loc>/g)].map(m => m[1]);
   assert.equal(locs[0], `${origen}/`);
-  for (const f of ['formigal.html', 'panticosa.html', 'sierra-nevada.html', 'modelos.html', 'plan.html', 'webcams.html', 'travesia.html', 'planifica.html', 'privacidad.html']) {
+  assert.ok(!locs.includes(`${origen}/panticosa.html`));
+  for (const f of ['formigal.html', 'sierra-nevada.html', 'modelos.html', 'plan.html', 'webcams.html', 'travesia.html', 'planifica.html', 'privacidad.html']) {
     assert.ok(locs.includes(`${origen}/${f}`), f);
   }
   for (const f of ['index.html', '404.html']) assert.ok(!locs.includes(`${origen}/${f}`), f);

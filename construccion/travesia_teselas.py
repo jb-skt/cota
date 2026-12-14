@@ -10,7 +10,10 @@ allá, MapLibre amplía la del 13.
 Todo sale de nuestro relieve, sin servicios de terceros. Fuera de la caja
 del piloto se repite el borde (clamp), y el mapa no deja ir más allá.
 
-Uso: .venv/bin/python -m construccion.travesia_teselas
+Al norte de la frontera (Valle de Tena) el MDT05 no tiene altura: se
+rellena con la del borde más cercano, para que el 3D no caiga en un pozo.
+
+Uso: [COTA_TRAVESIA=tena] .venv/bin/python -m construccion.travesia_teselas
 """
 import math
 from pathlib import Path
@@ -19,11 +22,12 @@ import numpy as np
 from PIL import Image
 
 from construccion.solar import Terreno
+from construccion.travesia_zona import Z
 from cota.escritura import guarda_imagen
 
 RAIZ = Path(__file__).resolve().parent.parent
-MOSAICO = RAIZ / "cache" / "dem" / "mosaico_travesia.npz"
-DESTINO = RAIZ / "web" / "datos" / "terreno"
+MOSAICO = Z["mosaico"]
+DESTINO = Z["web"] / "terreno"
 ZOOMS = range(8, 14)
 LADO = 256
 
@@ -35,9 +39,34 @@ def tesela_de(lon, lat, z):
     return x, y
 
 
+def rellena(z, paso=8):
+    """Los huecos sin dato, con la altura del borde más cercano: se crece
+    desde lo que sí tiene dato sobre una rejilla 8 veces más gruesa (~40 m)
+    y se lleva de vuelta. Sin huecos, igual que antes."""
+    hueco = np.isnan(z)
+    if not hueco.any():
+        return z
+    g = z[::paso, ::paso].copy()
+    while np.isnan(g).any():
+        p = np.pad(g, 1, mode="edge")
+        vecinos = np.stack([p[1 + dy:1 + dy + g.shape[0], 1 + dx:1 + dx + g.shape[1]]
+                            for dy in (-1, 0, 1) for dx in (-1, 0, 1)])
+        cuenta = (~np.isnan(vecinos)).sum(0)
+        suma = np.nansum(vecinos, 0)
+        nuevo = np.isnan(g) & (cuenta > 0)
+        if not nuevo.any():
+            break
+        g[nuevo] = suma[nuevo] / cuenta[nuevo]
+    yy, xx = np.nonzero(hueco)
+    fuera = z.copy()
+    fuera[yy, xx] = g[np.minimum(yy // paso, g.shape[0] - 1), np.minimum(xx // paso, g.shape[1] - 1)]
+    return fuera
+
+
 def main():
     t = Terreno(MOSAICO)
-    z_ok = np.nan_to_num(t.z, nan=float(np.nanmin(t.z)))
+    z = rellena(t.z)
+    z_ok = np.nan_to_num(z, nan=float(np.nanmin(t.z)))
     total = 0
     for z in ZOOMS:
         x0, y0 = tesela_de(t.lon_min, t.lat_max, z)

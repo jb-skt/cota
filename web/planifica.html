@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#10243A">
 <meta name="color-scheme" content="light">
 <title>COTA: Planifica tu travesía</title>
-<meta name="description" content="Desde dónde sales y por dónde pasas: el tiempo previsto a la hora a la que llegas a cada parada, alrededor de Baqueira Beret.">
+<meta name="description" content="Desde dónde sales y por dónde pasas: el tiempo previsto a la hora a la que llegas a cada parada, en la Val d'Aran y el Valle de Tena.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@300;400;600&family=Instrument+Sans:wght@400;500;600;700&display=swap">
@@ -22,7 +22,7 @@
 <meta property="og:locale" content="es_ES">
 <meta property="og:site_name" content="COTA">
 <meta property="og:title" content="COTA: Planifica tu travesía">
-<meta property="og:description" content="Desde dónde sales y por dónde pasas: el tiempo previsto a la hora a la que llegas a cada parada, alrededor de Baqueira Beret.">
+<meta property="og:description" content="Desde dónde sales y por dónde pasas: el tiempo previsto a la hora a la que llegas a cada parada, en la Val d'Aran y el Valle de Tena.">
 <meta property="og:url" content="https://cotameteo.es/planifica.html">
 <link rel="canonical" href="https://cotameteo.es/planifica.html">
 <meta property="og:image" content="https://cotameteo.es/compartir.jpg">
@@ -64,8 +64,9 @@
   </nav>
 
   <div class="mu-cabecera__dcha">
-    <!-- Esta página sólo existe para Baqueira; el buscador lleva a la
-         portada de la estación que se elija (mundo/estacion.js). -->
+    <!-- Esta página existe para Baqueira (Val d'Aran) y Formigal (Valle de
+         Tena, mundo/travesia_zona.js); el buscador lleva a la portada de la
+         estación que se elija (mundo/estacion.js). -->
     <form class="mu-buscador" role="search" id="buscador">
       <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="4.6" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M10.4 10.4 L14 14" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
       <input id="campoBuscador" type="search" placeholder="Buscar estación…" aria-label="Buscar estación"
@@ -77,10 +78,10 @@
 
 <main id="contenido" tabindex="-1" class="tr pl">
   <section class="tr-cab">
-    <p class="mu-eyebrow">Esquí de travesía (piloto)</p>
+    <p class="mu-eyebrow">Esquí de travesía (piloto), <span id="zonaNombre">Val d’Aran</span></p>
     <h1>Planifica tu travesía</h1>
     <p class="tr-sub">Elige desde dónde sales y por dónde quieres pasar. Para cada parada, el tiempo previsto a la hora a la que llegas.
-      ¿Buscas una cima y sus caras? Están en <a href="travesia.html">Travesía</a>.</p>
+      ¿Buscas una cima y sus caras? Están en <a href="travesia.html" data-con-estacion>Travesía</a>.</p>
   </section>
 
   <aside class="tr-aviso" role="note">
@@ -88,8 +89,8 @@
     <div>
       <b>COTA no evalúa el peligro de aludes ni garantiza la seguridad de una ruta.</b> Las paradas y los tramos son reseñas de camptocamp sin revisar por COTA: encadenarlos no los hace seguros ni recomendables hoy.
       Antes de salir, el boletín oficial de peligro de aludes:
-      <a href="https://lauegi.report/" target="_blank" rel="noopener">Centre de Lauegi d’Aran</a> (Arán) y
-      <a href="https://bpa.icgc.cat/" target="_blank" rel="noopener">ICGC</a> (Pirineo catalán).
+      <span id="avisoBoletin"><a href="https://lauegi.report/" target="_blank" rel="noopener">Centre de Lauegi d’Aran</a> (Arán) y
+      <a href="https://bpa.icgc.cat/" target="_blank" rel="noopener">ICGC</a> (Pirineo catalán)</span>.
     </div>
   </aside>
 
@@ -169,7 +170,7 @@
   <footer class="tr-pie" id="pie">
     Itinerarios: <a href="https://www.camptocamp.org" target="_blank" rel="noopener">camptocamp.org</a> (CC BY-SA, cada tramo enlaza su reseña).
     Refugios: © colaboradores de OpenStreetMap (ODbL). Mapa base y ortofoto PNOA: IGN (CC BY 4.0), en directo. Relieve, perfil, pendientes y sol: MDT05 del IGN (CC BY 4.0).
-    Tiempo: previsión del motor COTA, llevada a la altitud de cada punto. Boletín de aludes: ICGC, en directo.
+    Tiempo: previsión del motor COTA, llevada a la altitud de cada punto. <span id="pieBoletin">Boletín de aludes: ICGC, en directo.</span>
     <a href="/privacidad.html">Política de privacidad</a>.
   </footer>
 </main>

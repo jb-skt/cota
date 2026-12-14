@@ -57,6 +57,7 @@ export class MapaRuta {
     this.fondo = fondo;
     this.caja = mapa.caja;
     this.pendientes = mapa.pendientes;
+    this.dir = mapa.dir ?? 'datos/';     // carpeta de la zona de travesía (travesia_zona.js)
     this.alElegirSalida = alElegirSalida;
     this.alAnadirPaso = alAnadirPaso;
     this.marcas = [];
@@ -71,7 +72,9 @@ export class MapaRuta {
     this.mapa = new ml.Map({
       container: this.cont,
       attributionControl: { compact: true },
-      center: [0.93, 42.67], zoom: 10.6, minZoom: 8, maxZoom: 16.5, maxPitch: 70,
+      // Arán, como siempre; otra zona, su centro (luego se encuadra la ruta).
+      center: c.lon_min <= 0.93 && 0.93 <= c.lon_max ? [0.93, 42.67] : [(c.lon_min + c.lon_max) / 2, (c.lat_min + c.lat_max) / 2],
+      zoom: 10.6, minZoom: 8, maxZoom: 16.5, maxPitch: 70,
       dragRotate: false, pitchWithRotate: false, cooperativeGestures: false,
       style: {
         version: 8,
@@ -86,8 +89,8 @@ export class MapaRuta {
                   tiles: ['https://www.ign.es/wmts/pnoa-ma?service=WMTS&request=GetTile&version=1.0.0' +
                           '&layer=OI.OrthoimageCoverage&style=default&tilematrixset=GoogleMapsCompatible' +
                           '&tilematrix={z}&tilerow={y}&tilecol={x}&format=image/jpeg'] },
-          pendientes: { type: 'image', url: `${base}datos/${this.pendientes}`, coordinates: esquinas },
-          dem: { type: 'raster-dem', tiles: [`${base}datos/terreno/{z}/{x}/{y}.png`], tileSize: 256,
+          pendientes: { type: 'image', url: `${base}${this.dir}${this.pendientes}`, coordinates: esquinas },
+          dem: { type: 'raster-dem', tiles: [`${base}${this.dir}terreno/{z}/{x}/{y}.png`], tileSize: 256,
                  encoding: 'terrarium', minzoom: 8, maxzoom: 13, bounds: [c.lon_min, c.lat_min, c.lon_max, c.lat_max] },
           todos: { type: 'geojson', data: coleccion([]) },
           sig: { type: 'geojson', data: coleccion([]) },

@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
-"""Entradas geográficas de los dos panoramas de Formigal-Panticosa.
+"""Entradas geográficas del panorama de Formigal.
 
 Lo mismo que `pistas_geojson.py` y `dem_lugares.py` hacen para Baqueira, para
-cada escenario de `construccion/escenario.py` («formigal» y «panticosa»):
+cada escenario de `construccion/escenario.py` (hoy sólo «formigal»; Panticosa
+se quitó el 2026-12-13):
 
   datos_internos/formigal-panticosa/<escenario>/pistas.geojson
   datos_internos/formigal-panticosa/<escenario>/remontes.geojson

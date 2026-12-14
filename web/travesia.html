@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#10243A">
 <meta name="color-scheme" content="light">
 <title>COTA: Travesía (piloto)</title>
-<meta name="description" content="Pendiente, sol y tiempo previsto en cada cara de las cimas de travesía alrededor de Baqueira Beret.">
+<meta name="description" content="Pendiente, sol y tiempo previsto en cada cara de las cimas de travesía en la Val d'Aran y el Valle de Tena.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@300;400;600&family=Instrument+Sans:wght@400;500;600;700&display=swap">
@@ -21,7 +21,7 @@
 <meta property="og:locale" content="es_ES">
 <meta property="og:site_name" content="COTA">
 <meta property="og:title" content="COTA: Travesía (piloto)">
-<meta property="og:description" content="Pendiente, sol y tiempo previsto en cada cara de las cimas de travesía alrededor de Baqueira Beret.">
+<meta property="og:description" content="Pendiente, sol y tiempo previsto en cada cara de las cimas de travesía en la Val d'Aran y el Valle de Tena.">
 <meta property="og:url" content="https://cotameteo.es/travesia.html">
 <link rel="canonical" href="https://cotameteo.es/travesia.html">
 <meta property="og:image" content="https://cotameteo.es/compartir.jpg">
@@ -63,8 +63,9 @@
   </nav>
 
   <div class="mu-cabecera__dcha">
-    <!-- Esta página sólo existe para Baqueira; el buscador lleva a la
-         portada de la estación que se elija (mundo/estacion.js). -->
+    <!-- Esta página existe para Baqueira (Val d'Aran) y Formigal (Valle de
+         Tena, mundo/travesia_zona.js); el buscador lleva a la portada de la
+         estación que se elija (mundo/estacion.js). -->
     <form class="mu-buscador" role="search" id="buscador">
       <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="4.6" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M10.4 10.4 L14 14" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
       <input id="campoBuscador" type="search" placeholder="Buscar estación…" aria-label="Buscar estación"
@@ -76,10 +77,10 @@
 
 <main id="contenido" tabindex="-1" class="tr">
   <section class="tr-cab">
-    <p class="mu-eyebrow">Esquí de travesía (piloto)</p>
+    <p class="mu-eyebrow">Esquí de travesía (piloto), <span id="zonaNombre">Val d’Aran</span></p>
     <h1>Cimas y caras de travesía</h1>
     <p class="tr-sub">Pendiente, sol y tiempo previsto en cada cara.
-      ¿Quieres encadenar paradas y ver el tiempo a la hora de paso? En <a href="planifica.html">Planifica tu travesía</a>.</p>
+      ¿Quieres encadenar paradas y ver el tiempo a la hora de paso? En <a href="planifica.html" data-con-estacion>Planifica tu travesía</a>.</p>
   </section>
 
   <aside class="tr-aviso" role="note">
@@ -87,8 +88,8 @@
     <div>
       <b>COTA no evalúa el peligro de aludes ni garantiza la seguridad de una ruta.</b> Ningún itinerario de este mapa es una «ruta segura», y COTA no recomienda rutas de travesía.
       Antes de salir, el boletín oficial de peligro de aludes:
-      <a href="https://lauegi.report/" target="_blank" rel="noopener">Centre de Lauegi d’Aran</a> (Arán) y
-      <a href="https://bpa.icgc.cat/" target="_blank" rel="noopener">ICGC</a> (Pirineo catalán).
+      <span id="avisoBoletin"><a href="https://lauegi.report/" target="_blank" rel="noopener">Centre de Lauegi d’Aran</a> (Arán) y
+      <a href="https://bpa.icgc.cat/" target="_blank" rel="noopener">ICGC</a> (Pirineo catalán)</span>.
     </div>
   </aside>
 
@@ -132,14 +133,14 @@
         <span><i style="background:#EF4444"></i>35–40°</span>
         <span><i style="background:#7C3AED"></i>≥ 40°</span>
         <label><input type="checkbox" id="optItin" checked> <i class="tr-itin"></i>Itinerarios (camptocamp u OSM)</label>
-        <label><input type="checkbox" id="optZonas"> Zonas de aludes cartografiadas (ICGC)</label>
+        <label data-solo-boletin="icgc"><input type="checkbox" id="optZonas"> Zonas de aludes cartografiadas (ICGC)</label>
         <label><input type="checkbox" id="optRefugios" checked> <i class="tr-ref tr-ref--guardado"></i>Refugios (OSM)</label>
         <label class="tr-solo3d"><input type="checkbox" id="optOrto" checked> Ortofoto PNOA (IGN)</label>
         <details class="tr-capas-que"><summary>Qué es cada capa</summary>
           <dl>
             <dt>Pendientes</dt><dd>Inclinación del terreno calculada del MDT05 (IGN, 5 m). Las bandas de 30° o más son las del terreno donde pueden desencadenarse aludes; no dicen si hoy hay peligro.</dd>
             <dt>Itinerarios</dt><dd>Recorridos publicados en camptocamp u OpenStreetMap. Que estén en el mapa no los hace seguros ni recomendables hoy.</dd>
-            <dt>Zonas de aludes cartografiadas</dt><dd>Zonas donde el ICGC ha documentado aludes (servicio WMS en directo). Fuera de ellas también puede haberlos.</dd>
+            <dt data-solo-boletin="icgc">Zonas de aludes cartografiadas</dt><dd data-solo-boletin="icgc">Zonas donde el ICGC ha documentado aludes (servicio WMS en directo). Fuera de ellas también puede haberlos.</dd>
             <dt>Refugios</dt><dd>Refugios y cabañas de OpenStreetMap, en blanco y con su nombre; si es guardado, libre o cabaña, en su ficha. COTA no sabe si hoy están abiertos ni si quedan plazas.</dd>
             <dt>Ortofoto</dt><dd>Fotografía aérea del PNOA (IGN), activada al abrir la vista 3D. Puede no reflejar la nieve de hoy.</dd>
             <dt>Sol por cara y tiempo arriba y abajo</dt><dd>Calculados: el sol, con el horizonte real; el tiempo, estimado desde el punto COTA más cercano. No son una evaluación de aludes.</dd>

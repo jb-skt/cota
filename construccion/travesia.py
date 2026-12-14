@@ -19,11 +19,11 @@ de etiquetas para saber en el navegador qué cara hay bajo el dedo.
 Lo que NO hace: evaluar el riesgo de aludes ni trazar rutas. Las rutas son
 las de OpenStreetMap (datos_internos/travesia_osm.json), rotuladas como tales.
 
-Entrada: cache/dem/mosaico_travesia.npz. Si falta, se descarga:
-  .venv/bin/python -c "from construccion import dem_descarga as d; \\
-      d.main(42.58, 42.78, 0.66, 1.10, 'mosaico_travesia.npz')"
+Entrada: el relieve de la zona (construccion/travesia_zona.py; Val d'Aran,
+cache/dem/mosaico_travesia.npz). Si falta, se descarga:
+  [COTA_TRAVESIA=tena] .venv/bin/python -m construccion.travesia_zona
 
-Uso: .venv/bin/python -m construccion.travesia
+Uso: [COTA_TRAVESIA=tena] .venv/bin/python -m construccion.travesia
 """
 import json
 import math
@@ -33,24 +33,26 @@ import numpy as np
 from PIL import Image
 
 from construccion.solar import Terreno
+from construccion.travesia_zona import Z
 from cota.escritura import escribe_json, guarda_imagen
 
 RAIZ = Path(__file__).resolve().parent.parent
-MOSAICO = RAIZ / "cache" / "dem" / "mosaico_travesia.npz"
-OSM = RAIZ / "datos_internos" / "travesia_osm.json"
-C2C = RAIZ / "datos_internos" / "travesia_c2c.json"
-PREVISION = RAIZ / "web" / "datos" / "prevision.json"
-DATOS = RAIZ / "web" / "datos"
+# Todo depende de la zona (Val d'Aran o Valle de Tena): travesia_zona.py.
+MOSAICO = Z["mosaico"]
+OSM = Z["osm"]
+C2C = Z["c2c"]
+PREVISION = Z["prevision"]
+DATOS = Z["web"]
 
-# Las cinco primeras cimas del piloto, elegidas a mano entre las de OSM.
-CIMAS_BASE = ["Montardo", "Tuc de Marimanha", "Tuc de Bonabé", "Pui de la Bonaigua", "Pic de Saboredo"]
+# Las primeras cimas del piloto, elegidas a mano entre las de OSM.
+CIMAS_BASE = Z["cimas_base"]
 # Las demás salen solas: picos de OSM con algún itinerario conocido (OSM o
 # camptocamp) cuyo trazado pasa a menos de CERCA_M de la cima.
 CERCA_M = 300
 ANTECIMA_M = 600        # un pico más bajo a menos de esto de otro elegido es su antecima
-# lat/lon con margen de RADIO_MAX al relieve. Desde el 2026-10-22 llega al
-# oeste de Vielha (el relieve empieza en 0,66): Tuca de Betren, Pòrt de Vielha…
-CAJA_CIMAS = (42.60, 42.76, 0.70, 1.07)
+# lat/lon con margen de RADIO_MAX al relieve. En Arán, desde el 2026-10-22
+# llega al oeste de Vielha (el relieve empieza en 0,66): Tuca de Betren…
+CAJA_CIMAS = Z["caja_cimas"]
 MISMA_CIMA_M = 150      # una cima de camptocamp a menos de esto de un pico de OSM es ese pico
 COTA_C2C_M = 50         # más diferencia con el relieve: el punto de camptocamp no está en la cumbre
 
@@ -90,7 +92,8 @@ def elige_cimas(picos, rutas):
     cand = []
     for p in picos.values():
         e = ele(p)
-        if e is None or p["nombre"].lower().startswith(("agull", "agulh")):
+        # Agujas en aranés, catalán, castellano y francés (Valle de Tena).
+        if e is None or p["nombre"].lower().startswith(("agull", "agulh", "aguja", "aiguille")):
             continue
         if not (CAJA_CIMAS[0] <= p["lat"] <= CAJA_CIMAS[1] and CAJA_CIMAS[2] <= p["lon"] <= CAJA_CIMAS[3]):
             continue
@@ -285,7 +288,11 @@ ID_BPA = {"aran": 1, "ribagor": 2, "pallaresa": 3, "perafita": 4, "cadi": 5, "pr
 
 
 def zonas_bpa():
-    """Polígonos de las zonas del boletín (caché local, no versionada)."""
+    """Polígonos de las zonas del boletín (caché local, no versionada).
+    Sólo la Val d'Aran: el ICGC no cubre Aragón, y el boletín de AEMET del
+    Pirineo aragonés no se lee (la web lo enlaza)."""
+    if Z["boletin"] != "icgc":
+        return []
     if not CACHE_ZONAS.exists():
         import ssl
         import urllib.request
@@ -335,7 +342,12 @@ def perfil_ruta(t, lineas, n_sol=8):
         k = max(1, int(d // 60))
         densos += [[a[0] + (b[0] - a[0]) * i / k, a[1] + (b[1] - a[1]) * i / k] for i in range(1, k + 1)]
     zs = [t.altura(la, lo) for la, lo in densos]
-    ok = [(p, z) for p, z in zip(densos, zs) if z is not None]
+    # Sin altura o sin pendiente (junto a la frontera, en el Valle de Tena) el
+    # punto no cuenta. En la Val d'Aran todos la tienen.
+    ok = [(p, z) for p, z in zip(densos, zs)
+          if z is not None and not math.isnan(t.pendiente_orientacion(p[0], p[1])[0])]
+    if len(ok) < 2:
+        return None
     if ok[0][1] > ok[-1][1]:
         ok.reverse()                     # de abajo arriba
     perfil, dist = [], 0.0
@@ -366,6 +378,10 @@ def main():
     osm = json.loads(OSM.read_text())
     rutas_c2c = json.loads(C2C.read_text())["rutas"] if C2C.exists() else []
     picos = une_picos({p["nombre"]: p for p in osm["picos"]}, cumbres_c2c(rutas_c2c))
+    # Sin relieve debajo no hay caras: en el Valle de Tena, los picos del lado
+    # francés (el MDT05 no llega). Los de la cresta fronteriza se quedan, con
+    # las caras que caen en España. En la Val d'Aran no quita ninguno.
+    picos = {n: p for n, p in picos.items() if t.altura(p["lat"], p["lon"]) is not None}
 
     # Rejilla de cálculo a ~10 m (5 m en latitud no aporta para esto y
     # multiplica el tiempo de la búsqueda).
@@ -398,20 +414,36 @@ def main():
     for n in fuera:
         print(f"  fuera {n}: camptocamp dice {picos[n]['ele']} m y el relieve {float(z[centros[n]]):.0f} m")
     CIMAS = [n for n in CIMAS if n not in fuera]
-    montanas = {n: montana(z, *centros[n], my, mx) for n in CIMAS}
+    # Cada montaña se guarda recortada a su ventana (RADIO_MAX alrededor de la
+    # cima): con 122 cimas en el Valle de Tena, una máscara del tamaño del
+    # mapa por cima eran 1,6 GB y el Mac tiraba de disco durante horas.
+    r = int(RADIO_MAX / min(my, mx)) + 2
+
+    def recorta(n):
+        cy, cx = centros[n]
+        y0, x0 = max(0, cy - r), max(0, cx - r)
+        return y0, x0, montana(z, cy, cx, my, mx)[y0:cy + r + 1, x0:cx + r + 1]
+    montanas = {n: recorta(n) for n in CIMAS}
     # Ladera compartida: para la cima más cercana. Sólo se miden las celdas
-    # comunes (con decenas de cimas, un mapa de distancias entero por cima
-    # no cabe en memoria).
+    # comunes, y sólo entre cimas cuyas ventanas se tocan (el resultado es el
+    # mismo: dos montañas lejanas no comparten ninguna celda).
     for n in CIMAS:
+        y0, x0, a = montanas[n]
         for otra in CIMAS:
             if otra == n:
                 continue
-            ys, xs = np.nonzero(montanas[n] & montanas[otra])
+            oy0, ox0, b = montanas[otra]
+            iy0, ix0 = max(y0, oy0), max(x0, ox0)
+            iy1, ix1 = min(y0 + a.shape[0], oy0 + b.shape[0]), min(x0 + a.shape[1], ox0 + b.shape[1])
+            if iy0 >= iy1 or ix0 >= ix1:
+                continue
+            ys, xs = np.nonzero(a[iy0 - y0:iy1 - y0, ix0 - x0:ix1 - x0] & b[iy0 - oy0:iy1 - oy0, ix0 - ox0:ix1 - ox0])
             if not len(ys):
                 continue
+            ys, xs = ys + iy0, xs + ix0
             (cy, cx), (oy, ox) = centros[n], centros[otra]
             quita = np.hypot((ys - oy) * my, (xs - ox) * mx) < np.hypot((ys - cy) * my, (xs - cx) * mx)
-            montanas[n][ys[quita], xs[quita]] = False
+            a[ys[quita] - y0, xs[quita] - x0] = False
 
     zonas = zonas_bpa()
     cimas = []
@@ -419,14 +451,18 @@ def main():
         p = picos[nombre]
         cy, cx = centros[nombre]
         zc = float(z[cy, cx])
-        dentro = montanas[nombre]
+        y0, x0, sub = montanas[nombre]
+        dentro = np.zeros(z.shape, bool)
+        dentro[y0:y0 + sub.shape[0], x0:x0 + sub.shape[1]] = sub
         rumbo = (np.degrees(np.arctan2((xx - cx) * mx, -(yy - cy) * my)) % 360)
         lejos = np.hypot((yy - cy) * my, (xx - cx) * mx) > 40
         lat_c, lon_c = latlon(t, cy, cx, py, px)
         caras = []
         for cara, centro in CARAS:
             dif = (rumbo - centro + 180) % 360 - 180
-            m = dentro & lejos & (np.abs(dif) <= 45)
+            # Sin pendiente (junto a la frontera, donde el relieve no sigue)
+            # la celda no cuenta: en la Val d'Aran no hay ninguna así.
+            m = dentro & lejos & (np.abs(dif) <= 45) & ~np.isnan(pend)
             n = int(m.sum())
             if n < 50:
                 continue
@@ -446,6 +482,8 @@ def main():
                 y, x = int(yy[franja][k]), int(xx[franja][k])
                 la, lo = latlon(t, y, x, py, px)
                 pe, orr = t.pendiente_orientacion(la, lo)
+                if math.isnan(pe):           # junto a la frontera: la de la rejilla
+                    pe, orr = float(pend[y, x]), float(ori[y, x])
                 muestras.append({"lat": round(la, 5), "lon": round(lo, 5), "z": round(float(z[y, x])),
                                  "pend": round(pe, 1), "ori": round(orr),
                                  "horizonte": [round(a) for a in t.horizonte(la, lo)]})
@@ -548,7 +586,9 @@ def main():
                     "Cimas e itinerarios: OpenStreetMap (ODbL)",
                     "Cimas sin pico en OSM y reseñas: camptocamp.org (CC BY-SA)",
                     "Itinerarios: camptocamp.org (CC BY-SA); lo derivado de ellos, con la misma licencia",
-                    "Zonas y boletín de aludes: ICGC (consulta en directo; licencia de la capa por confirmar)"],
+                    "Zonas y boletín de aludes: ICGC (consulta en directo; licencia de la capa por confirmar)"
+                    if Z["boletin"] == "icgc" else
+                    "Boletín de aludes: AEMET, Pirineo aragonés (enlazado; COTA no lo lee)"],
         "cimas": cimas,
         "itinerarios": itinerarios,
         # Pueblos, para ubicarse (OSM, place=town|village|hamlet).

@@ -165,16 +165,32 @@ meteorológico), `docs/PARTE.md` (el parte de Baqueira, preparado y sin conectar
   (Formigal y Panticosa) como escenarios de `construccion/escenario.py`
   (`COTA_ESCENARIO`; sin él, Baqueira idéntico) y buscador de estación y
   sector en la cabecera (`web/mundo/estacion.js`, `?estacion=…&zona=…`;
-  Javier lo prefirió al selector segmentado). Fuera de Baqueira no hay Plan, Modelos, Travesía,
+  Javier lo prefirió al selector segmentado). Fuera de Baqueira no hay Plan, Modelos,
   observación ni nieve por zona; el SAIH Ebro está pendiente (D-19).
+  **Panticosa fuera de la web (2026-12-13, Javier: «nadie entra»)**: sin
+  zona, panorama ni página (`panticosa.html` redirige a `formigal.html` en
+  `vercel.json`); la estación se llama «Formigal» en la web (el
+  identificador sigue siendo `formigal-panticosa`). Su sector sigue en el
+  motor y en `prevision.json`: da el tiempo a las cimas de ese lado en
+  Travesía.
+- **Travesía del Valle de Tena** (2026-12-13, lo pidió Javier: «el pack de
+  travesía para Formigal»; rama `travesia-tena`; `docs/TRAVESIA.md` →
+  «Valle de Tena»). Los mismos scripts de `construccion/travesia*.py`, con
+  la zona elegida por `COTA_TRAVESIA=tena` (`construccion/travesia_zona.py`;
+  sin ella, la Val d'Aran de siempre). Datos en
+  `web/datos/formigal-panticosa/travesia/`; la web elige zona por estación
+  (`datos.js → ESTACIONES[…].travesia`, `mundo/travesia_zona.js`). Boletín
+  de aludes: AEMET (Pirineo aragonés), sólo enlazado: su API pide clave y no
+  tiene CORS. Al norte de la frontera el MDT05 vale 0: se guarda como sin
+  dato y no hay caras ni sol allí.
 - **Tercera estación, Sierra Nevada** (2026-12-08, rama `sierra-nevada`;
   ROADMAP, paso 7 bis; `docs/PANORAMA.md` → «Sierra Nevada»). 5 sectores × 3
   cotas (`construccion/estacion_sierra_nevada.py`), panorama, previsión, plan
   del día, Modelos, nieve por zona y página de webcams. Qué secciones tiene
   cada estación: `datos.js → ESTACIONES[…].tiene` (sustituye a `completa`); el
   menú (`estacion.js → menuDeEstacion`) esconde el resto. El plan es por
-  estación (`ruta.js → ESTACION_PLAN, usaEstacion`). Sin Travesía (es de la
-  Val d'Aran). Termómetros para verificarla: AEMET 5516D (2.856 m) y 5511
+  estación (`ruta.js → ESTACION_PLAN, usaEstacion`). Sin Travesía (la hay
+  en la Val d'Aran y el Valle de Tena). Termómetros para verificarla: AEMET 5516D (2.856 m) y 5511
   (3.092 m): `cota/aemet.py` (lector), `pipeline/aemet.py` (archivo en
   `verificacion/aemet/`) y `medicion/verificacion_aemet.py` (acierto, aparte
   del Pirineo). Sin `AEMET_API_KEY` sólo se archiva lo previsto. El parte y las

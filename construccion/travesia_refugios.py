@@ -18,7 +18,7 @@ Overpass no contesta, se rehace la salida desde ahí.
 Salida: web/datos/travesia_refugios.json (sólo lo que cae dentro del
 relieve del piloto, web/datos/travesia.json → caja).
 
-Uso: .venv/bin/python -m construccion.travesia_refugios [--sin-red]
+Uso: [COTA_TRAVESIA=tena] .venv/bin/python -m construccion.travesia_refugios [--sin-red]
 """
 import json
 import ssl
@@ -30,12 +30,13 @@ from pathlib import Path
 
 import certifi
 
+from construccion.travesia_zona import Z
 from cota.escritura import escribe_json
 
 RAIZ = Path(__file__).resolve().parent.parent
-CRUDO = RAIZ / "datos_internos" / "travesia_refugios_osm.json"
-TRAVESIA = RAIZ / "web" / "datos" / "travesia.json"
-SALIDA = RAIZ / "web" / "datos" / "travesia_refugios.json"
+CRUDO = Z["refugios_crudo"]
+TRAVESIA = Z["web"] / "travesia.json"
+SALIDA = Z["web"] / "travesia_refugios.json"
 # Overpass se cae a menudo: se prueba el principal y dos espejos, dos veces.
 OVERPASS = ["https://overpass-api.de/api/interpreter", "https://overpass.kumi.systems/api/interpreter",
             "https://overpass.private.coffee/api/interpreter"]
@@ -55,14 +56,19 @@ def consulta(caja):
   nwr["amenity"="shelter"]["shelter_type"~"^(basic_hut|lean_to)$"]({s},{o},{n},{e});
 );
 out center tags;"""
+    return consulta_overpass(q), q
+
+
+def consulta_overpass(q):
+    """La respuesta de Overpass a `q`, probando el principal y dos espejos."""
     ultimo = None
     for _ in range(2):
         for url in OVERPASS:
             pet = urllib.request.Request(url, data=urllib.parse.urlencode({"data": q}).encode(),
                                          headers={"User-Agent": AGENTE, "Accept": "application/json"})
             try:
-                with urllib.request.urlopen(pet, timeout=120, context=CTX) as r:
-                    return json.load(r), q
+                with urllib.request.urlopen(pet, timeout=180, context=CTX) as r:
+                    return json.load(r)
             except Exception as e:      # noqa: BLE001 — se prueba el siguiente
                 ultimo = e
                 print(f"  {url}: {e}")

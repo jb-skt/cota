@@ -61,12 +61,23 @@ function rotulos(doc) {
   return doc;
 }
 
+/** La previsión, sólo con los sectores de la zona que se mira. La de
+ *  Formigal trae cinco valles y uno es Panticosa, que ya no tiene zona en la
+ *  web (2026-12-13): sin esto, «El día» hablaba de él. Travesía lee el
+ *  fichero entero por su cuenta (sus cimas usan también ese punto). */
+function soloZona(doc, est) {
+  const propios = est.zonas[est.zona]?.sectores;
+  if (!doc?.sectores || !propios) return doc;
+  doc.sectores = Object.fromEntries(Object.entries(doc.sectores).filter(([id]) => id in propios));
+  return doc;
+}
+
 /* ------------------------------------------------------------ estaciones */
 
 /** Las estaciones de la web. Baqueira es la piloto: sin elegir otra, todo se
- *  carga de donde siempre. Formigal-Panticosa (segunda estación, fase 2) tiene
- *  dos panoramas, uno por dominio («zonas»), y una sola previsión con sus
- *  cinco valles. `tiene`: las secciones que hay para esa estación; el menú
+ *  carga de donde siempre. Formigal (segunda estación; el identificador
+ *  sigue siendo formigal-panticosa) tiene un panorama («zonas») y una
+ *  previsión con sus cinco valles. `tiene`: las secciones que hay para esa estación; el menú
  *  esconde las demás (estacion.js).
  *    nieve     estado de la nieve por zona (nieve_zonas.json)
  *    parte     parte.json de la estación (hoy, sólo el de Baqueira)
@@ -75,6 +86,13 @@ export const ESTACIONES = {
   'baqueira-beret': {
     nombre: 'Baqueira Beret', datos: '../datos/',
     tiene: ['nieve', 'parte', 'plan', 'modelos', 'webcams', 'travesia'],
+    // Travesía y Planifica (mundo/travesia_zona.js): carpeta de sus datos,
+    // relativa a web/ (construccion/travesia_zona.py), cima que se abre al
+    // entrar, ejemplos del buscador y boletín de aludes.
+    travesia: {
+      nombre: "Val d'Aran", datos: 'datos/', cima: 'Montardo', boletin: 'icgc',
+      ejemplos: 'Montardo, Restanca, Beret, Vielha',
+    },
     // lat/lon: origen del panorama (construccion/escenario.py), donde se
     // calculan el sol y la luna. region, alias y sectores: lo que encuentra
     // el buscador de la cabecera (estacion.js).
@@ -86,20 +104,21 @@ export const ESTACIONES = {
       },
     },
   },
+  // Formigal. Panticosa tuvo zona y página propias hasta el 2026-12-13;
+  // Javier las quitó («nadie entra»). Su sector sigue en el motor y en
+  // prevision.json: da el tiempo de las cimas de ese lado en Travesía.
   'formigal-panticosa': {
-    nombre: 'Formigal-Panticosa', datos: '../datos/formigal-panticosa/', tiene: [],
+    nombre: 'Formigal', datos: '../datos/formigal-panticosa/', tiene: ['travesia'],
+    travesia: {
+      nombre: 'Valle de Tena', datos: 'datos/formigal-panticosa/travesia/', cima: 'Pico de Anayet', boletin: 'aemet',
+      ejemplos: 'Anayet, Balaitús, Respomuso, Sallent',
+    },
     zonas: {
       formigal: {
         nombre: 'Formigal', datos: '../datos/formigal-panticosa/formigal/', lat: 42.775, lon: -0.405,
         pagina: 'formigal.html',
-        region: 'Valle de Tena, Huesca', alias: ['Formigal-Panticosa', 'Aramón', 'Sallent de Gállego'],
+        region: 'Valle de Tena, Huesca', alias: ['Formigal-Panticosa', 'Aramón', 'Sallent de Gállego', 'Valle de Tena'],
         sectores: { sextas: 'Sextas y Tres Hombres', izas: 'Izas-Sarrios', anayet: 'Anayet', portalet: 'Portalet' },
-      },
-      panticosa: {
-        nombre: 'Panticosa', datos: '../datos/formigal-panticosa/panticosa/', lat: 42.706, lon: -0.270,
-        pagina: 'panticosa.html',
-        region: 'Valle de Tena, Huesca', alias: ['Formigal-Panticosa', 'Aramón'],
-        sectores: { panticosa: 'Panticosa' },
       },
     },
   },
@@ -131,7 +150,7 @@ try {
 
 /** La estación y la zona que lleva fijas la página en sus `<meta name="cota:…">`.
  *  Sólo las tienen las páginas propias de cada zona (formigal.html,
- *  panticosa.html), que genera `pipeline/paginas_estacion.mjs` a partir de
+ *  sierra-nevada.html), que genera `pipeline/paginas_estacion.mjs` a partir de
  *  index.html para que el buscador tenga una dirección por estación. */
 export function estacionDePagina() {
   try {
@@ -173,7 +192,7 @@ export const rutaZona = fichero => `${estacionActual().dirZona}${fichero}`;
 export async function recargaPrevision(forzada = null) {
   const est = estacionActual(forzada);
   const [prevision, nieve] = await Promise.all([
-    json(`${est.datos}prevision.json`).then(rotulos),
+    json(`${est.datos}prevision.json`).then(d => soloZona(rotulos(d), est)),
     est.tiene.includes('nieve') ? json(`${est.datos}nieve_zonas.json`).catch(() => null) : null,
   ]);
   return { prevision, nieve };
@@ -208,7 +227,7 @@ export async function cargar(forzada = null, { pistas = true } = {}) {
   const resultado = { panorama: rotulos(panorama), prevision: null, nieve, laminas, errorMeteo: null };
   // Si falla la meteorología se conserva el relieve y se dice que no hay datos.
   if (prevision.error) resultado.errorMeteo = prevision.error;
-  else resultado.prevision = rotulos(prevision.d);
+  else resultado.prevision = soloZona(rotulos(prevision.d), est);
   if (pistasSol) resultado.pistasSol = pistasSol;
   resultado.parte = conParte && demoParte ? parteDemo(resultado.panorama, pistasSol) : parte;
   return resultado;

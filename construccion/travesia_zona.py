@@ -1,0 +1,101 @@
+#!/usr/bin/env python3
+"""Zonas de travesía: qué relieve, qué itinerarios y dónde se publica.
+
+Travesía y «Planifica tu travesía» nacieron para la Val d'Aran (alrededor de
+Baqueira). Desde el 2026-12-13 hay una segunda zona, el **Valle de Tena**,
+la de Formigal (lo pidió Javier). Los scripts de construcción
+(`travesia_c2c`, `travesia_osm`, `travesia`, `travesia_refugios`,
+`travesia_teselas`, `travesia_grafo`, `travesia_zonas`) son los mismos para
+las dos; esta tabla dice de dónde lee y dónde escribe cada una.
+
+Se elige con la variable `COTA_TRAVESIA` (como `COTA_ESCENARIO` en el
+panorama). Sin ella, la Val d'Aran, con los ficheros de siempre: su salida
+no cambia.
+
+  COTA_TRAVESIA=tena .venv/bin/python -m construccion.travesia
+
+La web encuentra cada zona por la estación (`web/mundo/datos.js →
+ESTACIONES[…].travesia`).
+"""
+import os
+from pathlib import Path
+
+RAIZ = Path(__file__).resolve().parent.parent
+DEM = RAIZ / "cache" / "dem"
+
+ZONAS = {
+    "aran": {
+        "nombre": "Val d'Aran",
+        "mosaico": DEM / "mosaico_travesia.npz",
+        # lat_min, lat_max, lon_min, lon_max (dem_descarga.main)
+        "dem": (42.58, 42.78, 0.66, 1.10),
+        # lon/lat (camptocamp). Desde el 2026-10-22 llega al oeste de Vielha.
+        "caja_c2c": (0.66, 42.55, 1.15, 42.85),
+        # lat/lon con margen de RADIO_MAX al relieve.
+        "caja_cimas": (42.60, 42.76, 0.70, 1.07),
+        "cimas_base": ["Montardo", "Tuc de Marimanha", "Tuc de Bonabé", "Pui de la Bonaigua", "Pic de Saboredo"],
+        "osm": RAIZ / "datos_internos" / "travesia_osm.json",
+        "c2c": RAIZ / "datos_internos" / "travesia_c2c.json",
+        "c2c_crudo": RAIZ / "cache" / "c2c" / "crudo.json",
+        "refugios_crudo": RAIZ / "datos_internos" / "travesia_refugios_osm.json",
+        "web": RAIZ / "web" / "datos",
+        "prevision": RAIZ / "web" / "datos" / "prevision.json",
+        # Boletín de aludes: el ICGC, con zonas y grado leídos en directo.
+        "boletin": "icgc",
+    },
+    "tena": {
+        "nombre": "Valle de Tena",
+        "mosaico": DEM / "mosaico_travesia_tena.npz",
+        # Del Anayet y la Canal Roya (oeste) a Tendeñera y el Balneario de
+        # Panticosa (este); de Biescas (sur) a la frontera. Al norte de la
+        # frontera el MDT05 vale 0: se guarda como «sin dato» (ver
+        # `sin_francia`), y lo que cae allí no tiene relieve ni sol.
+        "dem": (42.62, 42.88, -0.52, -0.12),
+        "caja_c2c": (-0.56, 42.58, -0.08, 42.92),
+        "caja_cimas": (42.645, 42.86, -0.49, -0.15),
+        # Las que se enseñan aunque no tengan itinerario reseñado cerca de la
+        # cima. Se rellenan con el nombre exacto de OSM.
+        "cimas_base": [],
+        "osm": RAIZ / "datos_internos" / "tena" / "travesia_osm.json",
+        "c2c": RAIZ / "datos_internos" / "tena" / "travesia_c2c.json",
+        "c2c_crudo": RAIZ / "cache" / "c2c" / "crudo_tena.json",
+        "refugios_crudo": RAIZ / "datos_internos" / "tena" / "travesia_refugios_osm.json",
+        "web": RAIZ / "web" / "datos" / "formigal-panticosa" / "travesia",
+        "prevision": RAIZ / "web" / "datos" / "formigal-panticosa" / "prevision.json",
+        # AEMET publica el boletín del Pirineo aragonés; COTA no lo lee aún
+        # (hace falta la clave y no tiene CORS): la web lo enlaza.
+        "boletin": "aemet",
+    },
+}
+
+ID = os.environ.get("COTA_TRAVESIA", "aran")
+if ID not in ZONAS:
+    raise SystemExit(f"COTA_TRAVESIA={ID!r}: zonas conocidas {', '.join(ZONAS)}")
+Z = ZONAS[ID]
+
+
+def sin_francia(ruta):
+    """Al norte de la frontera el WCS del IGN devuelve 0 m: en el mosaico se
+    pasa a «sin dato» (NaN). Si no, la frontera sería un cortado de 2.000 m
+    y las pendientes y los horizontes de las cimas de la cresta, falsos."""
+    import numpy as np
+    d = dict(np.load(ruta))
+    z = d["elev"]
+    fuera = ~np.isnan(z) & (z <= 0)
+    if fuera.any():
+        z[fuera] = np.nan
+        np.savez_compressed(ruta, **d)
+    return int(fuera.sum())
+
+
+def descarga_relieve():
+    """El MDT05 de la zona, en trozos de 0,04° compartidos con la caché."""
+    from construccion import dem_descarga
+    lat0, lat1, lon0, lon1 = Z["dem"]
+    dem_descarga.main(lat0, lat1, lon0, lon1, Z["mosaico"].name)
+    n = sin_francia(Z["mosaico"])
+    print(f"{n} celdas sin dato (fuera de España)")
+
+
+if __name__ == "__main__":
+    descarga_relieve()

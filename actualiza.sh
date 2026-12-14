@@ -86,8 +86,7 @@ if ! { "$PY" -m pipeline.export_prevision --estacion sierra-nevada \
   rm -f "$sierra/prevision.json" "$sierra/modelos.json" "$sierra/nieve_zonas.json"
 fi
 
-# Una página por estación para el buscador (formigal.html, panticosa.html,
-# sierra-nevada.html)
+# Una página por estación para el buscador (formigal.html, sierra-nevada.html)
 # y el mapa del sitio, sacados de index.html (pipeline/paginas_estacion.mjs).
 # Si falla, la previsión se publica igual, sin esas páginas.
 node pipeline/paginas_estacion.mjs || echo "::warning::Las páginas de estación no se han podido generar."

@@ -128,3 +128,57 @@ vista por defecto si el navegador tiene WebGL; si no, queda el mapa 2D.
   pero no se pinta sobre el 3D), rótulos de cimas que no sean del piloto.
 
 Rehacer: `python -m construccion.travesia_teselas` y `python -m construccion.travesia`.
+
+## Valle de Tena (Formigal, 2026-12-13)
+
+Lo pidió Javier: «el pack de travesía para el Valle de Tena, para
+Formigal». Travesía y Planifica tu travesía son las mismas páginas; la zona
+la da la estación (`web/mundo/datos.js → ESTACIONES[…].travesia`,
+`web/mundo/travesia_zona.js`): con Formigal elegido, o con
+`?estacion=formigal-panticosa`, se carga el Valle de Tena. El menú de
+Formigal enseña Travesía; los enlaces entre las dos páginas y los de
+compartir una ruta llevan la estación.
+
+Se construye con los mismos scripts y `COTA_TRAVESIA=tena`
+(`construccion/travesia_zona.py`; sin la variable, la Val d'Aran de
+siempre, con los mismos ficheros):
+
+```bash
+export COTA_TRAVESIA=tena
+.venv/bin/python -m construccion.travesia_zona       # MDT05 42,62–42,90 N / 0,52–0,12 O
+.venv/bin/python -m construccion.travesia_osm        # picos, itinerarios y pueblos (Overpass)
+.venv/bin/python -m construccion.travesia_c2c        # itinerarios de camptocamp (~5 min)
+.venv/bin/python -m construccion.travesia            # cimas y caras (~8 min en el Mac)
+.venv/bin/python -m construccion.travesia_teselas    # relieve 3D
+.venv/bin/python -m construccion.travesia_refugios
+.venv/bin/python -m construccion.travesia_grafo      # Planifica y las salidas del buscador
+```
+
+Todo va a `web/datos/formigal-panticosa/travesia/` (17 MB, 11 de ellos de
+teselas); las entradas, a `datos_internos/tena/`.
+
+- **Lo que hay** (2026-12-14): 122 cimas con itinerario conocido
+  (Anayet, Balaitús, Garmo Negro, Picos del Infierno, Collarada, Telera,
+  Tendeñera…), 281 itinerarios en el mapa (242 de OSM y 39 de camptocamp
+  con trazado dentro del relieve, de 297 reseñas), 80 refugios de OSM (18
+  guardados, 50 libres, 12 cabañas), y para Planifica 255 nudos, 113 tramos
+  con trazado y 25 salidas (Formigal zona Anayet, Portalet, Baños de
+  Panticosa…). Se abre en el Pico de Anayet.
+- **La frontera.** Al norte el MDT05 vale 0: el mosaico lo guarda como «sin
+  dato» (`travesia_zona.sin_francia`). Los picos franceses no entran; los
+  de la cresta (Balaitús, Frondellas) tienen las caras que caen en España.
+  El sol no ve el relieve francés (su horizonte se queda corto en las caras
+  norte de la cresta). Las teselas 3D rellenan Francia con la altura del
+  borde más cercano: allí el 3D no es el relieve real. Los itinerarios que
+  salen de Francia (Cauterets, Gabas, Portalet francés) se cortan o no
+  tienen perfil; sus salidas salen igual en el buscador.
+- **Tiempo**: el punto COTA más cercano de Formigal, con su distancia, como
+  en Arán. Las cimas de Panticosa y el Balneario usan el sector Panticosa
+  del motor (sigue en `prevision.json` aunque la zona se quitara de la web
+  el mismo día); el Balaitús queda a 9,8 km del punto más cercano.
+- **Boletín de aludes**: AEMET publica el del Pirineo aragonés, pero su API
+  pide clave y no admite peticiones del navegador. COTA no lo lee: cada cima
+  y cada ruta lo enlazan y dicen que sin leerlo no hay grado. La capa de
+  zonas de aludes del ICGC no se ofrece (no cubre Aragón).
+- Nombres: los de OSM, a menudo en aragonés («Punda dero Garmo Negro»), con
+  el de camptocamp al lado («Garmo Negro»); el buscador encuentra los dos.

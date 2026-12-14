@@ -6,9 +6,10 @@ con la variable de entorno COTA_ESCENARIO (como COTA_ANGULO en panorama.py);
 sin ella es Baqueira, con EXACTAMENTE los valores de antes, así que lo de
 Baqueira sale igual que siempre.
 
-Formigal-Panticosa son dos escenarios (decidido por Javier el 2026-10-28): los
-cuatro valles de Formigal y Panticosa están separados por ~7 km de valle sin
-pistas, y un solo panorama dejaba Panticosa diminuta y el centro vacío.
+Formigal-Panticosa fueron dos escenarios (decidido por Javier el 2026-10-28):
+los valles de Formigal y Panticosa están separados por ~7 km de valle sin
+pistas. Desde el 2026-12-13 sólo queda Formigal (Javier: «nadie entra» en
+Panticosa).
 
     COTA_ESCENARIO=formigal .venv/bin/python -m construccion.panorama
 """
@@ -55,13 +56,14 @@ DIR_DEM = RAIZ / "cache" / "dem"
 INTERNOS = RAIZ / "datos_internos"
 FORMIGAL_INTERNOS = INTERNOS / "formigal-panticosa"
 
-# Ámbito de cada escenario de Formigal-Panticosa: el polígono
-# landuse=winter_sports de OSM (way/27163365 Formigal, way/27163382
-# Panticosa), con ~1 km de margen. Lo usa construccion/formigal_geo.py para
-# repartir pistas y remontes; Astún (al oeste de −0,478) queda fuera.
+# Ámbito del escenario de Formigal: el polígono landuse=winter_sports de OSM
+# (way/27163365), con ~1 km de margen. Lo usa construccion/formigal_geo.py
+# para repartir pistas y remontes; Astún (al oeste de −0,478) queda fuera.
+# Panticosa (way/27163382, 42.680, −0.295, 42.731, −0.247) tuvo escenario y
+# panorama propios hasta el 2026-12-13: Javier los quitó de la web («nadie
+# entra»). Están en la historia de git.
 AMBITO = {
     "formigal": (42.740, -0.452, 42.811, -0.353),     # sur, oeste, norte, este
-    "panticosa": (42.680, -0.295, 42.731, -0.247),
 }
 
 
@@ -148,9 +150,6 @@ def todos() -> dict[str, Escenario]:
         _formigal("formigal", {"portalet": "Portalet", "anayet": "Anayet",
                                "izas": "Izas-Sarrios", "sextas": "Sextas · Tres Hombres"},
                   42.775, -0.405, 120.0, (1600, 1800, 2000, 2200, 2400), 1180),
-        _formigal("panticosa", {"panticosa": "Panticosa"},
-                  42.706, -0.270, 150.0, (1200, 1400, 1600, 1800, 2000, 2200, 2400), 1080,
-                  ancho_min_m=8000.0),
         _sierra_nevada(),
     )}
 

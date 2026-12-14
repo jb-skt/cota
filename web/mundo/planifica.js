@@ -5,8 +5,9 @@
  * Para cada parada y cada tramo, el tiempo previsto a la hora a la que pasa
  * (travesia_ruta.js). Si duerme en un refugio, el día siguiente sale de ahí.
  *
- * Datos: datos/travesia_grafo.json (construccion/travesia_grafo.py) y
- * datos/prevision.json. El boletín de aludes, en directo del ICGC.
+ * Datos: travesia_grafo.json (construccion/travesia_grafo.py) y prevision.json
+ * de la zona de travesía de la estación (travesia_zona.js). El boletín de
+ * aludes, en directo del ICGC en Arán; en el Valle de Tena, enlace a AEMET.
  * Plan y criterios: docs/TRAVESIA_RUTAS.md.
  */
 
@@ -16,6 +17,9 @@ import { MapaRuta, COLOR_BANDA } from './planifica_mapa.js';
 import { hayWebGL } from './travesia3d.js';
 import { IC, nombreDia } from './prevision.js';
 import { refPunto } from './datos.js';
+import { zonaTravesia, aplicaZona, conEstacion } from './travesia_zona.js';
+
+const Z = zonaTravesia();
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -29,7 +33,8 @@ const mayus = t => (t ? t[0].toUpperCase() + t.slice(1) : t);
 const MAX_DIAS = 3;
 // El icono «despejado» del libro de marca (§05), como los de IC.
 const SOL = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.9 4.9l1.5 1.5m11.2 11.2 1.5 1.5M2 12h2m16 0h2M4.9 19.1l1.5-1.5M17.6 6.4l1.5-1.5"/></svg>';
-const GUARDADO = 'cota.planifica';
+// La última ruta, por zona: la de Arán no vale en el Valle de Tena.
+const GUARDADO = Z.estacion === 'baqueira-beret' ? 'cota.planifica' : `cota.planifica.${Z.estacion}`;
 const GUARDADO_FONDO = 'cota.planifica.fondo';   // «satelite» (por defecto) o «mapa»
 
 const TIPO = { salida: 'Salida', refugio: 'Refugio', cima: 'Cima', collado: 'Collado', lago: 'Lago', extremo: 'Final de un trazado' };
@@ -55,10 +60,12 @@ const quieto = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 /* --------------------------------------------------------------- arranque */
 
 async function inicia() {
+  aplicaZona(Z);
   const [g, prev] = await Promise.all([
-    fetch('datos/travesia_grafo.json').then(r => r.json()),
-    fetch('datos/prevision.json').then(r => r.json()).catch(() => null),
+    fetch(`${Z.datos}travesia_grafo.json`).then(r => r.json()),
+    fetch(Z.prevision).then(r => r.json()).catch(() => null),
   ]);
+  g.mapa.dir = Z.datos;           // de donde el mapa pide pendientes y teselas
   st.g = g; st.prev = prev;
   st.nudos = new Map(g.nudos.map(n => [n.id, n]));
   st.tramos = new Map(g.tramos.map(t => [t.id, t]));
@@ -72,7 +79,7 @@ async function inicia() {
   enlaza();
   enlazaBarra();
   pinta({ encuadra: true });
-  pideBoletin().then(b => { st.bpa = b; pintaAludes(); });
+  if (Z.bol.directo) pideBoletin().then(b => { st.bpa = b; pintaAludes(); });
 }
 
 /** Estado desde la URL (para compartir una ruta) o, si no trae nada, desde
@@ -108,7 +115,7 @@ function restaura() {
 
 function guarda() {
   const ruta = st.dias.map(d => `${d.salida}|${d.pasos.map(p => `${p.tramo}~${p.sentido}`).join(',')}`).join(';');
-  const q = new URLSearchParams();
+  const q = new URLSearchParams(Z.q);      // fuera de Baqueira, ?estacion=…
   if (st.dia && st.dia !== st.fechas[0]) q.set('dia', st.dia);
   if (st.hora !== '08:00') q.set('hora', st.hora);
   if (st.ritmo !== 'normal') q.set('ritmo', st.ritmo);
@@ -352,7 +359,7 @@ function pintaDia(k) {
         ${t.pegas.length ? `<p class="pl-pegas">${t.pegas.map(pegaHtml).join(' ')}</p>` : ''}
         <p class="pl-resena">Reseña: <a href="${esc(t.tramo.url)}" target="_blank" rel="noopener">${esc([t.tramo.cima_resena, t.tramo.titulo].filter(Boolean).join(', '))}</a> (camptocamp)</p>
       </div>` : '';
-    const cima = n.cima_travesia ? ` <a class="pl-caras" href="travesia.html?cima=${encodeURIComponent(n.cima_travesia)}">Ver sus caras en Travesía</a>` : '';
+    const cima = n.cima_travesia ? ` <a class="pl-caras" href="${conEstacion(`travesia.html?cima=${encodeURIComponent(n.cima_travesia)}`, Z)}">Ver sus caras en Travesía</a>` : '';
     return `<li class="pl-parada">
       <span class="pl-hora">${hhmm(p.llegada)}</span>
       <span class="pl-num" aria-hidden="true">${i + 1}</span>
@@ -528,7 +535,7 @@ function pintaAludes() {
   if (!d?.pasos.length) { caja.hidden = true; return; }
   const r = calcula(rutaDelDia(st.vistaDia));
   const zonas = [...new Map(r.tramos.map(t => t.tramo.zona_aludes).filter(Boolean).map(z => [z.id_bpa, z])).values()];
-  const enlace = '<a href="https://bpa.icgc.cat/" target="_blank" rel="noopener">ICGC</a> o <a href="https://lauegi.report/" target="_blank" rel="noopener">Lauegi</a>';
+  const enlace = Z.bol.enlace;
   const boletin = z => {
     if (!st.bpa) return `<p class="tr-bpa">Boletín de aludes (${esc(z.nombre)}): cargando…</p>`;
     const b = st.bpa.zonas?.find(x => Number(x.id_zona) === z.id_bpa);
@@ -543,7 +550,9 @@ function pintaAludes() {
   };
   caja.hidden = false;
   caja.innerHTML = `<h2>Aludes y pendientes</h2>
-    ${zonas.length ? zonas.map(boletin).join('') : `<p class="tr-bpa"><b>Boletín de aludes:</b> fuera de las zonas del ICGC. Consulta ${enlace}.</p>`}
+    ${!Z.bol.directo
+      ? `<p class="tr-bpa"><b>Boletín de aludes:</b> COTA no lee todavía el de AEMET para el Pirineo aragonés. Consúltalo antes de salir en ${enlace}. Sin leerlo no hay grado: no significa peligro bajo.</p>`
+      : zonas.length ? zonas.map(boletin).join('') : `<p class="tr-bpa"><b>Boletín de aludes:</b> fuera de las zonas del ICGC. Consulta ${enlace}.</p>`}
     <ul class="pl-pendientes">${r.tramos.map((t, k) => `<li>${esc(r.paradas[k].nudo.nombre || 'Inicio')} → ${esc(r.paradas[k + 1].nudo.nombre || 'final')}: <b>${t.tramo.pct_35}&nbsp;%</b> por encima de 35° (${t.tramo.pct_30}&nbsp;% por encima de 30°)</li>`).join('')}</ul>
     <p class="tr-nota">Pendientes medidas sobre el MDT05 a lo largo del trazado. Sin boletín no quiere decir peligro bajo.</p>`;
 }
@@ -835,8 +844,8 @@ function montaMapa2D() {
   $('lienzo').hidden = false;
   $('lienzo').style.width = `${m.ancho}px`;
   $('lienzo').style.height = `${m.alto}px`;
-  $('imgRelieve').src = `datos/${m.relieve}`;
-  $('imgPendientes').src = `datos/${m.pendientes}`;
+  $('imgRelieve').src = `${Z.datos}${m.relieve}`;
+  $('imgPendientes').src = `${Z.datos}${m.pendientes}`;
   $('capaSVG').setAttribute('viewBox', `0 0 ${m.ancho} ${m.alto}`);
 
   const mapa = $('mapa');

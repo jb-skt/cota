@@ -11,8 +11,11 @@ Se baja con cortesía (una petición por segundo) y se guarda en
 datos_internos/travesia_c2c.json, versionado: así no se depende de la API
 para reconstruir.
 
+La zona (Val d'Aran o Valle de Tena) la da COTA_TRAVESIA
+(construccion/travesia_zona.py).
+
 Uso:
-  .venv/bin/python -m construccion.travesia_c2c             # descarga y guarda
+  [COTA_TRAVESIA=tena] .venv/bin/python -m construccion.travesia_c2c   # descarga y guarda
   .venv/bin/python -m construccion.travesia_c2c crudo.json  # sólo convierte una descarga
 """
 import json
@@ -25,15 +28,15 @@ from pathlib import Path
 
 import certifi
 
+from construccion.travesia_zona import Z
 from cota.escritura import escribe_json
 
 RAIZ = Path(__file__).resolve().parent.parent
-DESTINO = RAIZ / "datos_internos" / "travesia_c2c.json"
-CRUDO = RAIZ / "cache" / "c2c" / "crudo.json"      # no versionado
+DESTINO = Z["c2c"]
+CRUDO = Z["c2c_crudo"]                             # no versionado
 API = "https://api.camptocamp.org"
-# lon/lat, la del piloto con margen. Desde el 2026-10-22 llega al oeste de
-# Vielha (0,66): los picos de alrededor de Vielha, como la Tuca de Betren.
-CAJA = (0.66, 42.55, 1.15, 42.85)
+# lon/lat, la del relieve de la zona con margen.
+CAJA = Z["caja_c2c"]
 # Como en dem_descarga: el almacén del sistema no valida algunas cadenas.
 CTX = ssl.create_default_context(cafile=certifi.where())
 CABECERA = {"User-Agent": "COTA/1.0 (meteorologia de montana para esquiadores)"}

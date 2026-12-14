@@ -10,7 +10,8 @@
  *     indicio: COTA no evalúa el riesgo de aludes;
  *   · si OpenStreetMap tiene un itinerario de travesía por esa cara.
  *
- * Datos: datos/travesia.json (construccion/travesia.py) y datos/prevision.json.
+ * Datos: travesia.json (construccion/travesia.py) y prevision.json de la zona
+ * de travesía de la estación (travesia_zona.js): Val d'Aran o Valle de Tena.
  */
 
 import { cotaNieve } from './meteo.js';
@@ -19,6 +20,9 @@ import { Vista3D, hayWebGL } from './travesia3d.js';
 import { solDelDia, tramoSol, aAltitud, indicioViento, puntoCercano,
          pideBoletin as pideBoletinICGC } from './travesia_tiempo.js';
 import { indiceBusqueda, busca, zonaDe, salidasDeCima } from './travesia_busca.js';
+import { zonaTravesia, aplicaZona, conEstacion } from './travesia_zona.js';
+
+const Z = zonaTravesia();
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -35,16 +39,18 @@ const st = { tr: null, prev: null, cima: null, cara: null, dia: null, ruta: null
 /* -------------------------------------------------------------- arranque */
 
 async function inicia() {
+  aplicaZona(Z);
   const [tr, prev, ref, zonas] = await Promise.all([
-    fetch('datos/travesia.json').then(r => r.json()),
-    fetch('datos/prevision.json').then(r => r.json()).catch(() => null),
+    fetch(`${Z.datos}travesia.json`).then(r => r.json()),
+    fetch(Z.prevision).then(r => r.json()).catch(() => null),
     // Refugios de OSM (construccion/travesia_refugios.py). Sin ellos, el
     // resto funciona igual.
-    fetch('datos/travesia_refugios.json').then(r => r.json()).catch(() => null),
+    fetch(`${Z.datos}travesia_refugios.json`).then(r => r.json()).catch(() => null),
     // Salidas de itinerarios y sus cimas (construccion/travesia_zonas.py),
     // para buscar por lugar. Sin ellas, se busca por cima y refugio.
-    fetch('datos/travesia_zonas.json').then(r => r.json()).catch(() => null),
+    fetch(`${Z.datos}travesia_zonas.json`).then(r => r.json()).catch(() => null),
   ]);
+  tr.dir = Z.datos;               // de donde la vista 3D pide relieve y teselas
   st.tr = tr;
   st.refugiosDatos = ref;
   st.refugios = ref?.refugios || [];
@@ -67,7 +73,8 @@ async function inicia() {
   // ?zona=salida:<id> o ?zona=pueblo:<nombre>, esa zona.
   const q = new URLSearchParams(location.search);
   const pedida = q.get('cima');
-  eligeCima(st.tr.cimas.some(c => c.nombre === pedida) ? pedida : 'Montardo');
+  const inicial = st.tr.cimas.some(c => c.nombre === Z.cima) ? Z.cima : st.tr.cimas[0].nombre;
+  eligeCima(st.tr.cimas.some(c => c.nombre === pedida) ? pedida : inicial);
   if (q.get('zona')) eligeZona(q.get('zona'));
 }
 
@@ -115,12 +122,12 @@ async function montaMapa() {
   const lienzo = $('lienzo');
   lienzo.style.width = `${m.ancho}px`;
   lienzo.style.height = `${m.alto}px`;
-  $('imgRelieve').src = `datos/${m.relieve}`;
-  $('imgPendientes').src = `datos/${m.pendientes}`;
+  $('imgRelieve').src = `${Z.datos}${m.relieve}`;
+  $('imgPendientes').src = `${Z.datos}${m.pendientes}`;
 
   // Etiquetas de cara: qué cara hay en cada píxel.
   const img = new Image();
-  img.src = `datos/${m.caras}`;
+  img.src = `${Z.datos}${m.caras}`;
   await img.decode();
   const cv = document.createElement('canvas');
   cv.width = m.ancho; cv.height = m.alto;
@@ -238,6 +245,7 @@ async function montaMapa() {
   $('optItin').onchange = e => { $('mapa').dataset.itin = e.target.checked ? 'si' : 'no'; };
   // Zonas de aludes cartografiadas por el ICGC: se piden a su WMS en directo
   // (EPSG:4326 es la misma proyección que el mapa), sólo al encender la capa.
+  // Sólo en Cataluña: en el Valle de Tena la capa no se ofrece (aplicaZona).
   $('optZonas').onchange = e => {
     const img = $('imgZonas');
     if (e.target.checked && !img.src) {
@@ -393,7 +401,7 @@ function montaBuscador() {
     opciones = grupos.flatMap(g => g.items);
     activa = opciones.length ? 0 : -1;
     if (!campo.value.trim()) {
-      lista.innerHTML = '<li class="tr-busca__nada" role="presentation">Escribe una cima, un refugio o un lugar de salida: Montardo, Restanca, Beret, Vielha.</li>';
+      lista.innerHTML = `<li class="tr-busca__nada" role="presentation">Escribe una cima, un refugio o un lugar de salida: ${esc(Z.ejemplos)}.</li>`;
     } else if (!opciones.length) {
       lista.innerHTML = '<li class="tr-busca__nada" role="presentation">Nada con ese nombre en el mapa de Travesía.</li>';
     } else {
@@ -514,12 +522,17 @@ const GRADOS = { 1: ['Débil', '#CCFF66'], 2: ['Limitado', '#FFFF00'], 3: ['Nota
                  4: ['Fuerte', '#FF0000'], 5: ['Muy fuerte', '#A50000'] };
 
 async function pideBoletin() {
+  if (!Z.bol.directo) return;        // AEMET: no se lee, se enlaza
   st.bpa = await pideBoletinICGC();
   if (st.cima) pintaPanel();
 }
 
 function boletinHtml(zona) {
-  const enlace = '<a href="https://bpa.icgc.cat/" target="_blank" rel="noopener">ICGC</a> o <a href="https://lauegi.report/" target="_blank" rel="noopener">Lauegi</a>';
+  const enlace = Z.bol.enlace;
+  if (!Z.bol.directo) {
+    return `<div class="tr-bpa"><b>Boletín de aludes:</b> COTA no lee todavía el de AEMET para el Pirineo aragonés.
+      Consúltalo antes de salir en ${enlace}. Sin leerlo no hay grado: no significa peligro bajo.</div>`;
+  }
   if (!zona) return `<div class="tr-bpa"><b>Boletín de aludes:</b> fuera de las zonas del ICGC. Consulta ${enlace}.</div>`;
   if (!st.bpa) return `<div class="tr-bpa">Boletín de aludes (${esc(zona.nombre)}): cargando…</div>`;
   const z = st.bpa.zonas?.find(x => Number(x.id_zona) === zona.id_bpa);
@@ -605,7 +618,7 @@ function pintaPanel() {
   let html = `${zv ? `<button type="button" class="tr-volver" data-zona="${esc(zv.clave)}">← ${esc(zv.nombre)}</button>` : ''}
     <p class="mu-eyebrow">${esc(nombreCompleto(c))}, ${miles(c.z)} m</p>
     <h2>Cara ${esc(f.cara)}</h2>
-    <a class="tr-planifica" href="planifica.html?destino=${encodeURIComponent(c.nombre)}">Planificar una travesía hasta aquí</a>
+    <a class="tr-planifica" href="${conEstacion(`planifica.html?destino=${encodeURIComponent(c.nombre)}`, Z)}">Planificar una travesía hasta aquí</a>
     ${boletinHtml(c.zona_aludes)}
     <div class="tr-caras" role="group" aria-label="Caras">${c.caras.map(x =>
       `<button type="button" data-cara="${x.cara}" aria-pressed="${x === f}">${x.cara[0].toUpperCase() + x.cara.slice(1)}</button>`).join('')}</div>
@@ -785,7 +798,7 @@ function pintaRefugio() {
 /* ---------------------------------------------------------------- zonas */
 
 const nIt = n => `${n} ${n === 1 ? 'itinerario reseñado' : 'itinerarios reseñados'}`;
-const enlacePlanifica = s => `planifica.html?ruta=${encodeURIComponent(`${s.id}|`)}`;
+const enlacePlanifica = s => conEstacion(`planifica.html?ruta=${encodeURIComponent(`${s.id}|`)}`, Z);
 
 /** Una zona: un lugar de salida o un pueblo, con las salidas cercanas y las
  *  cimas a las que llevan sus itinerarios (mundo/travesia_busca.js). */

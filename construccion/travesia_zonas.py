@@ -17,21 +17,22 @@ Lo que NO dice: si la carretera está abierta en invierno ni si se puede
 aparcar. La página lo advierte.
 
 Entradas: web/datos/travesia_grafo.json y web/datos/travesia.json (la caja).
-Uso: .venv/bin/python -m construccion.travesia_zonas [destino.json]
-     (por defecto web/datos/travesia_zonas.json; travesia_grafo lo llama al
-     acabar)
+Uso: [COTA_TRAVESIA=tena] .venv/bin/python -m construccion.travesia_zonas [destino.json]
+     (por defecto travesia_zonas.json en la carpeta de la zona;
+     travesia_grafo lo llama al acabar)
 """
 import json
 import sys
 from collections import defaultdict
 from pathlib import Path
 
+from construccion.travesia_zona import Z
 from cota.escritura import escribe_json
 
 RAIZ = Path(__file__).resolve().parent.parent
-GRAFO = RAIZ / "web" / "datos" / "travesia_grafo.json"
-TRAVESIA = RAIZ / "web" / "datos" / "travesia.json"
-DESTINO = RAIZ / "web" / "datos" / "travesia_zonas.json"
+GRAFO = Z["web"] / "travesia_grafo.json"
+TRAVESIA = Z["web"] / "travesia.json"
+DESTINO = Z["web"] / "travesia_zonas.json"
 
 
 def nudos_por_ruta(grafo):

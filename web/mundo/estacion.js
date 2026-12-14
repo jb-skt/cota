@@ -21,7 +21,7 @@ function guarda(clave, valor) {
 }
 
 /** Dirección de la portada de una estación, zona y sector. Las zonas con
- *  página propia (`pagina` en ESTACIONES: formigal.html, panticosa.html) van
+ *  página propia (`pagina` en ESTACIONES: formigal.html, sierra-nevada.html) van
  *  a ella; Baqueira, a la portada. */
 export function urlEstacion(id, zona = null, sector = null) {
   const zonas = ESTACIONES[id].zonas;

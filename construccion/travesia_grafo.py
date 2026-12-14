@@ -29,8 +29,9 @@ Entradas: datos_internos/travesia_c2c.json (construccion/travesia_c2c.py),
 web/datos/travesia_refugios.json, web/datos/travesia.json y el relieve
 cache/dem/mosaico_travesia.npz.
 
-Uso: .venv/bin/python -m construccion.travesia_grafo [destino.json]
-     (por defecto web/datos/travesia_grafo.json)
+Uso: [COTA_TRAVESIA=tena] .venv/bin/python -m construccion.travesia_grafo [destino.json]
+     (por defecto travesia_grafo.json en la carpeta de la zona; Val d'Aran,
+     web/datos/)
 """
 import json
 import math
@@ -40,13 +41,14 @@ from pathlib import Path
 from construccion.solar import Terreno
 from construccion.travesia import MOSAICO, media_circular, zona_de, zonas_bpa
 from construccion.travesia_c2c import _simplifica
+from construccion.travesia_zona import Z
 from cota.escritura import escribe_json
 
 RAIZ = Path(__file__).resolve().parent.parent
-C2C = RAIZ / "datos_internos" / "travesia_c2c.json"
-REFUGIOS = RAIZ / "web" / "datos" / "travesia_refugios.json"
-TRAVESIA = RAIZ / "web" / "datos" / "travesia.json"
-DESTINO = RAIZ / "web" / "datos" / "travesia_grafo.json"
+C2C = Z["c2c"]
+REFUGIOS = Z["web"] / "travesia_refugios.json"
+TRAVESIA = Z["web"] / "travesia.json"
+DESTINO = Z["web"] / "travesia_grafo.json"
 
 # Tipos de waypoint de camptocamp → tipo de nudo. Los demás no son paradas.
 TIPOS = {"access": "salida", "hut": "refugio", "shelter": "refugio", "bivouac": "refugio",
@@ -221,6 +223,8 @@ def perfil_tramo(t, puntos):
         if z is None:
             return None                  # se sale del relieve descargado
         pe, ori = t.pendiente_orientacion(lat, lon)
+        if math.isnan(pe):
+            continue                     # junto a la frontera (Valle de Tena): sin pendiente
         muestras.append((dist, z, pe, ori, lat, lon))
     if len(muestras) < 2:
         return None

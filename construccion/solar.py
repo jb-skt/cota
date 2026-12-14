@@ -148,8 +148,11 @@ class Terreno:
         y0, x0 = int(fy), int(fx)
         y1, x1 = min(y0 + 1, self.alto - 1), min(x0 + 1, self.ancho - 1)
         dy, dx = fy - y0, fx - x0
-        return float(self.z[y0, x0] * (1 - dy) * (1 - dx) + self.z[y1, x0] * dy * (1 - dx)
-                     + self.z[y0, x1] * (1 - dy) * dx + self.z[y1, x1] * dy * dx)
+        v = float(self.z[y0, x0] * (1 - dy) * (1 - dx) + self.z[y1, x0] * dy * (1 - dx)
+                  + self.z[y0, x1] * (1 - dy) * dx + self.z[y1, x1] * dy * dx)
+        # Sin dato (NaN), igual que fuera del mosaico: al norte de la frontera
+        # el relieve del Valle de Tena no tiene altura (travesia_zona.py).
+        return None if math.isnan(v) else v
 
     def pendiente_orientacion(self, lat, lon, radio_px=3):
         """Pendiente (grados) y orientación (grados, 0=N, 90=E) de la ladera."""

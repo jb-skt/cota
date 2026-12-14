@@ -16,7 +16,7 @@ import { cargar, recargaPrevision, indiceDeHora, instanteDe, escenarios, operati
   if (location.hash === '#ruta' || ['plan', 'aparco', 'etapa', 'nivel'].some(k => q.has(k))) {
     location.replace(`plan.html${location.search}`);
   } else if (!estacionDePagina()) {
-    // Formigal y Panticosa tienen su página (formigal.html, panticosa.html):
+    // Formigal y Sierra Nevada tienen su página (formigal.html, sierra-nevada.html):
     // la portada con `?estacion=…` (enlaces viejos) o con esa estación
     // elegida en esta visita lleva allí, para que cada estación tenga una
     // sola dirección.
@@ -650,7 +650,7 @@ function cierraPanel() {
 /* ------------------------------------------------------------- estación */
 
 /** Lo que cambia de una estación a otra fuera de los datos: el nombre (el del
- *  panorama: Formigal o Panticosa). La estación se elige en la cabecera, que
+ *  panorama de la zona). La estación se elige en la cabecera, que
  *  también ajusta el menú a lo que hay para ella (estacion.js). */
 function pintaEstacion(est) {
   const nombre = est.zonas[est.zona].nombre;

@@ -235,6 +235,15 @@ sigue, por orden, y lo que espera una decisión.
    - La temporada que rotula la portada (1 dic – 12 abr) es la supuesta para
      Baqueira; la de Formigal no está verificada.
 
+   **Panticosa fuera de la web y Travesía del Valle de Tena** (2026-12-13,
+   lo pidió Javier: «quita Panticosa, que nadie entra» y «el pack de
+   travesía para Formigal»). Panticosa ya no tiene zona, panorama ni página
+   (`panticosa.html` redirige a `formigal.html`); su sector sigue en el
+   motor. Travesía y Planifica, con el Valle de Tena: `docs/TRAVESIA.md` →
+   «Valle de Tena». Pendiente: leer el boletín de AEMET del Pirineo
+   aragonés en el pipeline (hay clave en los secretos de GitHub) en vez de
+   sólo enlazarlo.
+
    **Fase 3 · plan del día** (lo que falta):
    - `construccion/rutas_sol.py` (grafo pistas–remontes con sol) y
      `web/mundo/ruta.js` tienen fijos sectores, aparcamientos (1500, Orri,

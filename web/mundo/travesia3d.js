@@ -72,20 +72,25 @@ export class Vista3D {
       }
     });
 
+    // Carpeta de la zona de travesía (travesia_zona.js): Arán, datos/.
+    const dir = this.tr.dir ?? 'datos/';
+    // La vista de entrada de siempre en Arán; en otra zona, su centro.
+    const dentro = (lo, la) => lo >= c.lon_min && lo <= c.lon_max && la >= c.lat_min && la <= c.lat_max;
+    const centro = dentro(0.95, 42.66) ? [0.95, 42.66] : [(c.lon_min + c.lon_max) / 2, (c.lat_min + c.lat_max) / 2];
     this.mapa = new ml.Map({
       container: this.cont,
       attributionControl: false,
       maxBounds: [[c.lon_min - 0.03, c.lat_min - 0.03], [c.lon_max + 0.03, c.lat_max + 0.03]],
       minZoom: 10.5, maxZoom: 16, maxPitch: 78,
-      center: [0.95, 42.66], zoom: 11.3, pitch: 55, bearing: 200,
+      center: centro, zoom: 11.3, pitch: 55, bearing: 200,
       style: {
         version: 8,
         sources: {
-          dem: { type: 'raster-dem', tiles: [`${base}datos/terreno/{z}/{x}/{y}.png`], tileSize: 256,
+          dem: { type: 'raster-dem', tiles: [`${base}${dir}terreno/{z}/{x}/{y}.png`], tileSize: 256,
                  encoding: 'terrarium', minzoom: 8, maxzoom: 13,
                  bounds: [c.lon_min, c.lat_min, c.lon_max, c.lat_max] },
-          relieve: { type: 'image', url: `${base}datos/${this.tr.mapa.relieve}`, coordinates: esquinas },
-          pendientes: { type: 'image', url: `${base}datos/${this.tr.mapa.pendientes}`, coordinates: esquinas },
+          relieve: { type: 'image', url: `${base}${dir}${this.tr.mapa.relieve}`, coordinates: esquinas },
+          pendientes: { type: 'image', url: `${base}${dir}${this.tr.mapa.pendientes}`, coordinates: esquinas },
           orto: { type: 'raster', tileSize: 256, maxzoom: 17,
                   attribution: 'Ortofoto PNOA © IGN (CC BY 4.0)',
                   tiles: ['https://www.ign.es/wmts/pnoa-ma?service=WMTS&request=GetTile&version=1.0.0' +

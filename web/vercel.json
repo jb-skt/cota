@@ -10,6 +10,11 @@
       ],
       "destination": "https://cotameteo.es/$1",
       "permanent": true
+    },
+    {
+      "source": "/panticosa.html",
+      "destination": "/formigal.html",
+      "permanent": true
     }
   ],
   "headers": [
