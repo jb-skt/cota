@@ -90,12 +90,20 @@ meteorológico), `docs/PARTE.md` (el parte de Baqueira, preparado y sin conectar
   lema de la marca y cuatro cifras (estaciones y países contados de
   `ESTACIONES`; 3 cotas, 14 días, 3 modelos) en lugar de los tres puntos. Para
   cambiar de estación, la foto en franja y sin lema. Tercera vuelta: en
-  lugar de las cifras, cuatro secciones con capturas reales
-  (`web/imagenes/cota/*.webp`: por cota, 14 días, plan del día, travesía) y
+  lugar de las cifras, cuatro secciones con capturas reales (por cota, 14
+  días, plan del día, travesía) y
   una bajada animada (skill animate): parallax de la foto, barra de avance y
   captura que flota con scroll-driven animations (sólo si el navegador las
   tiene), y al llegar a cada sección número con máscara, texto escalonado y
   captura que se abre con `clip-path`. Con movimiento reducido, sólo fundidos.
+  Quinta vuelta: las capturas pasan a ser demostraciones (`FUNCIONES` en
+  eleccion.js): 13 estados reales (`web/imagenes/cota/{cotas,dias,plan}-0..2`,
+  `travesia-0..3`, 1.600 px) que se funden uno en otro, con la marca de dónde
+  se pulsa; pasan solos cada 3,6 s mientras se ven y se paran al pulsar un
+  paso. El texto siempre a la izquierda (Javier no quiere leer en zigzag) y la
+  pantalla hasta el borde, fundida con el fondo por una máscara. Para
+  rehacerlas, el guion de Playwright tiene que dejar el mismo recorte en
+  cada estado y medir el toque en % de la captura.
   Cuarta vuelta: en la portada, en lugar de los botones, el buscador
   directamente (`#elBusca`, combobox ARIA con desplegable al pulsar o
   escribir: nombre, valle, pueblo, alias o sector; flechas, Intro y Esc) y

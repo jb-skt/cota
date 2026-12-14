@@ -699,6 +699,18 @@ async function estado(pagina) {
   await pp.keyboard.press('Escape');
   if (await pp.$('dialog.mu-eleccion[open]')) ok('primera visita: Esc no la cierra');
   else mal('primera visita: Esc la cerró sin elegir');
+  // Las demostraciones: pulsar un paso cambia la pantalla y la deja quieta.
+  const demo = await pp.evaluate(async () => {
+    const a = document.querySelector('[data-demo="travesia"]');
+    const imgs = a.querySelectorAll('.mu-el__marco img');
+    a.querySelector('[data-paso="3"]').click();
+    await new Promise(r => setTimeout(r, 4500));
+    return { pasos: document.querySelectorAll('[data-paso]').length, imgs: imgs.length,
+      activa: [...imgs].findIndex(i => i.classList.contains('is-activa')),
+      pulsado: a.querySelector('[aria-pressed="true"]')?.dataset.paso, alt: imgs[3].alt };
+  });
+  if (demo.pasos === 13 && demo.imgs === 4 && demo.activa === 3 && demo.pulsado === '3' && /topográfico/.test(demo.alt)) ok('primera visita: 13 pasos; pulsar «Mapa» lo enseña y se queda ahí');
+  else mal(`primera visita, demostraciones: ${JSON.stringify(demo)}`);
   await pp.screenshot({ path: path.join(SALIDA, 'eleccion.png'), fullPage: false });
   // Quien llega de un buscador va a Baqueira sin pantalla delante.
   const pg = await ctxP.newPage();

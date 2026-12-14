@@ -60,44 +60,119 @@ const lista = n => n.length < 2 ? n.join('') : `${n.slice(0, -1).join(', ')} y $
 /** Las estaciones que tienen una sección, para decirlo sin prometerla en las demás. */
 const con = s => lista(LISTA.filter(e => e.tiene.includes(s)).map(e => e.nombre));
 
-/** Qué hay en COTA, contado con la pantalla de verdad (capturas del
- *  2026-12-14, con datos publicados ese día). Lo pidió Javier: «hay cosas
- *  mejores que contar que los KPIs». */
-const CAPTURA = n => new URL(`../imagenes/cota/${n}.webp?v=1`, import.meta.url).href;
+/** Qué hay en COTA, contado con la pantalla de verdad. Cada funcionalidad
+ *  es una pequeña demostración: estados reales de la web (capturas del
+ *  2026-12-14 con los datos publicados ese día, `web/imagenes/cota/`) que
+ *  pasan solos, con una marca donde se pulsa para llegar al siguiente; los
+ *  pasos también se pulsan. Lo pidió Javier: «que se vea cómo pulsando
+ *  cosas van cambiando», integrado con un fundido y el texto siempre en el
+ *  mismo lado. `toque` es dónde se pulsa, en % de la captura anterior (lo
+ *  midió el mismo guion que hizo las capturas). */
+const CAPTURA = n => new URL(`../imagenes/cota/${n}.webp?v=2`, import.meta.url).href;
+const FUNCIONES = [
+  { id: 'cotas', alto: 1002, etq: 'Por cota',
+    t: 'Cada sector, en la cima, a media ladera y en la base',
+    p: 'Entre la base y la cima de una estación hay más de mil metros, y el tiempo no es el mismo. COTA lo da sector a sector en tres cotas, con la montaña de la estación delante.',
+    pasos: [
+      { t: 'Ahora, cada sector sobre su montaña', alt: 'Portada de Baqueira Beret: la montaña en relieve y el tiempo ahora en Beret, Baciver, Baqueira y Bonaigua.' },
+      { t: 'Pulsas «Mañana» y todo pasa a esa hora', toque: [26.1, 88.8], alt: 'La misma portada con el tiempo de mañana a las 20 h.' },
+      { t: 'Pulsas un sector: su cima, su media ladera y su base', toque: [20.2, 21.2], alt: 'Panel del sector Beret con el tiempo a 2.506, 2.199 y 1.838 m.' },
+    ] },
+  { id: 'dias', alto: 928, etq: '14 días',
+    t: 'Hoy, el fin de semana y las dos semanas que vienen',
+    p: 'Nieve nueva, cota de nieve, temperatura, sensación, viento y rachas. Una sola previsión hecha con tres modelos (GFS, IFS e ICON-EU) llevados a la altitud de cada cota.',
+    pasos: [
+      { t: 'Siete días por mañana, tarde y noche, y la tendencia hasta el 14', alt: 'Tabla de previsión a 14 días de Beret a 2.199 m, por tramos del día.' },
+      { t: 'Pulsas «Alta»: la misma tabla, en la cima', toque: [45.2, 15], alt: 'La tabla de previsión de Beret a 2.506 m.' },
+      { t: 'Pulsas «Hora a hora»: los tres primeros días, hora a hora', toque: [13.8, 15], alt: 'Previsión hora a hora de los tres primeros días en Beret a 2.506 m.' },
+    ] },
+  { id: 'plan', alto: 928, etq: 'Plan del día', donde: 'plan',
+    t: 'Por dónde esquiar mejor hoy, y por qué',
+    p: 'COTA ordena el día por sectores según cómo estará la nieve, el sol en cada ladera y el viento, y explica el orden: a primera hora, la cara que antes coge sol; a mediodía, donde la nieve aún aguanta.',
+    pasos: [
+      { t: 'Eliges tu nivel, tu horario y desde dónde sales', alt: 'Plan del día de Grandvalira para nivel intermedio: plan A según nieve y tiempo.' },
+      { t: 'Pulsas «Avanzado»: rojas y negras, y otro recorrido', toque: [36.3, 17], alt: 'El plan del día para nivel avanzado, con otro recorrido.' },
+      { t: 'Pulsas «Plan B»: más kilómetros y más sectores', toque: [50, 82.1], alt: 'El plan B: más kilómetros y sectores.' },
+    ] },
+  { id: 'travesia', alto: 928, etq: 'Travesía',
+    t: 'Tu ruta sobre el mapa, con el tiempo en cada parada',
+    p: 'Tramo a tramo, sobre el satélite o el mapa: el tiempo a la hora a la que llegas a cada parada, la pendiente de cada tramo, el perfil y el GPX para llevarlo en el reloj.',
+    nota: 'En el Val d’Aran. Las cimas y sus caras, también en Formigal y Grandvalira. COTA no evalúa el peligro de aludes: cada ruta enlaza el boletín oficial.',
+    pasos: [
+      { t: 'Eliges desde dónde sales', alt: 'Planificador de travesía: las salidas del Val d’Aran sobre el satélite.' },
+      { t: 'Pulsas una salida: los tramos que parten de ella', toque: [17.5, 52.9], alt: 'Desde Baños de Tredos, los tramos posibles y el tiempo al llegar a cada destino.' },
+      { t: 'Eliges un tramo: la ruta, con el tiempo en cada parada', alt: 'La ruta de Baños de Tredos al Tuc Gran de Sendrosa, con el tiempo en cada parada y el perfil.' },
+      { t: 'Pulsas «Mapa»: el topográfico del IGN', toque: [42.6, 7.1], alt: 'La misma ruta sobre el mapa topográfico.' },
+    ] },
+];
+
 function funciones() {
-  const f = [
-    { img: 'cotas', alto: 742, etq: 'Por cota',
-      t: 'Cada sector, en la cima, a media ladera y en la base',
-      p: 'Entre la base y la cima de una estación hay más de mil metros, y el tiempo no es el mismo. COTA da la temperatura, el viento, la visibilidad y la nieve de cada sector en tres cotas, con la montaña de la estación delante: si arriba hay niebla y abajo sol, o si hace más frío en la base que en la cima, se ve antes de subir.',
-      alt: 'Portada de Baqueira Beret en COTA: la montaña en relieve y, encima, el tiempo ahora en Beret, Baciver, Baqueira y Bonaigua.' },
-    { img: 'dias', alto: 744, etq: '14 días',
-      t: 'Hoy, el fin de semana y las dos semanas que vienen',
-      p: 'Los tres primeros días, hora a hora; hasta el séptimo, por mañana, tarde y noche; del octavo al decimocuarto, la tendencia. Nieve nueva, cota de nieve, temperatura, sensación, viento y rachas, y los dos próximos fines de semana aparte. Una sola previsión hecha con tres modelos (GFS, IFS e ICON-EU) llevados a la altitud de cada cota.',
-      alt: 'Tabla de previsión a 14 días de Baqueira a 2.037 m, por tramos del día.' },
-    { img: 'plan', alto: 891, etq: 'Plan del día',
-      t: 'Por dónde esquiar mejor hoy, y por qué',
-      p: 'Eliges tu nivel, a qué hora empiezas y desde dónde sales. COTA ordena el día por sectores según cómo estará la nieve, el sol en cada ladera y el viento, y explica el orden: a primera hora, la cara que antes coge sol; a mediodía, donde la nieve aún aguanta. Con los remontes, las pistas y un plan B.',
-      nota: `En ${con('plan')}.`,
-      alt: 'Plan del día de Grandvalira: plan A según nieve y tiempo, con el horario, los kilómetros y por qué ese orden.' },
-    { img: 'travesia', alto: 528, etq: 'Travesía',
-      t: 'Tu ruta sobre el mapa, con el tiempo en cada parada',
-      p: 'Eliges desde dónde sales y por dónde pasas, tramo a tramo, sobre el satélite o el mapa, en 2D o en 3D. Para cada parada, el tiempo a la hora a la que llegas; para cada tramo, la pendiente, el desnivel y la duración. El perfil, los puntos clave y el GPX para llevarlo en el reloj.',
-      nota: 'En el Val d’Aran. Las cimas y sus caras, también en Formigal y Grandvalira. COTA no evalúa el peligro de aludes: cada ruta enlaza el boletín oficial.',
-      alt: 'Planificador de travesía: la ruta de Baños de Tredos al Tuc Gran de Sendrosa sobre el satélite, con el tiempo en cada parada.' },
-  ];
-  return f.map((x, k) => `
-    <article class="mu-el__func" style="--k:${k}">
+  return FUNCIONES.map((f, k) => `
+    <article class="mu-el__func" data-demo="${f.id}">
       <div class="mu-el__texto">
         <span class="mu-el__num" aria-hidden="true"><span>${String(k + 1).padStart(2, '0')}</span></span>
-        <span class="mu-el__etq">${x.etq}</span>
-        <h3>${x.t}</h3>
-        <p>${x.p}</p>
-        ${x.nota ? `<p class="mu-el__donde">${x.nota}</p>` : ''}
+        <span class="mu-el__etq">${f.etq}</span>
+        <h3 id="elF${k}">${f.t}</h3>
+        <p>${f.p}</p>
       </div>
-      <figure class="mu-el__pantalla"><div class="mu-el__marco">
-        <img src="${CAPTURA(x.img)}" width="1440" height="${x.alto}" alt="${x.alt}" loading="lazy" decoding="async">
+      <ol class="mu-el__pasos" aria-label="Cómo se usa">
+        ${f.pasos.map((x, j) => `<li><button type="button" data-paso="${j}" aria-pressed="${j === 0}" aria-controls="elV${k}">
+          <span class="mu-el__pnum">${j + 1}</span><span class="mu-el__ptxt">${x.t}</span><i aria-hidden="true"></i></button></li>`).join('')}
+      </ol>
+      ${f.donde || f.nota ? `<p class="mu-el__donde">${f.donde ? `En ${con(f.donde)}.` : f.nota}</p>` : ''}
+      <figure class="mu-el__pantalla" id="elV${k}" aria-labelledby="elF${k}"><div class="mu-el__marco">
+        ${f.pasos.map((x, j) => `<img src="${CAPTURA(`${f.id}-${j}`)}" width="1600" height="${f.alto}" alt="${j === 0 ? x.alt : ''}"
+          ${j ? 'aria-hidden="true"' : ''} data-alt="${x.alt}" class="${j === 0 ? 'is-activa' : ''}" loading="lazy" decoding="async">`).join('')}
+        <span class="mu-el__toque" aria-hidden="true"></span>
       </div></figure>
     </article>`).join('');
+}
+
+/** Cada demostración: pasa sola mientras se ve (3,6 s por paso, con la marca
+ *  del toque antes de cambiar), se para al pulsar un paso (quien pulsa
+ *  manda) y no pasa sola con movimiento reducido. */
+const PASO_MS = 3600, TOQUE_MS = 700;
+function demos(cont) {
+  const quieto = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  cont.querySelectorAll('[data-demo]').forEach(art => {
+    const f = FUNCIONES.find(x => x.id === art.dataset.demo);
+    const imgs = [...art.querySelectorAll('.mu-el__marco img')];
+    const bots = [...art.querySelectorAll('[data-paso]')];
+    const toque = art.querySelector('.mu-el__toque');
+    let k = 0, reloj = null, manual = false, visible = false;
+    const muestra = j => {
+      k = j;
+      imgs.forEach((im, n) => {
+        const si = n === j;
+        im.classList.toggle('is-activa', si);
+        im.alt = si ? im.dataset.alt : '';
+        if (si) im.removeAttribute('aria-hidden'); else im.setAttribute('aria-hidden', 'true');
+      });
+      bots.forEach((b, n) => b.setAttribute('aria-pressed', String(n === j)));
+    };
+    const para = () => { clearTimeout(reloj); reloj = null; art.classList.remove('is-pasando'); };
+    const sigue = () => {
+      para();
+      if (manual || !visible || quieto || document.hidden) return;
+      // Reinicia la barra del paso activo.
+      void art.offsetWidth; art.classList.add('is-pasando');
+      reloj = setTimeout(() => {
+        const j = (k + 1) % imgs.length, t = f.pasos[j].toque;
+        if (t) {
+          toque.style.left = `${t[0]}%`; toque.style.top = `${t[1]}%`;
+          toque.classList.remove('is-toca'); void toque.offsetWidth; toque.classList.add('is-toca');
+        }
+        reloj = setTimeout(() => { muestra(j); sigue(); }, t ? TOQUE_MS : 0);
+      }, PASO_MS - TOQUE_MS);
+    };
+    bots.forEach((b, j) => b.addEventListener('click', () => { manual = true; para(); muestra(j); }));
+    art.style.setProperty('--paso', `${PASO_MS}ms`);
+    if ('IntersectionObserver' in window) {
+      new IntersectionObserver(([e]) => { visible = e.isIntersecting; if (visible) { if (!reloj) sigue(); } else para(); },
+        { root: dlg, threshold: 0.45 }).observe(art);
+    }
+    document.addEventListener('visibilitychange', () => { if (document.hidden) para(); else if (visible) sigue(); });
+  });
 }
 
 // La foto del libro de marca (cap. «La montaña ocupa el primer plano»), tal
@@ -391,7 +466,7 @@ export function abreEleccion({ primera = false } = {}) {
   dlg.querySelector('[data-titulo]').textContent = primera ? 'Elige tu estación' : 'Cambiar de estación';
   const que = dlg.querySelector('[data-que]');
   que.innerHTML = primera ? funciones() : '';
-  if (primera) aparece(que);
+  if (primera) { aparece(que); demos(que); }
   const campo = dlg.querySelector('[data-filtro]');
   const busca = dlg.querySelector('[data-busca]');
   campo.value = ''; busca.value = '';

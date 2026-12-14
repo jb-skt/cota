@@ -459,39 +459,88 @@ html:has(dialog.mu-eleccion[open]) { overflow: hidden; }
 .mu-el__atajos button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; border-radius: 4px; }
 @media (hover: hover) and (pointer: fine) { .mu-el__atajos button:hover { text-decoration-color: #fff; } }
 
-/* Qué hay en COTA: cada funcionalidad con su pantalla de verdad, en zigzag. */
-.mu-el__que { max-width: 1240px; margin: 0 auto; padding: clamp(56px, 9vh, 112px) var(--gutter) clamp(24px, 4vh, 48px); display: grid; gap: clamp(72px, 12vh, 140px); }
+/* Qué hay en COTA: cada funcionalidad es una demostración con estados
+   reales de la web (eleccion.js → FUNCIONES, demos). El texto siempre a la
+   izquierda, con los pasos debajo; la pantalla a la derecha, hasta el
+   borde, fundida con el fondo. */
+.mu-eleccion { overflow-x: hidden; }
+.mu-el__que { max-width: 1240px; margin: 0 auto; padding: clamp(56px, 9vh, 112px) var(--gutter) clamp(24px, 4vh, 48px); display: grid; gap: clamp(88px, 14vh, 160px); }
 .mu-el__que:empty { display: none; }
-.mu-el__func { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: clamp(28px, 5vw, 80px); align-items: center; }
-.mu-el__func:nth-child(even) .mu-el__texto { order: 2; }
-.mu-el__texto { position: relative; }
+.mu-el__func {
+  display: grid; grid-template-columns: minmax(300px, 4fr) minmax(0, 8fr); column-gap: clamp(28px, 4vw, 64px);
+  grid-template-areas: "texto pantalla" "pasos pantalla" "donde pantalla"; grid-template-rows: auto auto 1fr; align-items: start;
+}
+.mu-el__texto { grid-area: texto; }
 .mu-el__num { display: block; font-family: var(--fuente-titulo); font-weight: 300; font-size: clamp(56px, 3vw + 30px, 88px); line-height: .9; letter-spacing: -.02em; color: var(--senal); margin-bottom: 18px; }
-.mu-el__texto h3 { font-family: var(--fuente-titulo); font-weight: 300; font-size: clamp(30px, 1.8vw + 18px, 46px); line-height: 1.06; letter-spacing: -.01em; margin: 10px 0 18px; text-wrap: balance; }
-.mu-el__texto p { font-size: 17px; line-height: 1.6; color: var(--hielo); margin: 0; max-width: 520px; }
-.mu-el__texto .mu-el__donde { margin-top: 16px; font-size: 14px; line-height: 1.5; color: var(--niebla); padding-left: 14px; border-left: 2px solid var(--senal); }
-.mu-el__pantalla { margin: 0; }
-/* La bajada (2026-12-14, «más dinámico, que se deslice»). Página de primera
-   visita y para explicar COTA: aquí sí cabe el movimiento. Al llegar a cada
+.mu-el__texto h3 { font-family: var(--fuente-titulo); font-weight: 300; font-size: clamp(30px, 1.6vw + 18px, 44px); line-height: 1.06; letter-spacing: -.01em; margin: 10px 0 16px; text-wrap: balance; }
+.mu-el__texto p { font-size: 17px; line-height: 1.6; color: var(--hielo); margin: 0; }
+.mu-el__donde { grid-area: donde; margin: 18px 0 0; font-size: 14px; line-height: 1.5; color: var(--niebla); }
+
+/* Los pasos: el activo en blanco, con su número en señal y una barra que se
+   llena mientras pasa solo. */
+.mu-el__pasos { grid-area: pasos; list-style: none; margin: 28px 0 0; padding: 0; }
+.mu-el__pasos button {
+  position: relative; display: grid; grid-template-columns: 26px 1fr; gap: 12px; align-items: start; width: 100%;
+  min-height: 52px; padding: 14px 0; border: 0; border-top: 1px solid rgba(255,255,255,.14); background: none;
+  color: var(--niebla); font: inherit; font-size: 15px; line-height: 1.45; text-align: left; cursor: pointer;
+  transition: color var(--dur-corta) ease;
+}
+.mu-el__pasos li:last-child button { border-bottom: 1px solid rgba(255,255,255,.14); }
+.mu-el__pnum {
+  display: grid; place-items: center; width: 24px; height: 24px; margin-top: -1px; border-radius: 50%;
+  border: 1px solid rgba(255,255,255,.3); font-size: 12px; font-weight: 600;
+  transition: background-color var(--dur-corta) ease, border-color var(--dur-corta) ease, color var(--dur-corta) ease;
+}
+.mu-el__pasos button[aria-pressed="true"] { color: #fff; }
+.mu-el__pasos button[aria-pressed="true"] .mu-el__pnum { background: var(--senal); border-color: var(--senal); }
+.mu-el__pasos button i { position: absolute; left: 0; right: 0; top: -1px; height: 1px; background: var(--senal); transform: scaleX(0); transform-origin: 0 50%; }
+.mu-el__pasos button[aria-pressed="true"] i { transform: scaleX(1); }
+.mu-el__func.is-pasando .mu-el__pasos button[aria-pressed="true"] i { animation: mu-el-barra var(--paso, 3600ms) linear both; }
+@keyframes mu-el-barra { from { transform: scaleX(0); } }
+.mu-el__pasos button:focus-visible { outline: 3px solid #fff; outline-offset: 2px; border-radius: 4px; }
+@media (hover: hover) and (pointer: fine) { .mu-el__pasos button:hover { color: #fff; } }
+
+/* La pantalla: los estados apilados que se funden uno en otro; hasta el
+   borde derecho y fundida con el fondo por los cuatro lados. */
+.mu-el__pantalla { grid-area: pantalla; align-self: center; margin: 0 calc(-1 * max(var(--gutter), (100vw - 1240px) / 2 + var(--gutter))) 0 0; }
+.mu-el__marco {
+  position: relative; display: grid;
+  -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 5%, #000 70%, transparent 100%), linear-gradient(180deg, transparent 0, #000 6%, #000 66%, transparent 100%);
+  -webkit-mask-composite: source-in; mask-composite: intersect;
+}
+.mu-el__marco img { grid-area: 1 / 1; display: block; width: 100%; height: auto; opacity: 0; transition: opacity 700ms var(--ease-in-out), transform 1400ms var(--ease-out); }
+.mu-el__marco img.is-activa { opacity: 1; }
+/* La marca del toque: donde se pulsa para llegar al paso siguiente. */
+.mu-el__toque {
+  position: absolute; z-index: 2; width: 46px; height: 46px; margin: -23px 0 0 -23px; border-radius: 50%;
+  border: 2px solid #fff; background: rgba(27,110,243,.35); box-shadow: 0 0 0 8px rgba(27,110,243,.18), 0 6px 18px rgba(16,36,58,.4);
+  opacity: 0; pointer-events: none;
+}
+.mu-el__toque.is-toca { animation: mu-el-toque 700ms var(--ease-out) both; }
+@keyframes mu-el-toque {
+  0% { opacity: 0; transform: scale(1.4); }
+  40% { opacity: 1; transform: scale(.85); }
+  75% { opacity: 1; transform: scale(1); }
+  100% { opacity: 0; transform: scale(1.1); }
+}
+
+/* La bajada (2026-12-14, «más dinámico, que se deslice»). Al llegar a cada
    funcionalidad (eleccion.js → aparece, una sola vez): el número sube tras
-   una máscara, el texto entra escalonado y la captura se abre desde el
-   centro mientras la imagen se asienta. */
+   una máscara, el texto y los pasos entran escalonados y la pantalla se
+   abre desde el centro mientras la imagen se asienta. */
 .mu-el__num { overflow: hidden; padding-bottom: .04em; }
 .mu-el__num > span { display: block; transform: translateY(105%); transition: transform 900ms var(--ease-out); }
-.mu-el__texto > :not(.mu-el__num) { opacity: 0; transform: translateY(16px); transition: opacity 700ms var(--ease-out), transform 800ms var(--ease-out); }
+.mu-el__texto > :not(.mu-el__num), .mu-el__pasos, .mu-el__donde { opacity: 0; transform: translateY(16px); transition: opacity 700ms var(--ease-out), transform 800ms var(--ease-out); }
 .mu-el__texto > :nth-child(2) { transition-delay: 120ms; }
 .mu-el__texto > :nth-child(3) { transition-delay: 180ms; }
 .mu-el__texto > :nth-child(4) { transition-delay: 240ms; }
-.mu-el__texto > :nth-child(5) { transition-delay: 300ms; }
-.mu-el__pantalla { filter: drop-shadow(0 34px 40px rgba(0,0,0,.45)); }
-.mu-el__marco {
-  border-radius: 14px; overflow: hidden; background: var(--hielo); border: 1px solid rgba(255,255,255,.16);
-  opacity: 0; clip-path: inset(14% 8% 14% 8% round 14px);
-  transition: clip-path 1000ms var(--ease-in-out), opacity 400ms var(--ease-out);
-  transition-delay: 100ms;
-}
-.mu-el__marco img { display: block; width: 100%; height: auto; transform: scale(1.12); transition: transform 1400ms var(--ease-out); transition-delay: 100ms; }
-.is-vista .mu-el__num > span, .is-vista .mu-el__texto > :not(.mu-el__num), .is-vista .mu-el__marco img { transform: none; opacity: 1; }
-.is-vista .mu-el__marco { opacity: 1; clip-path: inset(0 0 0 0 round 14px); }
+.mu-el__pasos { transition-delay: 320ms; }
+.mu-el__donde { transition-delay: 380ms; }
+.mu-el__pantalla { opacity: 0; clip-path: inset(10% 6% 10% 6%); transition: clip-path 1100ms var(--ease-in-out), opacity 500ms var(--ease-out); transition-delay: 100ms; }
+.mu-el__marco img { transform: scale(1.08); }
+.is-vista .mu-el__num > span, .is-vista .mu-el__texto > :not(.mu-el__num), .is-vista .mu-el__pasos, .is-vista .mu-el__donde, .is-vista .mu-el__marco img { transform: none; opacity: 1; }
+.is-vista .mu-el__marco img:not(.is-activa) { opacity: 0; }
+.is-vista .mu-el__pantalla { opacity: 1; clip-path: inset(0 0 0 0); }
 /* La lista: en la primera visita sus tarjetas esperan a que se llegue a ella. */
 .mu-eleccion.is-primera .mu-el__in:not(.is-vista) .mu-el-est { animation-play-state: paused; }
 .mu-eleccion.is-primera .mu-el-est { animation-duration: 600ms; animation-delay: calc(120ms + var(--i, 0) * 60ms); }
@@ -533,9 +582,13 @@ html:has(dialog.mu-eleccion[open]) { overflow: hidden; }
 @keyframes mu-el-desliza { from { transform: translateY(-14px); } to { transform: translateY(46px); } }
 .mu-eleccion:not(.is-primera) .mu-el__desliza { display: none; }
 @media (max-width: 860px) {
-  .mu-el__func { grid-template-columns: minmax(0, 1fr); gap: 24px; }
-  .mu-el__func:nth-child(even) .mu-el__texto { order: 0; }
+  .mu-el__func { grid-template-columns: minmax(0, 1fr); grid-template-areas: "texto" "pantalla" "pasos" "donde"; grid-template-rows: none; }
   .mu-el__num { margin-bottom: 10px; }
+  .mu-el__pantalla { margin: 28px calc(-1 * var(--gutter)) 0; }
+  .mu-el__marco {
+    -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 6%, #000 94%, transparent 100%), linear-gradient(180deg, transparent 0, #000 6%, #000 80%, transparent 100%);
+  }
+  .mu-el__pasos { margin-top: 8px; }
 }
 @media (max-width: 760px) {
   .mu-el__portada { min-height: 100svh; }
@@ -653,8 +706,9 @@ html:has(dialog.mu-eleccion[open]) { overflow: hidden; }
 .mu-el__pie { margin: 48px 0 0; padding-top: 20px; border-top: 1px solid rgba(255,255,255,.1); font-size: 13px; line-height: 1.5; color: var(--niebla); max-width: 720px; }
 @media (prefers-reduced-motion: reduce) {
   .mu-el__fondo g, .mu-el-est, .mu-el__foto, .mu-el__lema *, .mu-el__lema h1 span, .mu-el__elige, .mu-el__sug { animation: none; }
-  .mu-el__num > span, .mu-el__texto > *, .mu-el__marco img { transform: none; transition: opacity 300ms ease; }
-  .mu-el__marco { clip-path: none; transition: opacity 300ms ease; }
+  .mu-el__num > span, .mu-el__texto > *, .mu-el__pasos, .mu-el__donde, .mu-el__marco img { transform: none; transition: opacity 300ms ease; }
+  .mu-el__pantalla { clip-path: none; transition: opacity 300ms ease; }
+  .mu-el__toque.is-toca { animation: none; }
   .mu-el__pantalla, .mu-eleccion.is-primera .mu-el__lema, .mu-el__desliza::after { animation: none; }
   .mu-eleccion.is-primera .mu-el__progreso { display: none; }
 }
