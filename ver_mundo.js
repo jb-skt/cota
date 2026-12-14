@@ -605,8 +605,9 @@ async function estado(pagina) {
     else mal(`${nombreZ}: sectores ${v.tarjetas.join(', ')} en vez de ${sectores.join(', ')}`);
     if (v.lamina.includes('formigal-panticosa/formigal/relieve/')) ok(`${nombreZ}: lámina de relieve propia`);
     else mal(`${nombreZ}: lámina «${v.lamina}»`);
-    if (!v.soloBaqueira.length) ok(`${nombreZ}: sin Plan ni Modelos en el menú (sólo Baqueira)`);
-    else mal(`${nombreZ}: el menú enlaza ${v.soloBaqueira.join(', ')}`);
+    // Completa desde el 2026-12-14 (datos.js → tiene): Plan y Modelos propios.
+    if (v.soloBaqueira.length === 2) ok(`${nombreZ}: el menú enlaza ${v.soloBaqueira.join(' y ')}`);
+    else mal(`${nombreZ}: el menú enlaza ${v.soloBaqueira.join(', ') || 'ni Plan ni Modelos'}`);
     // Travesía del Valle de Tena (2026-12-13).
     if (v.travesia.includes('estacion=formigal-panticosa')) ok(`${nombreZ}: Travesía en el menú, la del Valle de Tena`);
     else mal(`${nombreZ}: Travesía en el menú «${v.travesia}»`);
@@ -744,7 +745,7 @@ async function estado(pagina) {
   else mal(`Sierra Nevada: flecha del norte «${giroN}»`);
   if (vs.lamina.includes('sierra-nevada/relieve/')) ok('Sierra Nevada: lámina de relieve propia');
   else mal(`Sierra Nevada: lámina «${vs.lamina}»`);
-  if (vs.menu.some(t => /Plan/.test(t)) && vs.menu.includes('Modelos') && !vs.menu.some(t => /Travesía/.test(t))) ok(`Sierra Nevada: menú ${vs.menu.join(', ')}`);
+  if (vs.menu.some(t => /Plan/.test(t)) && vs.menu.includes('Modelos') && vs.menu.some(t => /Travesía/.test(t))) ok(`Sierra Nevada: menú ${vs.menu.join(', ')}`);
   else mal(`Sierra Nevada: menú ${vs.menu.join(', ')}`);
   for (const [pag, espera] of [['plan', /Pradollano/], ['modelos', /Borreguiles/], ['webcams', /Borreguiles/]]) {
     await ps.goto(raiz.replace(/\/$/, `/${pag}.html?estacion=sierra-nevada`), { waitUntil: 'networkidle' });

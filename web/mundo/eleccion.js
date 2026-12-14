@@ -86,7 +86,7 @@ const FUNCIONES = [
       { t: 'Pulsas «Alta»: la misma tabla, en la cima', toque: [45.2, 15], alt: 'La tabla de previsión de Beret a 2.506 m.' },
       { t: 'Pulsas «Hora a hora»: los tres primeros días, hora a hora', toque: [13.8, 15], alt: 'Previsión hora a hora de los tres primeros días en Beret a 2.506 m.' },
     ] },
-  { id: 'plan', alto: 928, etq: 'Plan del día', donde: 'plan',
+  { id: 'plan', alto: 928, etq: 'Plan del día', seccion: 'plan',
     t: 'Por dónde esquiar mejor hoy, y por qué',
     p: 'COTA ordena el día por sectores según cómo estará la nieve, el sol en cada ladera y el viento, y explica el orden: a primera hora, la cara que antes coge sol; a mediodía, donde la nieve aún aguanta.',
     pasos: [
@@ -97,7 +97,7 @@ const FUNCIONES = [
   { id: 'travesia', alto: 928, etq: 'Travesía',
     t: 'Tu ruta sobre el mapa, con el tiempo en cada parada',
     p: 'Tramo a tramo, sobre el satélite o el mapa: el tiempo a la hora a la que llegas a cada parada, la pendiente de cada tramo, el perfil y el GPX para llevarlo en el reloj.',
-    nota: 'En el Val d’Aran. Las cimas y sus caras, también en Formigal y Grandvalira. COTA no evalúa el peligro de aludes: cada ruta enlaza el boletín oficial.',
+    seccion: 'travesia', nota: 'COTA no evalúa el peligro de aludes: cada ruta enlaza el boletín oficial.',
     pasos: [
       { t: 'Eliges desde dónde sales', alt: 'Planificador de travesía: las salidas del Val d’Aran sobre el satélite.' },
       { t: 'Pulsas una salida: los tramos que parten de ella', toque: [17.5, 52.9], alt: 'Desde Baños de Tredos, los tramos posibles y el tiempo al llegar a cada destino.' },
@@ -105,6 +105,13 @@ const FUNCIONES = [
       { t: 'Pulsas «Mapa»: el topográfico del IGN', toque: [42.6, 7.1], alt: 'La misma ruta sobre el mapa topográfico.' },
     ] },
 ];
+
+/** Dónde hay esa sección, sólo si no la tienen todas (con todas, sobra), y
+ *  la nota fija de la funcionalidad. */
+function donde(f) {
+  const todas = !f.seccion || LISTA.every(e => e.tiene.includes(f.seccion));
+  return [todas ? '' : `En ${con(f.seccion)}.`, f.nota || ''].filter(Boolean).join(' ');
+}
 
 function funciones() {
   return FUNCIONES.map((f, k) => `
@@ -119,7 +126,7 @@ function funciones() {
         ${f.pasos.map((x, j) => `<li><button type="button" data-paso="${j}" aria-pressed="${j === 0}" aria-controls="elV${k}">
           <span class="mu-el__pnum">${j + 1}</span><span class="mu-el__ptxt">${x.t}</span><i aria-hidden="true"></i></button></li>`).join('')}
       </ol>
-      ${f.donde || f.nota ? `<p class="mu-el__donde">${f.donde ? `En ${con(f.donde)}.` : f.nota}</p>` : ''}
+      ${donde(f) ? `<p class="mu-el__donde">${donde(f)}</p>` : ''}
       <figure class="mu-el__pantalla" id="elV${k}" aria-labelledby="elF${k}"><div class="mu-el__marco">
         ${f.pasos.map((x, j) => `<img src="${CAPTURA(`${f.id}-${j}`)}" width="1600" height="${f.alto}" alt="${j === 0 ? x.alt : ''}"
           ${j ? 'aria-hidden="true"' : ''} data-alt="${x.alt}" class="${j === 0 ? 'is-activa' : ''}" loading="lazy" decoding="async">`).join('')}
