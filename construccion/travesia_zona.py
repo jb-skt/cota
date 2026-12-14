@@ -3,11 +3,12 @@
 
 Travesía y «Planifica tu travesía» nacieron para la Val d'Aran (alrededor de
 Baqueira). Desde el 2026-12-13 hay una segunda zona, el **Valle de Tena**,
-la de Formigal (lo pidió Javier), y desde el 2026-12-14 una tercera,
-**Andorra** alrededor de Grandvalira. Los scripts de construcción
+la de Formigal (lo pidió Javier), y desde el 2026-12-14 otras dos,
+**Andorra** alrededor de Grandvalira y el **Valle del Aragón** alrededor de
+Astún-Candanchú. Los scripts de construcción
 (`travesia_c2c`, `travesia_osm`, `travesia`, `travesia_refugios`,
 `travesia_teselas`, `travesia_grafo`, `travesia_zonas`) son los mismos para
-las dos; esta tabla dice de dónde lee y dónde escribe cada una.
+todas; esta tabla dice de dónde lee y dónde escribe cada una.
 
 Se elige con la variable `COTA_TRAVESIA` (como `COTA_ESCENARIO` en el
 panorama). Sin ella, la Val d'Aran, con los ficheros de siempre: su salida
@@ -89,6 +90,26 @@ ZONAS = {
         # El Servei Meteorològic d'Andorra publica el boletín de aludes en
         # meteo.ad; COTA no lo lee: la web lo enlaza.
         "boletin": "andorra",
+    },
+    # Valle del Aragón alrededor de Astún y Candanchú (2026-12-14, lo pidió
+    # Javier: «haz el completo de webcams, plan del día y travesía»). Del valle
+    # de Aísa y el Bisaurín (oeste) a la Canal Roya (este, donde empieza Tena);
+    # de Villanúa y Collarada (sur) a la frontera del Somport. Francia, al
+    # norte, queda «sin dato» como en Tena.
+    "aragon": {
+        "nombre": "Valle del Aragón (Astún-Candanchú)",
+        "mosaico": DEM / "mosaico_travesia_aragon.npz",
+        "dem": (42.64, 42.84, -0.70, -0.42),
+        "caja_c2c": (-0.72, 42.62, -0.40, 42.86),
+        "caja_cimas": (42.66, 42.82, -0.68, -0.44),
+        "cimas_base": [],
+        "osm": RAIZ / "datos_internos" / "aragon" / "travesia_osm.json",
+        "c2c": RAIZ / "datos_internos" / "aragon" / "travesia_c2c.json",
+        "c2c_crudo": RAIZ / "cache" / "c2c" / "crudo_aragon.json",
+        "refugios_crudo": RAIZ / "datos_internos" / "aragon" / "travesia_refugios_osm.json",
+        "web": RAIZ / "web" / "datos" / "astun-candanchu" / "travesia",
+        "prevision": RAIZ / "web" / "datos" / "astun-candanchu" / "prevision.json",
+        "boletin": "aemet",
     },
 }
 

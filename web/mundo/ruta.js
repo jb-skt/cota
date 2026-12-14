@@ -48,9 +48,11 @@ const mayuscula = s => s.charAt(0).toUpperCase() + s.slice(1);
  * con su fuente y el día en que se leyeron. Fuera de ellas no hay plan (lo
  * pidió Javier el 2026-12-14: «si la estación está cerrada NO PUEDES proponer
  * plan del día»). `abre: null`: aún no ha anunciado cuándo abre para
- * esquiar, y tampoco hay plan. Las estaciones las mueven con la nieve
- * (Baqueira, dos veces en 2026): hay que tenerlas al día. Un parte del día
- * con pistas abiertas manda sobre ellas. */
+ * esquiar, y tampoco hay plan. `pausa`: abrió y ha vuelto a cerrar (falta de
+ * nieve, lluvia); `hasta: null` si no ha dicho cuándo reabre. Las estaciones
+ * las mueven con la nieve (Baqueira, dos veces en 2026): hay que tenerlas al
+ * día. Un parte del día con pistas abiertas manda sobre ellas.
+ * `aviso`: lo que el plan tiene que decir siempre de esa estación. */
 const ESTACION_PLAN = {
   'baqueira-beret': {
     // baqueira.es no se deja leer (403): la fecha es la que dieron Nevasport y
@@ -94,6 +96,25 @@ const ESTACION_PLAN = {
       { id: 'pas', etq: 'Pas de la Casa', remonte: 'TSD6 Font Negre', sector: 'pas' },
     ],
   },
+  // Astún-Candanchú (2026-12-14): dos dominios sin remonte entre ellos (la
+  // telecabina de OSM está sólo proyectada). Entradas: el aparcamiento de
+  // Pista Grande y el del Tobazo en Candanchú, y el P1 de Astún (OSM), con el
+  // remonte que sale a su lado. El principiante de Candanchú empieza en Pista
+  // Grande, junto a los telesquís de debutantes.
+  'astun-candanchu': {
+    // Abrieron el 4 de diciembre y cerraron el 11 por la lluvia; esperan
+    // nieve y no han dado fecha (aviso de astuncandanchu.com del 11).
+    temporada: { abre: '2026-12-04', cierra: null, visto: '2026-12-14', fuente: 'astuncandanchu.com',
+                 pausa: { desde: '2026-12-11', hasta: null, motivo: 'a la espera de nieve' } },
+    aviso: 'Astún y Candanchú no están unidas por remontes: el plan se queda en la estación donde aparcas. Entre las dos hay un autobús lanzadera gratuito (astuncandanchu.com).',
+    nombres: { tuca: 'Candanchú La Tuca', tobazo: 'Candanchú El Tobazo', raca: 'Astún La Raca', sarrios: 'Astún Sarrios y Truchas' },
+    entradas: [
+      { id: 'candanchu', etq: 'Candanchú, Pista Grande', remonte: 'Pista Grande I', sector: 'tuca' },
+      { id: 'tobazo', etq: 'Candanchú, El Tobazo', remonte: 'Tobazo', sector: 'tobazo',
+        sinPrincipiante: 'El telesilla del Tobazo deja arriba sin pistas verdes ni azules para bajar. Para empezar, aparca en Pista Grande, junto a los telesquís de debutantes.' },
+      { id: 'astun', etq: 'Astún', remonte: 'Telesilla Pastores', sector: 'raca' },
+    ],
+  },
 };
 export let ORDEN, ENTRADAS;
 
@@ -108,6 +129,12 @@ export function cerradaPorTemporada(fecha, t = ESTACION_PLAN[estacionPlan].tempo
   if (!t) return 'COTA no tiene las fechas de temporada de esta estación: sin ellas no propone recorrido.';
   if (!t.abre) return `La estación aún no ha anunciado cuándo abre para esquiar (${t.fuente}, visto el ${fechaLarga(t.visto, false)}). El plan del día saldrá cuando abra.`;
   if (fecha < t.abre) return `Según ${t.fuente}, abre el ${fechaLarga(t.abre)}. El plan del día saldrá cuando abra.`;
+  const p = t.pausa;
+  if (p && fecha >= p.desde && (!p.hasta || fecha < p.hasta)) {
+    return `Según ${t.fuente}, está cerrada desde el ${fechaLarga(p.desde)}${p.motivo ? ` ${p.motivo}` : ''}`
+      + (p.hasta ? ` y vuelve a abrir el ${fechaLarga(p.hasta)}.` : ' y aún no ha dicho cuándo vuelve a abrir.')
+      + ' El plan del día saldrá cuando abra.';
+  }
   if (t.cierra && fecha > t.cierra) return `Según ${t.fuente}, la temporada acabó el ${fechaLarga(t.cierra)}.`;
   return null;
 }
@@ -1680,6 +1707,7 @@ export function pintaRuta(cont, doc, pano, sol, normaliza, op) {
       <ul class="rt-limites">
         <li>Recorrido sobre la red de pistas, remontes y enlaces de OpenStreetMap: verificable, pero no oficial.</li>
         <li>Horas, subidas y bajadas estimadas; colas ${op.afluencia ? 'medidas' : 'estimadas, sin datos de afluencia'}; estado de la nieve estimado, sin validar.</li>
+        ${ESTACION_PLAN[estacionPlan].aviso ? `<li>${esc(ESTACION_PLAN[estacionPlan].aviso)}</li>` : ''}
         <li>No usa tu ubicación: para rehacerlo desde otro sitio u otra hora, cámbialos arriba. Se rehace solo cuando llega una previsión nueva (cada 6 h)${op.parte ? ' o un parte nuevo de la estación' : '; los cierres de pistas y remontes y lo que está pisado no, porque COTA no tiene el parte'}.</li>
       </ul>`;
 

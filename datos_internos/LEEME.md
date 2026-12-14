@@ -30,6 +30,7 @@ motivo, y exponían interioridades del modelo.
 | `{grandvalira,cerler,astun-candanchu}/{pistas,remontes,lugares}.geojson`, `bosque.json`, `edificios.json` | `construccion/estacion_nueva.py` | `construccion/panorama.py`, `relieve_render.py`, `rutas_sol.py`, `solar.py` |
 | `grandvalira/solar_zonas.json` | `construccion/solar.py --exportar` | `pipeline/nieve.py` |
 | `andorra/travesia_*.json` | `COTA_TRAVESIA=andorra` (`construccion/travesia_osm.py`, `travesia_c2c.py`, `travesia_refugios.py`) | `construccion/travesia.py`, `travesia_grafo.py` |
+| `aragon/travesia_*.json` | `COTA_TRAVESIA=aragon` (Valle del Aragón, Astún-Candanchú; los mismos scripts) | `construccion/travesia.py`, `travesia_grafo.py` |
 | `cruce_parte.json` | a mano (2026-10-27): excepciones del cruce entre el parte de Baqueira y OSM; sólo nombres, ningún estado | `cota/parte.py → cruza_grupo` (vía `pipeline/parte.py`) |
 
 **Se versionan a propósito.** `bosque.json` y `edificios.json` salen de

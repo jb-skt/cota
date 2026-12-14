@@ -96,10 +96,20 @@ if ! { "$PY" -m pipeline.export_prevision --estacion grandvalira \
   rm -f "$gv/prevision.json" "$gv/modelos.json" "$gv/nieve_zonas.json"
 fi
 
-# Cerler y Astún-Candanchú (2026-12-14): sólo la previsión. La nieve
-# acumulada de Cerler sale de su parte, que publica Aramón como el de Formigal.
+# Astún-Candanchú (completa desde el 2026-12-14): como Grandvalira.
+ac=web/datos/astun-candanchu
+if ! { "$PY" -m pipeline.export_prevision --estacion astun-candanchu \
+       && "$PY" -m pipeline.export_modelos --estacion astun-candanchu \
+       && "$PY" -m pipeline.nieve --exportar --estacion astun-candanchu \
+       && "$PY" -m pipeline.comprueba_publicacion --estacion astun-candanchu; }; then
+  echo "::warning::La previsión de Astún-Candanchú ha fallado en esta actualización."
+  rm -f "$ac/prevision.json" "$ac/modelos.json" "$ac/nieve_zonas.json"
+fi
+
+# Cerler (2026-12-14): sólo la previsión. Su nieve acumulada sale de su
+# parte, que publica Aramón como el de Formigal.
 "$PY" -m pipeline.parte_aramon --estacion cerler || echo "::warning::El parte de Cerler no se ha podido actualizar."
-for est in cerler astun-candanchu; do
+for est in cerler; do
   if ! { "$PY" -m pipeline.export_prevision --estacion "$est" \
          && "$PY" -m pipeline.comprueba_publicacion --estacion "$est"; }; then
     echo "::warning::La previsión de $est ha fallado en esta actualización."

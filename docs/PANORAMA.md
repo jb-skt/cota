@@ -121,6 +121,11 @@ que la imagen salga demasiado alargada.
 - Francia no tiene relieve en el MDT05 (al norte de Pas de la Casa y, en
   Astún-Candanchú, el Somport): se ve como un hueco al fondo, no como un
   valle.
+- Astún-Candanchú: la telecabina que en OSM une las dos (way/1387991144)
+  está sólo proyectada (`proposed=yes`). Hasta el 2026-12-14 se dibujaba
+  como si existiera; ahora está en `fuera` y `estacion_nueva.py` se para si
+  encuentra otro remonte proyectado o en obras. Lleva también cuatro
+  lugares (Tuca Blanca, La Zapatilla, Pico d'Astún y el Somport).
 - Sectores: los oficiales de cada estación, remonte a remonte, en
   `construccion/estacion_nueva.py → ESTACIONES[…]["sector_de"]`.
 

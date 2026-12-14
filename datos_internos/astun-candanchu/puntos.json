@@ -10,7 +10,9 @@
   "media_abs_m": 8.1,
   "a_20m_pct": 82.6
  },
- "fuera": [],
+ "fuera": [
+  "way/1387991144 Telecabina Astún-Candanchú (proyectada, OSM proposed=yes)"
+ ],
  "sectores": [
   {
    "id": "tuca",
@@ -655,5 +657,5 @@
    }
   }
  ],
- "generado_en": "2026-12-14T12:02:57Z"
+ "generado_en": "2026-12-14T16:13:48Z"
 }

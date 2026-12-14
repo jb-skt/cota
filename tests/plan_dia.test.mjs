@@ -160,6 +160,39 @@ test('Sierra Nevada: plan para cada día, nivel y aparcamiento, con las mismas r
   }
 });
 
+// Las estaciones completas que llegaron después (2026-12-14), con las mismas
+// reglas. En Astún-Candanchú, además, el plan no cambia de estación: ningún
+// remonte une Astún y Candanchú.
+for (const [id, dominio] of [['grandvalira', null],
+  ['astun-candanchu', { tuca: 'Candanchú', tobazo: 'Candanchú', raca: 'Astún', sarrios: 'Astún' }]]) {
+  test(`${id}: plan para cada día, nivel y aparcamiento, con las mismas reglas`, async () => {
+    const en = f => dato(`${id}/${f}`);
+    const docE = en('prevision.json'), solE = en('pistas_sol.json'), panoE = en('panorama.json');
+    usaEstacion(id);
+    const { ENTRADAS: entradas } = await import(join(tmp, 'ruta.js'));
+    for (const fecha of new Set(docE.horas.map(h => h.slice(0, 10)))) for (const n of NIVELES_ESQUI) for (const e of entradas) {
+      const k = `${id} ${fecha} ${n.id} ${e.id}`;
+      const r = calculaRuta(docE, panoE, solE, normaliza, { fecha, iAhora: 0, nivel: n.id, inicio: e.id });
+      if (n.id === 'debutante' && e.sinPrincipiante) { assert.equal(r.titular, e.sinPrincipiante, k); continue; }
+      assert.ok(r?.resumen && etapas(r).length, `sin plan: ${k}`);
+      const fin = r.items.at(-1);
+      assert.equal(fin.tipo, 'fin', k);
+      assert.ok(!fin.aprox, `${k}: no hay camino de vuelta al coche`);
+      assert.ok(r.resumen.hasta + (fin.min || 0) <= CIERRA + MARGEN + 0.01, `${k}: llega tarde al coche`);
+      for (const v of vueltas(r)) assert.ok(v.sube.t <= ULTIMA_SUBIDA + 0.01, `${k}: ${v.sube.r.nombre}`);
+      if (n.id === 'debutante') {
+        const dif = vueltas(r).flatMap(v => (v.baja?.d.tramos || []).map(t => solE.tramos[t].dif)).filter(d => d && d !== 'desconocida');
+        assert.deepEqual(dif.filter(d => !['novice', 'easy'].includes(d)), [], k);
+      }
+      if (dominio) {
+        const donde = new Set(vueltas(r).map(v => dominio[v.sube.r.sector]));
+        assert.deepEqual([...donde], [dominio[e.sector]], `${k}: cambia de estación`);
+      }
+    }
+    usaEstacion('baqueira-beret');
+  });
+}
+
 // Javier, 2026-12-14: «si la estación está cerrada NO PUEDES proponer plan
 // del día». Fuera de las fechas que ha anunciado la estación, o sin fecha de
 // apertura, cerradaPorTemporada da el motivo y pintaRuta no calcula nada.
@@ -171,8 +204,15 @@ test('con la estación cerrada no hay plan', () => {
   assert.match(cerradaPorTemporada('2027-04-05', t), /acabó/);
   assert.match(cerradaPorTemporada('2027-01-10', { ...t, abre: null }), /no ha anunciado/);
   assert.match(cerradaPorTemporada('2027-01-10', null), /no tiene las fechas/);
+  // Abrió y volvió a cerrar: cerrada desde la pausa hasta que reabra.
+  const p = { ...t, abre: '2026-12-04', pausa: { desde: '2026-12-11', hasta: null, motivo: 'a la espera de nieve' } };
+  assert.equal(cerradaPorTemporada('2026-12-10', p), null);
+  assert.match(cerradaPorTemporada('2026-12-14', p), /cerrada desde el viernes 11 de diciembre a la espera de nieve y aún no ha dicho/);
+  const p2 = { ...p, pausa: { ...p.pausa, hasta: '2026-12-19' } };
+  assert.match(cerradaPorTemporada('2026-12-14', p2), /vuelve a abrir el sábado 19 de diciembre/);
+  assert.equal(cerradaPorTemporada('2026-12-19', p2), null);
   // Cada estación con plan tiene sus fechas.
-  for (const id of ['baqueira-beret', 'sierra-nevada', 'grandvalira']) {
+  for (const id of ['baqueira-beret', 'sierra-nevada', 'grandvalira', 'astun-candanchu']) {
     usaEstacion(id);
     assert.doesNotMatch(cerradaPorTemporada('2027-01-10') || '', /no tiene las fechas/, id);
   }

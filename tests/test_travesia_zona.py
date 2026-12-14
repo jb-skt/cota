@@ -46,6 +46,15 @@ class Zonas(unittest.TestCase):
             for clave in ("mosaico", "osm", "c2c", "c2c_crudo", "refugios_crudo", "web"):
                 self.assertNotEqual(a[clave], TZ.ZONAS[otra][clave], (otra, clave))
 
+    def test_aragon_escribe_en_la_carpeta_de_astun_candanchu(self):
+        a = TZ.ZONAS["aragon"]
+        self.assertEqual(a["web"], TZ.RAIZ / "web" / "datos" / "astun-candanchu" / "travesia")
+        self.assertEqual(a["prevision"].parent.name, "astun-candanchu")
+        self.assertEqual(a["boletin"], "aemet")
+        for otra in ("aran", "tena", "andorra"):
+            for clave in ("mosaico", "osm", "c2c", "c2c_crudo", "refugios_crudo", "web"):
+                self.assertNotEqual(a[clave], TZ.ZONAS[otra][clave], (otra, clave))
+
     def test_las_cajas_caen_dentro_del_relieve(self):
         for nombre, z in TZ.ZONAS.items():
             lat0, lat1, lon0, lon1 = z["dem"]

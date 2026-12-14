@@ -31,7 +31,10 @@ const DE_ACCESO = new Set(['TC Baqueira I', 'TC Baqueira II', 'TSD Bosque', 'TSD
   'Telecabina Al-Ándalus', 'Telecabina Borreguiles', 'Telesilla Virgen de las Nieves',
   // Grandvalira: lo que sube de cada pueblo y de cada aparcamiento de puerto.
   'TC Funicamp 1', 'TC8 Canillo', 'TC10 Tarter', 'TSD4 Tarter', 'TC8 Soldeu', 'TSD6 Soldeu',
-  'TSD6 Pic Blanc', 'TSD6 Font Negre', 'TSD4 Pas de la Casa', 'TC10 Els Pioners']);
+  'TSD6 Pic Blanc', 'TSD6 Font Negre', 'TSD4 Pas de la Casa', 'TC10 Els Pioners',
+  // Astún-Candanchú: lo que sale de los aparcamientos de cada una.
+  'Pista Grande I', 'Pista Grande II', 'Tobazo', 'Alto Aragón', 'Reina Sofía',
+  'Telesilla Pastores', 'Telesilla Truchas', 'Telesilla Cima Raca']);
 // El núcleo de Baqueira 1800, donde coinciden los que suben de 1500 y los de
 // Orri, y el de Borreguiles, donde dejan las dos telecabinas.
 const NUCLEO = new Set(['TSD Mirador', 'TSD Pla de Baqueira', 'TSD Era Cabana', 'TSD Jorge Jordana',

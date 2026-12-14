@@ -115,6 +115,30 @@ const CAMARAS_GRANDVALIRA = [
   { sector: 'pas', nombre: 'Grandvalira FlyingCam', url: null },
 ];
 
+/** Astún-Candanchú: las cámaras de las dos páginas (2026-12-14), con el
+ *  nombre que les da cada estación, en los sectores de COTA. Las dos piden
+ *  autorización previa para reproducir (cota/registro.py →
+ *  astuncandanchu_parte): se enlazan, sin imagen. El Tobazo no tiene cámara. */
+const CAMARAS_ASTUN_CANDANCHU = [
+  { sector: 'tuca', nombre: 'Candanchú: Zapatilla, 1.560 m (taquillas de Pista Grande)', url: null },
+  { sector: 'tuca', nombre: 'Candanchú: Pista Grande (Aralar), 1.560 m', url: null },
+  { sector: 'tuca', nombre: 'Candanchú: Rinconada (Sarrios), 2.000 m', url: null },
+  { sector: 'tuca', nombre: 'Candanchú: Cima Tortiellas, 2.000 m', url: null },
+  { sector: 'tuca', nombre: 'Candanchú: Tuca Blanca, 1.950 m', url: null },
+  { sector: 'raca', nombre: 'Astún: Base estación', url: null },
+  { sector: 'raca', nombre: 'Astún: Parking', url: null },
+  { sector: 'raca', nombre: 'Astún: Cima Raca', url: null },
+  { sector: 'raca', nombre: 'Astún: Sector Raca', url: null },
+  { sector: 'raca', nombre: 'Astún: Prado Blanco', url: null },
+  { sector: 'raca', nombre: 'Astún: Slalom', url: null },
+  { sector: 'sarrios', nombre: 'Astún: Truchas', url: null },
+  { sector: 'sarrios', nombre: 'Astún: Ibones', url: null },
+  { sector: 'sarrios', nombre: 'Astún: Sarrios-Águila', url: null },
+  { sector: 'sarrios', nombre: 'Astún: Cafetería Sarrios', url: null },
+  { sector: 'sarrios', nombre: 'Astún: Águila', url: null },
+  { sector: 'sarrios', nombre: 'Astún: Canal Roya', url: null },
+];
+
 const ESTACIONES_WC = {
   'baqueira-beret': { imagenes: true, sectores: SECTORES_BAQUEIRA, camaras: CAMARAS_BAQUEIRA },
   'sierra-nevada': {
@@ -130,7 +154,18 @@ const ESTACIONES_WC = {
                { id: 'encamp', nombre: 'Encamp' }, { id: 'tarter', nombre: 'El Tarter' }, { id: 'canillo', nombre: 'Canillo' }],
     camaras: CAMARAS_GRANDVALIRA,
   },
+  // Dos estaciones, dos páginas: `paginas` en vez de `pagina`.
+  'astun-candanchu': {
+    imagenes: false, permiso: 'previa', nombre: 'Astún-Candanchú', quien: 'Astún y Candanchú piden',
+    paginas: [{ nombre: 'Candanchú', url: 'https://www.candanchu.com/es/webcams' },
+              { nombre: 'Astún', url: 'https://astun.com/webcams' }],
+    sectores: [{ id: 'tuca', nombre: 'Candanchú La Tuca' }, { id: 'tobazo', nombre: 'Candanchú El Tobazo' },
+               { id: 'raca', nombre: 'Astún La Raca' }, { id: 'sarrios', nombre: 'Astún Sarrios y Truchas' }],
+    camaras: CAMARAS_ASTUN_CANDANCHU,
+  },
 };
+// Las páginas de la estación: una, o una por estación cuando son dos.
+const PAGINAS = () => EST.paginas || [{ nombre: EST.nombre, url: EST.pagina }];
 const EST = ESTACIONES_WC[typeof location === 'undefined' ? 'baqueira-beret' : estacionCon('webcams').id];
 export const SECTORES = EST.sectores;
 export const CAMARAS = EST.imagenes ? EST.camaras.filter(c => c.rs || c.s3 || c.url) : EST.camaras;
@@ -288,9 +323,10 @@ function cierra() {
 
 /** Sin permiso para las imágenes: qué cámaras hay y dónde verlas. */
 function pintaLista() {
-  $('wcLista').innerHTML = `<p class="wc-permiso">COTA no enseña aquí las imágenes: ${EST.nombre} pide autorización ${EST.permiso || 'escrita'} para usarlas. Se ven en directo en su página.
-      <a class="wc-boton" href="${EST.pagina}" target="_blank" rel="noopener">Ver las webcams de ${EST.nombre}</a></p>
-    <div class="wc-nombres">${SECTORES.map(s => `<section id="${s.id}" aria-labelledby="wc-t-${s.id}">
+  const pags = PAGINAS();
+  $('wcLista').innerHTML = `<p class="wc-permiso">COTA no enseña aquí las imágenes: ${EST.quien || `${EST.nombre} pide`} autorización ${EST.permiso || 'escrita'} para usarlas. Se ven en directo en ${pags.length > 1 ? 'sus páginas' : 'su página'}.
+      ${pags.map(p => `<a class="wc-boton" href="${p.url}" target="_blank" rel="noopener">Ver las webcams de ${p.nombre}</a>`).join(' ')}</p>
+    <div class="wc-nombres">${SECTORES.filter(s => CAMARAS.some(c => c.sector === s.id)).map(s => `<section id="${s.id}" aria-labelledby="wc-t-${s.id}">
       <h2 class="wc-sector__tit" id="wc-t-${s.id}">${s.nombre}</h2>
       <ul>${CAMARAS.filter(c => c.sector === s.id).map(c => `<li>${esc(c.nombre)}</li>`).join('')}</ul></section>`).join('')}</div>`;
   $('wcSectores').hidden = true;
@@ -301,7 +337,8 @@ function textos() {
   document.title = `COTA: Webcams de ${EST.nombre}`;
   document.querySelector('.wc .mu-cap__kick').textContent = EST.nombre;
   $('wcEntrada').textContent = `Las ${CAMARAS.length} cámaras de la estación, por sector.`;
-  document.querySelector('.wc-fuente').innerHTML = `${EST.imagenes ? 'Imágenes' : 'Lista de cámaras'} de <a href="${EST.pagina}" rel="noopener" target="_blank">${EST.nombre}</a>${EST.imagenes ? ', que es su autora' : ''}.`;
+  const pags = PAGINAS().map(p => `<a href="${p.url}" rel="noopener" target="_blank">${p.nombre}</a>`);
+  document.querySelector('.wc-fuente').innerHTML = `${EST.imagenes ? 'Imágenes' : 'Lista de cámaras'} de ${pags.join(' y ')}${EST.imagenes ? ', que es su autora' : ''}.`;
   document.querySelector('.mu-pie p').textContent = `Webcams: ${EST.nombre}.`;
 }
 

@@ -169,7 +169,8 @@ CERLER = Estacion(
     puntos=_NUEVAS["cerler"][0], sectores=_NUEVAS["cerler"][1],
 )
 
-# Una sola estación: la telecabina Astún-Candanchú (OSM way/1387991144) las une.
+# Una sola estación en COTA: forfait común y autobús lanzadera. Ningún remonte
+# las une (la telecabina de OSM, way/1387991144, está sólo proyectada).
 ASTUN_CANDANCHU = Estacion(
     id="astun-candanchu", nombre="Astún-Candanchú",
     pais="ES", region="Huesca / Valle del Aragón",

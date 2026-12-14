@@ -538,7 +538,9 @@ FUENTES: dict[str, Fuente] = {
         evidencia=("Leídos el 2026-12-14: Candanchú «LA ESTACIÓN ESTÁ CERRADA: NO HAY LECTURAS "
                    "PUBLICADAS»; Astún, «Estación cerrada temporalmente»; el enlace al parte "
                    "de astun.com (astuncandanchu.com/partenieve/partenieve) daba 404."),
-        notas="Las webcams de las dos, con el mismo aviso legal: sin enlazar todavía.",
+        notas=("Las webcams de las dos, con el mismo aviso legal, sólo se enlazan desde el "
+               "2026-12-14 (web/mundo/webcams.js, `imagenes: false`): candanchu.com/es/webcams "
+               "y astun.com/webcams."),
     ),
 
     # Previsión local de la Val d'Aran (D-24, docs/METEOARAN.md). Gente del

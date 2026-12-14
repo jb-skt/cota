@@ -13,7 +13,8 @@ trabajo, el código, los comentarios y los textos de la app van en español).
 Documentación: `README.md` (qué es y cómo se ejecuta), `docs/ROADMAP.md`
 (siguientes pasos y decisiones pendientes), `docs/MOTOR.md` (motor
 meteorológico), `docs/PARTE.md` (el parte de Baqueira, preparado y sin conectar), `docs/COTA_MOUNTAIN_MODEL.md` (validaciones y su evidencia),
-`docs/PANORAMA.md` (el mini mundo), `docs/TRAVESIA.md` (piloto, público), `docs/TRAVESIA_RUTAS.md` (plan de «Planifica tu travesía», página aparte), `datos_internos/LEEME.md`, `docs/GUIA_EDITORIAL.md` (cómo se escriben los textos de la app: voz, terminología, sin separadores «·»).
+`docs/PANORAMA.md` (el mini mundo), `docs/TRAVESIA.md` (piloto, público), `docs/TRAVESIA_RUTAS.md` (plan de «Planifica tu travesía», página aparte), `datos_internos/LEEME.md`, `docs/GUIA_EDITORIAL.md` (cómo se escriben los textos de la app: voz, terminología, sin separadores «·»),
+`docs/NUEVA_ESTACION.md` (**la receta para añadir una estación, completa, paso a paso**).
 
 ---
 
@@ -226,9 +227,17 @@ meteorológico), `docs/PARTE.md` (el parte de Baqueira, preparado y sin conectar
   cotas en el MDT05, que cubre Andorra; comprueba el relieve frente a las
   cimas de OSM). Grandvalira lo tiene todo, Travesía incluida
   (`COTA_TRAVESIA=andorra`, boletín de aludes de meteo.ad sólo enlazado);
-  Cerler y Astún-Candanchú, sólo previsión y página (`tiene: []`). La nieve
+  Cerler, sólo previsión y página (`tiene: []`). La nieve
   de Cerler sale del parte de Aramón (`pipeline.parte_aramon --estacion
-  cerler`). overpass-api.de tiene vetado este equipo: las descargas van por
+  cerler`). **Astún-Candanchú, completa desde el 2026-12-14** (lo pidió
+  Javier): nieve por zona, Modelos, plan del día (tres entradas; el plan no
+  cambia de estación porque ningún remonte las une: la telecabina de OSM
+  está sólo proyectada y queda fuera), webcams de las dos enlazadas y
+  Travesía y Planifica del Valle del Aragón (`COTA_TRAVESIA=aragon`).
+- **Toda estación nueva entra completa** (Javier, 2026-12-14: «que sea
+  siempre la versión completa al máximo detalle»; «el que más completo está
+  es BAQUEIRA»): se sigue `docs/NUEVA_ESTACION.md` entera. Lo que no se pueda
+  (permiso, sensor) se enlaza, se registra como pendiente y se dice. overpass-api.de tiene vetado este equipo: las descargas van por
   espejos (`travesia_refugios.OVERPASS`, que usa también `osm_estacion`).
 - **Baqueira 2026-27**: los cambios de pistas y el Mirador nuevo van en
   `datos_internos/baqueira_2026_27.json`, encima de OSM
@@ -602,7 +611,9 @@ meteorológico), `docs/PARTE.md` (el parte de Baqueira, preparado y sin conectar
   de noviembre al 5 y al 19 de diciembre de 2026). Un parte del día con
   pistas abiertas manda sobre ellas. Fechas del 2026-12-14: Baqueira 19 dic –
   4 abr (baqueira.es da 403: la fecha, de Nevasport); Sierra Nevada sin fecha
-  para esquiar (cierre 25 abr); Grandvalira 4 dic – 4 abr (grandvalira.com).
+  para esquiar (cierre 25 abr); Grandvalira 4 dic – 4 abr (grandvalira.com);
+  Astún-Candanchú abrió el 4 dic y cerró el 11 a la espera de nieve, sin
+  fecha de reapertura ni de cierre (`pausa`, astuncandanchu.com).
   Grandvalira abrió por sectores: sin parte, el plan supone abierto todo.
 - **Formigal: la nieve acumulada sale del parte de la estación** (2026-11-28,
   `docs/PARTE.md` → «Formigal-Panticosa»): sin sensor abierto, decir «sin

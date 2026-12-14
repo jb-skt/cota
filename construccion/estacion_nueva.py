@@ -23,8 +23,11 @@ estación en vez de un fichero por estación. Sierra Nevada no se toca.
 Salidas (no se publican): datos_internos/<estación>/{puntos,bosque,
 edificios}.json y {pistas,remontes,lugares}.geojson
 
-Astún y Candanchú van juntas: la telecabina Astún-Candanchú (OSM
-way/1387991144) las une y el panorama las enseña a las dos.
+Astún y Candanchú van juntas (comparten forfait y un autobús lanzadera
+gratuito las une), pero ningún remonte las une: la telecabina Astún-Candanchú
+de OSM (way/1387991144) está sólo proyectada (`proposed=yes`) y se queda
+fuera. Los remontes proyectados o en obras de OSM nunca entran: el script se
+para si encuentra uno que no esté en `fuera`.
 
 Cerler y Astún-Candanchú no publican sus sectores en un parte que COTA haya
 leído: sus sectores son de COTA y llevan el nombre de un paraje o un remonte
@@ -241,7 +244,6 @@ ESTACIONES = {
             198747243: "tobazo",      # Reina Sofía
             198747240: "tobazo",      # Tobazo
             1219503566: "tobazo",     # Cinta 3
-            1387991144: "tobazo",     # Telecabina Astún-Candanchú (enlace, sin cota)
             # Astún, La Raca y la base
             231104139: "raca",        # Manantiales
             198741405: "raca",        # Pastores
@@ -262,10 +264,10 @@ ESTACIONES = {
             259144825: "sarrios",     # Sarrios II
             198741701: "sarrios",     # Canal Roya
         },
-        # Une las dos estaciones: su base es Candanchú y su llegada, Astún.
-        "sin_cota": {1387991144},
-        "fuera": {},
-        "lugares": (),
+        # Sólo proyectada (OSM proposed=yes, 2026-12-14): ni se dibuja ni la
+        # usa el plan del día.
+        "fuera": {1387991144: "Telecabina Astún-Candanchú (proyectada, OSM proposed=yes)"},
+        "lugares": ("Tuca Blanca", "La Zapatilla", "Pico d'Astún", "Somport"),
     },
 }
 
@@ -346,6 +348,9 @@ def remontes_y_puntos(est: Estacion, dem: Dem, prueba: dict) -> list[dict]:
         vistos.add(el["id"])
         if el["id"] in fuera:
             continue
+        if t.get("proposed") or t.get("construction") or "proposed:aerialway" in t:
+            raise SystemExit(f"remonte proyectado o en obras: way/{el['id']} {t.get('name')}; "
+                             "ponlo en «fuera» con el motivo")
         sector = sector_de.get(el["id"])
         if sector is None:
             raise SystemExit(f"remonte sin sector: way/{el['id']} {t.get('name')} {t.get('aerialway')}")

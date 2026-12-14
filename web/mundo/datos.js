@@ -187,10 +187,16 @@ export const ESTACIONES = {
       },
     },
   },
-  // Astún y Candanchú, una estación desde la telecabina que las une.
+  // Astún y Candanchú, una estación en COTA (forfait común y autobús
+  // lanzadera; ningún remonte las une). Completa desde el 2026-12-14.
   'astun-candanchu': {
-    nombre: 'Astún-Candanchú', datos: '../datos/astun-candanchu/', tiene: [],
+    nombre: 'Astún-Candanchú', datos: '../datos/astun-candanchu/',
+    tiene: ['nieve', 'plan', 'modelos', 'webcams', 'travesia'],
     pais: 'es', zonaGeo: 'pirineo-aragones', cotas: [1516, 2274],
+    travesia: {
+      nombre: 'Valle del Aragón', datos: 'datos/astun-candanchu/travesia/', cima: 'Tuca Blanca', boletin: 'aemet',
+      ejemplos: 'Collarada, Aspe, Lizara, Canfranc',
+    },
     zonas: {
       'astun-candanchu': {
         nombre: 'Astún-Candanchú', datos: '../datos/astun-candanchu/', lat: 42.792, lon: -0.520,

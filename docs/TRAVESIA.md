@@ -229,3 +229,39 @@ entradas, a `datos_internos/andorra/`.
   (https://www.meteo.ad/es/estadonieve/general). COTA no lo lee: cada cima y
   cada ruta lo enlazan y dicen que sin leerlo no hay grado. Sin capa de
   zonas de aludes (la del ICGC no cubre Andorra).
+
+## Valle del Aragón (Astún-Candanchú, 2026-12-14)
+
+Lo pidió Javier: «haz el completo de webcams, plan del día y travesía para
+astun candanchu». Mismas páginas y mismos scripts, con
+`COTA_TRAVESIA=aragon` (`construccion/travesia_zona.py`). Con Astún-Candanchú
+elegida, o con `?estacion=astun-candanchu`, se carga el Valle del Aragón; se
+abre en la Tuca Blanca, encima de Candanchú.
+
+```bash
+export COTA_TRAVESIA=aragon
+.venv/bin/python -m construccion.travesia_zona       # MDT05 42,64–42,84 N / 0,70–0,42 O
+.venv/bin/python -m construccion.travesia_osm
+.venv/bin/python -m construccion.travesia_c2c
+.venv/bin/python -m construccion.travesia            # ~2 min
+.venv/bin/python -m construccion.travesia_teselas
+.venv/bin/python -m construccion.travesia_refugios
+.venv/bin/python -m construccion.travesia_grafo
+```
+
+Todo va a `web/datos/astun-candanchu/travesia/` (8,9 MB, 6,9 de teselas);
+las entradas, a `datos_internos/aragon/`.
+
+- **La zona**: del valle de Aísa y el Bisaurín (oeste) a la Canal Roya
+  (este, donde empieza la zona de Tena, que se solapa un poco); de Villanúa
+  y Collarada (sur) al Somport. Francia, al norte, queda «sin dato».
+- **Lo que hay** (2026-12-14): 25 cimas con itinerario conocido (Collarada,
+  Bisaurín, Aspe, Anayet, Tuca Blanca, A Raca…), 92 itinerarios en el mapa
+  (80 de OSM y 12 de camptocamp con trazado dentro del relieve, de 78
+  reseñas), 38 refugios de OSM (9 guardados, 24 libres, 5 cabañas), y para
+  Planifica 76 nudos, 12 tramos con trazado y 10 salidas.
+- **Planifica, corto**: de las 10 salidas, la página ofrece las que tienen
+  algún tramo trazado (Bois du Sansanet y la pista de Collarada, el
+  2026-12-14). Desde Astún y Candanchú camptocamp no trae ningún tramo con
+  trazado: Travesía las enseña como punto de partida, Planifica todavía no.
+- **Boletín de aludes**: AEMET, Pirineo aragonés, enlazado como en Tena.

@@ -22,6 +22,8 @@ DATOS = Path(__file__).resolve().parent.parent / "web" / "datos"
 MIN_HORAS = 36          # la web enseña hoy y mañana como mínimo
 MIN_MIEMBROS = 2        # un consenso de un solo modelo no es un consenso
 PILOTO = "baqueira-beret"
+# Las que publican también modelos.json y nieve_zonas.json (actualiza.sh).
+COMPLETAS = (PILOTO, "sierra-nevada", "grandvalira", "astun-candanchu")
 
 
 def ruta_de(estacion: str = PILOTO) -> Path:
@@ -95,8 +97,8 @@ def fallos(ahora: datetime | None = None, estacion: str = PILOTO) -> list[str]:
         if edad > timedelta(hours=36):
             mal.append(f"pasada de {modelo} de hace {edad}")
 
-    # Modelos y nieve por zona: los tienen Baqueira, Sierra Nevada y Grandvalira.
-    for f in (("modelos.json", "nieve_zonas.json") if estacion in (PILOTO, "sierra-nevada", "grandvalira") else ()):
+    # Modelos y nieve por zona: los de las estaciones completas.
+    for f in (("modelos.json", "nieve_zonas.json") if estacion in COMPLETAS else ()):
         try:
             json.loads((ruta_de(estacion).parent / f).read_text())
         except (OSError, ValueError) as e:
