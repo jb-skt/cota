@@ -804,11 +804,7 @@ async function inicia() {
     }
   };
   ajustaModo();
-  ui.ponDominios($('resumenes'), app.pano);   // el primer pintado fue antes de fijar el modo
-  addEventListener('resize', () => {
-    ajustaModo();
-    ui.ponDominios($('resumenes'), app.pano);
-  }, { passive: true });
+  addEventListener('resize', ajustaModo, { passive: true });
 
   // No gastar batería pintando una pestaña que nadie ve.
   document.addEventListener('visibilitychange', () => {

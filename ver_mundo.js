@@ -595,8 +595,8 @@ async function estado(pagina) {
         .filter(t => /Plan|Modelos/.test(t)),
       travesia: [...document.querySelectorAll('.mu-nav a')].find(a => !a.hidden && /Travesía/.test(a.textContent))?.getAttribute('href') || '',
       sub: document.getElementById('subtitulo')?.textContent || '',
-      dominios: document.querySelectorAll('.mu-dominios:not([hidden]) .mu-dominio').length
-        - document.querySelectorAll('.mu-res__palito').length * 100,
+      picos: [...document.querySelectorAll('.mu-res__caja')].filter(c => getComputedStyle(c, '::after').clipPath.startsWith('polygon')).length,
+      sobra: document.querySelectorAll('.mu-dominio, .mu-res__palito').length,
     }));
     const nombreZ = 'Formigal';
     if (v.nombre === nombreZ) ok(`${nombreZ}: título`);
@@ -611,8 +611,8 @@ async function estado(pagina) {
     if (v.travesia.includes('estacion=formigal-panticosa')) ok(`${nombreZ}: Travesía en el menú, la del Valle de Tena`);
     else mal(`${nombreZ}: Travesía en el menú «${v.travesia}»`);
     // Desde el 2026-11-15 la portada no explica el método (está en Modelos).
-    if (v.dominios === sectores.length) ok(`${nombreZ}: una línea de tramo por sector, sin palitos`);
-    else mal(`${nombreZ}: ${v.dominios} líneas de tramo para ${sectores.length} sectores`);
+    if (v.picos === sectores.length && !v.sobra) ok(`${nombreZ}: un pico bajo cada caja, sin líneas ni palitos`);
+    else mal(`${nombreZ}: ${v.picos} picos para ${sectores.length} sectores (${v.sobra} líneas o palitos)`);
     if (!v.sub.trim()) ok(`${nombreZ}: sin subtítulo de método en la portada`);
     else mal(`${nombreZ}: subtítulo «${v.sub.slice(0, 90)}»`);
   };

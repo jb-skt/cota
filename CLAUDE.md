@@ -89,12 +89,19 @@ meteorológico), `docs/PARTE.md` (el parte de Baqueira, preparado y sin conectar
   929, la mayor que tiene; el `<head>` la precarga en la primera visita), el
   lema de la marca y cuatro cifras (estaciones y países contados de
   `ESTACIONES`; 3 cotas, 14 días, 3 modelos) en lugar de los tres puntos. Para
-  cambiar de estación, la foto en franja y sin lema.
-- **Tramo de cada sector sobre la montaña** (2026-12-14, lo pidió Javier con
-  un boceto): fuera el palito gris que bajaba de cada caja a su cota alta; una
-  línea horizontal a la altura de la caja, de `bx0` a `bx1` del panorama, con
-  un punto en cada extremo (`ui.js → pintaResumenes, ponDominios`; en azul
-  señal el sector elegido).
+  cambiar de estación, la foto en franja y sin lema. Tercera vuelta: en
+  lugar de las cifras, cuatro secciones con capturas reales
+  (`web/imagenes/cota/*.webp`: por cota, 14 días, plan del día, travesía) y
+  una bajada animada (skill animate): parallax de la foto, barra de avance y
+  captura que flota con scroll-driven animations (sólo si el navegador las
+  tiene), y al llegar a cada sección número con máscara, texto escalonado y
+  captura que se abre con `clip-path`. Con movimiento reducido, sólo fundidos.
+- **Pico bajo cada caja de sector** (2026-12-14): fuera el palito gris que
+  bajaba de cada caja a su cota alta. Javier probó primero una línea
+  horizontal por tramo de sector (bx0–bx1) y no le gustó; de tres maquetas
+  (pico, regla en la base, haz de luz) eligió el pico: un triángulo bajo la
+  caja, del mismo blanco, que apunta a su sector como un marcador de mapa
+  (`mundo.css → .mu-res__caja::after`; en azul señal el sector elegido).
 - **Menú de seis entradas** (2026-11-30, lo pidió Javier: reducir los títulos
   de arriba para la usabilidad). Hoy, Previsión, Plan, Webcams, Travesía y
   Modelos. Fuera «Estación» (hacía lo mismo que el logo); «El día» pasa a

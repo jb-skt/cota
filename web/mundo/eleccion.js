@@ -88,15 +88,15 @@ function funciones() {
   return f.map((x, k) => `
     <article class="mu-el__func" style="--k:${k}">
       <div class="mu-el__texto">
-        <span class="mu-el__num" aria-hidden="true">${String(k + 1).padStart(2, '0')}</span>
+        <span class="mu-el__num" aria-hidden="true"><span>${String(k + 1).padStart(2, '0')}</span></span>
         <span class="mu-el__etq">${x.etq}</span>
         <h3>${x.t}</h3>
         <p>${x.p}</p>
         ${x.nota ? `<p class="mu-el__donde">${x.nota}</p>` : ''}
       </div>
-      <figure class="mu-el__pantalla">
+      <figure class="mu-el__pantalla"><div class="mu-el__marco">
         <img src="${CAPTURA(x.img)}" width="1440" height="${x.alto}" alt="${x.alt}" loading="lazy" decoding="async">
-      </figure>
+      </div></figure>
     </article>`).join('');
 }
 
@@ -128,6 +128,7 @@ function crea() {
   dlg.className = 'mu-eleccion';
   dlg.setAttribute('aria-labelledby', 'elTitulo');
   dlg.innerHTML = `
+    <div class="mu-el__progreso" aria-hidden="true"></div>
     <div class="mu-el__portada">
       <img class="mu-el__foto" src="${FOTO}" alt="" decoding="async" fetchpriority="high">
       <div class="mu-el__cab">
@@ -148,6 +149,7 @@ function crea() {
           <button class="mu-el__ver" type="button" data-baja="#elQue">Qué hay en COTA</button>
         </div>
       </div>
+      <span class="mu-el__desliza" aria-hidden="true"></span>
     </div>
     <section class="mu-el__que" id="elQue" aria-label="Qué hay en COTA" data-que></section>
     <div class="mu-el__in" id="elLista">
@@ -314,11 +316,12 @@ export function abreEleccion({ primera = false } = {}) {
   }
 }
 
-/** Cada funcionalidad entra al llegar a ella (dentro del diálogo, que es
- *  el que hace scroll). Sin IntersectionObserver o con movimiento reducido,
- *  se ven todas desde el principio. */
+/** Cada funcionalidad, y luego la lista, entra al llegar a ella (dentro del
+ *  diálogo, que es el que hace scroll), una sola vez. Sin
+ *  IntersectionObserver o con movimiento reducido, se ve todo desde el
+ *  principio. */
 function aparece(cont) {
-  const els = cont.querySelectorAll('.mu-el__func');
+  const els = [...cont.querySelectorAll('.mu-el__func'), dlg.querySelector('#elLista')];
   if (!('IntersectionObserver' in window) || matchMedia('(prefers-reduced-motion: reduce)').matches) {
     els.forEach(e => e.classList.add('is-vista')); return;
   }

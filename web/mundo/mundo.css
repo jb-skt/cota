@@ -52,6 +52,7 @@
      para entrar y responder; nunca ease-in). Sólo transform y opacity, que
      no maquetan ni repintan. */
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);   /* lo que se mueve o se abre en pantalla */
   --dur-pulsa: 140ms;       /* respuesta al pulsar */
   --dur-corta: 180ms;       /* hover, color, flechas de desplegar, salida del panel */
   --dur-panel: 240ms;       /* entrada del panel de sector */
@@ -277,24 +278,15 @@ main:focus { outline: none; }
    operativo, es la selección; además el panel lo nombra). */
 .mu-res[data-sel="si"] .mu-res__caja { border-color: var(--senal); box-shadow: 0 0 0 1px var(--senal); }
 .mu-res[data-sel="si"] .mu-res__nom { color: var(--marino); }
-/* El tramo de montaña de cada sector (ui.js → pintaResumenes): una línea a
-   la altura de la caja, de un límite al otro, con un punto en cada extremo.
-   Pasa por detrás de la caja; entre dos sectores queda un hueco. */
-.mu-dominios { position: absolute; left: 0; right: 0; height: 0; pointer-events: none; }
-.mu-dominio {
-  position: absolute; top: 0; height: 1.5px; margin-top: -.75px;
-  background: rgba(255,255,255,.55); background-clip: content-box;
-  padding: 0 7px; box-sizing: border-box;
-  transition: background-color var(--dur-corta) var(--ease-out);
+/* El pico bajo la caja, que apunta a su sector como un marcador de mapa
+   (lo eligió Javier el 2026-12-14). Mismo blanco que la caja; en señal la
+   del sector elegido. */
+.mu-res__caja::after {
+  content: ""; position: absolute; left: 50%; bottom: -9px; width: 16px; height: 9px;
+  transform: translateX(-50%); background: #FFFFFFdd; clip-path: polygon(0 0, 100% 0, 50% 100%);
+  pointer-events: none;
 }
-.mu-dominio::before, .mu-dominio::after {
-  content: ''; position: absolute; top: -2.25px; width: 6px; height: 6px; border-radius: 50%;
-  background: #fff; box-shadow: 0 0 0 2px rgba(16,36,58,.35);
-}
-.mu-dominio::before { left: 4px; }
-.mu-dominio::after { right: 4px; }
-.mu-dominio[data-sel="si"] { background-color: var(--senal); }
-.mu-dominio[data-sel="si"]::before, .mu-dominio[data-sel="si"]::after { background: var(--senal); }
+.mu-res[data-sel="si"] .mu-res__caja::after { background: var(--senal); }
 .mu-natur--sim { background: #FFF0D6; color: #A06715; }   /* píldora «Simulado» del libro */
 
 .mu-notas {
@@ -455,19 +447,72 @@ html:has(dialog.mu-eleccion[open]) { overflow: hidden; }
 .mu-el__texto h3 { font-family: var(--fuente-titulo); font-weight: 300; font-size: clamp(30px, 1.8vw + 18px, 46px); line-height: 1.06; letter-spacing: -.01em; margin: 10px 0 18px; text-wrap: balance; }
 .mu-el__texto p { font-size: 17px; line-height: 1.6; color: var(--hielo); margin: 0; max-width: 520px; }
 .mu-el__texto .mu-el__donde { margin-top: 16px; font-size: 14px; line-height: 1.5; color: var(--niebla); padding-left: 14px; border-left: 2px solid var(--senal); }
-.mu-el__pantalla {
-  margin: 0; border-radius: 14px; overflow: hidden; background: var(--hielo);
-  border: 1px solid rgba(255,255,255,.16);
-  box-shadow: 0 50px 90px -40px rgba(0,0,0,.75), 0 18px 40px -24px rgba(0,0,0,.5);
+.mu-el__pantalla { margin: 0; }
+/* La bajada (2026-12-14, «más dinámico, que se deslice»). Página de primera
+   visita y para explicar COTA: aquí sí cabe el movimiento. Al llegar a cada
+   funcionalidad (eleccion.js → aparece, una sola vez): el número sube tras
+   una máscara, el texto entra escalonado y la captura se abre desde el
+   centro mientras la imagen se asienta. */
+.mu-el__num { overflow: hidden; padding-bottom: .04em; }
+.mu-el__num > span { display: block; transform: translateY(105%); transition: transform 900ms var(--ease-out); }
+.mu-el__texto > :not(.mu-el__num) { opacity: 0; transform: translateY(16px); transition: opacity 700ms var(--ease-out), transform 800ms var(--ease-out); }
+.mu-el__texto > :nth-child(2) { transition-delay: 120ms; }
+.mu-el__texto > :nth-child(3) { transition-delay: 180ms; }
+.mu-el__texto > :nth-child(4) { transition-delay: 240ms; }
+.mu-el__texto > :nth-child(5) { transition-delay: 300ms; }
+.mu-el__pantalla { filter: drop-shadow(0 34px 40px rgba(0,0,0,.45)); }
+.mu-el__marco {
+  border-radius: 14px; overflow: hidden; background: var(--hielo); border: 1px solid rgba(255,255,255,.16);
+  opacity: 0; clip-path: inset(14% 8% 14% 8% round 14px);
+  transition: clip-path 1000ms var(--ease-in-out), opacity 400ms var(--ease-out);
+  transition-delay: 100ms;
 }
-.mu-el__pantalla img { display: block; width: 100%; height: auto; }
-.mu-el__func .mu-el__texto, .mu-el__func .mu-el__pantalla { opacity: 0; transform: translateY(28px); transition: opacity .8s var(--ease-out), transform .9s var(--ease-out); }
-.mu-el__func .mu-el__pantalla { transition-delay: .12s; }
-.mu-el__func.is-vista .mu-el__texto, .mu-el__func.is-vista .mu-el__pantalla { opacity: 1; transform: none; }
+.mu-el__marco img { display: block; width: 100%; height: auto; transform: scale(1.12); transition: transform 1400ms var(--ease-out); transition-delay: 100ms; }
+.is-vista .mu-el__num > span, .is-vista .mu-el__texto > :not(.mu-el__num), .is-vista .mu-el__marco img { transform: none; opacity: 1; }
+.is-vista .mu-el__marco { opacity: 1; clip-path: inset(0 0 0 0 round 14px); }
+/* La lista: en la primera visita sus tarjetas esperan a que se llegue a ella. */
+.mu-eleccion.is-primera .mu-el__in:not(.is-vista) .mu-el-est { animation-play-state: paused; }
+.mu-eleccion.is-primera .mu-el-est { animation-duration: 600ms; animation-delay: calc(120ms + var(--i, 0) * 60ms); }
+
+/* Ligado al scroll, sin JS y sólo donde el navegador lo sabe hacer
+   (scroll-driven animations): la foto baja más despacio que la página, el
+   lema se va al subir, cada captura flota un poco a su paso y una barra
+   en azul señal dice cuánto queda. */
+.mu-el__progreso { display: none; }
+@supports (animation-timeline: scroll()) {
+  .mu-eleccion { scroll-timeline: --eleccion block; }
+  .mu-eleccion.is-primera .mu-el__progreso {
+    display: block; position: fixed; z-index: 3; top: 0; left: 0; right: 0; height: 2px;
+    background: var(--senal); transform-origin: 0 50%;
+    animation: mu-el-progreso linear both; animation-timeline: --eleccion;
+  }
+  @keyframes mu-el-progreso { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+  .mu-eleccion.is-primera .mu-el__foto {
+    animation: mu-el-foto 2.4s var(--ease-out) both, mu-el-paralaje linear both;
+    animation-timeline: auto, --eleccion; animation-range: normal, 0 100vh;
+  }
+  @keyframes mu-el-paralaje { to { translate: 0 28%; } }
+  .mu-eleccion.is-primera .mu-el__lema {
+    animation: mu-el-sevalema linear both; animation-timeline: --eleccion; animation-range: 0 75vh;
+  }
+  @keyframes mu-el-sevalema { to { translate: 0 -12vh; opacity: 0; } }
+  .mu-el__pantalla { animation: mu-el-flota linear both; animation-timeline: view(); animation-range: cover; }
+  @keyframes mu-el-flota { from { translate: 0 48px; } to { translate: 0 -48px; } }
+}
+/* Una pista de que hay más abajo: un punto que baja por una línea. */
+.mu-el__desliza {
+  position: absolute; left: 50%; bottom: 22px; width: 1px; height: 44px; margin-left: -.5px;
+  background: rgba(255,255,255,.28); overflow: hidden;
+}
+.mu-el__desliza::after {
+  content: ""; position: absolute; left: -1.5px; top: 0; width: 4px; height: 12px; border-radius: 2px;
+  background: #fff; animation: mu-el-desliza 1.8s var(--ease-in-out) infinite;
+}
+@keyframes mu-el-desliza { from { transform: translateY(-14px); } to { transform: translateY(46px); } }
+.mu-eleccion:not(.is-primera) .mu-el__desliza { display: none; }
 @media (max-width: 860px) {
   .mu-el__func { grid-template-columns: minmax(0, 1fr); gap: 24px; }
   .mu-el__func:nth-child(even) .mu-el__texto { order: 0; }
-  .mu-el__pantalla { border-radius: 10px; }
   .mu-el__num { margin-bottom: 10px; }
 }
 @media (max-width: 760px) {
@@ -586,7 +631,10 @@ html:has(dialog.mu-eleccion[open]) { overflow: hidden; }
 .mu-el__pie { margin: 48px 0 0; padding-top: 20px; border-top: 1px solid rgba(255,255,255,.1); font-size: 13px; line-height: 1.5; color: var(--niebla); max-width: 720px; }
 @media (prefers-reduced-motion: reduce) {
   .mu-el__fondo g, .mu-el-est, .mu-el__foto, .mu-el__lema *, .mu-el__lema h1 span { animation: none; }
-  .mu-el__func .mu-el__texto, .mu-el__func .mu-el__pantalla { opacity: 1; transform: none; transition: none; }
+  .mu-el__num > span, .mu-el__texto > *, .mu-el__marco img { transform: none; transition: opacity 300ms ease; }
+  .mu-el__marco { clip-path: none; transition: opacity 300ms ease; }
+  .mu-el__pantalla, .mu-eleccion.is-primera .mu-el__lema, .mu-el__desliza::after { animation: none; }
+  .mu-eleccion.is-primera .mu-el__progreso { display: none; }
 }
 
 /* Aviso tras elegir estación */
