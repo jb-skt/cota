@@ -419,7 +419,7 @@ html:has(dialog.mu-eleccion[open]) { overflow: hidden; }
 .mu-el__lema h1 span { display: block; animation: mu-el-sube .9s var(--ease-out) both; }
 /* La segunda línea en azul señal, como «ahora» en la portada de cada estación. */
 .mu-el__lema h1 span + span { color: var(--senal); font-weight: 400; animation-delay: .12s; }
-.mu-el__lema p { font-size: clamp(17px, .5vw + 14px, 20px); line-height: 1.5; color: #E4EDF3; margin: 0 0 30px; max-width: 560px; animation: mu-el-sube .9s .24s var(--ease-out) both; }
+.mu-el__lema p { font-size: clamp(17px, .5vw + 14px, 20px); line-height: 1.5; color: var(--hielo); margin: 0 0 30px; max-width: 560px; animation: mu-el-sube .9s .24s var(--ease-out) both; }
 .mu-el__lema .mu-el__etq { animation: mu-el-sube .9s var(--ease-out) both; }
 @keyframes mu-el-sube { from { opacity: 0; transform: translateY(18px); } }
 .mu-el__cta {
@@ -433,15 +433,43 @@ html:has(dialog.mu-eleccion[open]) { overflow: hidden; }
 .mu-el__cta:active { transform: scale(.97); }
 .mu-el__cta:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
 @media (hover: hover) and (pointer: fine) { .mu-el__cta:hover svg { transform: translateY(3px); } }
-/* Las cifras: métrica XL del libro, en fila sobre el pie de la foto. */
-.mu-el__cifras {
-  list-style: none; margin: 0 auto; padding: 0 0 clamp(28px, 5vh, 56px); max-width: 1240px; width: 100%;
-  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: clamp(16px, 2.6vw, 40px);
+.mu-el__acciones { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 14px; animation: mu-el-sube .9s .36s var(--ease-out) both; }
+.mu-el__acciones .mu-el__cta { animation: none; }
+.mu-el__ver {
+  min-height: 52px; padding: 0 22px; border: 1px solid rgba(255,255,255,.42); border-radius: 999px;
+  background: rgba(16,36,58,.28); color: #fff; font: inherit; font-size: 16px; font-weight: 500; cursor: pointer;
+  -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);
+  transition: background var(--dur-corta) var(--ease-out), transform var(--dur-pulsa) var(--ease-out);
 }
-.mu-el__cifras:empty { display: none; }
-.mu-el__cifras li { padding-top: 14px; border-top: 1px solid rgba(255,255,255,.28); animation: mu-el-sube .8s var(--ease-out) both; animation-delay: calc(.5s + var(--k, 0) * 80ms); }
-.mu-el__cifras b { display: block; font-family: var(--fuente-titulo); font-weight: 300; font-size: clamp(44px, 3.4vw + 16px, 72px); line-height: 1; letter-spacing: -.02em; }
-.mu-el__cifras span { display: block; margin-top: 6px; font-size: 14px; line-height: 1.4; color: var(--niebla); max-width: 230px; }
+.mu-el__ver:active { transform: scale(.97); }
+.mu-el__ver:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+@media (hover: hover) and (pointer: fine) { .mu-el__ver:hover { background: rgba(255,255,255,.12); } }
+
+/* Qué hay en COTA: cada funcionalidad con su pantalla de verdad, en zigzag. */
+.mu-el__que { max-width: 1240px; margin: 0 auto; padding: clamp(56px, 9vh, 112px) var(--gutter) clamp(24px, 4vh, 48px); display: grid; gap: clamp(72px, 12vh, 140px); }
+.mu-el__que:empty { display: none; }
+.mu-el__func { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: clamp(28px, 5vw, 80px); align-items: center; }
+.mu-el__func:nth-child(even) .mu-el__texto { order: 2; }
+.mu-el__texto { position: relative; }
+.mu-el__num { display: block; font-family: var(--fuente-titulo); font-weight: 300; font-size: clamp(56px, 3vw + 30px, 88px); line-height: .9; letter-spacing: -.02em; color: var(--senal); margin-bottom: 18px; }
+.mu-el__texto h3 { font-family: var(--fuente-titulo); font-weight: 300; font-size: clamp(30px, 1.8vw + 18px, 46px); line-height: 1.06; letter-spacing: -.01em; margin: 10px 0 18px; text-wrap: balance; }
+.mu-el__texto p { font-size: 17px; line-height: 1.6; color: var(--hielo); margin: 0; max-width: 520px; }
+.mu-el__texto .mu-el__donde { margin-top: 16px; font-size: 14px; line-height: 1.5; color: var(--niebla); padding-left: 14px; border-left: 2px solid var(--senal); }
+.mu-el__pantalla {
+  margin: 0; border-radius: 14px; overflow: hidden; background: var(--hielo);
+  border: 1px solid rgba(255,255,255,.16);
+  box-shadow: 0 50px 90px -40px rgba(0,0,0,.75), 0 18px 40px -24px rgba(0,0,0,.5);
+}
+.mu-el__pantalla img { display: block; width: 100%; height: auto; }
+.mu-el__func .mu-el__texto, .mu-el__func .mu-el__pantalla { opacity: 0; transform: translateY(28px); transition: opacity .8s var(--ease-out), transform .9s var(--ease-out); }
+.mu-el__func .mu-el__pantalla { transition-delay: .12s; }
+.mu-el__func.is-vista .mu-el__texto, .mu-el__func.is-vista .mu-el__pantalla { opacity: 1; transform: none; }
+@media (max-width: 860px) {
+  .mu-el__func { grid-template-columns: minmax(0, 1fr); gap: 24px; }
+  .mu-el__func:nth-child(even) .mu-el__texto { order: 0; }
+  .mu-el__pantalla { border-radius: 10px; }
+  .mu-el__num { margin-bottom: 10px; }
+}
 @media (max-width: 760px) {
   .mu-el__portada { min-height: 100svh; }
   .mu-el__foto { object-position: 72% 50%; }
@@ -451,8 +479,6 @@ html:has(dialog.mu-eleccion[open]) { overflow: hidden; }
       linear-gradient(0deg, var(--marino) 0%, rgba(16,36,58,.9) 38%, rgba(16,36,58,.25) 70%, rgba(16,36,58,.1) 100%);
   }
   .mu-el__lema { align-self: end; padding-bottom: 28px; }
-  .mu-el__cifras { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px 16px; }
-  .mu-el__cifras span { font-size: 13px; }
 }
 /* Para cambiar de estación: la foto en franja, sin lema ni cifras. */
 .mu-eleccion:not(.is-primera) .mu-el__portada { min-height: 0; height: clamp(140px, 22vh, 220px); }
@@ -559,7 +585,8 @@ html:has(dialog.mu-eleccion[open]) { overflow: hidden; }
 .mu-el__vacio { margin: 40px 0; font-size: 17px; color: var(--niebla); }
 .mu-el__pie { margin: 48px 0 0; padding-top: 20px; border-top: 1px solid rgba(255,255,255,.1); font-size: 13px; line-height: 1.5; color: var(--niebla); max-width: 720px; }
 @media (prefers-reduced-motion: reduce) {
-  .mu-el__fondo g, .mu-el-est, .mu-el__foto, .mu-el__lema *, .mu-el__cifras li, .mu-el__lema h1 span { animation: none; }
+  .mu-el__fondo g, .mu-el-est, .mu-el__foto, .mu-el__lema *, .mu-el__lema h1 span { animation: none; }
+  .mu-el__func .mu-el__texto, .mu-el__func .mu-el__pantalla { opacity: 1; transform: none; transition: none; }
 }
 
 /* Aviso tras elegir estación */

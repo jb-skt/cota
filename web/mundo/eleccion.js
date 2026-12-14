@@ -57,22 +57,48 @@ function perfil(cotas) {
 
 const lista = n => n.length < 2 ? n.join('') : `${n.slice(0, -1).join(', ')} y ${n.at(-1)}`;
 
-/** Lo que hay en COTA, en cifras que salen de los datos (las estaciones y
- *  los países se cuentan; 3 cotas, 14 días y 3 modelos son el motor). */
-function cifras() {
-  const paises = Object.keys(PAISES).filter(p => LISTA.some(e => e.pais === p)).map(p => PAISES[p]);
-  const n = LISTA.length;
-  const items = [
-    [n, `${n === 1 ? 'estación' : 'estaciones'} en ${lista(paises)}`],
-    [3, 'cotas por sector: cima, media ladera y base'],
-    [14, 'días de previsión, hora a hora los tres primeros'],
-    [3, 'modelos (GFS, IFS e ICON-EU) en una sola previsión'],
-  ];
-  return items.map(([c, t], k) => `<li style="--k:${k}"><b>${c}</b><span>${t}</span></li>`).join('');
-}
+/** Las estaciones que tienen una sección, para decirlo sin prometerla en las demás. */
+const con = s => lista(LISTA.filter(e => e.tiene.includes(s)).map(e => e.nombre));
 
-/** Las estaciones con plan del día, para decirlo sin prometerlo en las demás. */
-const conPlan = () => lista(LISTA.filter(e => e.tiene.includes('plan')).map(e => e.nombre));
+/** Qué hay en COTA, contado con la pantalla de verdad (capturas del
+ *  2026-12-14, con datos publicados ese día). Lo pidió Javier: «hay cosas
+ *  mejores que contar que los KPIs». */
+const CAPTURA = n => new URL(`../imagenes/cota/${n}.webp?v=1`, import.meta.url).href;
+function funciones() {
+  const f = [
+    { img: 'cotas', alto: 742, etq: 'Por cota',
+      t: 'Cada sector, en la cima, a media ladera y en la base',
+      p: 'Entre la base y la cima de una estación hay más de mil metros, y el tiempo no es el mismo. COTA da la temperatura, el viento, la visibilidad y la nieve de cada sector en tres cotas, con la montaña de la estación delante: si arriba hay niebla y abajo sol, o si hace más frío en la base que en la cima, se ve antes de subir.',
+      alt: 'Portada de Baqueira Beret en COTA: la montaña en relieve y, encima, el tiempo ahora en Beret, Baciver, Baqueira y Bonaigua.' },
+    { img: 'dias', alto: 744, etq: '14 días',
+      t: 'Hoy, el fin de semana y las dos semanas que vienen',
+      p: 'Los tres primeros días, hora a hora; hasta el séptimo, por mañana, tarde y noche; del octavo al decimocuarto, la tendencia. Nieve nueva, cota de nieve, temperatura, sensación, viento y rachas, y los dos próximos fines de semana aparte. Una sola previsión hecha con tres modelos (GFS, IFS e ICON-EU) llevados a la altitud de cada cota.',
+      alt: 'Tabla de previsión a 14 días de Baqueira a 2.037 m, por tramos del día.' },
+    { img: 'plan', alto: 891, etq: 'Plan del día',
+      t: 'Por dónde esquiar mejor hoy, y por qué',
+      p: 'Eliges tu nivel, a qué hora empiezas y desde dónde sales. COTA ordena el día por sectores según cómo estará la nieve, el sol en cada ladera y el viento, y explica el orden: a primera hora, la cara que antes coge sol; a mediodía, donde la nieve aún aguanta. Con los remontes, las pistas y un plan B.',
+      nota: `En ${con('plan')}.`,
+      alt: 'Plan del día de Grandvalira: plan A según nieve y tiempo, con el horario, los kilómetros y por qué ese orden.' },
+    { img: 'travesia', alto: 528, etq: 'Travesía',
+      t: 'Tu ruta sobre el mapa, con el tiempo en cada parada',
+      p: 'Eliges desde dónde sales y por dónde pasas, tramo a tramo, sobre el satélite o el mapa, en 2D o en 3D. Para cada parada, el tiempo a la hora a la que llegas; para cada tramo, la pendiente, el desnivel y la duración. El perfil, los puntos clave y el GPX para llevarlo en el reloj.',
+      nota: 'En el Val d’Aran. Las cimas y sus caras, también en Formigal y Grandvalira. COTA no evalúa el peligro de aludes: cada ruta enlaza el boletín oficial.',
+      alt: 'Planificador de travesía: la ruta de Baños de Tredos al Tuc Gran de Sendrosa sobre el satélite, con el tiempo en cada parada.' },
+  ];
+  return f.map((x, k) => `
+    <article class="mu-el__func" style="--k:${k}">
+      <div class="mu-el__texto">
+        <span class="mu-el__num" aria-hidden="true">${String(k + 1).padStart(2, '0')}</span>
+        <span class="mu-el__etq">${x.etq}</span>
+        <h3>${x.t}</h3>
+        <p>${x.p}</p>
+        ${x.nota ? `<p class="mu-el__donde">${x.nota}</p>` : ''}
+      </div>
+      <figure class="mu-el__pantalla">
+        <img src="${CAPTURA(x.img)}" width="1440" height="${x.alto}" alt="${x.alt}" loading="lazy" decoding="async">
+      </figure>
+    </article>`).join('');
+}
 
 // La foto del libro de marca (cap. «La montaña ocupa el primer plano»), tal
 // cual sale de él: 1.650 × 929, la mayor que tiene. Ruta relativa a este
@@ -115,17 +141,19 @@ function crea() {
         <span class="mu-el__etq">Previsión de montaña para esquiar</span>
         <h1 id="elTitulo"><span>El tiempo cambia.</span> <span>Tu plan también.</span></h1>
         <p>Cada sector de tu estación, en la cima, a media ladera y en la base. Para hoy, para el fin de semana y hasta 14 días.</p>
-        <button class="mu-el__cta" type="button" data-baja>Elige tu estación
-          <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3v9M4.5 8.5 8 12l3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
-        </button>
+        <div class="mu-el__acciones">
+          <button class="mu-el__cta" type="button" data-baja="#elLista">Elige tu estación
+            <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3v9M4.5 8.5 8 12l3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+          <button class="mu-el__ver" type="button" data-baja="#elQue">Qué hay en COTA</button>
+        </div>
       </div>
-      <ul class="mu-el__cifras" data-cifras></ul>
     </div>
+    <section class="mu-el__que" id="elQue" aria-label="Qué hay en COTA" data-que></section>
     <div class="mu-el__in" id="elLista">
       <div class="mu-el__fondo" aria-hidden="true"><svg viewBox="0 0 1400 700" preserveAspectRatio="xMidYMid slice"><g>${curvas()}</g></svg></div>
       <div class="mu-el__intro">
         <h2 id="elTitulo2" data-titulo>Elige tu estación</h2>
-        <p data-texto></p>
       </div>
       <div class="mu-el__filtros" role="search">
         <label class="mu-el__busca">${LUPA}
@@ -160,10 +188,10 @@ function crea() {
   });
   q('[data-cerca]').addEventListener('click', cercania);
   q('[data-cierra]').addEventListener('click', cierra);
-  q('[data-baja]').addEventListener('click', () => {
+  dlg.querySelectorAll('[data-baja]').forEach(b => b.addEventListener('click', () => {
     const quieto = matchMedia('(prefers-reduced-motion: reduce)').matches;
-    q('#elLista').scrollIntoView({ behavior: quieto ? 'auto' : 'smooth', block: 'start' });
-  });
+    q(b.dataset.baja).scrollIntoView({ behavior: quieto ? 'auto' : 'smooth', block: 'start' });
+  }));
   // Esc: la primera vez no cierra (hay que elegir).
   dlg.addEventListener('cancel', ev => { if (estado.primera) ev.preventDefault(); });
 }
@@ -268,10 +296,9 @@ export function abreEleccion({ primera = false } = {}) {
   dlg.setAttribute('aria-labelledby', primera ? 'elTitulo' : 'elTitulo2');
   dlg.querySelector('[data-cierra]').hidden = primera;
   dlg.querySelector('[data-titulo]').textContent = primera ? 'Elige tu estación' : 'Cambiar de estación';
-  dlg.querySelector('[data-texto]').textContent = primera
-    ? `COTA la recordará en este navegador y la próxima vez abrirá directamente en ella. Con plan del día: ${conPlan()}.`
-    : 'La que elijas pasa a ser la que abre COTA en este navegador.';
-  dlg.querySelector('[data-cifras]').innerHTML = primera ? cifras() : '';
+  const que = dlg.querySelector('[data-que]');
+  que.innerHTML = primera ? funciones() : '';
+  if (primera) aparece(que);
   const campo = dlg.querySelector('input');
   campo.value = '';
   pintaPaises(); pinta();
@@ -285,6 +312,20 @@ export function abreEleccion({ primera = false } = {}) {
     titulo.tabIndex = -1;
     titulo.focus({ preventScroll: true });
   }
+}
+
+/** Cada funcionalidad entra al llegar a ella (dentro del diálogo, que es
+ *  el que hace scroll). Sin IntersectionObserver o con movimiento reducido,
+ *  se ven todas desde el principio. */
+function aparece(cont) {
+  const els = cont.querySelectorAll('.mu-el__func');
+  if (!('IntersectionObserver' in window) || matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    els.forEach(e => e.classList.add('is-vista')); return;
+  }
+  const io = new IntersectionObserver(es => es.forEach(e => {
+    if (e.isIntersecting) { e.target.classList.add('is-vista'); io.unobserve(e.target); }
+  }), { root: dlg, threshold: 0.18 });
+  els.forEach(e => io.observe(e));
 }
 
 function cierra() {

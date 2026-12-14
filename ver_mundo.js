@@ -671,7 +671,7 @@ async function estado(pagina) {
   const vp = await pp.evaluate(() => {
     const d = document.querySelector('dialog.mu-eleccion[open]');
     return d && {
-      titulo: d.querySelector('h1')?.textContent, hay: d.querySelectorAll('.mu-el__cifras li').length,
+      titulo: d.querySelector('h1')?.textContent, hay: d.querySelectorAll('.mu-el__func').length,
       foto: d.querySelector('.mu-el__foto')?.naturalWidth || 0,
       cerrar: !d.querySelector('[data-cierra]').hidden,
       zonas: [...d.querySelectorAll('.mu-el__zcab h2')].map(h => h.textContent),
@@ -679,7 +679,7 @@ async function estado(pagina) {
       ancho: document.documentElement.scrollWidth,
     };
   });
-  if (vp && /El tiempo cambia/.test(vp.titulo) && vp.hay === 4 && !vp.cerrar) ok('primera visita: el lema, las cuatro cifras y sin «Cerrar»');
+  if (vp && /El tiempo cambia/.test(vp.titulo) && vp.hay === 4 && !vp.cerrar) ok('primera visita: el lema, las cuatro funcionalidades y sin «Cerrar»');
   else mal(`primera visita: ${JSON.stringify(vp)}`);
   if (vp && vp.zonas[0] === 'Pirineo catalán' && vp.tarjetas >= 6) ok(`primera visita: ${vp.tarjetas} estaciones en ${vp.zonas.join(', ')}`);
   else mal(`primera visita: zonas ${JSON.stringify(vp?.zonas)}`);
