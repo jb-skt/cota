@@ -28,7 +28,7 @@ const miles = n => String(n).replace(/\B(?=(\d{3})+$)/g, '.');
 /** Una entrada por zona de estación (hoy, una por estación). */
 const LISTA = Object.entries(ESTACIONES).flatMap(([id, e]) => Object.entries(e.zonas).map(([zona, z]) => ({
   id, zona, nombre: z.nombre, region: z.region, lat: z.lat, lon: z.lon,
-  pais: e.pais, zonaGeo: e.zonaGeo, cotas: e.cotas, tiene: e.tiene,
+  pais: e.pais, zonaGeo: e.zonaGeo, cotas: e.cotas, tiene: e.tiene, boletin: e.travesia?.boletin,
   sectores: Object.entries(z.sectores || {}),
   claves: [z.nombre, e.nombre, z.region, ZONAS_GEO[e.zonaGeo]?.nombre || '', ...(z.alias || [])].map(normal),
 })));
@@ -68,41 +68,49 @@ const con = s => lista(LISTA.filter(e => e.tiene.includes(s)).map(e => e.nombre)
  *  cosas van cambiando», integrado con un fundido y el texto siempre en el
  *  mismo lado. `toque` es dónde se pulsa, en % de la captura anterior (lo
  *  midió el mismo guion que hizo las capturas). */
-const CAPTURA = n => new URL(`../imagenes/cota/${n}.webp?v=2`, import.meta.url).href;
+const CAPTURA = n => new URL(`../imagenes/cota/${n}.webp?v=3`, import.meta.url).href;
+/** En el teléfono, las mismas pantallas tal como se ven en un teléfono
+ *  (`…-m.webp`, 780 × 1.120, con su propio `toqueM`): las de escritorio a
+ *  390 px no se podían leer. Las hace construccion/capturas_landing.cjs. */
+const ESTRECHA = '(max-width: 860px)';
+// Del remonte más bajo al más alto de cada estación: el menor y el mayor.
+const DESNIVEL = LISTA.map(e => e.cotas[1] - e.cotas[0]).sort((a, b) => a - b);
+// Donde nadie emite boletín de aludes (datos.js → travesia.boletin), se dice.
+const SIN_BOLETIN = LISTA.filter(e => e.boletin === 'ninguno').map(e => e.nombre);
 const FUNCIONES = [
   { id: 'cotas', alto: 1002, etq: 'Por cota',
-    t: 'Cada sector, en la cima, a media ladera y en la base',
-    p: 'Entre la base y la cima de una estación hay más de mil metros, y el tiempo no es el mismo. COTA lo da sector a sector en tres cotas, con la montaña de la estación delante.',
+    t: 'Arriba no hace el mismo tiempo que abajo',
+    p: `Entre el remonte más bajo y el más alto hay de ${miles(DESNIVEL[0])} a ${miles(DESNIVEL.at(-1))} m, según la estación. COTA da el tiempo de cada sector en tres cotas, con la montaña de la estación delante.`,
     pasos: [
       { t: 'Ahora, cada sector sobre su montaña', alt: 'Portada de Baqueira Beret: la montaña en relieve y el tiempo ahora en Beret, Baciver, Baqueira y Bonaigua.' },
-      { t: 'Pulsas «Mañana» y todo pasa a esa hora', toque: [26.1, 88.8], alt: 'La misma portada con el tiempo de mañana a las 20 h.' },
-      { t: 'Pulsas un sector: su cima, su media ladera y su base', toque: [20.2, 21.2], alt: 'Panel del sector Beret con el tiempo a 2.506, 2.199 y 1.838 m.' },
+      { t: 'Pulsas «Mañana» y todo pasa a esa hora', toque: [23.5, 88.1], toqueM: [80.9, 95.7], alt: 'La misma portada con el tiempo de mañana a las 16 h.' },
+      { t: 'Pulsas un sector: su cima, su media ladera y su base', toque: [22.8, 20.5], toqueM: [26.3, 55], alt: 'Panel del sector Beret con el tiempo a 2.506, 2.199 y 1.838 m.' },
     ] },
   { id: 'dias', alto: 928, etq: '14 días',
     t: 'Hoy, el fin de semana y las dos semanas que vienen',
     p: 'Nieve nueva, cota de nieve, temperatura, sensación, viento y rachas. Una sola previsión hecha con tres modelos (GFS, IFS e ICON-EU) llevados a la altitud de cada cota.',
     pasos: [
       { t: 'Siete días por mañana, tarde y noche, y la tendencia hasta el 14', alt: 'Tabla de previsión a 14 días de Beret a 2.199 m, por tramos del día.' },
-      { t: 'Pulsas «Alta»: la misma tabla, en la cima', toque: [45.2, 15], alt: 'La tabla de previsión de Beret a 2.506 m.' },
-      { t: 'Pulsas «Hora a hora»: los tres primeros días, hora a hora', toque: [13.8, 15], alt: 'Previsión hora a hora de los tres primeros días en Beret a 2.506 m.' },
+      { t: 'Pulsas «Alta»: la misma tabla, en la cima', toque: [45.2, 15], toqueM: [12.5, 26.9], alt: 'La tabla de previsión de Beret a 2.506 m.' },
+      { t: 'Pulsas «Hora a hora»: los tres primeros días, hora a hora', toque: [13.8, 15], toqueM: [40.3, 6.1], alt: 'Previsión hora a hora de los tres primeros días en Beret a 2.506 m.' },
     ] },
   { id: 'plan', alto: 928, etq: 'Plan del día', seccion: 'plan',
-    t: 'Por dónde esquiar mejor hoy, y por qué',
+    t: 'Por dónde empezar y cuándo cambiar de sector',
     p: 'COTA ordena el día por sectores según cómo estará la nieve, el sol en cada ladera y el viento, y explica el orden: a primera hora, la cara que antes coge sol; a mediodía, donde la nieve aún aguanta.',
     pasos: [
       { t: 'Eliges tu nivel, tu horario y desde dónde sales', alt: 'Plan del día de Grandvalira para nivel intermedio: plan A según nieve y tiempo.' },
-      { t: 'Pulsas «Avanzado»: rojas y negras, y otro recorrido', toque: [36.3, 17], alt: 'El plan del día para nivel avanzado, con otro recorrido.' },
-      { t: 'Pulsas «Plan B»: más kilómetros y más sectores', toque: [50, 82.1], alt: 'El plan B: más kilómetros y sectores.' },
+      { t: 'Cambias a «Avanzado»: rojas y negras, y otro recorrido', toque: [36.3, 17], toqueM: [81.6, 43.7], alt: 'El plan del día para nivel avanzado, con otro recorrido.' },
+      { t: 'Pulsas «Plan B»: más kilómetros y más sectores', toque: [50, 82.1], toqueM: [50, 86.4], alt: 'El plan B: más kilómetros y sectores.' },
     ] },
   { id: 'travesia', alto: 928, etq: 'Travesía',
     t: 'Tu ruta sobre el mapa, con el tiempo en cada parada',
     p: 'Tramo a tramo, sobre el satélite o el mapa: el tiempo a la hora a la que llegas a cada parada, la pendiente de cada tramo, el perfil y el GPX para llevarlo en el reloj.',
-    seccion: 'travesia', nota: 'COTA no evalúa el peligro de aludes: cada ruta enlaza el boletín oficial.',
+    seccion: 'travesia', nota: `COTA no evalúa el peligro de aludes: cada ruta enlaza el boletín oficial${SIN_BOLETIN.length ? `, salvo en ${lista(SIN_BOLETIN)}, donde no se emite` : ''}.`,
     pasos: [
       { t: 'Eliges desde dónde sales', alt: 'Planificador de travesía: las salidas del Val d’Aran sobre el satélite.' },
       { t: 'Pulsas una salida: los tramos que parten de ella', toque: [17.5, 52.9], alt: 'Desde Baños de Tredos, los tramos posibles y el tiempo al llegar a cada destino.' },
       { t: 'Eliges un tramo: la ruta, con el tiempo en cada parada', alt: 'La ruta de Baños de Tredos al Tuc Gran de Sendrosa, con el tiempo en cada parada y el perfil.' },
-      { t: 'Pulsas «Mapa»: el topográfico del IGN', toque: [42.6, 7.1], alt: 'La misma ruta sobre el mapa topográfico.' },
+      { t: 'Pulsas «Mapa»: el topográfico del IGN', toque: [42.6, 7.1], toqueM: [32.7, 6.6], alt: 'La misma ruta sobre el mapa topográfico.' },
     ] },
 ];
 
@@ -128,8 +136,8 @@ function funciones() {
       </ol>
       ${donde(f) ? `<p class="mu-el__donde">${donde(f)}</p>` : ''}
       <figure class="mu-el__pantalla" id="elV${k}" aria-labelledby="elF${k}"><div class="mu-el__marco">
-        ${f.pasos.map((x, j) => `<img src="${CAPTURA(`${f.id}-${j}`)}" width="1600" height="${f.alto}" alt="${j === 0 ? x.alt : ''}"
-          ${j ? 'aria-hidden="true"' : ''} data-alt="${x.alt}" class="${j === 0 ? 'is-activa' : ''}" loading="lazy" decoding="async">`).join('')}
+        ${f.pasos.map((x, j) => `<picture><source media="${ESTRECHA}" srcset="${CAPTURA(`${f.id}-${j}-m`)}" width="780" height="1120"><img src="${CAPTURA(`${f.id}-${j}`)}" width="1600" height="${f.alto}" alt="${j === 0 ? x.alt : ''}"
+          ${j ? 'aria-hidden="true"' : ''} data-alt="${x.alt}" class="${j === 0 ? 'is-activa' : ''}" loading="lazy" decoding="async"></picture>`).join('')}
         <span class="mu-el__toque" aria-hidden="true"></span>
       </div></figure>
     </article>`).join('');
@@ -164,7 +172,7 @@ function demos(cont) {
       // Reinicia la barra del paso activo.
       void art.offsetWidth; art.classList.add('is-pasando');
       reloj = setTimeout(() => {
-        const j = (k + 1) % imgs.length, t = f.pasos[j].toque;
+        const j = (k + 1) % imgs.length, t = matchMedia(ESTRECHA).matches ? f.pasos[j].toqueM : f.pasos[j].toque;
         if (t) {
           toque.style.left = `${t[0]}%`; toque.style.top = `${t[1]}%`;
           toque.classList.remove('is-toca'); void toque.offsetWidth; toque.classList.add('is-toca');
@@ -180,6 +188,47 @@ function demos(cont) {
     }
     document.addEventListener('visibilitychange', () => { if (document.hidden) para(); else if (visible) sigue(); });
   });
+}
+
+/** Cuánto acierta COTA, con lo medido (datos/acierto.json, que se rehace en
+ *  cada actualización; medicion/acierto.py). La temperatura, frente al mejor
+ *  de los tres modelos por separado, y también el viento, que acierta menos.
+ *  Sin el fichero o con menos días de los que hacen falta para decidir, no
+ *  sale nada. */
+const MODELO = { gfs_0p25: 'GFS', ifs_oper_0p25: 'IFS', icon_eu: 'ICON-EU' };
+async function prueba(caja) {
+  let a;
+  try {
+    const r = await fetch(new URL('../datos/acierto.json', import.meta.url), { cache: 'no-cache' });
+    a = r.ok ? await r.json() : null;
+  } catch { return; }
+  const t = a?.cota?.temperatura, v = a?.cota?.viento, mejor = a?.mejor_modelo_solo;
+  if (!a?.suficiente_para_decidir || t?.acierto_2c_pct == null) return;
+  const dia = d => new Intl.DateTimeFormat('es-ES', { day: 'numeric', month: 'long', timeZone: 'UTC' }).format(new Date(`${d}T12:00:00Z`));
+  const dato = (n, txt) => `<div class="mu-el__dato"><dt>${txt}</dt><dd>${Math.round(n)} %</dd></div>`;
+  caja.innerHTML = `
+    <span class="mu-el__etq">Cuánto acierta</span>
+    <h3 id="elPrueba">Lo que dijo COTA, frente a lo que se midió</h3>
+    <dl class="mu-el__datos">
+      ${dato(t.acierto_2c_pct, 'de las veces, la temperatura de COTA queda a 2 °C o menos de la medida')}
+      ${MODELO[mejor?.modelo] ? dato(mejor.acierto_2c_pct, `lo mismo con ${MODELO[mejor.modelo]}, el mejor de los tres modelos por separado`) : ''}
+      ${v?.acierto_categoria_pct != null ? dato(v.acierto_categoria_pct, 'de las veces, el viento cae en la categoría prevista (calma, flojo, moderado…)') : ''}
+    </dl>
+    <p>${miles(t.n)} comparaciones de temperatura con ${a.estaciones} estaciones de la XEMA (Meteocat) en el Pirineo catalán, del ${dia(a.desde)} al ${dia(a.hasta)}. En las demás zonas el error puede ser otro. <a href="${new URL('../modelos.html', import.meta.url).href}">Ver el acierto por día</a></p>`;
+  caja.hidden = false;
+}
+
+/** El botón que acompaña la bajada: sale al dejar atrás la portada y se va al
+ *  llegar a la lista. Quien ya se ha decidido no tiene que buscar dónde. */
+function botonFijo() {
+  const b = dlg.querySelector('[data-fija]');
+  if (!('IntersectionObserver' in window)) return;
+  const ve = { portada: true, lista: false };
+  const mira = (el, k) => new IntersectionObserver(([e]) => {
+    ve[k] = e.isIntersecting; b.classList.toggle('is-visible', !ve.portada && !ve.lista);
+  }, { root: dlg }).observe(el);
+  mira(dlg.querySelector('.mu-el__elige'), 'portada');
+  mira(dlg.querySelector('.mu-el__filtros'), 'lista');
 }
 
 // La foto del libro de marca (cap. «La montaña ocupa el primer plano»), tal
@@ -201,6 +250,11 @@ function curvas() {
   }
   return d;
 }
+
+/** Con pocas estaciones, todas a un toque debajo del buscador, en el orden de
+ *  la lista; con más, el buscador y el enlace a la lista. */
+const DIRECTAS = LISTA.length <= 8;
+const enOrden = l => Object.keys(ZONAS_GEO).flatMap(z => l.filter(e => e.zonaGeo === z).sort((a, b) => a.lon - b.lon));
 
 let dlg = null;
 const estado = { pais: 'todos', texto: '', yo: null, primera: false };
@@ -224,18 +278,20 @@ function crea() {
         <div class="mu-el__lema" data-lema>
           <span class="mu-el__etq">Previsión de montaña para esquiar</span>
           <h1 id="elTitulo"><span>El tiempo cambia.</span> <span>Tu plan también.</span></h1>
-          <p>Cada sector de tu estación, en la cima, a media ladera y en la base. Para hoy, para el fin de semana y hasta 14 días.</p>
+          <p>Nieve, viento y visibilidad en cada sector de tu estación: cima, media ladera y base. Para hoy, para el fin de semana y hasta 14 días.</p>
         </div>
         <div class="mu-el__elige" role="search">
+          <label class="mu-el__rotulo" for="elBusca">Elige tu estación</label>
           <label class="mu-el__combo" for="elBusca">${LUPA}
-            <span class="mu-oculto">Elige tu estación</span>
             <input id="elBusca" type="search" role="combobox" aria-autocomplete="list" aria-expanded="false"
               aria-controls="elSugerencias" autocomplete="off" spellcheck="false" enterkeyhint="go"
-              placeholder="Elige tu estación: nombre, valle, pueblo o sector" data-busca>
+              placeholder="Estación, valle, pueblo o sector" data-busca>
           </label>
           <ul class="mu-el__sug" id="elSugerencias" role="listbox" aria-label="Estaciones" hidden data-sug></ul>
+          ${DIRECTAS ? `<ul class="mu-el__directas" aria-label="Estaciones">${enOrden(LISTA).map(e => `<li><button type="button" data-id="${e.id}" data-zona="${e.zona}">${esc(e.nombre)}</button></li>`).join('')}</ul>` : ''}
           <p class="mu-el__atajos">
-            <button type="button" data-baja="#elLista">Ver todas las estaciones</button>
+            <span>Gratis y sin registro</span>
+            ${DIRECTAS ? '' : '<button type="button" data-baja="#elLista">Ver todas las estaciones</button>'}
             <button type="button" data-baja="#elQue">Qué hay en COTA</button>
           </p>
         </div>
@@ -243,6 +299,7 @@ function crea() {
       <span class="mu-el__desliza" aria-hidden="true"></span>
     </div>
     <section class="mu-el__que" id="elQue" aria-label="Qué hay en COTA" data-que></section>
+    <section class="mu-el__prueba" aria-labelledby="elPrueba" data-prueba hidden></section>
     <div class="mu-el__in" id="elLista">
       <div class="mu-el__fondo" aria-hidden="true"><svg viewBox="0 0 1400 700" preserveAspectRatio="xMidYMid slice"><g>${curvas()}</g></svg></div>
       <div class="mu-el__intro">
@@ -259,13 +316,14 @@ function crea() {
       </div>
       <div data-lista></div>
       <p class="mu-el__pie">COTA hace su propia previsión: baja los modelos GFS, IFS e ICON-EU a la altitud real de cada cota y mide cada día cuánto acierta. Las cotas de cada tarjeta son la estación de remonte más baja y la más alta que usa COTA (IGN MDT05). Tu ubicación, si la pides, se usa sólo en este navegador para ordenar la lista y no se guarda.</p>
-    </div>`;
+    </div>
+    <button class="mu-el__fija" type="button" data-baja="#elLista" data-fija>Elige tu estación</button>`;
   document.body.append(dlg);
   const q = sel => dlg.querySelector(sel);
   const campo = q('[data-filtro]');
   combo(q('[data-busca]'), q('[data-sug]'));
 
-  q('[data-lista]').addEventListener('click', ev => {
+  for (const caja of dlg.querySelectorAll('[data-lista], .mu-el__directas')) caja.addEventListener('click', ev => {
     const b = ev.target.closest('[data-id]');
     if (b) elige(b.dataset.id, b.dataset.zona, b.dataset.sector || null);
   });
@@ -285,6 +343,8 @@ function crea() {
   dlg.querySelectorAll('[data-baja]').forEach(b => b.addEventListener('click', () => {
     const quieto = matchMedia('(prefers-reduced-motion: reduce)').matches;
     q(b.dataset.baja).scrollIntoView({ behavior: quieto ? 'auto' : 'smooth', block: 'start' });
+    // El foco, con la página: si no, el tabulador seguiría donde estaba.
+    if (b.dataset.baja === '#elLista') { const t = q('#elTitulo2'); t.tabIndex = -1; t.focus({ preventScroll: true }); }
   }));
   // Esc: la primera vez no cierra (hay que elegir).
   dlg.addEventListener('cancel', ev => { if (estado.primera) ev.preventDefault(); });
@@ -324,22 +384,25 @@ function combo(input, ul) {
   const pon = k => {
     activo = k;
     ul.querySelectorAll('[role="option"]').forEach((li, j) => li.setAttribute('aria-selected', String(j === k)));
-    const li = ul.children[k];
-    if (li?.getAttribute('role') === 'option') { input.setAttribute('aria-activedescendant', li.id); li.scrollIntoView({ block: 'nearest' }); }
+    const li = ul.querySelectorAll('[role="option"]')[k];
+    if (li) { input.setAttribute('aria-activedescendant', li.id); li.scrollIntoView({ block: 'nearest' }); }
     else input.removeAttribute('aria-activedescendant');
   };
   const cierraSug = () => { ul.hidden = true; input.setAttribute('aria-expanded', 'false'); input.removeAttribute('aria-activedescendant'); activo = -1; };
   const abre = () => {
     items = sugerencias(input.value);
-    ul.innerHTML = items.length ? items.map(({ e, sector }, k) => `
+    // Sin resultados no se deja a nadie en una calle sin salida: las que hay.
+    const nada = !items.length;
+    if (nada) items = sugerencias('');
+    const busca = nada ? '' : input.value;
+    ul.innerHTML = (nada ? `<li class="mu-el__sugnada" role="presentation">COTA no tiene «${esc(input.value.trim())}». Tiene estas:</li>` : '') + items.map(({ e, sector }, k) => `
       <li role="option" id="elSug${k}" aria-selected="false" data-k="${k}">
-        <span class="mu-el__sugnom">${resalta(e.nombre, sector ? '' : input.value)}</span>
-        <span class="mu-el__sugreg">${sector ? `Sector ${resalta(sector[1], input.value)}` : resalta(e.region, input.value)}</span>
+        <span class="mu-el__sugnom">${resalta(e.nombre, sector ? '' : busca)}</span>
+        <span class="mu-el__sugreg">${sector ? `Sector ${resalta(sector[1], busca)}` : resalta(e.region, busca)}</span>
         <span class="mu-el__sugpais">${esc(PAISES[e.pais] || '')}</span>
-      </li>`).join('')
-      : `<li class="mu-el__sugnada" role="presentation">Ninguna estación con «${esc(input.value.trim())}». Abajo están todas.</li>`;
+      </li>`).join('');
     ul.hidden = false; input.setAttribute('aria-expanded', 'true');
-    pon(input.value.trim() && items.length ? 0 : -1);
+    pon(input.value.trim() && !nada ? 0 : -1);
   };
   const escoge = k => {
     const it = items[k];
@@ -473,7 +536,7 @@ export function abreEleccion({ primera = false } = {}) {
   dlg.querySelector('[data-titulo]').textContent = primera ? 'Elige tu estación' : 'Cambiar de estación';
   const que = dlg.querySelector('[data-que]');
   que.innerHTML = primera ? funciones() : '';
-  if (primera) { aparece(que); demos(que); }
+  if (primera) { aparece(que); demos(que); prueba(dlg.querySelector('[data-prueba]')); botonFijo(); }
   const campo = dlg.querySelector('[data-filtro]');
   const busca = dlg.querySelector('[data-busca]');
   campo.value = ''; busca.value = '';
@@ -511,7 +574,10 @@ function aparece(cont) {
 
 function cierra() {
   dlg.classList.add('is-saliendo');
-  setTimeout(() => { dlg.close(); dlg.classList.remove('is-saliendo'); }, 240);
+  setTimeout(() => {
+    dlg.close(); dlg.classList.remove('is-saliendo');
+    document.dispatchEvent(new Event('cota:eleccion-cerrada'));   // publicidad.js espera a esto
+  }, 240);
 }
 
 /** Aviso tras elegir (también en la página a la que se llega). */

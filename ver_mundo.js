@@ -688,6 +688,24 @@ async function estado(pagina) {
   else mal(`primera visita: foto de ${vp?.foto} px`);
   if (vp && vp.ancho <= 390) ok('primera visita: cabe en 390 px');
   else mal(`primera visita: ancho ${vp?.ancho}`);
+  // Todas las estaciones a un toque y a la vista, sin escribir ni bajar.
+  const directas = await pp.evaluate(() => [...document.querySelectorAll('.mu-el__directas button')]
+    .map(b => [b.textContent, b.getBoundingClientRect().bottom <= innerHeight, b.offsetHeight >= 44]));
+  if (directas.length === vp?.tarjetas && directas.every(d => d[1] && d[2])) ok(`primera visita: ${directas.length} estaciones a un toque en la primera pantalla`);
+  else mal(`primera visita, estaciones directas: ${JSON.stringify(directas)}`);
+  // Lo que no está en COTA no acaba en un desplegable vacío.
+  await pp.fill('#elBusca', 'la molina');
+  const nada = await pp.evaluate(() => [document.querySelector('.mu-el__sugnada')?.textContent, document.querySelectorAll('#elSugerencias [role="option"]').length,
+    document.querySelectorAll('#elSugerencias [aria-selected="true"]').length]);
+  if (/no tiene «la molina»/.test(nada[0]) && nada[1] === vp?.tarjetas && nada[2] === 0) ok('buscador de la portada: sin resultado, propone las que hay y no elige ninguna');
+  else mal(`buscador sin resultado: ${JSON.stringify(nada)}`);
+  // El acierto sale del fichero medido, o no sale.
+  const prueba = await pp.evaluate(async () => {
+    const a = await (await fetch('datos/acierto.json')).json(), s = document.querySelector('[data-prueba]');
+    return { debe: a.suficiente_para_decidir, hay: !s.hidden, pct: Math.round(a.cota.temperatura.acierto_2c_pct), dd: s.querySelector('dd')?.textContent };
+  });
+  if (prueba.debe === prueba.hay && (!prueba.hay || prueba.dd === `${prueba.pct} %`)) ok(`primera visita: acierto ${prueba.hay ? prueba.dd : 'oculto, faltan días'}`);
+  else mal(`primera visita, acierto: ${JSON.stringify(prueba)}`);
   // El buscador de la portada: desplegable al escribir; «anay» es un sector.
   await pp.fill('#elBusca', 'anay');
   const sug = await pp.evaluate(() => ({

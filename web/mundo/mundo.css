@@ -450,7 +450,18 @@ html:has(dialog.mu-eleccion[open]) { overflow: hidden; }
 .mu-el__sugpais { grid-area: pais; font-size: var(--tipo-label); font-weight: 600; letter-spacing: .12em; text-transform: uppercase; color: var(--apagado); }
 .mu-el__sug mark { background: none; color: var(--senal); }
 .mu-el__sugnada { padding: 14px; font-size: 15px; color: var(--acero); }
-.mu-el__atajos { display: flex; flex-wrap: wrap; gap: 6px 22px; margin: 16px 0 0; padding: 0 4px; }
+.mu-el__rotulo { display: block; margin: 0 0 10px; font-size: 15px; font-weight: 600; color: #fff; }
+/* Las estaciones, a un toque, mientras quepan (eleccion.js → DIRECTAS). */
+.mu-el__directas { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0 0; padding: 0; list-style: none; }
+.mu-el__directas button {
+  min-height: 44px; padding: 0 16px; border: 1px solid rgba(255,255,255,.45); border-radius: 999px;
+  background: rgba(16,36,58,.55); color: #fff; font: inherit; font-size: 15px; font-weight: 500; cursor: pointer;
+  transition: background-color var(--dur-corta) var(--ease-out), color var(--dur-corta) var(--ease-out), transform var(--dur-pulsa) var(--ease-out);
+}
+.mu-el__directas button:active { transform: scale(.97); }
+.mu-el__directas button:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+@media (hover: hover) and (pointer: fine) { .mu-el__directas button:hover { background: #fff; color: var(--marino); } }
+.mu-el__atajos { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 22px; margin: 10px 0 0; font-size: 15px; color: var(--hielo); }
 .mu-el__atajos button {
   min-height: 44px; padding: 0; border: 0; background: none; color: #fff; font: inherit; font-size: 15px; font-weight: 500; cursor: pointer;
   text-decoration: underline; text-decoration-color: rgba(255,255,255,.4); text-underline-offset: 5px;
@@ -508,6 +519,7 @@ html:has(dialog.mu-eleccion[open]) { overflow: hidden; }
   -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 5%, #000 70%, transparent 100%), linear-gradient(180deg, transparent 0, #000 6%, #000 66%, transparent 100%);
   -webkit-mask-composite: source-in; mask-composite: intersect;
 }
+.mu-el__marco picture { display: contents; }
 .mu-el__marco img { grid-area: 1 / 1; display: block; width: 100%; height: auto; opacity: 0; transition: opacity 700ms var(--ease-in-out), transform 1400ms var(--ease-out); }
 .mu-el__marco img.is-activa { opacity: 1; }
 /* La marca del toque: donde se pulsa para llegar al paso siguiente. */
@@ -523,6 +535,36 @@ html:has(dialog.mu-eleccion[open]) { overflow: hidden; }
   75% { opacity: 1; transform: scale(1); }
   100% { opacity: 0; transform: scale(1.1); }
 }
+
+/* Cuánto acierta (eleccion.js → prueba): tres cifras medidas. */
+.mu-el__prueba { max-width: 1240px; margin: 0 auto; padding: clamp(40px, 7vh, 80px) var(--gutter) 0; }
+.mu-el__prueba h3 { font-family: var(--fuente-titulo); font-weight: 300; font-size: clamp(30px, 1.6vw + 18px, 44px); line-height: 1.06; letter-spacing: -.01em; margin: 10px 0 28px; text-wrap: balance; }
+.mu-el__datos { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 clamp(24px, 4vw, 64px); margin: 0; }
+.mu-el__dato { display: flex; flex-direction: column-reverse; justify-content: flex-end; padding: 18px 0; border-top: 1px solid rgba(255,255,255,.14); }
+.mu-el__dato dd { margin: 0 0 8px; font-family: var(--fuente-titulo); font-weight: 300; font-size: clamp(44px, 2.4vw + 30px, 72px); line-height: 1; letter-spacing: -.02em; }
+.mu-el__dato dt { font-size: 15px; line-height: 1.45; color: var(--hielo); max-width: 34ch; }
+.mu-el__prueba p { margin: 14px 0 0; max-width: 720px; font-size: 14px; line-height: 1.55; color: var(--niebla); }
+.mu-el__prueba a { color: #fff; text-decoration: underline; text-underline-offset: 4px; }
+.mu-el__prueba a:focus-visible { outline: 3px solid #fff; outline-offset: 3px; border-radius: 4px; }
+@media (max-width: 760px) {
+  .mu-el__datos { grid-template-columns: 1fr; }
+  .mu-el__dato { display: grid; grid-template-columns: 112px 1fr; align-items: center; gap: 12px; }
+  .mu-el__dato dd { order: -1; margin: 0; }
+}
+
+/* El botón que acompaña la bajada (eleccion.js → botonFijo). */
+.mu-el__fija {
+  position: fixed; z-index: 4; right: max(var(--gutter), env(safe-area-inset-right)); bottom: max(24px, env(safe-area-inset-bottom));
+  min-height: 52px; padding: 0 26px; border: 0; border-radius: 999px; background: var(--senal); color: #fff;
+  font: inherit; font-size: 16px; font-weight: 600; cursor: pointer; box-shadow: 0 16px 40px -12px rgba(0,0,0,.7);
+  opacity: 0; visibility: hidden; transform: translateY(12px);
+  transition: opacity var(--dur-panel) var(--ease-out), transform var(--dur-panel) var(--ease-out), visibility 0s var(--dur-panel);
+}
+/* Para cambiar de estación, ni acierto ni botón: se está ya en la lista. */
+.mu-eleccion:not(.is-primera) :is(.mu-el__fija, .mu-el__prueba) { display: none; }
+.mu-el__fija.is-visible { opacity: 1; visibility: visible; transform: none; transition-delay: 0s; }
+.mu-el__fija:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+@media (prefers-reduced-motion: reduce) { .mu-el__fija { transform: none; } }
 
 /* La bajada (2026-12-14, «más dinámico, que se deslice»). Al llegar a cada
    funcionalidad (eleccion.js → aparece, una sola vez): el número sube tras
@@ -584,10 +626,10 @@ html:has(dialog.mu-eleccion[open]) { overflow: hidden; }
 @media (max-width: 860px) {
   .mu-el__func { grid-template-columns: minmax(0, 1fr); grid-template-areas: "texto" "pantalla" "pasos" "donde"; grid-template-rows: none; }
   .mu-el__num { margin-bottom: 10px; }
-  .mu-el__pantalla { margin: 28px calc(-1 * var(--gutter)) 0; }
-  .mu-el__marco {
-    -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 6%, #000 94%, transparent 100%), linear-gradient(180deg, transparent 0, #000 6%, #000 80%, transparent 100%);
-  }
+  /* La pantalla de un teléfono, entera y sin fundir: lo que se pulsa llega
+     hasta el borde. */
+  .mu-el__pantalla { width: min(84%, 360px); margin: 28px auto 0; }
+  .mu-el__marco { -webkit-mask-image: none; mask-image: none; border-radius: 18px; overflow: hidden; }
   .mu-el__pasos { margin-top: 8px; }
 }
 @media (max-width: 760px) {
@@ -596,7 +638,7 @@ html:has(dialog.mu-eleccion[open]) { overflow: hidden; }
   .mu-el__portada::before {
     background:
       linear-gradient(180deg, rgba(16,36,58,.6) 0%, rgba(16,36,58,0) 16%),
-      linear-gradient(0deg, var(--marino) 0%, rgba(16,36,58,.9) 38%, rgba(16,36,58,.25) 70%, rgba(16,36,58,.1) 100%);
+      linear-gradient(0deg, var(--marino) 0%, rgba(16,36,58,.92) 46%, rgba(16,36,58,.74) 70%, rgba(16,36,58,.12) 92%);
   }
   .mu-el__centro { align-self: end; padding-bottom: 84px; }
 }

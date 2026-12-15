@@ -82,7 +82,11 @@ function inicia() {
   if (prueba) { pintaPrueba(); return; }
   if (!CLIENTE) return;
   const luego = () => (window.requestIdleCallback ? requestIdleCallback(pintaAnuncios, { timeout: 4000 }) : setTimeout(pintaAnuncios, 1500));
-  if (document.readyState === 'complete') luego(); else addEventListener('load', luego, { once: true });
+  // Con la elección de estación delante (primera visita) no se pide nada a
+  // Google: son 700 KB que compiten con la landing y su aviso de
+  // consentimiento quedaría debajo del diálogo, sin poderse pulsar.
+  if (document.documentElement.dataset.eleccion === 'primera') document.addEventListener('cota:eleccion-cerrada', luego, { once: true });
+  else if (document.readyState === 'complete') luego(); else addEventListener('load', luego, { once: true });
 }
 
 inicia();

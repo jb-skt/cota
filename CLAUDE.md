@@ -109,6 +109,12 @@ meteorológico), `docs/PARTE.md` (el parte de Baqueira, preparado y sin conectar
   escribir: nombre, valle, pueblo, alias o sector; flechas, Intro y Esc) y
   dos enlaces, a la lista y a qué hay en COTA. La lista de abajo, igual, con
   su propio filtro (`[data-filtro]`).
+  Sexta vuelta (2026-12-15, auditoría de conversión con seis skills,
+  `docs/AUDITORIA_LANDING.md`): las estaciones a un toque bajo el buscador
+  (`DIRECTAS`, hasta ocho), bloque «Cuánto acierta» de `datos/acierto.json`,
+  botón fijo «Elige tu estación» durante la bajada, y en el teléfono capturas
+  hechas en un teléfono (`…-m.webp`; `construccion/capturas_landing.cjs` las
+  rehace y mide `toque`/`toqueM`). AdSense espera a que se cierre la elección.
 - **Pico bajo cada caja de sector** (2026-12-14): fuera el palito gris que
   bajaba de cada caja a su cota alta. Javier probó primero una línea
   horizontal por tramo de sector (bx0–bx1) y no le gustó; de tres maquetas
