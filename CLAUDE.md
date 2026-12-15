@@ -675,7 +675,8 @@ meteorológico), `docs/PARTE.md` (el parte de Baqueira, preparado y sin conectar
   Hoy, el pie de la tarjeta «Nieve acumulada» dice cuánto ha subido o bajado
   el sensor en las últimas 48 h (2026-12-14, lo pidió Javier:
   `nieve_suelo.cambio_48h_cm`, mediana de 12 h contra la de 48 h antes;
-  `prevision.js → cambio48`). Es la subida del espesor, no lo nevado.
+  `prevision.js → cambio48`). Es la subida del espesor, no lo nevado. Sale en
+  el primer día de la tarjeta: hoy y, de noche, mañana (2026-12-15).
   Fuera de temporada se ve el plan con `?demo=parte` antes de las 16 h.
 - **Con la estación cerrada no hay plan** (2026-12-14, Javier: «si la
   estación está cerrada NO PUEDES proponer plan del día»). Cada estación con
