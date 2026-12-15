@@ -433,7 +433,7 @@ html:has(dialog.mu-eleccion[open]) { overflow: hidden; }
 .mu-el__combo input::placeholder { color: var(--apagado); }
 .mu-el__combo input::-webkit-search-cancel-button { cursor: pointer; }
 .mu-el__sug {
-  position: absolute; z-index: 5; left: 0; right: 0; top: 68px; margin: 0; padding: 6px; list-style: none;
+  position: absolute; z-index: 5; left: 0; right: 0; margin: 8px 0 0; padding: 6px; list-style: none;   /* sin `top`: justo debajo del buscador */
   max-height: min(360px, 52vh); overflow-y: auto; overscroll-behavior: contain;
   border-radius: 14px; background: var(--carta); color: var(--texto);
   box-shadow: 0 30px 60px -20px rgba(0,0,0,.6), 0 0 0 1px rgba(16,36,58,.06);
@@ -450,7 +450,18 @@ html:has(dialog.mu-eleccion[open]) { overflow: hidden; }
 .mu-el__sugpais { grid-area: pais; font-size: var(--tipo-label); font-weight: 600; letter-spacing: .12em; text-transform: uppercase; color: var(--apagado); }
 .mu-el__sug mark { background: none; color: var(--senal); }
 .mu-el__sugnada { padding: 14px; font-size: 15px; color: var(--acero); }
-.mu-el__atajos { display: flex; flex-wrap: wrap; gap: 6px 22px; margin: 16px 0 0; padding: 0 4px; }
+.mu-el__rotulo { display: block; margin: 0 0 10px; font-size: 15px; font-weight: 600; color: #fff; }
+/* Las estaciones, a un toque, mientras quepan (eleccion.js → DIRECTAS). */
+.mu-el__directas { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0 0; padding: 0; list-style: none; }
+.mu-el__directas button {
+  min-height: 44px; padding: 0 16px; border: 1px solid rgba(255,255,255,.45); border-radius: 999px;
+  background: rgba(16,36,58,.55); color: #fff; font: inherit; font-size: 15px; font-weight: 500; cursor: pointer;
+  transition: background-color var(--dur-corta) var(--ease-out), color var(--dur-corta) var(--ease-out), transform var(--dur-pulsa) var(--ease-out);
+}
+.mu-el__directas button:active { transform: scale(.97); }
+.mu-el__directas button:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+@media (hover: hover) and (pointer: fine) { .mu-el__directas button:hover { background: #fff; color: var(--marino); } }
+.mu-el__atajos { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 22px; margin: 10px 0 0; font-size: 15px; color: var(--hielo); }
 .mu-el__atajos button {
   min-height: 44px; padding: 0; border: 0; background: none; color: #fff; font: inherit; font-size: 15px; font-weight: 500; cursor: pointer;
   text-decoration: underline; text-decoration-color: rgba(255,255,255,.4); text-underline-offset: 5px;
@@ -461,10 +472,11 @@ html:has(dialog.mu-eleccion[open]) { overflow: hidden; }
 
 /* Qué hay en COTA: cada funcionalidad es una demostración con estados
    reales de la web (eleccion.js → FUNCIONES, demos). El texto siempre a la
-   izquierda, con los pasos debajo; la pantalla a la derecha, hasta el
-   borde, fundida con el fondo. */
+   izquierda, con los pasos debajo; la pantalla a la derecha, hasta el borde.
+   Todo sobre el fondo de la propia web (--papel): las capturas lo llevan y así
+   no se les ve el borde (2026-12-15, Javier: sobre marino quedaban pegadas). */
 .mu-eleccion { overflow-x: hidden; }
-.mu-el__que { max-width: 1240px; margin: 0 auto; padding: clamp(56px, 9vh, 112px) var(--gutter) clamp(24px, 4vh, 48px); display: grid; gap: clamp(88px, 14vh, 160px); }
+.mu-el__que { background: var(--papel); color: var(--marino); padding: clamp(56px, 9vh, 112px) max(var(--gutter), (100% - 1240px) / 2 + var(--gutter)) clamp(72px, 12vh, 140px); display: grid; gap: clamp(88px, 14vh, 160px); }
 .mu-el__que:empty { display: none; }
 .mu-el__func {
   display: grid; grid-template-columns: minmax(300px, 4fr) minmax(0, 8fr); column-gap: clamp(28px, 4vw, 64px);
@@ -473,56 +485,93 @@ html:has(dialog.mu-eleccion[open]) { overflow: hidden; }
 .mu-el__texto { grid-area: texto; }
 .mu-el__num { display: block; font-family: var(--fuente-titulo); font-weight: 300; font-size: clamp(56px, 3vw + 30px, 88px); line-height: .9; letter-spacing: -.02em; color: var(--senal); margin-bottom: 18px; }
 .mu-el__texto h3 { font-family: var(--fuente-titulo); font-weight: 300; font-size: clamp(30px, 1.6vw + 18px, 44px); line-height: 1.06; letter-spacing: -.01em; margin: 10px 0 16px; text-wrap: balance; }
-.mu-el__texto p { font-size: 17px; line-height: 1.6; color: var(--hielo); margin: 0; }
-.mu-el__donde { grid-area: donde; margin: 18px 0 0; font-size: 14px; line-height: 1.5; color: var(--niebla); }
+.mu-el__que .mu-el__etq { color: var(--acero); }
+.mu-el__texto p { font-size: 17px; line-height: 1.6; color: var(--texto); margin: 0; }
+.mu-el__donde { grid-area: donde; margin: 18px 0 0; font-size: 14px; line-height: 1.5; color: var(--acero); }
 
-/* Los pasos: el activo en blanco, con su número en señal y una barra que se
+/* Los pasos: el activo en marino, con su número en señal y una barra que se
    llena mientras pasa solo. */
 .mu-el__pasos { grid-area: pasos; list-style: none; margin: 28px 0 0; padding: 0; }
 .mu-el__pasos button {
   position: relative; display: grid; grid-template-columns: 26px 1fr; gap: 12px; align-items: start; width: 100%;
-  min-height: 52px; padding: 14px 0; border: 0; border-top: 1px solid rgba(255,255,255,.14); background: none;
-  color: var(--niebla); font: inherit; font-size: 15px; line-height: 1.45; text-align: left; cursor: pointer;
+  min-height: 52px; padding: 14px 0; border: 0; border-top: 1px solid rgba(16,36,58,.16); background: none;
+  color: var(--acero); font: inherit; font-size: 15px; line-height: 1.45; text-align: left; cursor: pointer;
   transition: color var(--dur-corta) ease;
 }
-.mu-el__pasos li:last-child button { border-bottom: 1px solid rgba(255,255,255,.14); }
+.mu-el__pasos li:last-child button { border-bottom: 1px solid rgba(16,36,58,.16); }
 .mu-el__pnum {
   display: grid; place-items: center; width: 24px; height: 24px; margin-top: -1px; border-radius: 50%;
-  border: 1px solid rgba(255,255,255,.3); font-size: 12px; font-weight: 600;
+  border: 1px solid rgba(16,36,58,.32); font-size: 12px; font-weight: 600;
   transition: background-color var(--dur-corta) ease, border-color var(--dur-corta) ease, color var(--dur-corta) ease;
 }
-.mu-el__pasos button[aria-pressed="true"] { color: #fff; }
-.mu-el__pasos button[aria-pressed="true"] .mu-el__pnum { background: var(--senal); border-color: var(--senal); }
+.mu-el__pasos button[aria-pressed="true"] { color: var(--marino); }
+.mu-el__pasos button[aria-pressed="true"] .mu-el__pnum { background: var(--senal); border-color: var(--senal); color: #fff; }
 .mu-el__pasos button i { position: absolute; left: 0; right: 0; top: -1px; height: 1px; background: var(--senal); transform: scaleX(0); transform-origin: 0 50%; }
 .mu-el__pasos button[aria-pressed="true"] i { transform: scaleX(1); }
 .mu-el__func.is-pasando .mu-el__pasos button[aria-pressed="true"] i { animation: mu-el-barra var(--paso, 3600ms) linear both; }
 @keyframes mu-el-barra { from { transform: scaleX(0); } }
-.mu-el__pasos button:focus-visible { outline: 3px solid #fff; outline-offset: 2px; border-radius: 4px; }
-@media (hover: hover) and (pointer: fine) { .mu-el__pasos button:hover { color: #fff; } }
+.mu-el__pasos button:focus-visible { outline: 3px solid var(--senal); outline-offset: 2px; border-radius: 4px; }
+@media (hover: hover) and (pointer: fine) { .mu-el__pasos button:hover { color: var(--marino); } }
 
-/* La pantalla: los estados apilados que se funden uno en otro; hasta el
-   borde derecho y fundida con el fondo por los cuatro lados. */
+/* La pantalla: los estados apilados que se funden uno en otro; entera, sin
+   velos y hasta el borde derecho de la ventana (2026-12-15, lo pidió Javier). */
 .mu-el__pantalla { grid-area: pantalla; align-self: center; margin: 0 calc(-1 * max(var(--gutter), (100vw - 1240px) / 2 + var(--gutter))) 0 0; }
-.mu-el__marco {
-  position: relative; display: grid;
-  -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 5%, #000 70%, transparent 100%), linear-gradient(180deg, transparent 0, #000 6%, #000 66%, transparent 100%);
-  -webkit-mask-composite: source-in; mask-composite: intersect;
-}
+.mu-el__marco { position: relative; display: grid; overflow: hidden; background: var(--papel); }
+/* La montaña es una imagen y conserva su esquina; el panel del sector es
+   blanco en la web: multiplicado, coge el fondo. */
+[data-demo="cotas"] .mu-el__marco { border-radius: 18px 0 0 18px; }
+[data-demo="cotas"] .mu-el__marco picture:last-of-type img { mix-blend-mode: multiply; }
+.mu-el__marco picture { display: contents; }
 .mu-el__marco img { grid-area: 1 / 1; display: block; width: 100%; height: auto; opacity: 0; transition: opacity 700ms var(--ease-in-out), transform 1400ms var(--ease-out); }
 .mu-el__marco img.is-activa { opacity: 1; }
-/* La marca del toque: donde se pulsa para llegar al paso siguiente. */
-.mu-el__toque {
-  position: absolute; z-index: 2; width: 46px; height: 46px; margin: -23px 0 0 -23px; border-radius: 50%;
-  border: 2px solid #fff; background: rgba(27,110,243,.35); box-shadow: 0 0 0 8px rgba(27,110,243,.18), 0 6px 18px rgba(16,36,58,.4);
-  opacity: 0; pointer-events: none;
+/* Dónde se pulsa en la pantalla: el que lleva al paso siguiente late; los
+   demás (volver atrás) salen al pasar por encima o al pulsar donde no hay nada. */
+.mu-el__punto {
+  position: absolute; z-index: 2; left: var(--x); top: var(--y); width: 44px; height: 44px; margin: -22px 0 0 -22px; padding: 0;
+  border: 0; border-radius: 50%; background: none; cursor: pointer; -webkit-tap-highlight-color: transparent;
 }
-.mu-el__toque.is-toca { animation: mu-el-toque 700ms var(--ease-out) both; }
-@keyframes mu-el-toque {
-  0% { opacity: 0; transform: scale(1.4); }
-  40% { opacity: 1; transform: scale(.85); }
-  75% { opacity: 1; transform: scale(1); }
-  100% { opacity: 0; transform: scale(1.1); }
+.mu-el__punto[hidden] { display: none; }
+.mu-el__punto::before, .mu-el__punto::after { content: ""; position: absolute; inset: 5px; border-radius: 50%; border: 2px solid var(--senal); background: rgba(27,110,243,.04); opacity: 0; }
+.mu-el__punto::before { box-shadow: 0 0 0 2px rgba(255,255,255,.85); transition: opacity var(--dur-corta) ease, transform var(--dur-pulsa) var(--ease-out); }
+.mu-el__punto::after { background: none; }
+.mu-el__punto.es-sig::before { opacity: 1; }
+.mu-el__punto.es-sig::after { animation: mu-el-late 1.8s var(--ease-out) infinite; }
+.mu-el__punto:active::before, .mu-el__punto.is-toca::before { transform: scale(.78); background: rgba(27,110,243,.45); }
+.mu-el__punto:focus-visible { outline: 3px solid var(--senal); outline-offset: 2px; }
+@media (hover: hover) and (pointer: fine) { .mu-el__punto:hover::before { opacity: 1; background: rgba(27,110,243,.14); } }
+.mu-el__marco.is-pista .mu-el__punto::before { animation: mu-el-pista 1.1s ease both; }
+@keyframes mu-el-late { from { opacity: .9; transform: scale(1); } to { opacity: 0; transform: scale(1.75); } }
+@keyframes mu-el-pista { 25%, 70% { opacity: 1; } }
+
+/* Cuánto acierta (eleccion.js → prueba): tres cifras medidas. */
+.mu-el__prueba { max-width: 1240px; margin: 0 auto; padding: clamp(40px, 7vh, 80px) var(--gutter) 0; }
+.mu-el__prueba h3 { font-family: var(--fuente-titulo); font-weight: 300; font-size: clamp(30px, 1.6vw + 18px, 44px); line-height: 1.06; letter-spacing: -.01em; margin: 10px 0 28px; text-wrap: balance; }
+.mu-el__datos { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 clamp(24px, 4vw, 64px); margin: 0; }
+.mu-el__dato { display: flex; flex-direction: column-reverse; justify-content: flex-end; padding: 18px 0; border-top: 1px solid rgba(255,255,255,.14); }
+.mu-el__dato dd { margin: 0 0 8px; font-family: var(--fuente-titulo); font-weight: 300; font-size: clamp(44px, 2.4vw + 30px, 72px); line-height: 1; letter-spacing: -.02em; }
+.mu-el__dato dt { font-size: 15px; line-height: 1.45; color: var(--hielo); max-width: 34ch; }
+.mu-el__prueba p { margin: 14px 0 0; max-width: 720px; font-size: 14px; line-height: 1.55; color: var(--niebla); }
+.mu-el__prueba a { color: #fff; text-decoration: underline; text-underline-offset: 4px; }
+.mu-el__prueba a:focus-visible { outline: 3px solid #fff; outline-offset: 3px; border-radius: 4px; }
+@media (max-width: 760px) {
+  .mu-el__datos { grid-template-columns: 1fr; }
+  .mu-el__dato { display: grid; grid-template-columns: 112px 1fr; align-items: center; gap: 12px; }
+  .mu-el__dato dd { order: -1; margin: 0; }
 }
+
+/* El botón que acompaña la bajada (eleccion.js → botonFijo). */
+.mu-el__fija {
+  position: fixed; z-index: 4; right: max(var(--gutter), env(safe-area-inset-right)); bottom: max(24px, env(safe-area-inset-bottom));
+  min-height: 52px; padding: 0 26px; border: 0; border-radius: 999px; background: var(--senal); color: #fff;
+  font: inherit; font-size: 16px; font-weight: 600; cursor: pointer; box-shadow: 0 14px 32px -12px rgba(16,36,58,.6);
+  opacity: 0; visibility: hidden; transform: translateY(12px);
+  transition: opacity var(--dur-panel) var(--ease-out), transform var(--dur-panel) var(--ease-out), visibility 0s var(--dur-panel);
+}
+/* Para cambiar de estación, ni acierto ni botón: se está ya en la lista. */
+.mu-eleccion:not(.is-primera) :is(.mu-el__fija, .mu-el__prueba) { display: none; }
+.mu-el__fija.is-visible { opacity: 1; visibility: visible; transform: none; transition-delay: 0s; }
+.mu-el__fija:focus-visible { outline: 3px solid #fff; outline-offset: 0; box-shadow: 0 0 0 6px var(--marino); }
+@media (prefers-reduced-motion: reduce) { .mu-el__fija { transform: none; } }
 
 /* La bajada (2026-12-14, «más dinámico, que se deslice»). Al llegar a cada
    funcionalidad (eleccion.js → aparece, una sola vez): el número sube tras
@@ -570,9 +619,14 @@ html:has(dialog.mu-eleccion[open]) { overflow: hidden; }
   .mu-el__pantalla { animation: mu-el-flota linear both; animation-timeline: view(); animation-range: cover; }
   @keyframes mu-el-flota { from { translate: 0 48px; } to { translate: 0 -48px; } }
 }
+/* La portada acaba en la cresta de Baqueira, ya en el color de lo que sigue. */
+.mu-el__portada { --cresta: clamp(44px, 7vw, 120px); }
+.mu-eleccion.is-primera .mu-el__portada { padding-bottom: calc(var(--cresta) * .6); }
+.mu-el__cresta { position: absolute; z-index: -1; left: 0; bottom: -1px; width: 100%; height: var(--cresta); fill: var(--papel); pointer-events: none; }
+.mu-eleccion:not(.is-primera) .mu-el__cresta { display: none; }
 /* Una pista de que hay más abajo: un punto que baja por una línea. */
 .mu-el__desliza {
-  position: absolute; left: 50%; bottom: 22px; width: 1px; height: 44px; margin-left: -.5px;
+  position: absolute; left: 50%; bottom: calc(var(--cresta) + 8px); width: 1px; height: 44px; margin-left: -.5px;
   background: rgba(255,255,255,.28); overflow: hidden;
 }
 .mu-el__desliza::after {
@@ -584,10 +638,11 @@ html:has(dialog.mu-eleccion[open]) { overflow: hidden; }
 @media (max-width: 860px) {
   .mu-el__func { grid-template-columns: minmax(0, 1fr); grid-template-areas: "texto" "pantalla" "pasos" "donde"; grid-template-rows: none; }
   .mu-el__num { margin-bottom: 10px; }
-  .mu-el__pantalla { margin: 28px calc(-1 * var(--gutter)) 0; }
-  .mu-el__marco {
-    -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 6%, #000 94%, transparent 100%), linear-gradient(180deg, transparent 0, #000 6%, #000 80%, transparent 100%);
-  }
+  /* La pantalla de un teléfono, entera. */
+  .mu-el__pantalla { width: min(84%, 360px); margin: 28px auto 0; }
+  .mu-el__marco, [data-demo="cotas"] .mu-el__marco { border-radius: 18px; }
+  .mu-el__marco::after { content: ""; position: absolute; inset: 0; border: 1px solid var(--niebla); border-radius: inherit; pointer-events: none; }
+  .mu-el__punto { left: var(--mx); top: var(--my); }
   .mu-el__pasos { margin-top: 8px; }
 }
 @media (max-width: 760px) {
@@ -596,7 +651,7 @@ html:has(dialog.mu-eleccion[open]) { overflow: hidden; }
   .mu-el__portada::before {
     background:
       linear-gradient(180deg, rgba(16,36,58,.6) 0%, rgba(16,36,58,0) 16%),
-      linear-gradient(0deg, var(--marino) 0%, rgba(16,36,58,.9) 38%, rgba(16,36,58,.25) 70%, rgba(16,36,58,.1) 100%);
+      linear-gradient(0deg, var(--marino) 0%, rgba(16,36,58,.92) 46%, rgba(16,36,58,.74) 70%, rgba(16,36,58,.12) 92%);
   }
   .mu-el__centro { align-self: end; padding-bottom: 84px; }
 }
@@ -708,7 +763,7 @@ html:has(dialog.mu-eleccion[open]) { overflow: hidden; }
   .mu-el__fondo g, .mu-el-est, .mu-el__foto, .mu-el__lema *, .mu-el__lema h1 span, .mu-el__elige, .mu-el__sug { animation: none; }
   .mu-el__num > span, .mu-el__texto > *, .mu-el__pasos, .mu-el__donde, .mu-el__marco img { transform: none; transition: opacity 300ms ease; }
   .mu-el__pantalla { clip-path: none; transition: opacity 300ms ease; }
-  .mu-el__toque.is-toca { animation: none; }
+  .mu-el__punto.es-sig::after { animation: none; }
   .mu-el__pantalla, .mu-eleccion.is-primera .mu-el__lema, .mu-el__desliza::after { animation: none; }
   .mu-eleccion.is-primera .mu-el__progreso { display: none; }
 }

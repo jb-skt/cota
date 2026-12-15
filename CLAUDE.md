@@ -116,6 +116,18 @@ meteorológico), `docs/PARTE.md` (el parte de Baqueira, preparado y sin conectar
   escribir: nombre, valle, pueblo, alias o sector; flechas, Intro y Esc) y
   dos enlaces, a la lista y a qué hay en COTA. La lista de abajo, igual, con
   su propio filtro (`[data-filtro]`).
+  Sexta vuelta (2026-12-15, auditoría de conversión con seis skills,
+  `docs/AUDITORIA_LANDING.md`): las estaciones a un toque bajo el buscador
+  (`DIRECTAS`, hasta ocho), bloque «Cuánto acierta» de `datos/acierto.json`,
+  botón fijo «Elige tu estación» durante la bajada, y en el teléfono capturas
+  hechas en un teléfono (`…-m.webp`; `construccion/capturas_landing.cjs` las
+  rehace y mide dónde se pulsa). Séptima (el mismo día, Javier: «no me
+  gusta el fade»): la captura entera, sin velos y hasta el borde derecho, y se
+  pulsa en ella (`puntos` de cada paso en `FUNCIONES`: el que late avanza, los
+  demás vuelven atrás). Octava: «Qué hay en COTA» va sobre `--papel`, el fondo
+  de la web y de las capturas, para que no se vea dónde acaban (sobre marino
+  quedaban pegadas; Javier eligió entre dos maquetas); la portada acaba en la
+  cresta real de Baqueira (`CRESTA`), y lo demás sigue en marino. AdSense espera a que se cierre la elección.
 - **Pico bajo cada caja de sector** (2026-12-14): fuera el palito gris que
   bajaba de cada caja a su cota alta. Javier probó primero una línea
   horizontal por tramo de sector (bx0–bx1) y no le gustó; de tres maquetas
@@ -670,7 +682,8 @@ meteorológico), `docs/PARTE.md` (el parte de Baqueira, preparado y sin conectar
   Hoy, el pie de la tarjeta «Nieve acumulada» dice cuánto ha subido o bajado
   el sensor en las últimas 48 h (2026-12-14, lo pidió Javier:
   `nieve_suelo.cambio_48h_cm`, mediana de 12 h contra la de 48 h antes;
-  `prevision.js → cambio48`). Es la subida del espesor, no lo nevado.
+  `prevision.js → cambio48`). Es la subida del espesor, no lo nevado. Sale en
+  el primer día de la tarjeta: hoy y, de noche, mañana (2026-12-15).
   Fuera de temporada se ve el plan con `?demo=parte` antes de las 16 h.
 - **Con la estación cerrada no hay plan** (2026-12-14, Javier: «si la
   estación está cerrada NO PUEDES proponer plan del día»). Cada estación con

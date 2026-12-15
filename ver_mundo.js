@@ -688,6 +688,24 @@ async function estado(pagina) {
   else mal(`primera visita: foto de ${vp?.foto} px`);
   if (vp && vp.ancho <= 390) ok('primera visita: cabe en 390 px');
   else mal(`primera visita: ancho ${vp?.ancho}`);
+  // Todas las estaciones a un toque y a la vista, sin escribir ni bajar.
+  const directas = await pp.evaluate(() => [...document.querySelectorAll('.mu-el__directas button')]
+    .map(b => [b.textContent, b.getBoundingClientRect().bottom <= innerHeight, b.offsetHeight >= 44]));
+  if (directas.length === vp?.tarjetas && directas.every(d => d[1] && d[2])) ok(`primera visita: ${directas.length} estaciones a un toque en la primera pantalla`);
+  else mal(`primera visita, estaciones directas: ${JSON.stringify(directas)}`);
+  // Lo que no está en COTA no acaba en un desplegable vacío.
+  await pp.fill('#elBusca', 'la molina');
+  const nada = await pp.evaluate(() => [document.querySelector('.mu-el__sugnada')?.textContent, document.querySelectorAll('#elSugerencias [role="option"]').length,
+    document.querySelectorAll('#elSugerencias [aria-selected="true"]').length]);
+  if (/no tiene «la molina»/.test(nada[0]) && nada[1] === vp?.tarjetas && nada[2] === 0) ok('buscador de la portada: sin resultado, propone las que hay y no elige ninguna');
+  else mal(`buscador sin resultado: ${JSON.stringify(nada)}`);
+  // El acierto sale del fichero medido, o no sale.
+  const prueba = await pp.evaluate(async () => {
+    const a = await (await fetch('datos/acierto.json')).json(), s = document.querySelector('[data-prueba]');
+    return { debe: a.suficiente_para_decidir, hay: !s.hidden, pct: Math.round(a.cota.temperatura.acierto_2c_pct), dd: s.querySelector('dd')?.textContent };
+  });
+  if (prueba.debe === prueba.hay && (!prueba.hay || prueba.dd === `${prueba.pct} %`)) ok(`primera visita: acierto ${prueba.hay ? prueba.dd : 'oculto, faltan días'}`);
+  else mal(`primera visita, acierto: ${JSON.stringify(prueba)}`);
   // El buscador de la portada: desplegable al escribir; «anay» es un sector.
   await pp.fill('#elBusca', 'anay');
   const sug = await pp.evaluate(() => ({
@@ -712,6 +730,27 @@ async function estado(pagina) {
   });
   if (demo.pasos === 13 && demo.imgs === 4 && demo.activa === 3 && demo.pulsado === '3' && /topográfico/.test(demo.alt)) ok('primera visita: 13 pasos; pulsar «Mapa» lo enseña y se queda ahí');
   else mal(`primera visita, demostraciones: ${JSON.stringify(demo)}`);
+  // El desplegable del buscador sale por debajo, sin taparlo.
+  await pp.evaluate(() => { document.querySelector('dialog.mu-eleccion').scrollTop = 0; document.querySelector('#elBusca').click(); });
+  await pp.waitForTimeout(400);
+  const hueco = await pp.evaluate(() => { const s = document.querySelector('.mu-el__sug'), c = document.querySelector('.mu-el__combo'); return s.hidden ? null : s.getBoundingClientRect().top - c.getBoundingClientRect().bottom; });
+  if (hueco !== null && hueco >= 0 && hueco < 20) ok('primera visita: el desplegable no tapa el buscador');
+  else mal(`primera visita, desplegable: hueco ${hueco}`);
+  await pp.keyboard.press('Escape');
+  // Y en la propia pantalla: cada punto lleva a su paso y sólo se ven los suyos.
+  const toca = await pp.evaluate(async () => {
+    const malos = [];
+    for (const a of document.querySelectorAll('[data-demo]')) for (const b of a.querySelectorAll('.mu-el__punto')) {
+      a.querySelector(`[data-paso="${b.dataset.de}"]`).click();
+      if (b.hidden) malos.push('escondido');
+      b.click();
+      if (a.querySelector('[aria-pressed="true"]').dataset.paso !== b.dataset.ir) malos.push(`${a.dataset.demo} ${b.dataset.de}→${b.dataset.ir}`);
+      if ([...a.querySelectorAll('.mu-el__punto:not([hidden])')].some(x => x.dataset.de !== b.dataset.ir)) malos.push('puntos de otro paso');
+    }
+    return { n: document.querySelectorAll('.mu-el__punto').length, malos };
+  });
+  if (toca.n >= 13 && !toca.malos.length) ok(`primera visita: ${toca.n} puntos que se pulsan en las pantallas`);
+  else mal(`primera visita, puntos: ${JSON.stringify(toca)}`);
   await pp.screenshot({ path: path.join(SALIDA, 'eleccion.png'), fullPage: false });
   // Quien llega de un buscador va a Baqueira sin pantalla delante.
   const pg = await ctxP.newPage();
