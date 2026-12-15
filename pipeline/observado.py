@@ -18,8 +18,9 @@ Qué se publica, por hora (UTC en `horas_utc`, Madrid en `horas`):
   en ella (la de la hora en punto y la anterior), la misma convención que
   `medicion/acierto.py`; si falta una de las dos, no hay dato;
 - espesor de nieve acumulada (cm), si la estación lo publica; y, aparte,
-  `nieve_en_suelo()`: la mediana de las últimas horas y si alcanza para
-  esquiar, que es lo que decide si la web puede hablar de «día de esquí».
+  `nieve_en_suelo()`: la mediana de las últimas horas, si alcanza para
+  esquiar (lo que decide si la web puede hablar de «día de esquí») y cuánto
+  ha subido o bajado en las últimas 48 h.
 
 Lo que la XEMA no mide (cielo, visibilidad, cota de nieve) no se publica: la
 web dice «sin datos». Si la descarga falla, las series van vacías (todo
@@ -121,6 +122,13 @@ SIN_NIEVE_CM = 10
 # CONVENCIÓN de COTA, no medición: con menos nieve natural asoman piedras y
 # sólo se esquía donde la estación haya fabricado nieve.
 ESQUIABLE_CM = 30
+# Cuánto ha cambiado el espesor: la mediana de ahora frente a la de las
+# VENTANA_SUELO_H horas que acababan CAMBIO_H horas antes (las dos con la
+# misma ventana, para que el ruido no cuente como nevada). Es la subida del
+# sensor, no lo nevado: la nieve nueva se compacta y el viento la barre, así
+# que el espesor sube menos de lo que cae (COTA_MOUNTAIN_MODEL, «El resultado
+# es negativo»). 48 h lo eligió Javier (2026-12-14).
+CAMBIO_H = 48
 
 
 def nieve_en_suelo(b: dict) -> dict:
@@ -136,14 +144,33 @@ def nieve_en_suelo(b: dict) -> dict:
                         f"sensor de nieve de {b['estacion']['nombre']}. Nieve natural en un "
                         "punto: no es el espesor de las pistas ni el parte de la estación. "
                         f"Por debajo de {SIN_NIEVE_CM} cm el sensor marca ruido (medido); "
-                        f"{ESQUIABLE_CM} cm para esquiar es convención de COTA."),
+                        f"{ESQUIABLE_CM} cm para esquiar es convención de COTA. "
+                        f"El cambio en {CAMBIO_H} h compara esa mediana con la de las "
+                        f"{VENTANA_SUELO_H} h que acababan {CAMBIO_H} h antes; la nieve "
+                        "nueva se compacta, así que el espesor sube menos de lo que cae."),
              "lecturas": len(con)}
     if len(con) < MIN_LECTURAS_SUELO:
         return {**fuera, "cm": None, "estado": "sin_datos", "hasta": None}
-    cm = round(statistics.median(v for _, v in con))
+    mediana = statistics.median(v for _, v in con)
+    cm = round(mediana)
     estado = ("sin_nieve" if cm < SIN_NIEVE_CM else
               "poca" if cm < ESQUIABLE_CM else "hay")
-    return {**fuera, "cm": cm, "estado": estado, "hasta": con[-1][0]}
+    return {**fuera, "cm": cm, "estado": estado, "hasta": con[-1][0],
+            "cambio_48h_cm": cambio_espesor(b, mediana)}
+
+
+def cambio_espesor(b: dict, mediana_ahora: float) -> int | None:
+    """Centímetros que ha subido (o bajado, negativo) el espesor medido en
+    las últimas CAMBIO_H horas; None si hace CAMBIO_H horas no hay lecturas
+    suficientes o si entonces y ahora el sensor sólo marca ruido."""
+    serie = b["series"]["nieveSuelo"]
+    antes = [v for v in serie[-(CAMBIO_H + VENTANA_SUELO_H):-CAMBIO_H] if v is not None]
+    if len(serie) < CAMBIO_H + VENTANA_SUELO_H or len(antes) < MIN_LECTURAS_SUELO:
+        return None
+    mediana_antes = statistics.median(antes)
+    if max(mediana_ahora, mediana_antes) < SIN_NIEVE_CM:
+        return None           # las dos en el ruido del sensor: no es nieve
+    return round(mediana_ahora - mediana_antes)
 
 
 def observado(fin: datetime) -> dict:

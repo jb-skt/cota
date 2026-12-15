@@ -96,6 +96,27 @@ class NieveEnSuelo(unittest.TestCase):
         viejas = [80] * 20 + [None] * (O.VENTANA_SUELO_H - 3) + [0, 0, 0]
         self.assertEqual(self._con(viejas)["estado"], "sin_nieve")
 
+    def test_cambio_en_48_h_con_la_mediana_de_antes_y_la_de_ahora(self):
+        # Hace 48 h, 11 cm con un pico suelto; ahora, 14: ha subido 3.
+        antes = [11, 11, 30, 11, 12, 11, 11, 11, 12, 11, 11, 11]
+        ahora = [14, 13, 14, 15, 14, 14, 13, 14, 14, 14, 15, 14]
+        r = self._con(antes + [None] * (O.CAMBIO_H - O.VENTANA_SUELO_H) + ahora)
+        self.assertEqual(r["cambio_48h_cm"], 3)
+
+    def test_si_baja_el_cambio_es_negativo(self):
+        r = self._con([20] * O.VENTANA_SUELO_H + [None] * (O.CAMBIO_H - O.VENTANA_SUELO_H)
+                      + [17] * O.VENTANA_SUELO_H)
+        self.assertEqual(r["cambio_48h_cm"], -3)
+
+    def test_sin_lecturas_de_hace_48_h_no_hay_cambio(self):
+        r = self._con([None] * O.CAMBIO_H + [14] * O.VENTANA_SUELO_H)
+        self.assertEqual(r["cm"], 14)
+        self.assertIsNone(r["cambio_48h_cm"])
+
+    def test_el_ruido_del_sensor_sin_nieve_no_es_una_subida(self):
+        r = self._con([0] * O.CAMBIO_H + [4] * O.VENTANA_SUELO_H)
+        self.assertEqual((r["estado"], r["cambio_48h_cm"]), ("sin_nieve", None))
+
     def test_dice_que_es_nieve_natural_en_un_punto(self):
         r = self._con([0, 0, 0])
         self.assertEqual(r["estacion"]["nombre"], "Bonaigua")

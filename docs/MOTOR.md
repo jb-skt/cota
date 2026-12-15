@@ -138,6 +138,12 @@ misma hora tenga las 72 completas; las horas entre la última lectura y
 «ahora» salen «sin datos», no se rellenan con previsión. Si la XEMA falla,
 `observado.error` lo dice y la previsión se publica igual.
 
+`nieve_suelo.cambio_48h_cm` es la mediana de 12 h del sensor de nieve menos la
+de las 12 h que acababan 48 h antes. No es la nieve caída: la nueva se compacta
+y el viento la barre, así que el espesor sube menos (COTA_MOUNTAIN_MODEL). Va a
+`null` sin lecturas suficientes o si las dos medianas bajan de 10 cm, que es el
+ruido del sensor; entonces la web no dice nada.
+
 ## Verificación: el archivo propio
 
 La base se tira al acabar cada ejecución, y el DWD no guarda histórico de

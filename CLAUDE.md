@@ -660,6 +660,10 @@ meteorológico), `docs/PARTE.md` (el parte de Baqueira, preparado y sin conectar
   suficiente otro día, lleva a ese día (2026-11-28, lo pidió Javier; del
   2026-10-23 a entonces enseñaba un recorrido «Simulado»). Con un parte de
   ese día que da remontes abiertos, se calcula aunque el sensor marque poca.
+  Hoy, el pie de la tarjeta «Nieve acumulada» dice cuánto ha subido o bajado
+  el sensor en las últimas 48 h (2026-12-14, lo pidió Javier:
+  `nieve_suelo.cambio_48h_cm`, mediana de 12 h contra la de 48 h antes;
+  `prevision.js → cambio48`). Es la subida del espesor, no lo nevado.
   Fuera de temporada se ve el plan con `?demo=parte` antes de las 16 h.
 - **Con la estación cerrada no hay plan** (2026-12-14, Javier: «si la
   estación está cerrada NO PUEDES proponer plan del día»). Cada estación con

@@ -414,6 +414,15 @@ function sinDatoNieve(s) {
   return 'El sensor de nieve no ha dado lecturas';
 }
 
+/** Cuánto ha cambiado el espesor medido en las últimas 48 h
+ *  (pipeline/observado.py → cambio_espesor). Es la subida del sensor, no lo
+ *  nevado: la nieve nueva se compacta. Sin dato, no se dice nada. */
+function cambio48(cm) {
+  if (cm == null) return '';
+  if (cm === 0) return '. Sin cambios en las últimas 48 h';
+  return `. ${cm > 0 ? 'Ha subido' : 'Ha bajado'} ${Math.abs(cm)} cm en las últimas 48 h`;
+}
+
 /** El enlace al parte oficial, si la estación lo tiene. */
 function enlaceParte(s) {
   const url = s?.parte?.url || s?.parte_url;
@@ -546,7 +555,7 @@ export function pintaDia(cont, doc, pano, normaliza, op) {
   const nieveDonde = suelo.parte
     ? `${suelo.parte.pistas} pistas abiertas según ${suelo.parte.demo ? 'el parte de demostración' : `el parte de las ${suelo.parte.hora}`}: hay nieve en pista${suelo.cm != null ? `, aunque el sensor de nieve natural de ${suelo.s?.estacion?.nombre || 'Bonaigua'} marque ${suelo.cm} cm` : ''}`
     : suelo.cm != null && suelo.s?.estacion
-    ? `Medida en ${suelo.s.estacion.nombre} (${miles(suelo.s.estacion.m)} m)${suelo.nueva >= 1 ? ', más la prevista' : ''}`
+    ? `Medida en ${suelo.s.estacion.nombre} (${miles(suelo.s.estacion.m)} m)${suelo.nueva >= 1 ? ', más la prevista' : ''}${dia.largo === 'hoy' ? cambio48(suelo.s.cambio_48h_cm) : ''}`
     : suelo.cm != null && suelo.s?.origen === 'parte'
     ? `Según el parte de la estación del ${emitidoLegible(suelo.s.parte?.emitido)}${suelo.nueva >= 1 ? ', más la prevista' : ''}`
     : suelo.s?.origen === 'parte' && suelo.estado === 'hay'
