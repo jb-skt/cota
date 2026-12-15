@@ -63,14 +63,14 @@ const con = s => lista(LISTA.filter(e => e.tiene.includes(s)).map(e => e.nombre)
 /** Qué hay en COTA, contado con la pantalla de verdad. Cada funcionalidad
  *  es una pequeña demostración: estados reales de la web (capturas del
  *  2026-12-14 con los datos publicados ese día, `web/imagenes/cota/`) que
- *  pasan solos, con una marca donde se pulsa para llegar al siguiente; los
- *  pasos también se pulsan. Lo pidió Javier: «que se vea cómo pulsando
+ *  pasan solos y se pulsan, en la propia pantalla (`puntos`: a qué paso lleva
+ *  cada uno y dónde está) o en la lista de pasos. Lo pidió Javier: «que se vea cómo pulsando
  *  cosas van cambiando», integrado con un fundido y el texto siempre en el
- *  mismo lado. `toque` es dónde se pulsa, en % de la captura anterior (lo
- *  midió el mismo guion que hizo las capturas). */
-const CAPTURA = n => new URL(`../imagenes/cota/${n}.webp?v=3`, import.meta.url).href;
+ *  mismo lado. `en` y `m`: el sitio en % de la captura, de escritorio y de
+ *  teléfono. El primer punto es el que late y lleva al paso siguiente. */
+const CAPTURA = n => new URL(`../imagenes/cota/${n}.webp?v=4`, import.meta.url).href;
 /** En el teléfono, las mismas pantallas tal como se ven en un teléfono
- *  (`…-m.webp`, 780 × 1.120, con su propio `toqueM`): las de escritorio a
+ *  (`…-m.webp`, 780 × 1.120, con sus propios puntos `m`): las de escritorio a
  *  390 px no se podían leer. Las hace construccion/capturas_landing.cjs. */
 const ESTRECHA = '(max-width: 860px)';
 // Del remonte más bajo al más alto de cada estación: el menor y el mayor.
@@ -78,39 +78,52 @@ const DESNIVEL = LISTA.map(e => e.cotas[1] - e.cotas[0]).sort((a, b) => a - b);
 // Donde nadie emite boletín de aludes (datos.js → travesia.boletin), se dice.
 const SIN_BOLETIN = LISTA.filter(e => e.boletin === 'ninguno').map(e => e.nombre);
 const FUNCIONES = [
-  { id: 'cotas', alto: 1002, etq: 'Por cota',
+  { id: 'cotas', alto: 922, etq: 'Por cota',
     t: 'Arriba no hace el mismo tiempo que abajo',
     p: `Entre el remonte más bajo y el más alto hay de ${miles(DESNIVEL[0])} a ${miles(DESNIVEL.at(-1))} m, según la estación. COTA da el tiempo de cada sector en tres cotas, con la montaña de la estación delante.`,
     pasos: [
-      { t: 'Ahora, cada sector sobre su montaña', alt: 'Portada de Baqueira Beret: la montaña en relieve y el tiempo ahora en Beret, Baciver, Baqueira y Bonaigua.' },
-      { t: 'Pulsas «Mañana» y todo pasa a esa hora', toque: [23.5, 88.1], toqueM: [80.9, 95.7], alt: 'La misma portada con el tiempo de mañana a las 16 h.' },
-      { t: 'Pulsas un sector: su cima, su media ladera y su base', toque: [22.8, 20.5], toqueM: [26.3, 55], alt: 'Panel del sector Beret con el tiempo a 2.506, 2.199 y 1.838 m.' },
+      { t: 'Ahora, cada sector sobre su montaña', alt: 'Portada de Baqueira Beret: la montaña en relieve y el tiempo ahora en Beret, Baciver, Baqueira y Bonaigua.',
+        puntos: [{ ir: 1, en: [23.5, 95.7], m: [80.9, 95.7] }] },
+      { t: 'Pulsas «Mañana» y todo pasa a esa hora', alt: 'La misma portada con el tiempo de mañana a las 16 h.',
+        puntos: [{ ir: 2, en: [22.8, 22.3], m: [26.3, 55] }, { ir: 0, en: [4.8, 95.7], m: [12, 95.7] }] },
+      { t: 'Pulsas un sector: su cima, su media ladera y su base', alt: 'Panel del sector Beret con el tiempo a 2.506, 2.199 y 1.838 m.',
+        puntos: [{ ir: 1, en: [87.5, 3.9], m: [90.7, 9.3] }] },
     ] },
-  { id: 'dias', alto: 928, etq: '14 días',
+  { id: 'dias', alto: 742, etq: '14 días',
     t: 'Hoy, el fin de semana y las dos semanas que vienen',
     p: 'Nieve nueva, cota de nieve, temperatura, sensación, viento y rachas. Una sola previsión hecha con tres modelos (GFS, IFS e ICON-EU) llevados a la altitud de cada cota.',
     pasos: [
-      { t: 'Siete días por mañana, tarde y noche, y la tendencia hasta el 14', alt: 'Tabla de previsión a 14 días de Beret a 2.199 m, por tramos del día.' },
-      { t: 'Pulsas «Alta»: la misma tabla, en la cima', toque: [45.2, 15], toqueM: [12.5, 26.9], alt: 'La tabla de previsión de Beret a 2.506 m.' },
-      { t: 'Pulsas «Hora a hora»: los tres primeros días, hora a hora', toque: [13.8, 15], toqueM: [40.3, 6.1], alt: 'Previsión hora a hora de los tres primeros días en Beret a 2.506 m.' },
+      { t: 'Siete días por mañana, tarde y noche, y la tendencia hasta el 14', alt: 'Tabla de previsión a 14 días de Beret a 2.199 m, por tramos del día.',
+        puntos: [{ ir: 1, en: [40.5, 20.8], m: [12.5, 26.9] }] },
+      { t: 'Pulsas «Alta»: la misma tabla, en la cima', alt: 'La tabla de previsión de Beret a 2.506 m.',
+        puntos: [{ ir: 2, en: [12.5, 20.8], m: [40.3, 6.1] }, { ir: 0, en: [45, 20.8], m: [29.3, 26.9] }] },
+      { t: 'Pulsas «Hora a hora»: los tres primeros días, hora a hora', alt: 'Previsión hora a hora de los tres primeros días en Beret a 2.506 m.',
+        puntos: [{ ir: 1, en: [6, 20.8], m: [16, 6.1] }] },
     ] },
-  { id: 'plan', alto: 928, etq: 'Plan del día', seccion: 'plan',
+  { id: 'plan', alto: 880, etq: 'Plan del día', seccion: 'plan',
     t: 'Por dónde empezar y cuándo cambiar de sector',
     p: 'COTA ordena el día por sectores según cómo estará la nieve, el sol en cada ladera y el viento, y explica el orden: a primera hora, la cara que antes coge sol; a mediodía, donde la nieve aún aguanta.',
     pasos: [
-      { t: 'Eliges tu nivel, tu horario y desde dónde sales', alt: 'Plan del día de Grandvalira para nivel intermedio: plan A según nieve y tiempo.' },
-      { t: 'Cambias a «Avanzado»: rojas y negras, y otro recorrido', toque: [36.3, 17], toqueM: [81.6, 43.7], alt: 'El plan del día para nivel avanzado, con otro recorrido.' },
-      { t: 'Pulsas «Plan B»: más kilómetros y más sectores', toque: [50, 82.1], toqueM: [50, 86.4], alt: 'El plan B: más kilómetros y sectores.' },
+      { t: 'Eliges tu nivel, tu horario y desde dónde sales', alt: 'Plan del día de Grandvalira para nivel intermedio: plan A según nieve y tiempo.',
+        puntos: [{ ir: 1, en: [36.3, 17.8], m: [81.6, 43.7] }] },
+      { t: 'Cambias a «Avanzado»: rojas y negras, y otro recorrido', alt: 'El plan del día para nivel avanzado, con otro recorrido.',
+        puntos: [{ ir: 2, en: [49.8, 86.5], m: [50, 86.4] }, { ir: 0, en: [29.2, 17.8], m: [81.6, 43.7] }] },
+      { t: 'Pulsas «Plan B»: más kilómetros y más sectores', alt: 'El plan B: más kilómetros y sectores.',
+        puntos: [{ ir: 1, en: [20, 86.5], m: [50, 71.7] }] },
     ] },
-  { id: 'travesia', alto: 928, etq: 'Travesía',
+  { id: 'travesia', alto: 910, etq: 'Travesía',
     t: 'Tu ruta sobre el mapa, con el tiempo en cada parada',
     p: 'Tramo a tramo, sobre el satélite o el mapa: el tiempo a la hora a la que llegas a cada parada, la pendiente de cada tramo, el perfil y el GPX para llevarlo en el reloj.',
     seccion: 'travesia', nota: `COTA no evalúa el peligro de aludes: cada ruta enlaza el boletín oficial${SIN_BOLETIN.length ? `, salvo en ${lista(SIN_BOLETIN)}, donde no se emite` : ''}.`,
     pasos: [
-      { t: 'Eliges desde dónde sales', alt: 'Planificador de travesía: las salidas del Val d’Aran sobre el satélite.' },
-      { t: 'Pulsas una salida: los tramos que parten de ella', toque: [17.5, 52.9], alt: 'Desde Baños de Tredos, los tramos posibles y el tiempo al llegar a cada destino.' },
-      { t: 'Eliges un tramo: la ruta, con el tiempo en cada parada', alt: 'La ruta de Baños de Tredos al Tuc Gran de Sendrosa, con el tiempo en cada parada y el perfil.' },
-      { t: 'Pulsas «Mapa»: el topográfico del IGN', toque: [42.6, 7.1], toqueM: [32.7, 6.6], alt: 'La misma ruta sobre el mapa topográfico.' },
+      { t: 'Eliges desde dónde sales', alt: 'Planificador de travesía: las salidas del Val d’Aran sobre el satélite.',
+        puntos: [{ ir: 1, en: [17.4, 50.4], m: [43.6, 39.3] }] },
+      { t: 'Pulsas una salida: los tramos que parten de ella', alt: 'Desde Baños de Tredos, los tramos posibles y el tiempo al llegar a cada destino.',
+        puntos: [{ ir: 2, en: [68.1, 49.6], m: [60, 67.3] }] },
+      { t: 'Eliges un tramo: la ruta, con el tiempo en cada parada', alt: 'La ruta de Baños de Tredos al Tuc Gran de Sendrosa, con el tiempo en cada parada y el perfil.',
+        puntos: [{ ir: 3, en: [42.6, 5.3], m: [32.7, 6.6] }] },
+      { t: 'Pulsas «Mapa»: el topográfico del IGN', alt: 'La misma ruta sobre el mapa topográfico.',
+        puntos: [{ ir: 2, en: [37.5, 5.3], m: [12.7, 6.6] }] },
     ] },
 ];
 
@@ -138,14 +151,17 @@ function funciones() {
       <figure class="mu-el__pantalla" id="elV${k}" aria-labelledby="elF${k}"><div class="mu-el__marco">
         ${f.pasos.map((x, j) => `<picture><source media="${ESTRECHA}" srcset="${CAPTURA(`${f.id}-${j}-m`)}" width="780" height="1120"><img src="${CAPTURA(`${f.id}-${j}`)}" width="1600" height="${f.alto}" alt="${j === 0 ? x.alt : ''}"
           ${j ? 'aria-hidden="true"' : ''} data-alt="${x.alt}" class="${j === 0 ? 'is-activa' : ''}" loading="lazy" decoding="async"></picture>`).join('')}
-        <span class="mu-el__toque" aria-hidden="true"></span>
+        ${f.pasos.map((x, j) => x.puntos.map((q, n) => `<button type="button" tabindex="-1" class="mu-el__punto${n || q.ir < j ? '' : ' es-sig'}" data-de="${j}" data-ir="${q.ir}"
+          aria-label="${f.pasos[q.ir].t}" style="--x:${q.en[0]}%;--y:${q.en[1]}%;--mx:${q.m[0]}%;--my:${q.m[1]}%" ${j ? 'hidden' : ''}></button>`).join('')).join('')}
       </div></figure>
     </article>`).join('');
 }
 
 /** Cada demostración: pasa sola mientras se ve (3,6 s por paso, con la marca
- *  del toque antes de cambiar), se para al pulsar un paso (quien pulsa
- *  manda) y no pasa sola con movimiento reducido. */
+ *  del toque antes de cambiar), se para al pulsar un paso o la pantalla
+ *  (quien pulsa manda) y no pasa sola con movimiento reducido. Pulsar donde
+ *  no hay nada enseña dónde sí. Los puntos repiten la lista de pasos, que es
+ *  la que se recorre con el teclado. */
 const PASO_MS = 3600, TOQUE_MS = 700;
 function demos(cont) {
   const quieto = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -153,7 +169,8 @@ function demos(cont) {
     const f = FUNCIONES.find(x => x.id === art.dataset.demo);
     const imgs = [...art.querySelectorAll('.mu-el__marco img')];
     const bots = [...art.querySelectorAll('[data-paso]')];
-    const toque = art.querySelector('.mu-el__toque');
+    const marco = art.querySelector('.mu-el__marco');
+    const puntos = [...art.querySelectorAll('.mu-el__punto')];
     let k = 0, reloj = null, manual = false, visible = false;
     const muestra = j => {
       k = j;
@@ -164,6 +181,7 @@ function demos(cont) {
         if (si) im.removeAttribute('aria-hidden'); else im.setAttribute('aria-hidden', 'true');
       });
       bots.forEach((b, n) => b.setAttribute('aria-pressed', String(n === j)));
+      puntos.forEach(b => { b.hidden = +b.dataset.de !== j; b.classList.remove('is-toca'); });
     };
     const para = () => { clearTimeout(reloj); reloj = null; art.classList.remove('is-pasando'); };
     const sigue = () => {
@@ -172,15 +190,20 @@ function demos(cont) {
       // Reinicia la barra del paso activo.
       void art.offsetWidth; art.classList.add('is-pasando');
       reloj = setTimeout(() => {
-        const j = (k + 1) % imgs.length, t = matchMedia(ESTRECHA).matches ? f.pasos[j].toqueM : f.pasos[j].toque;
-        if (t) {
-          toque.style.left = `${t[0]}%`; toque.style.top = `${t[1]}%`;
-          toque.classList.remove('is-toca'); void toque.offsetWidth; toque.classList.add('is-toca');
-        }
+        const j = (k + 1) % imgs.length;
+        const t = puntos.find(b => +b.dataset.de === k && +b.dataset.ir === j);
+        t?.classList.add('is-toca');
         reloj = setTimeout(() => { muestra(j); sigue(); }, t ? TOQUE_MS : 0);
       }, PASO_MS - TOQUE_MS);
     };
-    bots.forEach((b, j) => b.addEventListener('click', () => { manual = true; para(); muestra(j); }));
+    const ve = j => { manual = true; para(); muestra(j); };
+    bots.forEach((b, j) => b.addEventListener('click', () => ve(j)));
+    marco.addEventListener('click', ev => {
+      const b = ev.target.closest('.mu-el__punto');
+      if (b) { ve(+b.dataset.ir); return; }
+      manual = true; para();
+      marco.classList.remove('is-pista'); void marco.offsetWidth; marco.classList.add('is-pista');
+    });
     art.style.setProperty('--paso', `${PASO_MS}ms`);
     if ('IntersectionObserver' in window) {
       new IntersectionObserver(([e]) => { visible = e.isIntersecting; if (visible) { if (!reloj) sigue(); } else para(); },

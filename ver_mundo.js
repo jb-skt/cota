@@ -730,6 +730,20 @@ async function estado(pagina) {
   });
   if (demo.pasos === 13 && demo.imgs === 4 && demo.activa === 3 && demo.pulsado === '3' && /topográfico/.test(demo.alt)) ok('primera visita: 13 pasos; pulsar «Mapa» lo enseña y se queda ahí');
   else mal(`primera visita, demostraciones: ${JSON.stringify(demo)}`);
+  // Y en la propia pantalla: cada punto lleva a su paso y sólo se ven los suyos.
+  const toca = await pp.evaluate(async () => {
+    const malos = [];
+    for (const a of document.querySelectorAll('[data-demo]')) for (const b of a.querySelectorAll('.mu-el__punto')) {
+      a.querySelector(`[data-paso="${b.dataset.de}"]`).click();
+      if (b.hidden) malos.push('escondido');
+      b.click();
+      if (a.querySelector('[aria-pressed="true"]').dataset.paso !== b.dataset.ir) malos.push(`${a.dataset.demo} ${b.dataset.de}→${b.dataset.ir}`);
+      if ([...a.querySelectorAll('.mu-el__punto:not([hidden])')].some(x => x.dataset.de !== b.dataset.ir)) malos.push('puntos de otro paso');
+    }
+    return { n: document.querySelectorAll('.mu-el__punto').length, malos };
+  });
+  if (toca.n >= 13 && !toca.malos.length) ok(`primera visita: ${toca.n} puntos que se pulsan en las pantallas`);
+  else mal(`primera visita, puntos: ${JSON.stringify(toca)}`);
   await pp.screenshot({ path: path.join(SALIDA, 'eleccion.png'), fullPage: false });
   // Quien llega de un buscador va a Baqueira sin pantalla delante.
   const pg = await ctxP.newPage();

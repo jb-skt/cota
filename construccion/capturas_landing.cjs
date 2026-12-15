@@ -2,13 +2,16 @@
  *
  * Recorre la web publicada como lo haría alguien y guarda cada estado con el
  * mismo recorte, en webp, junto con el punto donde se pulsa para llegar al
- * siguiente (en % del recorte: `toque` y `toqueM` en FUNCIONES).
+ * siguiente (en % del recorte: `en` y `m` de los `puntos` en FUNCIONES).
  *
  *   node construccion/capturas_landing.cjs <carpeta de salida> [movil|escritorio]
  *
  * movil:      las 13 pantallas a 390 px, 780 × 1.120 (`…-m.webp`)
- * escritorio: las 3 de «Por cota», 1.600 × 1.002. Hacerlas de día: de noche
- *             la montaña no se ve.
+ * escritorio: «Por cota» (1.600 × 922; hacerlas de día: de noche la montaña
+ *             no se ve) y «14 días» (1.600 × 742). Con `dias` como tercer
+ *             argumento, sólo estas últimas. Las de plan y travesía son del
+ *             2026-12-14, recortadas a 880 y 910 px de alto.
+ * El borde de abajo se ve entero en la landing: elegir dónde corta.
  *
  * Playwright no está en el worktree: NODE_PATH=<repo>/node_modules.
  */
@@ -44,14 +47,15 @@ const ALTO = 560, espera = ms => new Promise(r => setTimeout(r, ms));
     await espera(3000);
   };
   let y0 = 0;
-  const w = movil ? 390 : 1440, h = movil ? ALTO : 902;
+  const w = movil ? 390 : 1440; let h = movil ? ALTO : 830;
   /** Coloca el recorte con su borde de arriba en `y` (de la página). */
   const encuadra = async y => { await p.evaluate(v => scrollTo(0, v), y); await espera(700); y0 = y - await p.evaluate(() => scrollY); };
   const arriba = (sel, d = 0) => p.evaluate(([s, d]) => document.querySelector(s).getBoundingClientRect().top + scrollY + d, [sel, d]);
-  const foto = async n => webp(await p.screenshot({ clip: { x: 0, y: y0, width: w, height: h } }), `${n}${movil ? '-m' : ''}.webp`, movil ? 780 : 1600, movil ? 1120 : 1002);
+  const foto = async n => webp(await p.screenshot({ clip: { x: 0, y: y0, width: w, height: h } }), `${n}${movil ? '-m' : ''}.webp`, movil ? 780 : 1600, movil ? 1120 : Math.round(h / 1440 * 1600));
   const toque = async (loc, n) => { const b = await loc.boundingBox(); console.log(`  toque → ${n}: [${((b.x + b.width / 2) / w * 100).toFixed(1)}, ${((b.y + b.height / 2 - y0) / h * 100).toFixed(1)}]`); };
 
   // Por cota
+  if (process.argv[4] !== 'dias') {
   await abre('/');
   const encuadreCota = async () => encuadra(movil ? await arriba('.mu-barra', 74 - ALTO) : await arriba('#hero'));
   await encuadreCota(); await foto('cotas-0');
@@ -60,18 +64,21 @@ const ALTO = 560, espera = ms => new Promise(r => setTimeout(r, ms));
   console.log('  momento:', await p.textContent('#cuandoTit'));
   const beret = p.locator(movil ? '#chipsSector button[data-sector="beret"]' : '#resumenes button[data-sector="beret"]');
   await toque(beret, 'cotas-2'); await beret.click(); await espera(2500);
-  await encuadra(await arriba('#panelSector', movil ? 0 : -10)); await foto('cotas-2');
+  await encuadra(await arriba('#panelSector', movil ? 0 : 15)); await foto('cotas-2');
   console.log('  panel:', (await p.textContent('#panelSector')).replace(/\s+/g, ' ').slice(0, 200));
-  if (!movil) { await nav.close(); return; }
+  }
 
   // 14 días
+  if (!movil) h = 668;
   await abre('/');
   const bot = t => p.locator('#prevision button', { hasText: t }).first();
   await bot('Beret').click(); await bot('Media').click(); await espera(600);
-  const encuadreDias = async () => encuadra(await p.evaluate(() => [...document.querySelectorAll('#prevision button')].find(b => /Por tramos/.test(b.textContent)).getBoundingClientRect().top + scrollY - 12));
+  const encuadreDias = async () => encuadra(!movil ? await p.evaluate(() => [...document.querySelectorAll('#prevision button')].find(b => /Por tramos/.test(b.textContent)).getBoundingClientRect().top + scrollY - 116) : await p.evaluate(() => [...document.querySelectorAll('#prevision button')].find(b => /Por tramos/.test(b.textContent)).getBoundingClientRect().top + scrollY - 12));
   await encuadreDias(); await foto('dias-0');
   await toque(bot('Alta'), 'dias-1'); await bot('Alta').click(); await espera(900); await encuadreDias(); await foto('dias-1');
   await toque(bot('Hora a hora'), 'dias-2'); await bot('Hora a hora').click(); await espera(1200); await encuadreDias(); await foto('dias-2');
+
+  if (!movil) { await nav.close(); return; }
 
   // Plan del día
   await abre('/plan.html?estacion=grandvalira');

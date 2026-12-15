@@ -114,7 +114,10 @@ meteorológico), `docs/PARTE.md` (el parte de Baqueira, preparado y sin conectar
   (`DIRECTAS`, hasta ocho), bloque «Cuánto acierta» de `datos/acierto.json`,
   botón fijo «Elige tu estación» durante la bajada, y en el teléfono capturas
   hechas en un teléfono (`…-m.webp`; `construccion/capturas_landing.cjs` las
-  rehace y mide `toque`/`toqueM`). AdSense espera a que se cierre la elección.
+  rehace y mide dónde se pulsa). Séptima (el mismo día, Javier: «no me
+  gusta el fade»): la captura entera, sin velos y hasta el borde derecho, y se
+  pulsa en ella (`puntos` de cada paso en `FUNCIONES`: el que late avanza, los
+  demás vuelven atrás). AdSense espera a que se cierre la elección.
 - **Pico bajo cada caja de sector** (2026-12-14): fuera el palito gris que
   bajaba de cada caja a su cota alta. Javier probó primero una línea
   horizontal por tramo de sector (bx0–bx1) y no le gustó; de tres maquetas
