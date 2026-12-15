@@ -433,7 +433,7 @@ html:has(dialog.mu-eleccion[open]) { overflow: hidden; }
 .mu-el__combo input::placeholder { color: var(--apagado); }
 .mu-el__combo input::-webkit-search-cancel-button { cursor: pointer; }
 .mu-el__sug {
-  position: absolute; z-index: 5; left: 0; right: 0; top: 68px; margin: 0; padding: 6px; list-style: none;
+  position: absolute; z-index: 5; left: 0; right: 0; margin: 8px 0 0; padding: 6px; list-style: none;   /* sin `top`: justo debajo del buscador */
   max-height: min(360px, 52vh); overflow-y: auto; overscroll-behavior: contain;
   border-radius: 14px; background: var(--carta); color: var(--texto);
   box-shadow: 0 30px 60px -20px rgba(0,0,0,.6), 0 0 0 1px rgba(16,36,58,.06);
@@ -472,10 +472,11 @@ html:has(dialog.mu-eleccion[open]) { overflow: hidden; }
 
 /* Qué hay en COTA: cada funcionalidad es una demostración con estados
    reales de la web (eleccion.js → FUNCIONES, demos). El texto siempre a la
-   izquierda, con los pasos debajo; la pantalla a la derecha, hasta el
-   borde, fundida con el fondo. */
+   izquierda, con los pasos debajo; la pantalla a la derecha, hasta el borde.
+   Todo sobre el fondo de la propia web (--papel): las capturas lo llevan y así
+   no se les ve el borde (2026-12-15, Javier: sobre marino quedaban pegadas). */
 .mu-eleccion { overflow-x: hidden; }
-.mu-el__que { max-width: 1240px; margin: 0 auto; padding: clamp(56px, 9vh, 112px) var(--gutter) clamp(24px, 4vh, 48px); display: grid; gap: clamp(88px, 14vh, 160px); }
+.mu-el__que { background: var(--papel); color: var(--marino); padding: clamp(56px, 9vh, 112px) max(var(--gutter), (100% - 1240px) / 2 + var(--gutter)) clamp(72px, 12vh, 140px); display: grid; gap: clamp(88px, 14vh, 160px); }
 .mu-el__que:empty { display: none; }
 .mu-el__func {
   display: grid; grid-template-columns: minmax(300px, 4fr) minmax(0, 8fr); column-gap: clamp(28px, 4vw, 64px);
@@ -484,37 +485,42 @@ html:has(dialog.mu-eleccion[open]) { overflow: hidden; }
 .mu-el__texto { grid-area: texto; }
 .mu-el__num { display: block; font-family: var(--fuente-titulo); font-weight: 300; font-size: clamp(56px, 3vw + 30px, 88px); line-height: .9; letter-spacing: -.02em; color: var(--senal); margin-bottom: 18px; }
 .mu-el__texto h3 { font-family: var(--fuente-titulo); font-weight: 300; font-size: clamp(30px, 1.6vw + 18px, 44px); line-height: 1.06; letter-spacing: -.01em; margin: 10px 0 16px; text-wrap: balance; }
-.mu-el__texto p { font-size: 17px; line-height: 1.6; color: var(--hielo); margin: 0; }
-.mu-el__donde { grid-area: donde; margin: 18px 0 0; font-size: 14px; line-height: 1.5; color: var(--niebla); }
+.mu-el__que .mu-el__etq { color: var(--acero); }
+.mu-el__texto p { font-size: 17px; line-height: 1.6; color: var(--texto); margin: 0; }
+.mu-el__donde { grid-area: donde; margin: 18px 0 0; font-size: 14px; line-height: 1.5; color: var(--acero); }
 
-/* Los pasos: el activo en blanco, con su número en señal y una barra que se
+/* Los pasos: el activo en marino, con su número en señal y una barra que se
    llena mientras pasa solo. */
 .mu-el__pasos { grid-area: pasos; list-style: none; margin: 28px 0 0; padding: 0; }
 .mu-el__pasos button {
   position: relative; display: grid; grid-template-columns: 26px 1fr; gap: 12px; align-items: start; width: 100%;
-  min-height: 52px; padding: 14px 0; border: 0; border-top: 1px solid rgba(255,255,255,.14); background: none;
-  color: var(--niebla); font: inherit; font-size: 15px; line-height: 1.45; text-align: left; cursor: pointer;
+  min-height: 52px; padding: 14px 0; border: 0; border-top: 1px solid rgba(16,36,58,.16); background: none;
+  color: var(--acero); font: inherit; font-size: 15px; line-height: 1.45; text-align: left; cursor: pointer;
   transition: color var(--dur-corta) ease;
 }
-.mu-el__pasos li:last-child button { border-bottom: 1px solid rgba(255,255,255,.14); }
+.mu-el__pasos li:last-child button { border-bottom: 1px solid rgba(16,36,58,.16); }
 .mu-el__pnum {
   display: grid; place-items: center; width: 24px; height: 24px; margin-top: -1px; border-radius: 50%;
-  border: 1px solid rgba(255,255,255,.3); font-size: 12px; font-weight: 600;
+  border: 1px solid rgba(16,36,58,.32); font-size: 12px; font-weight: 600;
   transition: background-color var(--dur-corta) ease, border-color var(--dur-corta) ease, color var(--dur-corta) ease;
 }
-.mu-el__pasos button[aria-pressed="true"] { color: #fff; }
-.mu-el__pasos button[aria-pressed="true"] .mu-el__pnum { background: var(--senal); border-color: var(--senal); }
+.mu-el__pasos button[aria-pressed="true"] { color: var(--marino); }
+.mu-el__pasos button[aria-pressed="true"] .mu-el__pnum { background: var(--senal); border-color: var(--senal); color: #fff; }
 .mu-el__pasos button i { position: absolute; left: 0; right: 0; top: -1px; height: 1px; background: var(--senal); transform: scaleX(0); transform-origin: 0 50%; }
 .mu-el__pasos button[aria-pressed="true"] i { transform: scaleX(1); }
 .mu-el__func.is-pasando .mu-el__pasos button[aria-pressed="true"] i { animation: mu-el-barra var(--paso, 3600ms) linear both; }
 @keyframes mu-el-barra { from { transform: scaleX(0); } }
-.mu-el__pasos button:focus-visible { outline: 3px solid #fff; outline-offset: 2px; border-radius: 4px; }
-@media (hover: hover) and (pointer: fine) { .mu-el__pasos button:hover { color: #fff; } }
+.mu-el__pasos button:focus-visible { outline: 3px solid var(--senal); outline-offset: 2px; border-radius: 4px; }
+@media (hover: hover) and (pointer: fine) { .mu-el__pasos button:hover { color: var(--marino); } }
 
 /* La pantalla: los estados apilados que se funden uno en otro; entera, sin
    velos y hasta el borde derecho de la ventana (2026-12-15, lo pidió Javier). */
 .mu-el__pantalla { grid-area: pantalla; align-self: center; margin: 0 calc(-1 * max(var(--gutter), (100vw - 1240px) / 2 + var(--gutter))) 0 0; }
-.mu-el__marco { position: relative; display: grid; overflow: hidden; border-radius: 18px 0 0 18px; background: var(--hielo); }
+.mu-el__marco { position: relative; display: grid; overflow: hidden; background: var(--papel); }
+/* La montaña es una imagen y conserva su esquina; el panel del sector es
+   blanco en la web: multiplicado, coge el fondo. */
+[data-demo="cotas"] .mu-el__marco { border-radius: 18px 0 0 18px; }
+[data-demo="cotas"] .mu-el__marco picture:last-of-type img { mix-blend-mode: multiply; }
 .mu-el__marco picture { display: contents; }
 .mu-el__marco img { grid-area: 1 / 1; display: block; width: 100%; height: auto; opacity: 0; transition: opacity 700ms var(--ease-in-out), transform 1400ms var(--ease-out); }
 .mu-el__marco img.is-activa { opacity: 1; }
@@ -557,14 +563,14 @@ html:has(dialog.mu-eleccion[open]) { overflow: hidden; }
 .mu-el__fija {
   position: fixed; z-index: 4; right: max(var(--gutter), env(safe-area-inset-right)); bottom: max(24px, env(safe-area-inset-bottom));
   min-height: 52px; padding: 0 26px; border: 0; border-radius: 999px; background: var(--senal); color: #fff;
-  font: inherit; font-size: 16px; font-weight: 600; cursor: pointer; box-shadow: 0 16px 40px -12px rgba(0,0,0,.7);
+  font: inherit; font-size: 16px; font-weight: 600; cursor: pointer; box-shadow: 0 14px 32px -12px rgba(16,36,58,.6);
   opacity: 0; visibility: hidden; transform: translateY(12px);
   transition: opacity var(--dur-panel) var(--ease-out), transform var(--dur-panel) var(--ease-out), visibility 0s var(--dur-panel);
 }
 /* Para cambiar de estación, ni acierto ni botón: se está ya en la lista. */
 .mu-eleccion:not(.is-primera) :is(.mu-el__fija, .mu-el__prueba) { display: none; }
 .mu-el__fija.is-visible { opacity: 1; visibility: visible; transform: none; transition-delay: 0s; }
-.mu-el__fija:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+.mu-el__fija:focus-visible { outline: 3px solid #fff; outline-offset: 0; box-shadow: 0 0 0 6px var(--marino); }
 @media (prefers-reduced-motion: reduce) { .mu-el__fija { transform: none; } }
 
 /* La bajada (2026-12-14, «más dinámico, que se deslice»). Al llegar a cada
@@ -613,9 +619,14 @@ html:has(dialog.mu-eleccion[open]) { overflow: hidden; }
   .mu-el__pantalla { animation: mu-el-flota linear both; animation-timeline: view(); animation-range: cover; }
   @keyframes mu-el-flota { from { translate: 0 48px; } to { translate: 0 -48px; } }
 }
+/* La portada acaba en la cresta de Baqueira, ya en el color de lo que sigue. */
+.mu-el__portada { --cresta: clamp(44px, 7vw, 120px); }
+.mu-eleccion.is-primera .mu-el__portada { padding-bottom: calc(var(--cresta) * .6); }
+.mu-el__cresta { position: absolute; z-index: -1; left: 0; bottom: -1px; width: 100%; height: var(--cresta); fill: var(--papel); pointer-events: none; }
+.mu-eleccion:not(.is-primera) .mu-el__cresta { display: none; }
 /* Una pista de que hay más abajo: un punto que baja por una línea. */
 .mu-el__desliza {
-  position: absolute; left: 50%; bottom: 22px; width: 1px; height: 44px; margin-left: -.5px;
+  position: absolute; left: 50%; bottom: calc(var(--cresta) + 8px); width: 1px; height: 44px; margin-left: -.5px;
   background: rgba(255,255,255,.28); overflow: hidden;
 }
 .mu-el__desliza::after {
@@ -629,7 +640,8 @@ html:has(dialog.mu-eleccion[open]) { overflow: hidden; }
   .mu-el__num { margin-bottom: 10px; }
   /* La pantalla de un teléfono, entera. */
   .mu-el__pantalla { width: min(84%, 360px); margin: 28px auto 0; }
-  .mu-el__marco { border-radius: 18px; }
+  .mu-el__marco, [data-demo="cotas"] .mu-el__marco { border-radius: 18px; }
+  .mu-el__marco::after { content: ""; position: absolute; inset: 0; border: 1px solid var(--niebla); border-radius: inherit; pointer-events: none; }
   .mu-el__punto { left: var(--mx); top: var(--my); }
   .mu-el__pasos { margin-top: 8px; }
 }

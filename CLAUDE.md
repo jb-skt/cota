@@ -117,7 +117,10 @@ meteorológico), `docs/PARTE.md` (el parte de Baqueira, preparado y sin conectar
   rehace y mide dónde se pulsa). Séptima (el mismo día, Javier: «no me
   gusta el fade»): la captura entera, sin velos y hasta el borde derecho, y se
   pulsa en ella (`puntos` de cada paso en `FUNCIONES`: el que late avanza, los
-  demás vuelven atrás). AdSense espera a que se cierre la elección.
+  demás vuelven atrás). Octava: «Qué hay en COTA» va sobre `--papel`, el fondo
+  de la web y de las capturas, para que no se vea dónde acaban (sobre marino
+  quedaban pegadas; Javier eligió entre dos maquetas); la portada acaba en la
+  cresta real de Baqueira (`CRESTA`), y lo demás sigue en marino. AdSense espera a que se cierre la elección.
 - **Pico bajo cada caja de sector** (2026-12-14): fuera el palito gris que
   bajaba de cada caja a su cota alta. Javier probó primero una línea
   horizontal por tramo de sector (bx0–bx1) y no le gustó; de tres maquetas

@@ -730,6 +730,13 @@ async function estado(pagina) {
   });
   if (demo.pasos === 13 && demo.imgs === 4 && demo.activa === 3 && demo.pulsado === '3' && /topográfico/.test(demo.alt)) ok('primera visita: 13 pasos; pulsar «Mapa» lo enseña y se queda ahí');
   else mal(`primera visita, demostraciones: ${JSON.stringify(demo)}`);
+  // El desplegable del buscador sale por debajo, sin taparlo.
+  await pp.evaluate(() => { document.querySelector('dialog.mu-eleccion').scrollTop = 0; document.querySelector('#elBusca').click(); });
+  await pp.waitForTimeout(400);
+  const hueco = await pp.evaluate(() => { const s = document.querySelector('.mu-el__sug'), c = document.querySelector('.mu-el__combo'); return s.hidden ? null : s.getBoundingClientRect().top - c.getBoundingClientRect().bottom; });
+  if (hueco !== null && hueco >= 0 && hueco < 20) ok('primera visita: el desplegable no tapa el buscador');
+  else mal(`primera visita, desplegable: hueco ${hueco}`);
+  await pp.keyboard.press('Escape');
   // Y en la propia pantalla: cada punto lleva a su paso y sólo se ven los suyos.
   const toca = await pp.evaluate(async () => {
     const malos = [];
