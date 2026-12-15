@@ -10,6 +10,8 @@
  * frente: rumbo de la cámara = orientación de la cara + 180°.
  */
 
+import { LOCALE_GESTOS } from './mapa_movil.js';
+
 const VERSION_MAPLIBRE = '4.7.1';
 const CDN = `https://cdnjs.cloudflare.com/ajax/libs/maplibre-gl/${VERSION_MAPLIBRE}`;
 
@@ -49,6 +51,7 @@ export class Vista3D {
     this.tr = tr;
     this.alElegirCara = alElegirCara;
     this.alElegirRuta = alElegirRuta;
+    this.creado = new Promise(ok => { this.alCrear = ok; });   // el mapa, antes de cargar
     this.listo = this.monta();
   }
 
@@ -79,7 +82,7 @@ export class Vista3D {
     const centro = dentro(0.95, 42.66) ? [0.95, 42.66] : [(c.lon_min + c.lon_max) / 2, (c.lat_min + c.lat_max) / 2];
     this.mapa = new ml.Map({
       container: this.cont,
-      attributionControl: false,
+      attributionControl: false, locale: LOCALE_GESTOS,
       maxBounds: [[c.lon_min - 0.03, c.lat_min - 0.03], [c.lon_max + 0.03, c.lat_max + 0.03]],
       minZoom: 10.5, maxZoom: 16, maxPitch: 78,
       center: centro, zoom: 11.3, pitch: 55, bearing: 200,
@@ -123,6 +126,7 @@ export class Vista3D {
         terrain: { source: 'dem', exaggeration: 1 },
       },
     });
+    this.alCrear(this.mapa);
     this.mapa.addControl(new ml.NavigationControl({ visualizePitch: true }), 'top-right');
     this.mapa.addControl(new ml.AttributionControl({ compact: true,
       customAttribution: 'Relieve: MDT05 del IGN. Itinerarios: camptocamp (CC BY-SA) y OSM (ODbL)' }), 'bottom-right');
@@ -146,6 +150,7 @@ export class Vista3D {
       el.addEventListener('click', e => { e.stopPropagation(); this.alElegirCima(cima.nombre); });
       this.marcas.set(cima.nombre, el);
       new ml.Marker({ element: el, anchor: 'bottom' }).setLngLat([cima.lon, cima.lat]).addTo(this.mapa);
+      el.setAttribute('aria-label', el.title);     // después: al añadirla, MapLibre pone «Map marker»
     }
 
     // Clic: primero un itinerario cerca del dedo; si no, la cara de debajo.
@@ -212,11 +217,11 @@ export class Vista3D {
       el.className = `tr3-refugio tr3-refugio--${r.tipo}`;
       const nombre = r.nombre || 'Refugio sin nombre';
       el.title = `${nombre}${r.ele ? `, ${r.ele.toLocaleString('es-ES')} m` : ''}`;
-      el.setAttribute('aria-label', `Refugio: ${el.title}`);
       el.innerHTML = `<svg viewBox="-7 -8 14 14" aria-hidden="true"><path d="M-5.5 5V-1L0-6.5 5.5-1V5Z"/></svg><span>${nombre.replace(/[&<>"]/g, '')}</span>`;
       el.addEventListener('click', e => { e.stopPropagation(); alElegir(r.id); });
       this.refugios.set(r.id, el);
       new ml.Marker({ element: el, anchor: 'left' }).setLngLat([r.lon, r.lat]).addTo(this.mapa);
+      el.setAttribute('aria-label', `Refugio: ${el.title}`);
     }
   }
 

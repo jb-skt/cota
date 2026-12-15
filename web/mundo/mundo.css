@@ -1696,3 +1696,41 @@ html:has(dialog.mu-eleccion[open]) { overflow: hidden; }
 .mu-legal__tabla { width: 100%; border-collapse: collapse; margin: 4px 0 12px; font-size: 13.5px; }
 .mu-legal__tabla th { text-align: left; font-size: 11px; letter-spacing: 1px; text-transform: uppercase; color: var(--acero); padding: 6px 8px 6px 0; border-bottom: 1px solid var(--linea); }
 .mu-legal__tabla td { padding: 8px 8px 8px 0; border-bottom: 1px solid var(--linea); vertical-align: top; color: var(--piedra); }
+
+/* ---------------------------------------------------------- usabilidad
+   Revisión del 2026-12-15 (docs/REVISION_USABILIDAD_2026-12-15.md). */
+
+/* Los rótulos del libro miden de 11 a 13 px (§04, Label); estos medían 9–10. */
+.mu-eyebrow, .mu-grupo__etq, .mu-dato__etq, .mu-cota__n, .mu-cota__ref, .mu-parte__cab h3, .mu-inv__cabcol,
+.mu-pastilla, .mu-natur, .pv-dato__etq, .pv-tramos-fila th[scope="colgroup"], .se-tramo,
+.rt-sub, .rt-tarjeta__datos dt, .mu-tj__temp small, .pv-seg button small { font-size: var(--tipo-label); }
+.mu-natur, .mu-pastilla, .pv-dato__etq { letter-spacing: .7px; }
+
+/* Un enlace dentro de un texto se ve como enlace. */
+.pv-leyenda__nota a, .pv-resumen a, .mo-pie a { color: var(--senal-texto, #1558C4); font-weight: 600; text-decoration: underline; text-underline-offset: 2px; }
+
+/* El dedo: 44 px de alto en todo lo que se pulsa. */
+@media (max-width: 1000px) {
+  .mu-nav a { padding-top: 14px; padding-bottom: 14px; }
+  .mu-marca, .mu-estacion { min-height: 44px; }
+}
+@media (pointer: coarse) {
+  .mu-seg button, .pv-comoleer summary { min-height: 44px; }
+  .pv-pega { min-height: 36px; }
+}
+/* Con menos de 16 px, iOS amplía la página al tocar el campo. */
+@media (max-width: 1000px) { .rt-campo input, .rt-campo select { font-size: 16px; } }
+
+/* Tarjetas de sector del teléfono: en pantallas de 320 a 360 px la base y la
+   visibilidad se salían de la tarjeta. */
+.mu-chip-sec { grid-template-columns: minmax(0, 1fr); }
+@media (max-width: 374px) {
+  .mu-chip-sec { padding-left: 9px; padding-right: 9px; }
+  .mu-chip-sec .mu-tj__temp { flex-wrap: wrap; gap: 4px; }
+  .mu-chip-sec .mu-tj__base { padding-left: 0; }
+}
+/* En un teléfono estrecho la hora echaba la estación a otra fila, y la cabecera
+   fija se comía la cuarta parte de la pantalla. El teléfono ya da la hora. */
+@media (max-width: 384px) { .mu-reloj { display: none; } }
+.mu-el__combo input { text-overflow: ellipsis; }
+.mu-el__combo input::placeholder { text-overflow: ellipsis; }

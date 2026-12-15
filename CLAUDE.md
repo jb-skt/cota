@@ -60,6 +60,13 @@ meteorológico), `docs/PARTE.md` (el parte de Baqueira, preparado y sin conectar
 
 ## Estado (2026-10-15)
 
+- **Usabilidad en el teléfono** (2026-12-15, lo pidió Javier: el mapa de
+  Travesía «se queda pillado»; `docs/REVISION_USABILIDAD_2026-12-15.md`).
+  Hasta 900 px Travesía se desplaza entera (antes, pantalla fija con la ficha
+  en 170 px). En los mapas de Travesía y Planifica un dedo mueve la página y
+  dos el mapa; «Ampliar mapa» lo abre a pantalla completa
+  (`mundo/mapa_movil.js`). Rótulos de 11 px como mínimo y 44 px para el dedo
+  (final de `mundo.css`).
 - **Tu estación, elegida la primera vez** (2026-12-14, lo pidió Javier;
   maqueta aprobada el mismo día, rama `eleccion-estacion`). La primera visita
   a la portada abre a pantalla completa «Elige tu estación»

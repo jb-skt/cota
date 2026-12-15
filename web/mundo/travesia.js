@@ -20,6 +20,7 @@ import { Vista3D, hayWebGL } from './travesia3d.js';
 import { solDelDia, tramoSol, aAltitud, indicioViento, puntoCercano,
          pideBoletin as pideBoletinICGC } from './travesia_tiempo.js';
 import { indiceBusqueda, busca, zonaDe, salidasDeCima } from './travesia_busca.js';
+import { MapaMovil } from './mapa_movil.js';
 import { zonaTravesia, aplicaZona, conEstacion } from './travesia_zona.js';
 
 const Z = zonaTravesia();
@@ -63,6 +64,7 @@ async function inicia() {
   st.dias = prev ? [...new Set(prev.horas.map(h => h.slice(0, 10)))].slice(0, 3) : [];
   st.dia = st.dias[0] || null;
 
+  montaMovil();
   pideBoletin();
   await montaMapa();
   montaBuscador();
@@ -78,6 +80,29 @@ async function inicia() {
   if (q.get('zona')) eligeZona(q.get('zona'));
 }
 
+/** En el teléfono: el mapa no atrapa el dedo, se puede ampliar, las capas se
+ *  despliegan y una barra dice qué hay elegido (mapa_movil.js). */
+function montaMovil() {
+  const caja = document.querySelector('.tr-mapa-caja');
+  st.movil = new MapaMovil({ caja, boton: $('ampliar'), ancho: 900 });
+  $('verCapas').onclick = () => {
+    const abre = caja.dataset.capas !== 'si';
+    caja.dataset.capas = abre ? 'si' : 'no';
+    $('verCapas').setAttribute('aria-expanded', String(abre));
+  };
+  $('irFicha').onclick = () => {
+    st.movil.amplia(false);
+    $('panel').scrollIntoView({ block: 'start',
+      behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  };
+}
+
+/** Lo elegido, en la barra de debajo del mapa. */
+function ponFicha(texto) {
+  $('irFicha').hidden = false;
+  $('irFicha').innerHTML = `<b>${esc(texto)}</b><span>Ver sus datos</span>`;
+}
+
 /** 3D (MapLibre, si hay WebGL) o el mapa 2D de siempre. */
 function ponVista(modo) {
   const tres = modo === '3d';
@@ -91,6 +116,7 @@ function ponVista(modo) {
       alElegirRuta: k => eligeRuta(st.tr.itinerarios[k]),
       alElegirCima: nombre => eligeCima(nombre),
     });
+    st.v3d.creado.then(ml => st.movil.ponMapa(ml)).catch(() => {});
     st.v3d.ponRefugios(st.refugios, eligeRefugio);
     st.v3d.listo.then(() => {
       st.v3d.capa('refugios', $('optRefugios').checked);
@@ -180,7 +206,7 @@ async function montaMapa() {
     punteros.set(e.pointerId, [e.clientX, e.clientY]);
     if (punteros.size === 2) {
       const [a, b] = [...punteros.values()];
-      pinza = { d: Math.hypot(a[0] - b[0], a[1] - b[1]), s: st.vista.s };
+      pinza = { d: Math.hypot(a[0] - b[0], a[1] - b[1]), s: st.vista.s, m: [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2] };
     }
     arrastre = { x: e.clientX, y: e.clientY, vx: st.vista.x, vy: st.vista.y, movido: false };
   });
@@ -189,6 +215,9 @@ async function montaMapa() {
     if (pinza && punteros.size === 2) {
       const [a, b] = [...punteros.values()];
       const r = mapa.getBoundingClientRect();
+      // Los dos dedos también arrastran: lo que se mueve su punto medio.
+      const m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+      st.vista.x += m[0] - pinza.m[0]; st.vista.y += m[1] - pinza.m[1]; pinza.m = m;
       zoom(pinza.s * Math.hypot(a[0] - b[0], a[1] - b[1]) / pinza.d,
            (a[0] + b[0]) / 2 - r.left, (a[1] + b[1]) / 2 - r.top);
       arrastre = null;
@@ -196,8 +225,10 @@ async function montaMapa() {
     }
     if (arrastre) {
       const dx = e.clientX - arrastre.x, dy = e.clientY - arrastre.y;
-      if (Math.hypot(dx, dy) > 4) { arrastre.movido = true; mapa.classList.add('is-arrastrando'); }
-      if (arrastre.movido) { st.vista.x = arrastre.vx + dx; st.vista.y = arrastre.vy + dy; aplicaVista(); }
+      // En el teléfono un dedo es para la página: el mapa pide dos.
+      const ajeno = st.movil.compartido && e.pointerType === 'touch';
+      if (Math.hypot(dx, dy) > 4) { arrastre.movido = true; if (ajeno) avisaDosDedos(); else mapa.classList.add('is-arrastrando'); }
+      if (arrastre.movido && !ajeno) { st.vista.x = arrastre.vx + dx; st.vista.y = arrastre.vy + dy; aplicaVista(); }
       return;
     }
     const n = caraEn(e);
@@ -227,6 +258,14 @@ async function montaMapa() {
     const r = mapa.getBoundingClientRect();
     zoom(st.vista.s * Math.exp(-e.deltaY * 0.0015), e.clientX - r.left, e.clientY - r.top);
   }, { passive: false });
+  // Con dos dedos el gesto es del mapa, no de la página.
+  mapa.addEventListener('touchmove', e => { if (e.touches.length > 1) e.preventDefault(); }, { passive: false });
+  let tAviso = 0;
+  const avisaDosDedos = () => {
+    mapa.classList.add('is-dosdedos');
+    clearTimeout(tAviso);
+    tAviso = setTimeout(() => mapa.classList.remove('is-dosdedos'), 900);
+  };
   const centro = () => { const r = mapa.getBoundingClientRect(); return [r.width / 2, r.height / 2]; };
   $('zMas').onclick = () => zoom(st.vista.s * 1.4, ...centro());
   $('zMenos').onclick = () => zoom(st.vista.s / 1.4, ...centro());
@@ -616,6 +655,7 @@ function pintaPanel() {
   const resto = Math.max(0, 100 - f.pct_30_35 - f.pct_35_40 - f.pct_40);
 
   const zv = st.desdeZona;
+  ponFicha(`${c.nombre}, cara ${f.cara}`);
   let html = `${zv ? `<button type="button" class="tr-volver" data-zona="${esc(zv.clave)}">← ${esc(zv.nombre)}</button>` : ''}
     <p class="mu-eyebrow">${esc(nombreCompleto(c))}, ${miles(c.z)} m</p>
     <h2>Cara ${esc(f.cara)}</h2>
@@ -678,6 +718,7 @@ function perfilSvg(it) {
 
 function pintaRuta() {
   const it = st.ruta;
+  ponFicha(it.titulo || sinPunto(it.nombre) || 'Itinerario sin nombre');
   const conPerfil = Array.isArray(it.perfil);
   const ref = conPerfil ? puntoCercano(st.prev, it.sol.at(-1).lat, it.sol.at(-1).lon) : null;
   let html = `<button type="button" class="tr-volver" data-volver>← ${st.cara ? `${esc(st.cima.nombre)}, cara ${esc(st.cara.cara)}` : 'Volver'}</button>
@@ -718,12 +759,21 @@ function ponPanel(html) {
   $('panel').addEventListener('click', alPulsarPanel);
 }
 
+/** Al cambiar de ficha se empieza a leer por arriba. En el teléfono, sólo si
+ *  ya se estaba leyendo más abajo: elegir en el mapa no mueve la página. */
+function alPrincipioDelPanel() {
+  const panel = $('panel');
+  if (!st.movil.estrecha.matches) panel.parentElement.scrollTop = 0;
+  else if (panel.getBoundingClientRect().top < 0) panel.scrollIntoView({ block: 'start' });
+}
+
 function alPulsarPanel(e) {
   const b = e.target.closest('button[data-refugio], button[data-cima], button[data-zona]');
   if (!b || !$('panel').contains(b)) return;
   if (b.dataset.refugio) eligeRefugio(b.dataset.refugio);
   else if (b.dataset.cima) eligeCima(b.dataset.cima);
   else if (b.dataset.zona) eligeZona(b.dataset.zona);
+  alPrincipioDelPanel();
 }
 
 /* -------------------------------------------------------------- refugios */
@@ -761,12 +811,13 @@ function eligeRefugio(id) {
   if (st.v3d && document.body.dataset.vista === '3d') st.v3d.vuelaA(r.lat, r.lon);
   else encuadra([[r.lat, r.lon]], 200);
   pintaPanel();
-  $('panel').scrollIntoView?.({ block: 'nearest', behavior: 'smooth' });
+  alPrincipioDelPanel();
 }
 
 /** Ficha del refugio: lo que dice OSM, tal cual, y lo que COTA no sabe. */
 function pintaRefugio() {
   const r = st.refugio;
+  ponFicha(r.nombre || 'Refugio sin nombre');
   const cerrado = /^closed$|^off$/i.test(r.horario || '');
   const cimas = st.tr.cimas.map(c => ({ c, d: distM(c, r) })).filter(x => x.d <= 4000).sort((a, b) => a.d - b.d).slice(0, 6);
   const web = r.web && /^https?:\/\//.test(r.web) ? r.web : r.web ? `https://${r.web}` : null;
@@ -851,6 +902,7 @@ function pintaZona() {
   const z = st.zona;
   const cima = n => st.tr.cimas.find(c => c.nombre === n);
   const esSalida = z.tipo === 'salida';
+  ponFicha(z.nombre);
   const propia = esSalida ? z.salidas.find(x => x.d === 0)?.s : null;
   let html = `<p class="mu-eyebrow">${esSalida ? 'Salida de itinerarios (camptocamp)' : 'Pueblo (OpenStreetMap)'}</p>
     <h2>${esc(z.nombre)}</h2>
@@ -901,7 +953,7 @@ function eligeRuta(it) {
   }
   aplicaVista();
   pintaPanel();
-  if (it) $('panel').scrollIntoView?.({ block: 'nearest', behavior: 'smooth' });
+  if (it) alPrincipioDelPanel();
 }
 
 function pintaPie() {

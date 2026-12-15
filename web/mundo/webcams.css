@@ -21,6 +21,8 @@
 .wc-cargando { color: var(--apagado); font-size: 14px; }
 
 .wc-sector { padding-top: 26px; scroll-margin-top: 72px; }
+/* En el teléfono la cabecera tiene dos filas. */
+@media (max-width: 1000px) { .wc-sector { scroll-margin-top: 92px; } }
 .wc-sector + .wc-sector { margin-top: 10px; border-top: 1px solid var(--linea); }
 .wc-sector__tit {
   margin: 0 0 14px; font-family: var(--fuente-titulo); font-weight: 300; color: var(--marino);

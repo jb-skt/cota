@@ -16,6 +16,7 @@
  * el nombre.
  */
 
+import { LOCALE_GESTOS } from './mapa_movil.js';
 import { BANDAS, banda } from './travesia_ruta.js';
 
 const VERSION_MAPLIBRE = '4.7.1';
@@ -52,7 +53,8 @@ function cargaMapLibre() {
 
 export class MapaRuta {
   /** cont: el elemento del mapa; mapa: grafo.mapa (caja e imagen de pendientes). */
-  constructor(cont, mapa, { alElegirSalida, alAnadirPaso, fondo = 'mapa' }) {
+  constructor(cont, mapa, { alElegirSalida, alAnadirPaso, alCrear, fondo = 'mapa' }) {
+    this.alCrear = alCrear;
     this.cont = cont;
     this.fondo = fondo;
     this.caja = mapa.caja;
@@ -75,7 +77,7 @@ export class MapaRuta {
       // Arán, como siempre; otra zona, su centro (luego se encuadra la ruta).
       center: c.lon_min <= 0.93 && 0.93 <= c.lon_max ? [0.93, 42.67] : [(c.lon_min + c.lon_max) / 2, (c.lat_min + c.lat_max) / 2],
       zoom: 10.6, minZoom: 8, maxZoom: 16.5, maxPitch: 70,
-      dragRotate: false, pitchWithRotate: false, cooperativeGestures: false,
+      dragRotate: false, pitchWithRotate: false, cooperativeGestures: false, locale: LOCALE_GESTOS,
       style: {
         version: 8,
         sources: {
@@ -127,6 +129,7 @@ export class MapaRuta {
         terrain: { source: 'dem', exaggeration: 1.15 },
       },
     });
+    this.alCrear?.(this.mapa);        // antes de cargar: gestos del teléfono (mapa_movil.js)
     await new Promise(ok => this.mapa.once('load', ok));
     this.cargado = true;              // estilo listo (loaded() es falso mientras bajan teselas)
     this.ponFondo(this.fondo);
@@ -192,10 +195,11 @@ export class MapaRuta {
     el.innerHTML = html;
     if (pulsa) {
       el.type = 'button';
-      el.setAttribute('aria-label', etiqueta);
       el.addEventListener('click', e => { e.stopPropagation(); pulsa(); });
     }
     const m = new this.ml.Marker({ element: el, anchor: ancla }).setLngLat([lon, lat]).addTo(this.mapa);
+    // Después de añadirla: MapLibre pone «Map marker» encima.
+    if (pulsa) el.setAttribute('aria-label', etiqueta); else el.removeAttribute('aria-label');
     this.marcas.push(m);
     return el;
   }

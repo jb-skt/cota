@@ -14,6 +14,7 @@
 import { calculaRuta, siguientes, queDia, recorrido, puntoEn, banda, caminosDeVuelta, gpx, RITMOS } from './travesia_ruta.js';
 import { pideBoletin } from './travesia_tiempo.js';
 import { MapaRuta, COLOR_BANDA } from './planifica_mapa.js';
+import { MapaMovil } from './mapa_movil.js';
 import { hayWebGL } from './travesia3d.js';
 import { IC, nombreDia } from './prevision.js';
 import { refPunto } from './datos.js';
@@ -599,7 +600,7 @@ function pintaRecorrido() {
     ['sube', 'Desnivel +', miles(rec.sube), ' m'],
     ['baja', 'Desnivel −', miles(rec.baja), ' m'],
     ['dur', 'Duración', duracion(rec.duracion), ''],
-    ['zmax', 'Altitud máxima', miles(rec.zMax), ' m'],
+    ['zmax', 'Altitud máx.', miles(rec.zMax), ' m'],
     ['llega', 'Llegada', hhmm(r.paradas.at(-1).llegada), ''],
   ];
 
@@ -740,7 +741,7 @@ function pintaBarra() {
 }
 
 function enlazaBarra() {
-  $('barra').addEventListener('click', () => $('recorrido').scrollIntoView({ behavior: quieto() ? 'auto' : 'smooth', block: 'center' }));
+  $('barra').addEventListener('click', () => { st.movil.amplia(false); $('recorrido').scrollIntoView({ behavior: quieto() ? 'auto' : 'smooth', block: 'center' }); });
   // La barra se esconde cuando el resumen ya está en pantalla.
   new IntersectionObserver(([e]) => document.body.classList.toggle('pl-rec-visible', e.isIntersecting),
     { threshold: 0.25 }).observe($('recorrido'));
@@ -749,6 +750,10 @@ function enlazaBarra() {
 /* ------------------------------------------------------------------ mapa */
 
 function montaMapa() {
+  // En el teléfono el mapa no atrapa el dedo y se puede ampliar; la barra con
+  // las cifras del recorrido sigue a mano encima.
+  st.movil = new MapaMovil({ caja: document.querySelector('.pl-mapa-caja'), boton: $('ampliar'), ancho: 960, fuera: [$('barra')],
+    alCambiar: () => requestAnimationFrame(() => encuadra()) });
   $('optPendientes').addEventListener('change', e => {
     $('mapa').dataset.pendientes = e.target.checked ? 'si' : 'no';
     st.ml?.ponPendientes(e.target.checked);
@@ -773,7 +778,8 @@ function montaMapa() {
       st.ml?.ponFondo(b.dataset.fondo);
       try { localStorage.setItem(GUARDADO_FONDO, b.dataset.fondo); } catch { /* sin almacenamiento */ }
     });
-    st.ml = new MapaRuta($('mapaML'), st.g.mapa, { alElegirSalida: eligeSalida, alAnadirPaso: anadePaso, fondo });
+    st.ml = new MapaRuta($('mapaML'), st.g.mapa, { alElegirSalida: eligeSalida, alAnadirPaso: anadePaso,
+      alCrear: ml => st.movil.ponMapa(ml), fondo });
     st.ml.listo.then(ml => {
       $('mapaCargando')?.remove();
       ml.todos(st.g.tramos.map(t => t.linea));
@@ -857,11 +863,12 @@ function montaMapa2D() {
   const mapa = $('mapa');
   let arrastre = null;
   mapa.addEventListener('pointerdown', e => {
-    if (e.target.closest('.tr-zoom')) return;
+    if (e.target.closest('.tr-zoom, .tr-ampliar')) return;
+    if (st.movil.compartido && e.pointerType === 'touch') { arrastre = { movido: false, quieto: true }; return; }
     arrastre = { x: e.clientX, y: e.clientY, vx: st.vista.x, vy: st.vista.y, movido: false, id: e.pointerId };
   });
   mapa.addEventListener('pointermove', e => {
-    if (!arrastre) return;
+    if (!arrastre || arrastre.quieto) return;
     const dx = e.clientX - arrastre.x, dy = e.clientY - arrastre.y;
     if (!arrastre.movido && Math.hypot(dx, dy) < 5) return;
     if (!arrastre.movido) { arrastre.movido = true; mapa.setPointerCapture(arrastre.id); mapa.classList.add('is-arrastrando'); }

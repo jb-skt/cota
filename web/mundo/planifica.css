@@ -329,6 +329,16 @@ button.plm { cursor: pointer; }
 .pl-mapa-ml--sat .plm-txt { text-shadow: none; background: rgba(255,255,255,.88); border-radius: 5px; padding: 1px 5px; }
 .pl-mapa-ml--sat .plm-sig { box-shadow: inset 0 0 0 2.5px var(--marino), 0 0 0 2px #fff, 0 1px 4px rgba(0,0,0,.4); }
 
+/* «Ampliar mapa» (mundo/mapa_movil.js; estilos comunes en travesia.css). */
+.pl-mapa .tr-ampliar { position: absolute; left: 10px; bottom: 10px; z-index: 2; }
+@media (max-width: 960px) {
+  .pl-mapa-caja.is-ampliado { display: flex; flex-direction: column; gap: 8px; }
+  .is-ampliado .pl-mapa { flex: 1; height: auto; min-height: 0; }
+  /* La barra con las cifras, por encima del mapa ampliado y sin taparlo. */
+  .con-mapa-ampliado .pl-barra:not([hidden]) { z-index: 61; transform: none !important; opacity: 1 !important; pointer-events: auto !important; }
+  .con-mapa-ampliado body:has(.pl-barra:not([hidden])) .pl-mapa-caja.is-ampliado { padding-bottom: calc(78px + env(safe-area-inset-bottom, 0px)); }
+}
+
 /* Exportar la ruta */
 .pl-rec-cab { flex-wrap: wrap; }
 .pl-gpx { display: flex; flex-wrap: wrap; gap: 6px; margin-left: auto; }
@@ -345,3 +355,9 @@ button.plm { cursor: pointer; }
 .pl-vuelta { margin-top: 6px; padding: 10px 12px 4px; border-radius: 12px; background: var(--hielo); }
 .pl-vuelta .pl-sub { margin-top: 2px; }
 .pl-opcion--vuelta .pl-opcion__tiempo { background: var(--carta); }
+
+/* El dedo (revisión del 2026-12-15): 44 px, y 16 px al escribir (iOS). */
+@media (max-width: 960px) {
+  #hora { font-size: 16px; min-height: 44px; }
+  .pl .tr-volver, .pl-chips button, .pl-botones button, .pl-fondo button, .pl-nosabe summary { min-height: 44px; }
+}

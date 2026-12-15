@@ -109,6 +109,7 @@
         <button type="button" data-vista="3d" aria-pressed="false">3D</button>
         <button type="button" data-vista="2d" aria-pressed="true">2D</button>
       </div>
+      <button type="button" class="tr-ampliar" id="ampliar">Ampliar mapa</button>
       <div class="tr-mapa3d" id="mapa3d" hidden></div>
       <div class="tr-mapa" id="mapa">
         <div class="tr-lienzo" id="lienzo">
@@ -124,12 +125,16 @@
           <button type="button" id="zTodo" aria-label="Ver todas las cimas">⤢</button>
         </div>
       </div>
+      <!-- Teléfono: qué hay elegido en el mapa, y bajar a sus datos. -->
+      <button type="button" class="tr-ficha" id="irFicha" hidden></button>
       <!-- Capas del terreno: se encienden y se apagan, y cada una dice qué es. -->
       <div class="tr-leyenda" role="group" aria-label="Capas">
+        <span class="tr-ley-tit">Pendiente:</span>
         <label><input type="checkbox" id="optPendientes" checked> Pendientes</label>
         <span><i style="background:#F59E0B"></i>30–35°</span>
         <span><i style="background:#EF4444"></i>35–40°</span>
         <span><i style="background:#7C3AED"></i>≥ 40°</span>
+        <button type="button" class="tr-capas-boton" id="verCapas" aria-expanded="false">Capas</button>
         <label><input type="checkbox" id="optItin" checked> <i class="tr-itin"></i>Itinerarios (camptocamp u OSM)</label>
         <label data-solo-boletin="icgc"><input type="checkbox" id="optZonas"> Zonas de aludes cartografiadas (ICGC)</label>
         <label><input type="checkbox" id="optRefugios" checked> <i class="tr-ref tr-ref--guardado"></i>Refugios (OSM)</label>
