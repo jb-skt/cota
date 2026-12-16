@@ -1,12 +1,12 @@
 {
  "global": {
-  "n": 36,
-  "dias": 19,
-  "diferencia_media_m": 413,
-  "diferencia_mediana_m": 332,
-  "diferencia_absoluta_media_m": 428,
+  "n": 37,
+  "dias": 20,
+  "diferencia_media_m": 406,
+  "diferencia_mediana_m": 328,
+  "diferencia_absoluta_media_m": 420,
   "cota_mas_alta_pct": 97,
-  "meteoaran_dentro_del_rango_de_cota_pct": 50
+  "meteoaran_dentro_del_rango_de_cota_pct": 51
  },
  "contra_lo_medido": {
   "n": 32,
@@ -27,13 +27,13 @@
    "meteoaran_dentro_del_rango_de_cota_pct": 50
   },
   "2": {
-   "n": 16,
-   "dias": 16,
-   "diferencia_media_m": 401,
-   "diferencia_mediana_m": 326,
-   "diferencia_absoluta_media_m": 401,
+   "n": 17,
+   "dias": 17,
+   "diferencia_media_m": 386,
+   "diferencia_mediana_m": 323,
+   "diferencia_absoluta_media_m": 386,
    "cota_mas_alta_pct": 100,
-   "meteoaran_dentro_del_rango_de_cota_pct": 50
+   "meteoaran_dentro_del_rango_de_cota_pct": 53
   },
   "3": {
    "n": 4,
@@ -1266,8 +1266,33 @@
    "cota_generada_en": "2026-12-11T11:44:00Z",
    "diferencia_m": 190,
    "dentro_del_rango_cota": false
+  },
+  {
+   "emitida": "2026-12-16",
+   "fecha": "2026-12-17",
+   "observado": null,
+   "compatible_meteoaran": null,
+   "compatible_cota": null,
+   "dia_de_prevision": 2,
+   "meteoaran": {
+    "min": 1700,
+    "max": 1700,
+    "medio": 1700.0,
+    "frases": [
+     "cota de nieve bajando de los 1.700 m"
+    ]
+   },
+   "cota": {
+    "mediana": 1843,
+    "min": 1697,
+    "max": 2031,
+    "pasos": 13
+   },
+   "cota_generada_en": "2026-12-16T08:03:00Z",
+   "diferencia_m": 143,
+   "dentro_del_rango_cota": true
   }
  ],
  "criterio": "Diferencia = cota de nieve de COTA (isocero − 200 m en Bonaigua, mediana de 6 a 18 UTC) menos el punto medio de la de MeteoAran. Positiva: COTA la pone más alta. «Dentro del rango»: el punto medio de MeteoAran cae entre la mínima y la máxima de COTA ese día, con 100 m de margen. Mide acuerdo, no acierto: nadie observa la cota de nieve.",
- "generado_en": "2026-12-16T05:17:29Z"
+ "generado_en": "2026-12-16T08:04:56Z"
 }
