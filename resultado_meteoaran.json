@@ -1288,11 +1288,11 @@
     "max": 2031,
     "pasos": 13
    },
-   "cota_generada_en": "2026-12-16T08:03:00Z",
+   "cota_generada_en": "2026-12-16T09:39:00Z",
    "diferencia_m": 143,
    "dentro_del_rango_cota": true
   }
  ],
  "criterio": "Diferencia = cota de nieve de COTA (isocero − 200 m en Bonaigua, mediana de 6 a 18 UTC) menos el punto medio de la de MeteoAran. Positiva: COTA la pone más alta. «Dentro del rango»: el punto medio de MeteoAran cae entre la mínima y la máxima de COTA ese día, con 100 m de margen. Mide acuerdo, no acierto: nadie observa la cota de nieve.",
- "generado_en": "2026-12-16T08:04:56Z"
+ "generado_en": "2026-12-16T09:41:41Z"
 }
