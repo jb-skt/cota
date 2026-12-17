@@ -2,16 +2,16 @@
  "global": {
   "n": 38,
   "dias": 20,
-  "diferencia_media_m": 403,
+  "diferencia_media_m": 402,
   "diferencia_mediana_m": 326,
-  "diferencia_absoluta_media_m": 417,
+  "diferencia_absoluta_media_m": 416,
   "cota_mas_alta_pct": 97,
   "meteoaran_dentro_del_rango_de_cota_pct": 53
  },
  "contra_lo_medido": {
-  "n": 32,
-  "dias": 17,
-  "meteoaran_compatible_pct": 78,
+  "n": 34,
+  "dias": 18,
+  "meteoaran_compatible_pct": 79,
   "cota_compatible_pct": 88,
   "cota_dice_lluvia_donde_nevaba": 4,
   "meteoaran_dice_lluvia_donde_nevaba": 0
@@ -20,9 +20,9 @@
   "1": {
    "n": 17,
    "dias": 17,
-   "diferencia_media_m": 430,
+   "diferencia_media_m": 428,
    "diferencia_mediana_m": 336,
-   "diferencia_absoluta_media_m": 460,
+   "diferencia_absoluta_media_m": 458,
    "cota_mas_alta_pct": 94,
    "meteoaran_dentro_del_rango_de_cota_pct": 53
   },
@@ -1270,9 +1270,16 @@
   {
    "emitida": "2026-12-16",
    "fecha": "2026-12-17",
-   "observado": null,
-   "compatible_meteoaran": null,
-   "compatible_cota": null,
+   "observado": {
+    "lluvia_hasta_m": null,
+    "nieve_desde_m": 2262,
+    "estaciones": {
+     "Z1": "nieve (2262 m)",
+     "Z7": "nieve (2519 m)"
+    }
+   },
+   "compatible_meteoaran": true,
+   "compatible_cota": true,
    "dia_de_prevision": 2,
    "meteoaran": {
     "min": 1700,
@@ -1295,9 +1302,16 @@
   {
    "emitida": "2026-12-17",
    "fecha": "2026-12-17",
-   "observado": null,
-   "compatible_meteoaran": null,
-   "compatible_cota": null,
+   "observado": {
+    "lluvia_hasta_m": null,
+    "nieve_desde_m": 2262,
+    "estaciones": {
+     "Z1": "nieve (2262 m)",
+     "Z7": "nieve (2519 m)"
+    }
+   },
+   "compatible_meteoaran": true,
+   "compatible_cota": true,
    "dia_de_prevision": 1,
    "meteoaran": {
     "min": 1500,
@@ -1308,16 +1322,16 @@
     ]
    },
    "cota": {
-    "mediana": 1898,
-    "min": 1644,
-    "max": 2205,
+    "mediana": 1861,
+    "min": 1639,
+    "max": 2196,
     "pasos": 13
    },
-   "cota_generada_en": "2026-12-17T09:39:00Z",
-   "diferencia_m": 298,
+   "cota_generada_en": "2026-12-17T11:38:00Z",
+   "diferencia_m": 261,
    "dentro_del_rango_cota": true
   }
  ],
  "criterio": "Diferencia = cota de nieve de COTA (isocero − 200 m en Bonaigua, mediana de 6 a 18 UTC) menos el punto medio de la de MeteoAran. Positiva: COTA la pone más alta. «Dentro del rango»: el punto medio de MeteoAran cae entre la mínima y la máxima de COTA ese día, con 100 m de margen. Mide acuerdo, no acierto: nadie observa la cota de nieve.",
- "generado_en": "2026-12-17T09:41:12Z"
+ "generado_en": "2026-12-17T11:40:06Z"
 }
