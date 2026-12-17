@@ -1,12 +1,12 @@
 {
  "global": {
-  "n": 37,
+  "n": 38,
   "dias": 20,
-  "diferencia_media_m": 406,
-  "diferencia_mediana_m": 328,
-  "diferencia_absoluta_media_m": 420,
+  "diferencia_media_m": 403,
+  "diferencia_mediana_m": 326,
+  "diferencia_absoluta_media_m": 417,
   "cota_mas_alta_pct": 97,
-  "meteoaran_dentro_del_rango_de_cota_pct": 51
+  "meteoaran_dentro_del_rango_de_cota_pct": 53
  },
  "contra_lo_medido": {
   "n": 32,
@@ -18,13 +18,13 @@
  },
  "por_dia_de_prevision": {
   "1": {
-   "n": 16,
-   "dias": 16,
-   "diferencia_media_m": 438,
-   "diferencia_mediana_m": 366,
-   "diferencia_absoluta_media_m": 470,
+   "n": 17,
+   "dias": 17,
+   "diferencia_media_m": 430,
+   "diferencia_mediana_m": 336,
+   "diferencia_absoluta_media_m": 460,
    "cota_mas_alta_pct": 94,
-   "meteoaran_dentro_del_rango_de_cota_pct": 50
+   "meteoaran_dentro_del_rango_de_cota_pct": 53
   },
   "2": {
    "n": 17,
@@ -1291,8 +1291,33 @@
    "cota_generada_en": "2026-12-16T11:45:00Z",
    "diferencia_m": 156,
    "dentro_del_rango_cota": true
+  },
+  {
+   "emitida": "2026-12-17",
+   "fecha": "2026-12-17",
+   "observado": null,
+   "compatible_meteoaran": null,
+   "compatible_cota": null,
+   "dia_de_prevision": 1,
+   "meteoaran": {
+    "min": 1500,
+    "max": 1700,
+    "medio": 1600.0,
+    "frases": [
+     "cota de nieve se situará entre los 1.700 y los 1.500 metros"
+    ]
+   },
+   "cota": {
+    "mediana": 1898,
+    "min": 1644,
+    "max": 2205,
+    "pasos": 13
+   },
+   "cota_generada_en": "2026-12-17T09:39:00Z",
+   "diferencia_m": 298,
+   "dentro_del_rango_cota": true
   }
  ],
  "criterio": "Diferencia = cota de nieve de COTA (isocero − 200 m en Bonaigua, mediana de 6 a 18 UTC) menos el punto medio de la de MeteoAran. Positiva: COTA la pone más alta. «Dentro del rango»: el punto medio de MeteoAran cae entre la mínima y la máxima de COTA ese día, con 100 m de margen. Mide acuerdo, no acierto: nadie observa la cota de nieve.",
- "generado_en": "2026-12-17T05:16:49Z"
+ "generado_en": "2026-12-17T09:41:12Z"
 }
