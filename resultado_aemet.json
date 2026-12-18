@@ -1,262 +1,262 @@
 {
- "casos": 4555,
+ "casos": 4671,
  "dias": 11,
  "desde": "2026-12-08",
  "hasta": "2026-12-18",
  "suficiente_para_decidir": false,
  "modelos": {
-  "3": 3683,
-  "2": 872
+  "3": 3759,
+  "2": 912
  },
  "global": {
   "gfs_0p25": {
-   "n": 4555,
-   "sesgo": 0.65,
-   "mae": 1.65,
+   "n": 4671,
+   "sesgo": 0.61,
+   "mae": 1.66,
    "rmse": 2.36
   },
   "ifs_oper_0p25": {
-   "n": 4555,
-   "sesgo": 0.79,
+   "n": 4671,
+   "sesgo": 0.76,
    "mae": 1.57,
    "rmse": 2.05
   },
   "icon_eu": {
-   "n": 3683,
-   "sesgo": -0.08,
+   "n": 3759,
+   "sesgo": -0.1,
    "mae": 1.1,
    "rmse": 1.38
   },
   "cota_publicada": {
-   "n": 4555,
-   "sesgo": 0.57,
+   "n": 4671,
+   "sesgo": 0.53,
    "mae": 1.42,
    "rmse": 1.97
   },
   "cota_mediana": {
-   "n": 4555,
-   "sesgo": 0.62,
-   "mae": 1.48,
-   "rmse": 2.01
+   "n": 4671,
+   "sesgo": 0.58,
+   "mae": 1.47,
+   "rmse": 2.02
   },
   "media_simple": {
-   "n": 4555,
-   "sesgo": 0.57,
+   "n": 4671,
+   "sesgo": 0.54,
    "mae": 1.42,
    "rmse": 1.97
   },
   "viento_kmh": {
-   "n": 4555,
-   "sesgo": -8.43,
-   "mae": 11.17,
-   "rmse": 16.16
+   "n": 4671,
+   "sesgo": -8.01,
+   "mae": 11.11,
+   "rmse": 16.04
   },
   "racha_kmh": {
-   "n": 3786,
-   "sesgo": -6.96,
-   "mae": 15.98,
-   "rmse": 22.1
+   "n": 3868,
+   "sesgo": -6.21,
+   "mae": 16.26,
+   "rmse": 22.38
   }
  },
  "por_plazo": {
   "0-24 h": {
    "gfs_0p25": {
-    "n": 1184,
+    "n": 1205,
     "sesgo": 0.41,
-    "mae": 1.18,
-    "rmse": 1.49
+    "mae": 1.16,
+    "rmse": 1.48
    },
    "ifs_oper_0p25": {
-    "n": 1184,
+    "n": 1205,
     "sesgo": 0.58,
-    "mae": 1.26,
-    "rmse": 1.6
+    "mae": 1.25,
+    "rmse": 1.59
    },
    "icon_eu": {
-    "n": 1168,
-    "sesgo": -0.03,
-    "mae": 1.06,
-    "rmse": 1.31
+    "n": 1189,
+    "sesgo": -0.04,
+    "mae": 1.05,
+    "rmse": 1.3
    },
    "cota_publicada": {
-    "n": 1184,
-    "sesgo": 0.33,
-    "mae": 1.07,
-    "rmse": 1.36
+    "n": 1205,
+    "sesgo": 0.32,
+    "mae": 1.05,
+    "rmse": 1.35
    },
    "cota_mediana": {
-    "n": 1184,
-    "sesgo": 0.41,
-    "mae": 1.12,
-    "rmse": 1.43
+    "n": 1205,
+    "sesgo": 0.4,
+    "mae": 1.11,
+    "rmse": 1.42
    },
    "media_simple": {
-    "n": 1184,
-    "sesgo": 0.33,
-    "mae": 1.07,
-    "rmse": 1.36
+    "n": 1205,
+    "sesgo": 0.32,
+    "mae": 1.05,
+    "rmse": 1.35
    },
    "viento_kmh": {
-    "n": 1184,
-    "sesgo": -8.17,
-    "mae": 10.47,
-    "rmse": 14.5
+    "n": 1205,
+    "sesgo": -7.96,
+    "mae": 10.36,
+    "rmse": 14.39
    },
    "racha_kmh": {
-    "n": 1184,
-    "sesgo": -7.08,
-    "mae": 13.96,
-    "rmse": 18.61
+    "n": 1198,
+    "sesgo": -6.65,
+    "mae": 14.15,
+    "rmse": 18.79
    }
   },
   "24-48 h": {
    "gfs_0p25": {
-    "n": 1057,
-    "sesgo": 0.37,
-    "mae": 1.3,
-    "rmse": 1.63
+    "n": 1079,
+    "sesgo": 0.35,
+    "mae": 1.28,
+    "rmse": 1.61
    },
    "ifs_oper_0p25": {
-    "n": 1057,
+    "n": 1079,
     "sesgo": 0.53,
-    "mae": 1.31,
-    "rmse": 1.67
+    "mae": 1.29,
+    "rmse": 1.66
    },
    "icon_eu": {
-    "n": 1041,
-    "sesgo": -0.12,
-    "mae": 1.13,
-    "rmse": 1.41
+    "n": 1063,
+    "sesgo": -0.13,
+    "mae": 1.12,
+    "rmse": 1.4
    },
    "cota_publicada": {
-    "n": 1057,
-    "sesgo": 0.27,
-    "mae": 1.15,
-    "rmse": 1.45
+    "n": 1079,
+    "sesgo": 0.26,
+    "mae": 1.13,
+    "rmse": 1.44
    },
    "cota_mediana": {
-    "n": 1057,
-    "sesgo": 0.33,
-    "mae": 1.2,
-    "rmse": 1.52
+    "n": 1079,
+    "sesgo": 0.32,
+    "mae": 1.18,
+    "rmse": 1.5
    },
    "media_simple": {
-    "n": 1057,
-    "sesgo": 0.27,
-    "mae": 1.15,
-    "rmse": 1.45
+    "n": 1079,
+    "sesgo": 0.26,
+    "mae": 1.13,
+    "rmse": 1.44
    },
    "viento_kmh": {
-    "n": 1057,
-    "sesgo": -7.16,
-    "mae": 9.92,
-    "rmse": 14.2
+    "n": 1079,
+    "sesgo": -6.92,
+    "mae": 9.81,
+    "rmse": 14.07
    },
    "racha_kmh": {
-    "n": 1057,
-    "sesgo": -5.8,
-    "mae": 14.14,
-    "rmse": 19.92
+    "n": 1072,
+    "sesgo": -5.29,
+    "mae": 14.38,
+    "rmse": 20.13
    }
   },
   "48-78 h": {
    "gfs_0p25": {
-    "n": 945,
-    "sesgo": 0.23,
-    "mae": 1.38,
-    "rmse": 1.7
+    "n": 965,
+    "sesgo": 0.2,
+    "mae": 1.37,
+    "rmse": 1.69
    },
    "ifs_oper_0p25": {
-    "n": 945,
-    "sesgo": 0.6,
-    "mae": 1.49,
-    "rmse": 1.89
+    "n": 965,
+    "sesgo": 0.59,
+    "mae": 1.47,
+    "rmse": 1.87
    },
    "icon_eu": {
-    "n": 927,
-    "sesgo": -0.18,
+    "n": 947,
+    "sesgo": -0.2,
     "mae": 1.11,
     "rmse": 1.38
    },
    "cota_publicada": {
-    "n": 945,
-    "sesgo": 0.21,
-    "mae": 1.19,
-    "rmse": 1.5
+    "n": 965,
+    "sesgo": 0.19,
+    "mae": 1.18,
+    "rmse": 1.49
    },
    "cota_mediana": {
-    "n": 945,
-    "sesgo": 0.26,
-    "mae": 1.27,
-    "rmse": 1.57
+    "n": 965,
+    "sesgo": 0.23,
+    "mae": 1.26,
+    "rmse": 1.56
    },
    "media_simple": {
-    "n": 945,
-    "sesgo": 0.22,
-    "mae": 1.2,
-    "rmse": 1.5
+    "n": 965,
+    "sesgo": 0.2,
+    "mae": 1.19,
+    "rmse": 1.49
    },
    "viento_kmh": {
-    "n": 945,
-    "sesgo": -6.76,
-    "mae": 9.75,
-    "rmse": 14.36
+    "n": 965,
+    "sesgo": -6.39,
+    "mae": 9.78,
+    "rmse": 14.33
    },
    "racha_kmh": {
-    "n": 913,
-    "sesgo": -3.52,
-    "mae": 15.15,
-    "rmse": 21.21
+    "n": 928,
+    "sesgo": -2.66,
+    "mae": 15.71,
+    "rmse": 22.0
    }
   },
   "78-348 h": {
    "gfs_0p25": {
-    "n": 1369,
-    "sesgo": 1.37,
-    "mae": 2.54,
+    "n": 1422,
+    "sesgo": 1.25,
+    "mae": 2.55,
     "rmse": 3.54
    },
    "ifs_oper_0p25": {
-    "n": 1369,
-    "sesgo": 1.3,
-    "mae": 2.1,
-    "rmse": 2.67
+    "n": 1422,
+    "sesgo": 1.22,
+    "mae": 2.11,
+    "rmse": 2.69
    },
    "icon_eu": {
-    "n": 547,
-    "sesgo": 0.05,
-    "mae": 1.14,
-    "rmse": 1.46
+    "n": 560,
+    "sesgo": 0.01,
+    "mae": 1.16,
+    "rmse": 1.49
    },
    "cota_publicada": {
-    "n": 1369,
-    "sesgo": 1.27,
+    "n": 1422,
+    "sesgo": 1.16,
+    "mae": 2.12,
+    "rmse": 2.86
+   },
+   "cota_mediana": {
+    "n": 1422,
+    "sesgo": 1.18,
+    "mae": 2.15,
+    "rmse": 2.88
+   },
+   "media_simple": {
+    "n": 1422,
+    "sesgo": 1.16,
     "mae": 2.11,
     "rmse": 2.85
    },
-   "cota_mediana": {
-    "n": 1369,
-    "sesgo": 1.29,
-    "mae": 2.14,
-    "rmse": 2.87
-   },
-   "media_simple": {
-    "n": 1369,
-    "sesgo": 1.26,
-    "mae": 2.1,
-    "rmse": 2.84
-   },
    "viento_kmh": {
-    "n": 1369,
-    "sesgo": -10.79,
-    "mae": 13.71,
-    "rmse": 19.71
+    "n": 1422,
+    "sesgo": -9.96,
+    "mae": 13.63,
+    "rmse": 19.49
    },
    "racha_kmh": {
-    "n": 632,
-    "sesgo": -13.66,
-    "mae": 24.03,
-    "rmse": 31.05
+    "n": 670,
+    "sesgo": -11.8,
+    "mae": 23.8,
+    "rmse": 30.67
    }
   }
  },
@@ -265,46 +265,46 @@
    "nombre": "Pradollano, Parque Nacional Sierra Nevada",
    "altitud_m": 3092,
    "gfs_0p25": {
-    "n": 2351,
-    "sesgo": 0.91,
-    "mae": 1.84,
-    "rmse": 2.58
+    "n": 2370,
+    "sesgo": 0.9,
+    "mae": 1.83,
+    "rmse": 2.57
    },
    "ifs_oper_0p25": {
-    "n": 2351,
+    "n": 2370,
     "sesgo": 1.02,
-    "mae": 1.77,
-    "rmse": 2.29
+    "mae": 1.76,
+    "rmse": 2.28
    },
    "icon_eu": {
-    "n": 1880,
-    "sesgo": 0.27,
+    "n": 1899,
+    "sesgo": 0.26,
     "mae": 1.07,
     "rmse": 1.38
    },
    "cota_publicada": {
-    "n": 2351,
-    "sesgo": 0.85,
-    "mae": 1.62,
-    "rmse": 2.2
+    "n": 2370,
+    "sesgo": 0.84,
+    "mae": 1.61,
+    "rmse": 2.19
    },
    "cota_mediana": {
-    "n": 2351,
+    "n": 2370,
     "sesgo": 0.85,
-    "mae": 1.64,
-    "rmse": 2.23
+    "mae": 1.63,
+    "rmse": 2.22
    },
    "media_simple": {
-    "n": 2351,
-    "sesgo": 0.85,
-    "mae": 1.62,
-    "rmse": 2.2
+    "n": 2370,
+    "sesgo": 0.84,
+    "mae": 1.61,
+    "rmse": 2.19
    },
    "viento_kmh": {
-    "n": 2351,
-    "sesgo": -8.48,
-    "mae": 9.75,
-    "rmse": 14.5
+    "n": 2370,
+    "sesgo": -8.39,
+    "mae": 9.7,
+    "rmse": 14.44
    },
    "racha_kmh": {
     "n": 1949,
@@ -317,55 +317,55 @@
    "nombre": "Sierra Nevada «Radiotelescopio»",
    "altitud_m": 2856,
    "gfs_0p25": {
-    "n": 2204,
-    "sesgo": 0.38,
-    "mae": 1.46,
-    "rmse": 2.09
+    "n": 2301,
+    "sesgo": 0.3,
+    "mae": 1.48,
+    "rmse": 2.12
    },
    "ifs_oper_0p25": {
-    "n": 2204,
-    "sesgo": 0.54,
+    "n": 2301,
+    "sesgo": 0.5,
     "mae": 1.36,
-    "rmse": 1.77
+    "rmse": 1.79
    },
    "icon_eu": {
-    "n": 1803,
-    "sesgo": -0.44,
-    "mae": 1.14,
+    "n": 1860,
+    "sesgo": -0.46,
+    "mae": 1.13,
     "rmse": 1.38
    },
    "cota_publicada": {
-    "n": 2204,
-    "sesgo": 0.28,
-    "mae": 1.22,
-    "rmse": 1.69
+    "n": 2301,
+    "sesgo": 0.22,
+    "mae": 1.23,
+    "rmse": 1.72
    },
    "cota_mediana": {
-    "n": 2204,
-    "sesgo": 0.38,
-    "mae": 1.3,
-    "rmse": 1.76
+    "n": 2301,
+    "sesgo": 0.31,
+    "mae": 1.31,
+    "rmse": 1.79
    },
    "media_simple": {
-    "n": 2204,
-    "sesgo": 0.28,
-    "mae": 1.21,
-    "rmse": 1.68
+    "n": 2301,
+    "sesgo": 0.22,
+    "mae": 1.23,
+    "rmse": 1.72
    },
    "viento_kmh": {
-    "n": 2204,
-    "sesgo": -8.37,
-    "mae": 12.68,
-    "rmse": 17.76
+    "n": 2301,
+    "sesgo": -7.61,
+    "mae": 12.55,
+    "rmse": 17.53
    },
    "racha_kmh": {
-    "n": 1837,
-    "sesgo": -3.44,
-    "mae": 17.96,
-    "rmse": 24.62
+    "n": 1919,
+    "sesgo": -2.07,
+    "mae": 18.43,
+    "rmse": 25.02
    }
   }
  },
  "fuente": "AEMET",
- "generado_en": "2026-12-18T21:10:50Z"
+ "generado_en": "2026-12-18T23:15:34Z"
 }
