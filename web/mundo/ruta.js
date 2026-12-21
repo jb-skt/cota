@@ -162,7 +162,7 @@ export function estadoPorParte(ep, fecha) {
   manana.setUTCDate(manana.getUTCDate() + 1);
   const vale = fecha === dia || (fecha === manana.toISOString().slice(0, 10) && +ep.emitido.slice(11, 13) >= 14);
   if (!vale) return null;
-  if (ep.abierta === false) {
+  if (ep.abierta === 'nunca') {
     return { cerrada: `Según el parte de la estación del ${fechaLarga(dia, false)} a las ${ep.emitido.slice(11, 16)}, está cerrada. El plan del día saldrá cuando abra.` };
   }
   return (ep.cifras?.remontes || 0) > 0 ? { abierta: true } : null;
