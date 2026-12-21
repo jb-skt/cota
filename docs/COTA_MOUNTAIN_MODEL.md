@@ -1279,6 +1279,36 @@ otros: sigue sin ajuste por exposición. La precipitación no da señal nueva
 (los 3 mm del 13-dic los marca sólo Bonaigua, con cielo despejado y su portal
 caído).
 
+## 5.17 Sierra Nevada: sin corrección, y las horas heladas fuera (2026-12-21)
+
+Con 14 días (8 a 21 de diciembre, 7.059 casos en las dos estaciones de AEMET)
+se ha probado a restar el sesgo de cada termómetro, ajustado con otros días.
+El intervalo es del 95 %, remuestreando días enteros:
+
+| prueba, por día | sin corregir | corregido | mejora |
+|---|---|---|---|
+| temperatura 0–78 h, ajuste con los días anteriores | 1,58 °C | 1,55 | +0,03 (−0,09 a +0,13) |
+| temperatura 0–78 h, un día fuera | 1,35 | 1,29 | +0,06 (−0,10 a +0,19) |
+| temperatura 78 h y más, ajuste con los días anteriores | 4,23 | 3,64 | +0,58 (+0,14 a +1,19) |
+| temperatura 78 h y más, un día fuera | 2,68 | 2,92 | −0,25 (−0,98 a +0,60) |
+
+**Decidido el 2026-12-21 (Javier lo delegó): no se corrige.** En los tres
+primeros días la mejora no se distingue de cero, y a más plazo las dos pruebas
+se contradicen. El sesgo cambia de signo de un día a otro (−1,0 °C el 14 y el
+15, +5,1 °C el 21), como en el Pirineo (§5.16). El ICON-EU solo sale algo mejor
+que la media (+0,14 °C, −0,06 a +0,37): tampoco es firme.
+
+**Anemómetros helados.** Del 17 al 21 de diciembre las dos estaciones dieron
+0 km/h durante horas o días enteros: 64 y 81 horas de unas 320. Contarlas como
+calma hacía creer que COTA exagera las rachas. `sin_helados`
+(`medicion/verificacion_aemet.py`) quita el viento de los tramos de tres horas
+o más sin una racha. Sin ellas, corregir el viento medio apunta a mejora (+2,0
+km/h, −0,4 a +4,4) y la racha también (+1,7, −1,0 a +4,3), sin ser firme. El
+filtro no ve un anemómetro que se frena sin pararse.
+
+Se vuelve a medir hacia el 7 de enero, con 30 días. Se corregirá sólo si la
+mejora gana en las dos pruebas y su intervalo no incluye el cero.
+
 ## 6. Lo que NO hace, deliberadamente
 
 - **No descende precipitación ni nubosidad.** Un gradiente térmico está
