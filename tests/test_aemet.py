@@ -15,7 +15,7 @@ from unittest import mock
 from cota import aemet as A
 from cota.estaciones import puntos_aemet, puntos_verificacion
 from cota.ingesta import puntos_objetivo
-from medicion.verificacion_aemet import casos_medidos, resume
+from medicion.verificacion_aemet import casos_medidos, resume, sin_helados
 from pipeline import aemet as P
 from pipeline.archiva_observado import lee_dia, tablas_archivadas
 from tests.test_verificacion import paso
@@ -166,6 +166,37 @@ class Acierto(unittest.TestCase):
     def test_sin_observacion_no_hay_cifra(self):
         self.assertEqual(casos_medidos([], {}, self.AHORA), [])
         self.assertEqual(resume([])["casos"], 0)
+
+
+class AnemometroHelado(unittest.TestCase):
+    """§5.17: tres horas seguidas sin una racha, a 3.000 m, es hielo."""
+
+    @staticmethod
+    def tabla(rachas, desde=0):
+        return {f"2026-12-20T{desde + i:02d}:00": {"ta": -8.0, "vv": (r or 0) / 2, **({} if r is None else {"vmax": r})}
+                for i, r in enumerate(rachas)}
+
+    def con_viento(self, tabla):
+        return [k[11:13] for k, r in sorted(sin_helados(tabla).items()) if "vv" in r or "vmax" in r]
+
+    def test_quita_el_viento_del_tramo_y_deja_la_temperatura(self):
+        t = self.tabla([9.0, 0.0, 0.0, 0.0, 7.0])
+        self.assertEqual(self.con_viento(t), ["00", "04"])
+        self.assertTrue(all(r["ta"] == -8.0 for r in sin_helados(t).values()))
+        self.assertIn("vmax", t["2026-12-20T02:00"], "no cambia la tabla que recibe")
+
+    def test_dos_horas_en_calma_se_quedan(self):
+        self.assertEqual(len(self.con_viento(self.tabla([5.0, 0.0, 0.0, 5.0]))), 4)
+
+    def test_sin_racha_y_con_viento_cero_tambien_es_hielo(self):
+        self.assertEqual(self.con_viento(self.tabla([None, None, None, 6.0])), ["03"])
+
+    def test_un_hueco_de_lecturas_corta_el_tramo(self):
+        t = {**self.tabla([0.0, 0.0]), **self.tabla([0.0, 0.0], desde=6)}
+        self.assertEqual(len(self.con_viento(t)), 4)
+
+    def test_el_tramo_llega_hasta_la_ultima_lectura(self):
+        self.assertEqual(self.con_viento(self.tabla([4.0, 0.0, 0.0, 0.0])), ["00"])
 
 
 if __name__ == "__main__":

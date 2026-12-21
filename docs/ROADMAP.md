@@ -283,6 +283,9 @@ sigue, por orden, y lo que espera una decisión.
      media. El 8 de diciembre, con 6 casos (12, 15 y 18 h UTC): temperatura
      1,1 °C por debajo y rachas 24 km/h por debajo. Es poco para concluir o
      corregir nada, pero el viento es lo primero que hay que mirar.
+     **2026-12-21, con 14 días: no se corrige**, y las horas con el
+     anemómetro helado salen de la medida (`COTA_MOUNTAIN_MODEL.md` §5.17).
+     Se repite hacia el 7 de enero.
    - Otras estaciones: el radiotelescopio IRAM publica un panel propio
      (meteo.iram.es) y el observatorio del CSIC otro (SNOWS), que salió sin
      valores; sin licencia leída. La red del Parque Nacional (obsnev.es) se
@@ -389,5 +392,5 @@ sigue, por orden, y lo que espera una decisión.
 
 - **Overpass (OSM) se cae a menudo**: las entradas de OSM están versionadas en `datos_internos/`.
 - **Rate limit del ECMWF** en la hora punta: horarios elegidos fuera de ella y reintento con la pasada anterior.
-- **Minutos de GitHub Actions**: ~1.300 al mes de 2.000 gratuitos (4 ejecuciones diarias) (repo privado). Formigal-Panticosa (fase 1) añade ≲ 16 s por ejecución: ~30 min al mes, ~125 en el peor caso por el redondeo al minuto (paso 7). Medido en el Mac; falta confirmarlo en Actions.
+- **Minutos de GitHub Actions**: no se cobran, porque el repo es público y Javier decidió el 2026-12-21 que siga así. En privado no cabrían en los 2.000 gratuitos: ~1.550 en los 21 primeros días de diciembre. Formigal-Panticosa (fase 1) añade ≲ 16 s por ejecución: ~30 min al mes, ~125 en el peor caso por el redondeo al minuto (paso 7). Medido en el Mac; falta confirmarlo en Actions.
 - **La calidad visual puede tapar que un dato es estimado**: todo lo que no es dato va rotulado «ESTIMADO» o «Previsión».

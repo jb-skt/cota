@@ -14,7 +14,8 @@ diferencias:
   `media_simple` es la media a secas.
 
 El viento se compara tal cual: AEMET da la media de 10 minutos y la racha
-máxima de la hora anterior.
+máxima de la hora anterior. Las horas con el anemómetro helado no cuentan para
+el viento (`sin_helados`); la temperatura de esas horas sí.
 
 No alimenta la web ni corrige nada. Con menos de DIAS_PARA_DECIDIR días es
 una señal, no una medida.
@@ -41,6 +42,32 @@ SALIDA = RAIZ / "datos_cota" / "verificacion_aemet.json"
 VARIANTES = ("gfs_0p25", "ifs_oper_0p25", "icon_eu", "cota_publicada", "cota_mediana", "media_simple")
 PLAZOS = ((0, 24, "0-24 h"), (24, 48, "24-48 h"), (48, 79, "48-78 h"), (79, 349, "78-348 h"))
 VIENTO = (("viento", "vv"), ("racha", "vmax"))
+# Tres horas seguidas sin una sola racha, a casi 3.000 m, es hielo y no calma:
+# del 17 al 21-dic-2026 las dos estaciones dieron 0 km/h durante horas o días
+# enteros, con el otro anemómetro o los modelos marcando viento (§5.17).
+HORAS_HELADO = 3
+
+
+def sin_helados(tabla: dict[str, dict], minimo: int = HORAS_HELADO) -> dict[str, dict]:
+    """La tabla de una estación sin el viento de los tramos de `minimo` horas
+    seguidas o más con racha 0 (o sin racha y con viento 0 o ausente). Un hueco
+    de más de una hora corta el tramo. No cambia la tabla que recibe."""
+    helado, tramo, previa = set(), [], None
+    for clave in sorted(tabla):
+        lectura, hora = tabla[clave], datetime.fromisoformat(clave[:16])
+        quieto = not lectura.get("vmax", lectura.get("vv"))
+        seguida = previa is not None and hora - previa <= timedelta(hours=1)
+        if not (quieto and seguida):
+            if len(tramo) >= minimo:
+                helado.update(tramo)
+            tramo = []
+        if quieto:
+            tramo.append(clave)
+        previa = hora
+    if len(tramo) >= minimo:
+        helado.update(tramo)
+    return {k: {c: v for c, v in r.items() if k not in helado or c not in ("vv", "vmax")}
+            for k, r in tabla.items()}
 
 
 def casos_medidos(registros: list[dict], tablas: dict[str, dict[str, dict]],
@@ -118,6 +145,7 @@ def main() -> None:
         desde = date.fromisoformat(min(r["generado_en"] for r in registros)[:10])
         tablas = tablas_archivadas(sorted(ESTACIONES), desde, ahora.date() + timedelta(days=1),
                                    args.observado)
+        tablas = {e: sin_helados(t) for e, t in tablas.items()}
         cs = casos_medidos(registros, tablas, ahora)
     r = resume(cs)
     print(informe(r))
