@@ -913,18 +913,18 @@ async function planifica(navegador) {
     }
     const p = await c.newPage();
     p.on('console', x => {
-      if (x.type() === 'error' && !soloVercel(x) && !(boletinCaido && /bpa\.icgc/.test(x.location()?.url || ''))) errores.push(x.text());
+      if (x.type() === 'error' && !soloVercel(x) && !/Failed to fetch/.test(x.text())
+        && !(boletinCaido && /bpa\.icgc/.test(x.location()?.url || ''))) errores.push(x.text());
     });
-    p.enVuelo = new Set();
-    p.on('request', x => p.enVuelo.add(x));
-    for (const fin of ['requestfinished', 'requestfailed']) p.on(fin, x => p.enVuelo.delete(x));
+    // «Failed to fetch» no dice de qué, y MapLibre lo apunta también al irse de
+    // la página con teselas a medio bajar (ERR_ABORTED). Cada petición que
+    // falla por otra cosa cuenta, con su motivo y su dirección.
+    p.on('requestfailed', x => {
+      const motivo = x.failure()?.errorText || '';
+      if (motivo !== 'net::ERR_ABORTED' && !(boletinCaido && /bpa\.icgc/.test(x.url()))) errores.push(`${motivo} ${x.url().slice(0, 120)}`);
+    });
     p.on('pageerror', e => errores.push(String(e)));
     return p;
-  };
-  // Irse de la página con teselas a medio bajar las corta, y MapLibre lo
-  // apunta como error: se espera a que no quede ninguna.
-  const calma = async p => {
-    for (let k = 0, quieto = 0; k < 150 && quieto < 5; k++) { quieto = p.enVuelo.size ? 0 : quieto + 1; await p.waitForTimeout(100); }
   };
   const conMapa = p => p.waitForFunction(() => !document.getElementById('mapaCargando') && document.querySelector('#mapaML .maplibregl-marker'),
     null, { timeout: 60000 }).then(() => true, () => false);
@@ -1024,7 +1024,6 @@ async function planifica(navegador) {
     const sinRuta = await pinta();
     if (conRuta > 400 && sinRuta < 40) ok(`la ruta se dibuja en el mapa (${conRuta} píxeles suyos; sin ruta, ${sinRuta})`);
     else mal(`la ruta no se ve en el mapa: ${conRuta} píxeles con ella y ${sinRuta} sin ella`);
-    await calma(p);
     await p.goto(url1, { waitUntil: 'load' });
     await p.waitForSelector('.pl-parada');
   } else mal('el mapa de Planifica no ha cargado');
@@ -1068,10 +1067,8 @@ async function planifica(navegador) {
   if (/sin datos \(no se ha podido leer\)/.test(sinBol[0]) && !sinBol[1]) ok('sin respuesta del ICGC, dice que no hay datos y no da grado');
   else mal(`sin respuesta del ICGC: «${sinBol[0].slice(0, 160)}»`);
   // De Travesía a Planifica y vuelta (D-22).
-  await conMapa(q); await calma(q);
   await q.goto(`${raiz}travesia.html?cima=Montardo`, { waitUntil: 'load' });
   await q.waitForSelector('a.tr-planifica', { timeout: 20000 }).catch(() => {});
-  await calma(q);
   // Clic del DOM: con el 3D dibujándose sin GPU, el del ratón espera de más.
   await Promise.all([q.waitForURL(/planifica\.html/, { timeout: 30000 }), q.evaluate(() => document.querySelector('a.tr-planifica').click())]).catch(e => mal(`de Travesía a Planifica: ${e.message.split('\n')[0]}`));
   await q.waitForSelector('.pl-filtro', { timeout: 20000 }).catch(() => {});
@@ -1079,9 +1076,7 @@ async function planifica(navegador) {
     [...document.querySelectorAll('.pl-opcion[data-salida] b')].map(b => b.textContent)]);
   if (/Montardo/.test(filtro[0]) && filtro[1].includes('Pònt deth Ressèc')) ok(`desde la ficha del Montardo, las ${filtro[1].length} salidas que llegan a él`);
   else mal(`desde la ficha del Montardo: ${JSON.stringify(filtro)}`);
-  await conMapa(q); await calma(q);
   await q.context().close();
-  await conMapa(p); await calma(p);
   await p.context().close();
 
   // --- Teléfono: el mapa no atrapa el dedo y se amplía
@@ -1153,7 +1148,6 @@ async function planifica(navegador) {
   const f = await estadoMapa(), b2 = await donde();
   if (!f.ampliado && f.boton === 'Ampliar mapa' && !f.detras && f.foco && Math.abs(b2.y - b0.y) < 2) ok('«Cerrar mapa» vuelve a la página, donde estaba');
   else mal(`al cerrar el mapa: ${JSON.stringify(f)}, la página en ${b2.y} y estaba en ${b0.y}`);
-  await calma(t);
   await t.context().close();
 
   for (const e of errores) mal(`consola (Planifica): ${e.split('\n')[0]}`);
