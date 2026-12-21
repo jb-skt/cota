@@ -11,6 +11,7 @@ const WEB = new URL('../web/', import.meta.url).pathname;
 const tmp = mkdtempSync(join(tmpdir(), 'cota-paginas-test-'));
 for (const f of readdirSync(WEB).filter(n => n.endsWith('.html'))) cpSync(join(WEB, f), join(tmp, f));
 cpSync(join(WEB, 'mundo'), join(tmp, 'mundo'), { recursive: true });
+cpSync(join(WEB, 'datos'), join(tmp, 'datos'), { recursive: true });   // la guía de cada estación sale de sus datos
 const { origen, escritas } = await genera(tmp);
 const lee = f => readFileSync(join(tmp, f), 'utf8');
 const meta = (h, re) => h.match(re)?.[1];
@@ -60,7 +61,7 @@ test('el mapa del sitio lista las páginas públicas y no las de noindex', () =>
   const locs = [...s.matchAll(/<loc>([^<]+)<\/loc>/g)].map(m => m[1]);
   assert.equal(locs[0], `${origen}/`);
   assert.ok(!locs.includes(`${origen}/panticosa.html`));
-  for (const f of ['formigal.html', 'sierra-nevada.html', 'grandvalira.html', 'cerler.html', 'astun-candanchu.html', 'modelos.html', 'plan.html', 'webcams.html', 'travesia.html', 'planifica.html', 'privacidad.html']) {
+  for (const f of ['formigal.html', 'sierra-nevada.html', 'grandvalira.html', 'cerler.html', 'astun-candanchu.html', 'modelos.html', 'plan.html', 'webcams.html', 'travesia.html', 'planifica.html', 'privacidad.html', 'como-funciona.html', 'quien-hace-cota.html']) {
     assert.ok(locs.includes(`${origen}/${f}`), f);
   }
   for (const f of ['index.html', '404.html']) assert.ok(!locs.includes(`${origen}/${f}`), f);

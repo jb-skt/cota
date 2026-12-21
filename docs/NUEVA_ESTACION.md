@@ -268,6 +268,12 @@ origen del panorama (`lat`, `lon`), `pagina` (`<id>.html`), `region`,
 `pipeline/paginas_estacion.mjs` (en `.gitignore`); su prueba,
 `tests/paginas_estacion.test.mjs`.
 
+La página necesita además su **guía escrita**: un texto en
+`pipeline/textos_estacion.mjs → TEXTOS` (entrada, un párrafo por sector, qué
+mirar y acceso). Se escribe a mano, distinta de las demás, con las cifras
+sacadas de los datos; sin ella el generador se para
+(`tests/textos_estacion.test.mjs`).
+
 ## 13. Comprobar
 
 ```bash

@@ -8,6 +8,11 @@
 // fija en <meta name="cota:estacion">, que es lo que lee
 // `datos.js → estacionDePagina`. Escribe además web/sitemap.xml.
 //
+// En todas, también en la portada, deja escrita la guía de la estación y la
+// previsión de los tres primeros días (textos_estacion.mjs) entre las marcas
+// `guia`, y en como-funciona.html el acierto medido entre las marcas
+// `acierto`. Las marcas se quedan: se puede ejecutar las veces que haga falta.
+//
 // Corre en cada actualización (actualiza.sh), así las páginas nunca se
 // separan de index.html; no se versionan (.gitignore). El dominio sale del
 // <link rel="canonical"> de index.html.
@@ -17,6 +22,7 @@ import { cpSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync }
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { aciertoEscrito, datosDeSectores, guiaEstacion } from './textos_estacion.mjs';
 
 /** ESTACIONES y PILOTO de datos.js. web/ no es un paquete ES para Node, así
  *  que se importa una copia (lo mismo que hacen las pruebas). */
@@ -39,6 +45,22 @@ function cambia(html, patron, nuevo, que) {
   const n = (html.match(new RegExp(patron.source, 'g')) || []).length;
   if (n !== 1) throw new Error(`index.html: ${que} aparece ${n} veces (se esperaba 1)`);
   return html.replace(patron, nuevo);
+}
+
+/** Cambia lo que hay entre `<!-- marca:inicio -->` y `<!-- marca:fin -->`. */
+export function entreMarcas(html, marca, nuevo) {
+  const re = new RegExp(`(<!-- ${marca}:inicio -->)[\\s\\S]*?(<!-- ${marca}:fin -->)`);
+  if (!re.test(html)) throw new Error(`faltan las marcas «${marca}»`);
+  return html.replace(re, (_, a, b) => (nuevo ? `${a}\n    ${nuevo}\n    ${b}` : a + b));
+}
+
+const leeJson = f => { try { return JSON.parse(readFileSync(f, 'utf8')); } catch { return null; } };
+
+/** La guía de una zona: sectores, previsión escrita y acceso. */
+function guiaDeZona(web, id, est, z, ahora) {
+  const carpeta = r => join(web, 'mundo', r);            // `datos` va relativo a web/mundo/
+  return guiaEstacion(id, datosDeSectores(carpeta(z.datos), z.sectores),
+    leeJson(join(carpeta(est.datos), 'prevision.json')), z.sectores, ahora);
 }
 
 const lista = nombres => nombres.length < 2 ? nombres.join('')
@@ -106,9 +128,14 @@ export function mapaDelSitio(origen, ficheros, fecha) {
     + '</urlset>\n';
 }
 
-export async function genera(web) {
+export async function genera(web, ahora = new Date()) {
   const { ESTACIONES, PILOTO } = await registro(web);
-  const index = readFileSync(join(web, 'index.html'), 'utf8');
+  const piloto = ESTACIONES[PILOTO];
+  const index = entreMarcas(readFileSync(join(web, 'index.html'), 'utf8'), 'guia',
+    guiaDeZona(web, PILOTO, piloto, Object.values(piloto.zonas)[0], ahora));
+  writeFileSync(join(web, 'index.html'), index);
+  const como = join(web, 'como-funciona.html');
+  writeFileSync(como, entreMarcas(readFileSync(como, 'utf8'), 'acierto', aciertoEscrito(leeJson(join(web, 'datos', 'acierto.json')))));
   const canon = index.match(/<link rel="canonical" href="(https:\/\/[^"/]+)\/">/);
   if (!canon) throw new Error('index.html no tiene <link rel="canonical" href="https://…/">');
   const origen = canon[1];
@@ -117,7 +144,8 @@ export async function genera(web) {
     if (id === PILOTO) continue;
     for (const [idZona, z] of Object.entries(est.zonas)) {
       if (!z.pagina) continue;
-      writeFileSync(join(web, z.pagina), paginaZona(index, origen, id, idZona, z, est.pais));
+      writeFileSync(join(web, z.pagina), entreMarcas(
+        paginaZona(index, origen, id, idZona, z, est.pais), 'guia', guiaDeZona(web, id, est, z, ahora)));
       escritas.push(z.pagina);
     }
   }

@@ -36,6 +36,34 @@ Javier con sus datos.
   cotameteo@gmail.com), indexable, en el mapa del sitio y enlazada desde el
   pie de todas las páginas.
 
+## Rechazo del 16 de diciembre de 2026: «Contenido de poco valor»
+
+AdSense rechazó `cotameteo.es`. La propiedad y `ads.txt` están bien; pide
+contenido propio, mantenimiento continuo e interés de los usuarios, sin señalar
+páginas. Lo que se encontró el 21 de diciembre: las seis páginas de estación
+traían unas 67 palabras en el HTML, casi iguales (lo demás lo pinta
+JavaScript); no había nada escrito sobre las estaciones ni sobre el método, y el
+pie decía «Prototipo».
+
+Lo que cambia la rama `contenido-adsense`:
+
+- **Guía de cada estación** en su página, distinta en cada una: sectores,
+  alturas, orientación de las laderas, qué mirar y acceso. El texto está en
+  `pipeline/textos_estacion.mjs`, escrito a mano; las cifras salen de los datos.
+- **Previsión de tres días escrita en el HTML**, con su fecha. Se rehace en cada
+  actualización y no se publica si tiene más de 24 h.
+- **`como-funciona.html`** (método, acierto medido, límites) y
+  **`quien-hace-cota.html`** (responsable, contacto), enlazadas desde el pie.
+- Texto propio en Plan y Modelos, y el pie sin «Prototipo».
+
+Una estación nueva necesita su texto: sin él, `paginas_estacion.mjs` se para y
+`tests/textos_estacion.test.mjs` falla.
+
+**Antes de pulsar «Solicitar revisión»**: publicar esto, dar de alta la web en
+Google Search Console, comprobar que las páginas están indexadas y esperar unas
+semanas con visitas. Nada de esto garantiza el aprobado: el interés de los
+usuarios no se mide todavía (COTA no cuenta visitas).
+
 ## Google Ads no, AdSense sí
 
 - **Google Ads** es para **anunciarse**: se paga para que COTA salga en

@@ -286,12 +286,20 @@
   <!-- «Modelos» (qué dice cada modelo, cuánto acierta COTA, Meteocat) tiene
        su propia página, modelos.html: es transparencia, no lo que se mira
        antes de subir. -->
+  <!-- La estación por sectores, la previsión escrita y el acceso: texto de
+       verdad en el HTML, para quien no ejecuta JavaScript. Lo escribe
+       pipeline/paginas_estacion.mjs (pipeline/textos_estacion.mjs) entre las
+       marcas, en cada actualización; en el repositorio van vacías. -->
+  <section class="mu-legal mu-guia" id="guia" aria-labelledby="guiaTitulo">
+    <!-- guia:inicio --><!-- guia:fin -->
+  </section>
+
   <aside class="mu-publi" data-publi="portada-final" hidden aria-label="Publicidad"></aside>
 </main>
 
 <footer class="mu-pie">
   <p id="fuentes"></p>
-  <p class="mu-pie__legal">Prototipo. No sustituye al parte oficial de la estación ni a un boletín de aludes. <a href="/privacidad.html">Política de privacidad</a>.</p>
+  <p class="mu-pie__legal">COTA no sustituye al parte oficial de la estación ni a un boletín de aludes. <a href="/como-funciona.html">Cómo funciona</a>, <a href="/quien-hace-cota.html">quién hace COTA</a> y <a href="/privacidad.html">política de privacidad</a>.</p>
 </footer>
 
 

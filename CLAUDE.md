@@ -134,6 +134,16 @@ meteorológico), `docs/PARTE.md` (el parte de Baqueira, preparado y sin conectar
   (pico, regla en la base, haz de luz) eligió el pico: un triángulo bajo la
   caja, del mismo blanco, que apunta a su sector como un marcador de mapa
   (`mundo.css → .mu-res__caja::after`; en azul señal el sector elegido).
+- **Texto propio en el HTML** (2026-12-21, AdSense rechazó la web por
+  «Contenido de poco valor»; rama `contenido-adsense`). Cada página de estación
+  lleva `<section id="guia">` con su guía por sectores, la previsión de tres días
+  escrita y el acceso: `pipeline/textos_estacion.mjs`, que llama
+  `paginas_estacion.mjs` (ahora escribe también en `index.html` y en
+  `como-funciona.html`, entre las marcas `guia` y `acierto`; en el repositorio
+  van vacías: no subirlas rellenas). Páginas nuevas `como-funciona.html` y
+  `quien-hace-cota.html`. El pie ya no dice «Prototipo». Detalle en
+  `docs/PUBLICIDAD.md`. Pruebas: `tests/textos_estacion.test.mjs`.
+
 - **Menú de seis entradas** (2026-11-30, lo pidió Javier: reducir los títulos
   de arriba para la usabilidad). Hoy, Previsión, Plan, Webcams, Travesía y
   Modelos. Fuera «Estación» (hacía lo mismo que el logo); «El día» pasa a

@@ -79,11 +79,22 @@
      de subir. -->
 <main id="contenido" tabindex="-1">
   <section class="mu-modelos" id="modelos" aria-label="Modelos meteorológicos" data-cota-modelos></section>
+  <section class="mu-legal mu-guia" aria-labelledby="modelosComo">
+    <header class="mu-cap"><h2 class="mu-cap__tit" id="modelosComo">Cómo leer esta página</h2></header>
+    <p>Cada línea es la previsión de un modelo para la misma cota: GFS, de Estados Unidos; IFS, del Centro Europeo, e
+      ICON-EU, del servicio meteorológico alemán. COTA los lleva a la altura real del punto y los combina.</p>
+    <p>Si las líneas van juntas, los tres modelos ven el mismo tiempo y la previsión suele fallar menos. Si se separan,
+      hay más duda: merece la pena volver a mirar cuando se actualice. Que coincidan no garantiza que acierten, porque
+      a veces se equivocan los tres hacia el mismo lado.</p>
+    <p>La banda alrededor de la temperatura de COTA es el margen de error medido con previsiones anteriores. Es más ancha a más
+      días vista y cuando los modelos discrepan. Cómo se combinan y cuánto aciertan, en
+      <a href="como-funciona.html">Cómo funciona COTA</a>.</p>
+  </section>
   <aside class="mu-publi" data-publi="modelos-final" hidden aria-label="Publicidad"></aside>
 </main>
 
 <footer class="mu-pie">
-  <p class="mu-pie__legal">Prototipo. No sustituye al parte oficial de la estación ni a un boletín de aludes. <a href="/privacidad.html">Política de privacidad</a>.</p>
+  <p class="mu-pie__legal">COTA no sustituye al parte oficial de la estación ni a un boletín de aludes. <a href="/como-funciona.html">Cómo funciona</a>, <a href="/quien-hace-cota.html">quién hace COTA</a> y <a href="/privacidad.html">política de privacidad</a>.</p>
 </footer>
 
 <script src="modelos.js" defer></script>
