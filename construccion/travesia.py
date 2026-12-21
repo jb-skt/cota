@@ -33,6 +33,7 @@ import numpy as np
 from PIL import Image
 
 from construccion.solar import Terreno
+from construccion.travesia_aludes import FUENTE as FUENTE_ALUDES
 from construccion.travesia_zona import Z
 from cota.escritura import escribe_json, guarda_imagen
 
@@ -289,8 +290,8 @@ ID_BPA = {"aran": 1, "ribagor": 2, "pallaresa": 3, "perafita": 4, "cadi": 5, "pr
 
 def zonas_bpa():
     """Polígonos de las zonas del boletín (caché local, no versionada).
-    Sólo la Val d'Aran: el ICGC no cubre Aragón, y el boletín de AEMET del
-    Pirineo aragonés no se lee (la web lo enlaza)."""
+    Sólo la Val d'Aran: el ICGC no cubre Aragón. Las zonas del boletín del
+    Pirineo aragonés las pone `travesia_aludes`, al acabar."""
     if Z["boletin"] != "icgc":
         return []
     if not CACHE_ZONAS.exists():
@@ -587,7 +588,7 @@ def main():
                     "Cimas sin pico en OSM y reseñas: camptocamp.org (CC BY-SA)",
                     "Itinerarios: camptocamp.org (CC BY-SA); lo derivado de ellos, con la misma licencia",
                     {"icgc": "Zonas y boletín de aludes: ICGC (consulta en directo; licencia de la capa por confirmar)",
-                     "aemet": "Boletín de aludes: AEMET, Pirineo aragonés (enlazado; COTA no lo lee)",
+                     "aemet": FUENTE_ALUDES,
                      # Hasta el 2026-12-14 Andorra salía como «AEMET»: era falso.
                      "andorra": "Boletín de aludes: Servei Meteorològic d'Andorra (enlazado; COTA no lo lee)",
                      "ninguno": "Boletín de aludes: no se publica ninguno oficial para esta zona"}[Z["boletin"]]],
@@ -598,6 +599,9 @@ def main():
                     if t.lat_min <= p["lat"] <= t.lat_max and t.lon_min <= p["lon"] <= t.lon_max],
     })
     print(f"Mapa {zm.shape[1]} x {zm.shape[0]} px")
+    if Z["boletin"] == "aemet":
+        from construccion import travesia_aludes
+        travesia_aludes.main()
 
 
 if __name__ == "__main__":

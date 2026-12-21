@@ -22,6 +22,7 @@ import { solDelDia, tramoSol, aAltitud, indicioViento, puntoCercano,
 import { indiceBusqueda, busca, zonaDe, salidasDeCima } from './travesia_busca.js';
 import { MapaMovil } from './mapa_movil.js';
 import { zonaTravesia, aplicaZona, conEstacion } from './travesia_zona.js';
+import { GRADOS, pideBoletinAragon, boletinAragonHtml, alCaducar } from './aludes.js';
 
 const Z = zonaTravesia();
 
@@ -553,21 +554,25 @@ function filasTiempo(dia, z, sector) {
   return filas;
 }
 
-/* ------------------------------------------------- boletín oficial (ICGC) */
-
-// Escala europea de peligro de aludes (EAWS), con sus colores oficiales: no
-// están en el libro de marca, son los del boletín. Siempre con número y nombre.
-const GRADOS = { 1: ['Débil', '#CCFF66'], 2: ['Limitado', '#FFFF00'], 3: ['Notable', '#FF9900'],
-                 4: ['Fuerte', '#FF0000'], 5: ['Muy fuerte', '#A50000'] };
+/* --------------------------------- boletín oficial (ICGC; Aragón, aludes.js) */
 
 async function pideBoletin() {
-  if (!Z.bol.directo) return;        // AEMET: no se lee, se enlaza
+  if (Z.bol.aragon) {
+    st.bpa = await pideBoletinAragon();
+    alCaducar(st.bpa, () => { if (st.cima) pintaPanel(); });
+    if (st.cima) pintaPanel();
+    return;
+  }
+  if (!Z.bol.directo) return;        // Andorra: no se lee, se enlaza
   st.bpa = await pideBoletinICGC();
   if (st.cima) pintaPanel();
 }
 
-function boletinHtml(zona) {
+/** `de`: la cima o el itinerario, con su zona (ICGC) o sus zonas (Aragón). */
+function boletinHtml(de) {
   const enlace = Z.bol.enlace;
+  if (Z.bol.aragon) return boletinAragonHtml(st.bpa, de.aludes, enlace);
+  const zona = de.zona_aludes;
   if (Z.bol.frase) return `<div class="tr-bpa"><b>Boletín de aludes:</b> ${Z.bol.frase}</div>`;
   if (!Z.bol.directo) {
     return `<div class="tr-bpa"><b>Boletín de aludes:</b> COTA no lee todavía ${Z.bol.quien}.
@@ -660,7 +665,7 @@ function pintaPanel() {
     <p class="mu-eyebrow">${esc(nombreCompleto(c))}, ${miles(c.z)} m</p>
     <h2>Cara ${esc(f.cara)}</h2>
     <a class="tr-planifica" href="${conEstacion(`planifica.html?destino=${encodeURIComponent(c.nombre)}`, Z)}">Planificar una travesía hasta aquí</a>
-    ${boletinHtml(c.zona_aludes)}
+    ${boletinHtml(c)}
     <div class="tr-caras" role="group" aria-label="Caras">${c.caras.map(x =>
       `<button type="button" data-cara="${x.cara}" aria-pressed="${x === f}">${x.cara[0].toUpperCase() + x.cara.slice(1)}</button>`).join('')}</div>
     <div class="tr-cifras">
@@ -725,7 +730,7 @@ function pintaRuta() {
     <p class="mu-eyebrow">Itinerario ${it.fuente === 'camptocamp' ? 'de camptocamp' : 'de OpenStreetMap'}</p>
     <h2>${esc(it.titulo || sinPunto(it.nombre) || 'Sin nombre')}</h2>
     ${it.cima ? `<p class="tr-sub2">${esc(it.cima)}</p>` : ''}
-    ${boletinHtml(it.zona_aludes)}
+    ${boletinHtml(it)}
     <p>${etqFuente(it)} Trazado de terceros, sin revisar por COTA. ${it.url ? `<a href="${esc(it.url)}" target="_blank" rel="noopener">Ver la reseña completa ↗</a>` : ''}</p>`;
   if (conPerfil) {
     html += `<div class="tr-cifras">

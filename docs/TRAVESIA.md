@@ -10,7 +10,8 @@ tiempo estimado e itinerario de OSM si lo hay.
 
 **COTA no evalúa el riesgo de aludes ni traza rutas.** La página enlaza el
 boletín oficial: Centre de Lauegi d'Aran (https://lauegi.report/) e ICGC
-(https://bpa.icgc.cat/).
+(https://bpa.icgc.cat/). El de los valles aragoneses, en «Boletín de aludes
+del Pirineo aragonés».
 
 ## Buscador (2026-11-17)
 
@@ -176,12 +177,92 @@ teselas); las entradas, a `datos_internos/tena/`.
   en Arán. Las cimas de Panticosa y el Balneario usan el sector Panticosa
   del motor (sigue en `prevision.json` aunque la zona se quitara de la web
   el mismo día); el Balaitús queda a 9,8 km del punto más cercano.
-- **Boletín de aludes**: AEMET publica el del Pirineo aragonés, pero su API
-  pide clave y no admite peticiones del navegador. COTA no lo lee: cada cima
-  y cada ruta lo enlazan y dicen que sin leerlo no hay grado. La capa de
-  zonas de aludes del ICGC no se ofrece (no cubre Aragón).
+- **Boletín de aludes**: el del Pirineo aragonés, por zonas del boletín (más
+  abajo, «Boletín de aludes del Pirineo aragonés»). La capa de zonas de
+  aludes del ICGC no se ofrece (no cubre Aragón).
 - Nombres: los de OSM, a menudo en aragonés («Punda dero Garmo Negro»), con
   el de camptocamp al lado («Garmo Negro»); el buscador encuentra los dos.
+
+## Boletín de aludes del Pirineo aragonés (2026-12-21)
+
+Para los tres valles con `boletin: 'aemet'`: Tena, Benasque y Aragón. COTA
+pasa de enlazarlo a leerlo en cada actualización. **El lector está escrito y
+probado, con candado**: los avisos legales se contradicen y falta que Javier
+decida (D-30, docs/AUTORIZACIONES.md). Con el candado puesto no se pide nada
+y la web dice «COTA no lee todavía el de AEMET y el Gobierno de Aragón», con
+los enlaces.
+
+**Qué producto es.** AEMET y el Gobierno de Aragón hacen un solo boletín
+para el Pirineo aragonés, en temporada (de principios de diciembre a
+principios de mayo). Se publica en tres sitios:
+
+| Dónde | Formato | ¿Sirve? |
+|---|---|---|
+| Página de AEMET (`boletin_peligro_aludes`), `BPA_PirineoAragones.pdf` | PDF abierto, sin clave | No: las zonas sólo están pintadas en un mapa, que es una imagen |
+| AEMET OpenData, `/api/prediccion/especifica/nivologica/1` («Pirineo Navarro y Aragonés») | sin documentar; pide clave | **Sin comprobar**: la clave no está en el Mac. No se usa |
+| `static-aludes.aragon.es/bulletins/latest/ES-AR_es_CAAMLv6.json` | CAAMLv6, el estándar europeo, en JSON y sin clave | **Sí**: zonas con identificador, grado por altitud, emisión y validez |
+
+Que el JSON es el mismo boletín se comprobó el 2026-12-21: el PDF de AEMET y
+el de aludes.aragon.es tienen idéntico texto (sólo cambia la hora de
+creación del fichero) y los grados del JSON son los del mapa del PDF.
+
+**Zonas, frecuencia y validez.** 20 zonas (`ES-AR-01` a `ES-AR-20`). Sale
+cada día a las 17:00 de Madrid y vale 24 horas. Algún día se corrige o se
+reedita antes. Medido sobre los 80 boletines archivados de 2026: los 20 de
+esta temporada se leen enteros (400 lecturas de zona, todas con su grado).
+Los 60 de enero a abril traen otras 15 zonas con otros nombres y el lector
+los rechaza: por eso compara identificador **y** nombre. Si cambian las
+zonas otra vez, la web dirá que no se ha podido leer hasta que se actualicen
+los polígonos.
+
+**Qué zona es cada valle.** Ninguno es una sola zona. Los polígonos son los de
+EAWS, la asociación europea de servicios de aludes (`eaws-regions`, CC0),
+con los que se emite el boletín; copia en
+`datos_internos/aludes_zonas_aragon.geojson`.
+`construccion/travesia_aludes.py` cruza cada cima, itinerario y tramo con
+ellos y guarda **todas** las zonas que toca, nunca una elegida:
+
+| | Cimas | En una zona | En varias | Fuera | Zonas que tocan sus cimas |
+|---|---|---|---|---|---|
+| Valle de Tena | 122 | 76 | 31 | 15 | 03, 04, 05, 06, 07, 08, 09, 10 |
+| Valle de Benasque | 37 | 20 | 17 | 0 | 14, 15, 17, 18, 19 |
+| Valle del Aragón | 25 | 13 | 11 | 1 | 01, 02, 03, 04, 05, 06 |
+
+- Cima: las zonas que contienen la cumbre o quedan a menos de 150 m
+  (convención COTA: está en la divisoria) y aquellas donde cae algún punto de
+  sus caras. Itinerario o tramo: las que pisa el trazado.
+- Ejemplos: Anayet, 04 Canal Roya-Portalet; Castanesa, 19 Cerler-Castanesa;
+  Tuca Blanca, 03 Aspe-Somport; Aneto, 17 y 18.
+- Lo que cae en Francia o en un fondo de valle sin zona no se asigna a la
+  vecina: la web dice que está fuera del boletín y que no hay grado.
+
+**Qué enseña la web** (`web/mundo/aludes.js`): el grado más alto con número y
+nombre, el reparto por altitud, la zona, la hora de emisión y la de validez.
+Dos zonas con lecturas distintas son dos tarjetas. El grado sólo sale si el
+boletín está en vigor en el momento de mirar; si la página sigue abierta
+cuando caduca, se quita solo. Caducado, ausente o ilegible: lo dice, enlaza
+los dos oficiales y no repite el grado viejo.
+
+**Si falla**, `web/datos/aludes_aragon.json` lleva el error y ningún grado, y
+la previsión sale igual (`actualiza.sh`). Nunca se conserva el boletín del
+día anterior.
+
+**Límites conocidos**:
+
+- COTA se actualiza a las 05:10, 09:35, 11:40, 17:10 y 23:10 UTC. Entre las
+  17:00, cuando caduca un boletín, y la actualización de las 18:10 de Madrid
+  en invierno, la web dice «caducado» aunque el nuevo ya esté publicado. Las
+  correcciones del día llegan en la actualización siguiente. Se quitaría
+  leyéndolo en directo desde el navegador, como el del ICGC: el servidor lo
+  permite (CORS abierto). No está hecho.
+- Sin probar dentro de GitHub Actions: sólo en el Mac.
+
+```bash
+.venv/bin/python -m pipeline.boletin_aludes          # lee el boletín (o escribe «pendiente»)
+COTA_TRAVESIA=tena .venv/bin/python -m construccion.travesia_aludes   # rehace las zonas, ~3 s
+node --test tests/aludes.test.mjs                    # lo que dice la web en cada caso
+.venv/bin/python -m unittest tests.test_boletin_aludes
+```
 
 ## Andorra (Grandvalira, 2026-12-14)
 
@@ -264,7 +345,7 @@ las entradas, a `datos_internos/aragon/`.
   algún tramo trazado (Bois du Sansanet y la pista de Collarada, el
   2026-12-14). Desde Astún y Candanchú camptocamp no trae ningún tramo con
   trazado: Travesía las enseña como punto de partida, Planifica todavía no.
-- **Boletín de aludes**: AEMET, Pirineo aragonés, enlazado como en Tena.
+- **Boletín de aludes**: el del Pirineo aragonés, como en Tena.
 
 ## Valle de Benasque (Cerler) y Sierra Nevada (2026-12-14)
 
@@ -275,8 +356,8 @@ y `COTA_TRAVESIA=nevada` (`construccion/travesia_zona.py`).
   Castejón de Sos a la frontera. 37 cimas (Aneto, Posets, Perdiguero,
   Castanesa…), 52 itinerarios (37 de OSM y 15 de camptocamp con trazado),
   47 refugios de OSM y, para Planifica, 101 nudos y 18 salidas. Se abre en
-  el Pico de Castanesa, encima de Ampriu. Boletín: AEMET, Pirineo aragonés,
-  enlazado. 12 MB en `web/datos/cerler/travesia/` (9 de teselas).
+  el Pico de Castanesa, encima de Ampriu. Boletín: el del Pirineo aragonés,
+  como en Tena. 12 MB en `web/datos/cerler/travesia/` (9 de teselas).
 - **Sierra Nevada**: del Caballo (oeste) a la Alcazaba (este). Poca
   travesía cartografiada: 13 cimas (Mulhacén, Veleta, Caballo, Río Seco…),
   8 itinerarios (3 de OSM y 5 de camptocamp con trazado), 24 refugios y una

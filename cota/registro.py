@@ -474,6 +474,43 @@ FUENTES: dict[str, Fuente] = {
     ),
 
     # ------------------------------------------- PENDIENTES DE AUTORIZACIÓN
+    # El boletín de aludes del Pirineo aragonés (2026-12-21). El lector está
+    # escrito y probado con el boletín del día; no pide nada hasta que esto
+    # pase a APROBADA. Qué dice cada aviso legal y la carta:
+    # docs/AUTORIZACIONES.md → «Boletín de aludes del Pirineo aragonés».
+    "aludes_aragon": Fuente(
+        provider_id="aludes_aragon",
+        cita="Boletín de peligro de aludes de AEMET y el Gobierno de Aragón",
+        nombre="Boletín de peligro de aludes del Pirineo aragonés (CAAMLv6)",
+        organismo="AEMET y Protección Civil del Gobierno de Aragón",
+        url_base="https://static-aludes.aragon.es/bulletins",
+        licencia=("Contradictoria. aludes.aragon.es/aviso-legal: prohibida la reproducción "
+                  "«con fines comerciales o no» sin autorización escrita. "
+                  "aludes.aragon.es/open-data: «todos los datos desarrollados y generados "
+                  "dentro de este proyecto están disponibles gratuitamente». La página de "
+                  "AEMET que cuelga el mismo boletín en PDF: «autorizado el uso de la "
+                  "información y su reproducción citando a AEMET como autora»."),
+        estado=PENDIENTE,
+        atribucion_requerida=("Citar a AEMET y al Gobierno de Aragón, con la hora de emisión y la "
+                              "validez. Enlazar sólo la portada https://aludes.aragon.es/ (su "
+                              "aviso legal, §7, no admite enlaces a páginas interiores)."),
+        redistribucion="Por aclarar con bpa@aragon.es (docs/AUTORIZACIONES.md).",
+        autenticacion=("Ninguna: 200 a cualquier programa, con CORS abierto (`*`). Sin robots.txt "
+                       "en static-aludes.aragon.es; el de aludes.aragon.es sólo veta /wp-admin/ "
+                       "(comprobado el 2026-12-21)."),
+        formato=("CAAMLv6 en JSON: bloques con zonas (ES-AR-01 a ES-AR-20), grado por altitud y "
+                 "por parte del periodo, horas de publicación y de validez en UTC"),
+        actualizacion=("Diaria en temporada, a las 17:00 (Madrid), válido 24 h; algún día se "
+                       "corrige o se reedita antes (medido sobre los 80 boletines archivados "
+                       "de enero a diciembre de 2026)"),
+        verificado_en="2026-12-21",
+        evidencia=("Los dos avisos legales y la página de datos abiertos, leídos el 2026-12-21. "
+                   "El PDF de AEMET y el de aludes.aragon.es de ese día tienen el mismo texto."),
+        notas=("Lector en cota/boletin_aludes.py, descarga en pipeline/boletin_aludes.py (una "
+               "petición por actualización), web/datos/aludes_aragon.json. Los polígonos de las "
+               "zonas son de EAWS (CC0) y no dependen de este permiso."),
+    ),
+
     # Preparada y sin conectar (D-05). El día que Baqueira autorice: pasar
     # `estado` a APROBADA, poner en `evidencia` el texto de la autorización y
     # sus condiciones en `atribucion_requerida`/`redistribucion`, y seguir

@@ -261,7 +261,8 @@ entonces se genera fuera (`python -m construccion.travesia_grafo <destino>`).
   «Lo que te vas a encontrar» (perfil con las paradas y su hora, y franjas
   de sol en la ladera, viento, «¿Se ve?» y precipitación a lo largo de la
   ruta), «¿Qué día te conviene?», «Aludes y pendientes» (boletín del ICGC
-  de las zonas de la ruta y pendientes de cada tramo) y «Lo que esta ruta no
+  o, en los valles aragoneses, el de AEMET y el Gobierno de Aragón, de las
+  zonas de la ruta, y pendientes de cada tramo) y «Lo que esta ruta no
   sabe».
 - **Salidas que no son acceso**: el grafo cuenta en cuántos trazados empieza
   o acaba cada nudo (`extremo_de`). Un collado o un lago con dos o más se

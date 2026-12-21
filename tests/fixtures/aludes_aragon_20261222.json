@@ -1,0 +1,181 @@
+{
+ "nota": "Boletín real del 2026-12-22 (horas, grados y zonas); los textos libres, sustituidos.",
+ "bulletins": [
+  {
+   "publicationTime": "2026-12-21T16:00:00Z",
+   "validTime": {
+    "startTime": "2026-12-21T16:00:00Z",
+    "endTime": "2026-12-22T16:00:00Z"
+   },
+   "unscheduled": false,
+   "bulletinID": "f5b7b8ef-9307-41ff-b7cb-526f233f9957",
+   "dangerRatings": [
+    {
+     "mainValue": "considerable",
+     "elevation": {
+      "upperBound": "2200"
+     },
+     "validTimePeriod": "all_day"
+    },
+    {
+     "mainValue": "high",
+     "elevation": {
+      "lowerBound": "2200"
+     },
+     "validTimePeriod": "all_day"
+    }
+   ],
+   "lang": "es",
+   "regions": [
+    {
+     "name": "Franja norte de los Valles Occidentales",
+     "regionID": "ES-AR-01"
+    },
+    {
+     "name": "Franja sur de los Valles Occidentales",
+     "regionID": "ES-AR-02"
+    },
+    {
+     "name": "Cabeceras del Ara - Bujaruelo",
+     "regionID": "ES-AR-10"
+    },
+    {
+     "name": "Canfranc-Formigal",
+     "regionID": "ES-AR-05"
+    },
+    {
+     "name": "Aspe-Somport",
+     "regionID": "ES-AR-03"
+    },
+    {
+     "name": "Canal Roya-Portalet",
+     "regionID": "ES-AR-04"
+    },
+    {
+     "name": "La Sarra-Respomuso",
+     "regionID": "ES-AR-07"
+    },
+    {
+     "name": "Balneario de Panticosa-Bachimaña",
+     "regionID": "ES-AR-08"
+    }
+   ],
+   "avalancheActivity": {
+    "highlights": "Titular de <br/>prueba.",
+    "comment": "Texto de prueba."
+   }
+  },
+  {
+   "publicationTime": "2026-12-21T16:00:00Z",
+   "validTime": {
+    "startTime": "2026-12-21T16:00:00Z",
+    "endTime": "2026-12-22T16:00:00Z"
+   },
+   "unscheduled": false,
+   "bulletinID": "1300a37f-5b8c-4874-9751-55f940b34e64",
+   "dangerRatings": [
+    {
+     "mainValue": "moderate",
+     "elevation": {
+      "upperBound": "2200"
+     },
+     "validTimePeriod": "all_day"
+    },
+    {
+     "mainValue": "considerable",
+     "elevation": {
+      "lowerBound": "2200"
+     },
+     "validTimePeriod": "all_day"
+    }
+   ],
+   "lang": "es",
+   "regions": [
+    {
+     "name": "Norte de Bielsa - Marboré",
+     "regionID": "ES-AR-12"
+    },
+    {
+     "name": "Sur de Bielsa - Gistaín",
+     "regionID": "ES-AR-13"
+    },
+    {
+     "name": "Valle de Ordesa - Góriz",
+     "regionID": "ES-AR-11"
+    },
+    {
+     "name": "Collarada-Telera",
+     "regionID": "ES-AR-06"
+    },
+    {
+     "name": "Perdiguero y Norte de Maladeta ",
+     "regionID": "ES-AR-17"
+    },
+    {
+     "name": "Cabecera del Cinqueta - Estós",
+     "regionID": "ES-AR-14"
+    },
+    {
+     "name": "Posets",
+     "regionID": "ES-AR-15"
+    },
+    {
+     "name": "Tendeñera-Cotefablo",
+     "regionID": "ES-AR-09"
+    },
+    {
+     "name": "Vallibierna- Llauset",
+     "regionID": "ES-AR-18"
+    }
+   ],
+   "avalancheActivity": {
+    "highlights": "Titular de <br/>prueba.",
+    "comment": "Texto de prueba."
+   }
+  },
+  {
+   "publicationTime": "2026-12-21T16:00:00Z",
+   "validTime": {
+    "startTime": "2026-12-21T16:00:00Z",
+    "endTime": "2026-12-22T16:00:00Z"
+   },
+   "unscheduled": false,
+   "bulletinID": "14f3d06b-bb88-4502-8c35-652aa2339cee",
+   "dangerRatings": [
+    {
+     "mainValue": "low",
+     "elevation": {
+      "upperBound": "2200"
+     },
+     "validTimePeriod": "all_day"
+    },
+    {
+     "mainValue": "moderate",
+     "elevation": {
+      "lowerBound": "2200"
+     },
+     "validTimePeriod": "all_day"
+    }
+   ],
+   "lang": "es",
+   "regions": [
+    {
+     "name": "Turbón",
+     "regionID": "ES-AR-20"
+    },
+    {
+     "name": "Cotiella-Sierra de Chía",
+     "regionID": "ES-AR-16"
+    },
+    {
+     "name": "Cerler-Castanesa",
+     "regionID": "ES-AR-19"
+    }
+   ],
+   "avalancheActivity": {
+    "highlights": "Titular de <br/>prueba.",
+    "comment": "Texto de prueba."
+   }
+  }
+ ]
+}

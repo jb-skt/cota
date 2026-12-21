@@ -9,15 +9,17 @@
  * Boletines:
  *   · icgc: el ICGC da grado y zonas en directo (travesia_tiempo.js →
  *     pideBoletin); además, Lauegi para Arán.
- *   · aemet: AEMET publica el del Pirineo aragonés, pero su API pide clave
- *     y no admite peticiones del navegador. COTA no lo lee: lo enlaza y lo
- *     dice.
+ *   · aemet: el del Pirineo aragonés, de AEMET y el Gobierno de Aragón. Lo
+ *     lee el pipeline (pipeline/boletin_aludes.py) y lo pinta aludes.js, por
+ *     zonas del boletín. Si no está leído o ha caducado, se enlaza.
  */
 
 import { estacionCon, vaSinParametro } from './datos.js';
 
 const A = (url, texto) => `<a href="${url}" target="_blank" rel="noopener">${texto}</a>`;
 const AEMET = 'https://www.aemet.es/es/eltiempo/prediccion/montana/boletin_peligro_aludes';
+// Sólo la portada: su aviso legal (§7) no admite enlaces a páginas interiores.
+const ARAGON = 'https://aludes.aragon.es/';
 const METEO_AD = 'https://www.meteo.ad/es/estadonieve/general';
 
 const AEMET_NEVADA = 'https://www.aemet.es/es/eltiempo/prediccion/montana?w=&p=nev1';
@@ -31,10 +33,10 @@ export const BOLETINES = {
   },
   aemet: {
     directo: false,
-    quien: 'el de AEMET para el Pirineo aragonés',
-    enlace: A(AEMET, 'AEMET'),
-    aviso: `${A(AEMET, 'AEMET')} (Pirineo aragonés)`,
-    pie: 'Boletín de aludes: AEMET, enlazado (COTA no lo lee).',
+    aragon: true,          // aludes.js
+    enlace: `${A(AEMET, 'AEMET')} o ${A(ARAGON, 'aludes.aragon.es')}`,
+    aviso: `${A(AEMET, 'AEMET')} y ${A(ARAGON, 'Gobierno de Aragón')} (Pirineo aragonés)`,
+    pie: 'Boletín de aludes: AEMET y Gobierno de Aragón.',
   },
   andorra: {
     directo: false,

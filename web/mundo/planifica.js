@@ -7,7 +7,8 @@
  *
  * Datos: travesia_grafo.json (construccion/travesia_grafo.py) y prevision.json
  * de la zona de travesía de la estación (travesia_zona.js). El boletín de
- * aludes, en directo del ICGC en Arán; en el Valle de Tena, enlace a AEMET.
+ * aludes, en directo del ICGC en Arán; en el Pirineo aragonés, el de AEMET y
+ * el Gobierno de Aragón que leyó la última actualización (aludes.js).
  * Plan y criterios: docs/TRAVESIA_RUTAS.md.
  */
 
@@ -19,6 +20,7 @@ import { hayWebGL } from './travesia3d.js';
 import { IC, nombreDia } from './prevision.js';
 import { refPunto } from './datos.js';
 import { zonaTravesia, aplicaZona, conEstacion } from './travesia_zona.js';
+import { GRADOS, pideBoletinAragon, boletinAragonHtml, juntaAludes, pieAragon, alCaducar } from './aludes.js';
 
 const Z = zonaTravesia();
 
@@ -41,9 +43,6 @@ const GUARDADO_FONDO = 'cota.planifica.fondo';   // «satelite» (por defecto) o
 const TIPO = { salida: 'Salida', refugio: 'Refugio', cima: 'Cima', collado: 'Collado', lago: 'Lago', extremo: 'Final de un trazado' };
 const TIPO_REF = { guardado: 'Refugio guardado', libre: 'Refugio libre (sin guarda)', cabana: 'Cabaña o abrigo' };
 const ORDEN_TIPO = { refugio: 0, cima: 1, collado: 2, lago: 3, salida: 4, extremo: 5 };
-// Escala europea de peligro de aludes (EAWS): los colores del boletín, siempre con número y nombre.
-const GRADOS = { 1: ['Débil', '#CCFF66'], 2: ['Limitado', '#FFFF00'], 3: ['Notable', '#FF9900'],
-                 4: ['Fuerte', '#FF0000'], 5: ['Muy fuerte', '#A50000'] };
 
 const st = {
   g: null, prev: null, bpa: null, nudos: new Map(), tramos: new Map(),
@@ -81,6 +80,14 @@ async function inicia() {
   enlazaBarra();
   pinta({ encuadra: true });
   if (Z.bol.directo) pideBoletin().then(b => { st.bpa = b; pintaAludes(); });
+  if (Z.bol.aragon) {
+    pideBoletinAragon().then(b => {
+      st.bpa = b;
+      $('pieBoletin').textContent = pieAragon(b);
+      alCaducar(b, pintaAludes);
+      pintaAludes();
+    });
+  }
 }
 
 /** Estado desde la URL (para compartir una ruta) o, si no trae nada, desde
@@ -551,7 +558,8 @@ function pintaAludes() {
   };
   caja.hidden = false;
   caja.innerHTML = `<h2>Aludes y pendientes</h2>
-    ${Z.bol.frase ? `<p class="tr-bpa"><b>Boletín de aludes:</b> ${Z.bol.frase}</p>`
+    ${Z.bol.aragon ? boletinAragonHtml(st.bpa, juntaAludes(r.tramos.map(t => t.tramo.aludes)), enlace)
+      : Z.bol.frase ? `<p class="tr-bpa"><b>Boletín de aludes:</b> ${Z.bol.frase}</p>`
       : !Z.bol.directo
       ? `<p class="tr-bpa"><b>Boletín de aludes:</b> COTA no lee todavía ${Z.bol.quien}. Consúltalo antes de salir en ${enlace}. Sin leerlo no hay grado: no significa peligro bajo.</p>`
       : zonas.length ? zonas.map(boletin).join('') : `<p class="tr-bpa"><b>Boletín de aludes:</b> fuera de las zonas del ICGC. Consulta ${enlace}.</p>`}
