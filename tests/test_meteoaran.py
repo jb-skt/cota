@@ -4,8 +4,9 @@ Lo que fijan, con su porqué:
 - que el texto se lea entero y sin inventar: fecha de cada día, la cota de
   nieve sólo cuando el texto la da en metros (con sus rangos), y las
   temperaturas de los pueblos que cambian cada semana;
-- que funcione con las dos maquetas que tiene su web (los días en <p> en las
-  previsiones nuevas y en <div> en las de octubre);
+- que funcione con todas las maquetas que ha tenido su web (los días en <div>
+  en octubre, en <p> desde noviembre, el <br> dentro de la negrita y, desde el
+  2026-12-20, la previsión detrás de </main>);
 - que la cota de nieve de COTA sea la misma convención que la web
   (isocero − 200 m);
 - que sólo el conector le pida datos, y sólo con la fuente aprobada.
@@ -14,6 +15,7 @@ Los ejemplos son páginas reales de su web (fixtures), sin imágenes.
 from __future__ import annotations
 
 import json
+import tempfile
 import unittest
 from dataclasses import replace
 from pathlib import Path
@@ -66,6 +68,81 @@ class Analizador(unittest.TestCase):
                          [("2026-12-08", "Martes 8 de diciembre", "Jornada estable."),
                           ("2026-12-09", "Miércoles 9 de diciembre", "Nubes altas.")])
         self.assertEqual(p["dias"][0]["temperaturas"], [{"lugar": "Bossòst", "min": -2, "max": 9}])
+
+    # Lo que manda su web desde el 2026-12-20, recortado: <main> sólo trae el
+    # esqueleto de carga; la previsión llega después en un <div hidden> y se
+    # repite, escapada, en un <script>.
+    DIFERIDA = (
+        '<main id="main"><!--$?--><template id="B:0"></template><div aria-busy="true"></div><!--/$--></main>'
+        '<footer><h2 class="sr-only">Pie</h2><a href="/privacy">Privacidad</a></footer>'
+        '<div hidden id="S:0">%s<a href="forecast/archive">Histórico</a></div>'
+        '<script>$RC("B:0","S:0")</script>'
+        '<script>self.__next_f.push([1,"\\u003cstrong\\u003eLunes 21 de diciembre\\u003c/strong\\u003e"])</script>')
+    DIA_21 = (
+        '<div class="text-left">21/12/2026</div><div>Más reciente</div>'
+        '<%(h)s class="font-bold" data-speakable="true">Lunes de tregua\ufeff</%(h)s><div>\n<div>\n'
+        '<p><strong>Lunes 21 de diciembre</strong><br />Nevadas débiles con la cota subiendo de 800 a 1.200 m '
+        'y 5 cm a 2.500 m.<br />🌡️ <strong>Gausac</strong>: 0 °C / 5 °C<br /><span>🌡️ </span>'
+        '<strong>Bagergue</strong><span>: -1 °C / 3 °C</span></p>\n</div>\n<div>\n'
+        '<p><strong>Martes 22 de diciembre</strong><br />Temporal, con la cota de nieve en 700 m.<br />'
+        '<strong>🌡️ Gausac: 0° / 4°<br />🌡️ Bagergue: -2° / 1° </strong></p>\n<p>Acumulados:</p>\n'
+        '<table><tbody>\n<tr>\n<td>\n<div>\n<p><strong>Colomèrs</strong></p>\n</div>\n</td>\n'
+        '<td><p>46 cm</p></td>\n</tr></tbody></table></div></div>')
+
+    def test_la_prevision_llega_detras_de_main(self):
+        # La última previsión lleva el titular en <h1>; el histórico, en <h2>.
+        for h in ("h1", "h2"):
+            with self.subTest(h):
+                p = M.analiza(self.DIFERIDA % (self.DIA_21 % {"h": h}))
+                self.assertEqual(len(p), 1)
+                self.assertEqual((p[0]["emitida"], p[0]["titular"]), ("2026-12-21", "Lunes de tregua"))
+                lun, mar = p[0]["dias"]
+                self.assertEqual((lun["fecha"], mar["fecha"]), ("2026-12-21", "2026-12-22"))
+                self.assertEqual(lun["texto"], "Nevadas débiles con la cota subiendo de 800 a 1.200 m y 5 cm a 2.500 m.")
+                # La tabla, una línea por fila, y sin la navegación de detrás.
+                self.assertEqual(mar["texto"], "Temporal, con la cota de nieve en 700 m.\nAcumulados:\nColomèrs, 46 cm")
+
+    def test_las_temperaturas_con_la_negrita_en_cualquier_sitio(self):
+        lun, mar = M.analiza(self.DIFERIDA % (self.DIA_21 % {"h": "h1"}))[0]["dias"]
+        self.assertEqual(lun["temperaturas"], [{"lugar": "Gausac", "min": 0, "max": 5},
+                                               {"lugar": "Bagergue", "min": -1, "max": 3}])
+        self.assertEqual(mar["temperaturas"], [{"lugar": "Gausac", "min": 0, "max": 4},
+                                               {"lugar": "Bagergue", "min": -2, "max": 1}])
+
+    def test_el_encabezado_sin_de_o_con_dos_puntos(self):
+        # Así vinieron los días 7, 12 y 14 de diciembre y el 15 de noviembre.
+        for enc in ("Lunes 7 diciembre</strong><strong><br /></strong>", "Lunes 7 de diciembre:</strong><br />",
+                    "Lunes 7 </strong><strong>diciembre<br /></strong>"):
+            with self.subTest(enc):
+                d = M.analiza('<main><div class="text-left">07/12/2026</div><h2>T</h2>'
+                              f'<p><strong>{enc}Soleado.</p></main>')[0]["dias"]
+                self.assertEqual([(x["fecha"], x["texto"]) for x in d], [("2026-12-07", "Soleado.")])
+                self.assertFalse(d[0]["encabezado"].endswith(":"))
+
+    def test_el_encabezado_sin_mes_o_sin_negrita(self):
+        # 16 y 21 de noviembre; un día en negrita dentro de una frase no abre otro.
+        p = M.analiza('<main><div class="text-left">30/11/2026</div><h2>T</h2><div>'
+                      '<p><strong>Lunes 30</strong> <br />Claros.<br />🌡️ Gausac 3°/15°C<br />🌡️ Unha -2°/14°C.</p>'
+                      '<p><strong>Martes 1<br /></strong>Nubes hasta el <strong>jueves 3</strong> y después sol.</p>'
+                      '<p>Miércoles 2 de diciembre</p><p>Lluvia.</p></div></main>')[0]
+        self.assertEqual([(d["fecha"], d["encabezado"], d["texto"]) for d in p["dias"]],
+                         [("2026-11-30", "Lunes 30", "Claros."),
+                          ("2026-12-01", "Martes 1", "Nubes hasta el jueves 3 y después sol."),
+                          ("2026-12-02", "Miércoles 2 de diciembre", "Lluvia.")])
+        self.assertEqual(p["dias"][0]["temperaturas"], [{"lugar": "Gausac", "min": 3, "max": 15},
+                                                        {"lugar": "Unha", "min": -2, "max": 14}])
+
+    def test_la_cota_a_secas_solo_si_falta_la_cota_de_nieve(self):
+        def cotas(cuerpo):
+            d = M.analiza('<main><div class="text-left">17/12/2026</div><h2>T</h2>'
+                          f'<p><strong>Viernes 18 de diciembre</strong><br />{cuerpo}</p></main>')[0]["dias"][0]
+            return [(c["min"], c["max"]) for c in d["cota_nieve"]]
+        self.assertEqual(cotas("Nevadas con la cota bajando de 1.300 a 1.100 m y 15 cm por encima de 2.200 m."), [(1100, 1300)])
+        self.assertEqual(cotas("La cota de nieve en 1.200 m. Por la noche, la cota en 800 m."), [(1200, 1200)])
+        # Una altitud de la montaña no es la cota de nieve.
+        self.assertEqual(cotas("Diez centímetros en cota 2.500 m y viento en cota alta, a 2.300 m."), [])
+        # Detrás de las temperaturas hablan de otros días.
+        self.assertEqual(cotas("Soleado.<br />Canejan: 1 °C / 7 °C<br />El domingo, con la cota en 1.100 m."), [])
 
     def test_sin_cifra_no_hay_cota(self):
         self.assertEqual(M.cotas_de_nieve("cota de nieve alta, por encima de las cumbres"), [])
@@ -120,6 +197,18 @@ class Conector(unittest.TestCase):
         # sólo 8–20 h: las 22 h (isocero 1.000) no cuentan
         self.assertEqual(s["cota"]["2026-11-14"], {"min": 2200, "mediana": 2300, "max": 2400})
         self.assertIsNone(s["cota"]["2026-11-15"])
+
+    def test_el_historico_rellena_sin_tocar_lo_archivado(self):
+        from pipeline import meteoaran as P
+        cliente = mock.Mock()
+        cliente.texto.return_value = (FIX / "meteoaran_historico.html").read_text()
+        with tempfile.TemporaryDirectory() as d, mock.patch.object(P, "ARCHIVO", Path(d) / "meteoaran"):
+            ya = Path(d) / "meteoaran/2026/10/2026-10-18.json.gz"
+            ya.parent.mkdir(parents=True)
+            ya.write_bytes(b"lo de aquel dia")
+            self.assertEqual([x.name for x in P.historico(1, cliente)], ["2026-10-17.json.gz"])
+            self.assertEqual(ya.read_bytes(), b"lo de aquel dia")
+            self.assertEqual(P.historico(1, cliente), [])
 
     def test_solo_el_conector_le_pide_datos(self):
         """La web lee su previsión ya procesada (datos/meteoaran.json); nadie

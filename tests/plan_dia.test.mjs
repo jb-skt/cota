@@ -231,6 +231,9 @@ test('el parte del día manda sobre las fechas de temporada', () => {
   assert.match(estadoPorParte(cerrada, '2026-12-03').cerrada, /parte de la estación del 3 de diciembre a las 12:54, está cerrada/);
   assert.equal(estadoPorParte(cerrada, '2026-12-04'), null);       // de mediodía: no vale para mañana
   assert.equal(estadoPorParte(cerrada, '2026-12-14'), null);
+  // ATUDEM no da la hora del parte: se dice cuándo se consultó.
+  assert.match(estadoPorParte({ ...cerrada, hora_propia: false, consultado_en: '2026-12-03T12:10:00Z' }, '2026-12-03').cerrada,
+    /parte de la estación en ATUDEM \(consultado el 3 de diciembre a las 13:10\), está cerrada/);
   const abierta = { estado: 'ok', emitido: '2026-12-14T16:32', abierta: null, cifras: { remontes: 10 } };
   assert.deepEqual(estadoPorParte(abierta, '2026-12-14'), { abierta: true });
   assert.deepEqual(estadoPorParte(abierta, '2026-12-15'), { abierta: true });

@@ -11,24 +11,26 @@ import { join } from 'node:path';
 const tmp = mkdtempSync(join(tmpdir(), 'cota-parte-'));
 cpSync(new URL('../web/mundo/', import.meta.url), tmp, { recursive: true });
 writeFileSync(join(tmp, 'package.json'), '{"type":"module"}');
-const { resumenSimple } = await import(join(tmp, 'parte.js'));
+const { resumenSimple, cuandoParte } = await import(join(tmp, 'parte.js'));
 
 const atudem = {
   estado: 'ok', fuente: 'Parte de nieve de ATUDEM', url: 'https://www.atudem.es/20151009/Partes-nieve.aspx',
-  emitido: '2026-12-14T19:30', abierta: true, aviso: null,
+  emitido: '2026-12-14T19:30', hora_propia: false, consultado_en: '2026-12-14T18:44:10Z', abierta: true, aviso: null,
   cifras: { remontes: 8, pistas: 9, km: 6, temperatura_c: null, espesor_cm: { min: 20, max: 40 }, calidad: 'polvo' },
   totales: { remontes: 24, pistas: 134, km: 112.5 },
 };
 
-test('ATUDEM: cifras con su total, espesor y hora del parte', () => {
+test('ATUDEM: cifras con su total, espesor y hora de la consulta, no la de su página', () => {
   const r = resumenSimple(atudem);
   assert.equal(r.simple, true);
   assert.deepEqual(r.remontes, { abiertos: 8, total: 24 });
   assert.deepEqual(r.km, { abiertos: 6, total: 112.5 });
   assert.deepEqual(r.espesor, { min: 20, max: 40 });
   assert.equal(r.vig.fecha, '2026-12-14');
-  assert.equal(r.vig.hora, '19:30');
-  assert.match(r.vig.texto, /ATUDEM, actualizado a las 19:30/);
+  assert.equal(r.vig.hora, '19:44');
+  assert.equal(r.vig.horaPropia, false);
+  assert.equal(r.vig.texto, 'Parte de nieve de ATUDEM, consultado a las 19:44. ATUDEM no indica a qué hora envió su parte la estación.');
+  assert.equal(cuandoParte(atudem), 'en ATUDEM (consultado el 14 de diciembre a las 19:44)');
 });
 
 test('cerrada: sin espesor ni tipo de nieve (0/0 no es una medida)', () => {
@@ -46,6 +48,10 @@ test('Aramón: {abiertos, total} tal cual, y sin cifra no se inventa', () => {
   assert.deepEqual(r.remontes, { abiertos: 10, total: 19 });
   assert.equal(r.km, null);
   assert.equal(r.pistas, null);
+  // Aramón sí da la hora a la que emite el parte: esa se queda.
+  assert.equal(r.vig.hora, '08:10');
+  assert.match(r.vig.texto, /\(Aramón\), actualizado a las 08:10\.$/);
+  assert.equal(cuandoParte({ emitido: '2026-12-14T08:10' }), 'del 14 de diciembre a las 08:10');
 });
 
 test('Cerler: sin rótulo ni totales, abierta si funciona algún remonte', () => {

@@ -460,7 +460,8 @@ FUENTES: dict[str, Fuente] = {
         formato=("HTML: «Última actualización HH:MM» (sin fecha) y una fila por estación con "
                  "estado (title Abierta/Cerrada), remontes, pistas y km abiertos y totales, "
                  "espesor mín./máx., tipo de nieve y observaciones"),
-        actualizacion="Diaria en temporada; la página da una sola hora para todas las estaciones",
+        actualizacion=("La página se rehace cada media hora; su hora es ésa, una para todas las "
+                       "estaciones, y no la de cada parte (docs/PARTE.md, 2026-12-21)"),
         verificado_en="2026-12-14",
         evidencia=("https://www.atudem.es/aviso_legal.aspx y robots.txt leídos el 2026-12-14; "
                    "tabla guardada en tests/fixtures/atudem_partes_20261214.html. Javier, "
@@ -612,7 +613,8 @@ FUENTES: dict[str, Fuente] = {
                        "permite todo), una vez por actualización (cuatro al día), con "
                        "el User-Agent de COTA. El histórico, /es/forecast/archive?page=N, "
                        "sólo para rellenar el archivo, con pausas."),
-        formato=("HTML con la previsión escrita para hoy y mañana: titular, un "
+        formato=("HTML con la previsión escrita para hoy y mañana (la maqueta cambia: "
+                 "docs/METEOARAN.md): titular, un "
                  "párrafo por día (cielo, precipitación, cota de nieve, viento) y "
                  "mínima/máxima en dos pueblos que cambian cada semana. Lo convierte "
                  "en datos cota/meteoaran.py."),

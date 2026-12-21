@@ -324,7 +324,8 @@ meteorológico), `docs/PARTE.md` (el parte de Baqueira, preparado y sin conectar
   Formigal y Cerler), el plan del día (`estadoPorParte`) y la nieve acumulada
   de Astún-Candanchú y Sierra Nevada (`export_prevision.py → nieve_atudem`;
   Baqueira sigue con el sensor de Bonaigua). La página da una sola hora para
-  todas las estaciones, sin fecha. La portada lo lee además al momento
+  todas las estaciones, sin fecha, y es la de rehacer la página, no la del
+  parte: la web dice «consultado a las» (`hora_propia: false`). La portada lo lee además al momento
   (2026-12-21: `web/api/parte-atudem.mjs`, función de Vercel con copia de
   10 min; `parte.js → parteAlDia`). Si ATUDEM pide que no: `atudem_parte` a
   PENDIENTE y todo vuelve a como estaba.
@@ -475,7 +476,9 @@ meteorológico), `docs/PARTE.md` (el parte de Baqueira, preparado y sin conectar
   (Modelos: su texto tal cual y su cota de nieve frente a la de COTA) y la
   archiva en la rama `verificacion`; `medicion/verificacion_meteoaran.py`
   mide las dos cotas de nieve. Medido: COTA la pone ~340 m más alta; la XEMA
-  no decide quién acierta.
+  no decide quién acierta. Su HTML cambia sin avisar: el 20 y el 21-dic-2026 no
+  se leyó porque la previsión pasó a llegar detrás de `</main>`; las maquetas
+  vistas y cómo recuperar días, en el documento.
 - **Fuera de la portada «Cómo se hace esta previsión»** (2026-11-16, lo
   pidió Javier): la franja de tres hechos con el acierto medido y
   `mundo/propuesta.js` se quitan (recuperables de git, `05f302d`). Vuelve a

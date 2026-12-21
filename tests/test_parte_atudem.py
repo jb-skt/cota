@@ -72,6 +72,10 @@ class NieveAcumulada(unittest.TestCase):
         self.assertEqual(n["cm"], 40)
         self.assertEqual(n["estado"], "hay")
         self.assertEqual(n["fuente"], A.CITA)
+        # La hora de su página no es la del parte: se da la de la consulta.
+        self.assertIn("en ATUDEM (consultado el 14 de diciembre a las 19:45)", n["metodo"])
+        self.assertNotIn("19:30", n["metodo"])
+        self.assertIs(n["parte"]["hora_propia"], False)
 
     def test_cerrada_es_sin_datos_no_cero(self):
         n = PA.nieve_suelo(A.normaliza(HTML, LEIDO, "astun-candanchu"),
