@@ -1,0 +1,95 @@
+# COTA · todas las pruebas, en cada push a una rama y en cada pull request.
+#
+# Aparte de prevision.yml: aquí no se publica nada, no hay secretos y el
+# permiso es sólo de lectura. Cinco trabajos que no dependen entre sí:
+#   · Python: tests/test_*.py, las mismas que corre prevision.yml
+#   · Node: tests/*.test.mjs, todas (un fichero nuevo entra solo)
+#   · web: ver_mundo.js en un navegador de verdad, un trabajo por bloque. Monta
+#     su propio sitio con datos publicados un día concreto y el reloj a esa
+#     hora (tests/sitio_prueba.cjs), así que no depende de cuándo corra.
+#
+# El repositorio es público: los registros los ve cualquiera. Las capturas se
+# guardan 7 días.
+name: Pruebas COTA
+
+on:
+  push:
+    branches: ["**", "!verificacion"]     # esa rama sólo lleva el archivo de medidas
+  pull_request:
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+# Un push nuevo a la misma rama deja viejo el anterior. En main se acaban todos.
+concurrency:
+  group: pruebas-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+jobs:
+  python:
+    name: Python
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"      # la de prevision.yml
+          cache: pip
+      - run: pip install -r requirements.txt
+      - run: python -m unittest discover -s tests -t .
+
+  node:
+    name: Node
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: node --test tests/*.test.mjs
+
+  web:
+    name: Web (${{ matrix.bloque }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false                # que falle un bloque no calla a los demás
+      matrix:
+        bloque: [portada, paginas, planifica]
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      # Sólo Playwright, en la versión de package-lock.json: `npm ci` bajaría
+      # también el cliente de Vercel, que aquí no se usa.
+      - name: Versión de Playwright
+        id: pw
+        run: echo "v=$(node -p "require('./package-lock.json').packages['node_modules/playwright'].version")" >> "$GITHUB_OUTPUT"
+      - name: Navegador guardado
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: chromium-${{ runner.os }}-${{ steps.pw.outputs.v }}
+      - name: Playwright y Chromium
+        run: |
+          npm install --prefix "$RUNNER_TEMP/pw" --no-audit --no-fund "playwright@${{ steps.pw.outputs.v }}"
+          "$RUNNER_TEMP/pw/node_modules/.bin/playwright" install --only-shell chromium
+      - name: ver_mundo.js
+        env:
+          NODE_PATH: ${{ runner.temp }}/pw/node_modules
+        run: node ver_mundo.js --solo ${{ matrix.bloque }}
+      - name: Capturas
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: capturas-${{ matrix.bloque }}
+          path: capturas/
+          if-no-files-found: ignore
+          retention-days: 7
