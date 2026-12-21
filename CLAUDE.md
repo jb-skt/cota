@@ -5,7 +5,7 @@ piloto: **Baqueira Beret**. El usuario es **Javier** (habla español; todo el
 trabajo, el código, los comentarios y los textos de la app van en español).
 
 - Web en producción: https://web-six-tan-25.vercel.app (proyecto Vercel `cota9/web`)
-- Repositorio: https://github.com/jb-skt/cota (privado, rama `main`)
+- Repositorio: https://github.com/jb-skt/cota (público, rama `main`: los registros de Actions los ve cualquiera)
 - Carpeta local: `~/Downloads/meteo-esqui`
 - Libro de marca (fuente de verdad del diseño):
   `~/Downloads/COTA_Brand_Book_Studio_v3_ACTUALIZADO.html` (12 MB; leer por partes o con grep)
@@ -60,6 +60,21 @@ meteorológico), `docs/PARTE.md` (el parte de Baqueira, preparado y sin conectar
 
 ## Estado (2026-10-15)
 
+- **Pruebas en GitHub Actions** (2026-12-21, rama `pruebas-ci`):
+  `.github/workflows/pruebas.yml`, en cada push a una rama y en cada pull
+  request, aparte de `prevision.yml`, sin secretos y sin publicar. Cinco
+  trabajos a la vez: Python, Node y `ver_mundo.js` en tres bloques (`portada`,
+  `paginas`, `planifica`). TIEMPO_CI
+  `ver_mundo.js` monta ahora su propio sitio (`tests/sitio_prueba.cjs`): lo que
+  COTA publicó el 21-dic-2026 (`tests/fixtures/sitio`, con nieve y las
+  estaciones abiertas) y el reloj del navegador a esa hora, en Madrid. Da lo
+  mismo a cualquier hora y en una copia limpia, y no toca `web/`. Si cambia el
+  formato de lo que exporta el pipeline: `node tests/sitio_prueba.cjs --graba`,
+  un día con nieve y estaciones abiertas. Apartado nuevo de Planifica (8e):
+  salida y paradas, cifras contra la suma de sus tramos, la ruta en el mapa,
+  noche en refugio, dirección compartida, y en el teléfono, con toques de
+  verdad, que un dedo mueve la página y «Ampliar mapa» funciona. `prevision.yml`
+  no espera a estas pruebas: lo decide Javier.
 - **Usabilidad en el teléfono** (2026-12-15, lo pidió Javier: el mapa de
   Travesía «se queda pillado»; `docs/REVISION_USABILIDAD_2026-12-15.md`).
   Hasta 900 px Travesía se desplaza entera (antes, pantalla fija con la ficha
@@ -782,8 +797,8 @@ verificacion/        (ignorada en main) la rama `verificacion` montada con git w
 datos_cota/          base SQLite (no versionada), caché HTTP y evidencia *.json (versionada)
 datos_internos/      entradas de construcción versionadas que no se publican
 cache/               descargas regenerables (MDT, XEMA, OSM, Open-Meteo) — no versionado
-tests/               unittest de Python (248 pruebas)
-ver_mundo.js         prueba visual y funcional de la página con Playwright
+tests/               unittest de Python (380 pruebas) y node --test (81)
+ver_mundo.js         prueba visual y funcional de la página con Playwright (su sitio: tests/sitio_prueba.cjs)
 actualiza.sh         ingesta + exportación + comprobación (lo que corre el workflow)
 ```
 
@@ -798,7 +813,10 @@ node --test tests/travesia_busca.test.mjs             # buscador de Travesía (c
 node --test tests/plan_dia.test.mjs                   # requisitos del plan del día (~45 s)
 node --test tests/condiciones.test.mjs                # puntuación, fiabilidad, ranking y ventanas
 node --test tests/paginas_estacion.test.mjs           # páginas de estación, sitemap y dominio
-node ver_mundo.js                                    # prueba visual (con el servidor arriba)
+node --test tests/*.test.mjs                          # todas las de Node (~1 min)
+node ver_mundo.js                                    # prueba visual, con su propio sitio y su reloj (~2 min)
+node ver_mundo.js --solo planifica                   # un bloque: portada, paginas o planifica
+URL=http://localhost:8420/ node ver_mundo.js         # contra un servidor en marcha, con sus datos y la hora de ahora
 ./actualiza.sh                                       # previsión fresca en local
 gh workflow run prevision.yml --repo jb-skt/cota     # actualizar y publicar ya
 ```
@@ -888,9 +906,15 @@ permisos rotos).
 ## Trampas conocidas
 
 - **`web/datos/prevision.json` del repo es viejo** (lo actualiza el workflow
-  al desplegar, no en git): con él `plan.html` sale vacío y `ver_mundo.js` da
-  7 fallos y un TimeoutError que no son de código. Para probar, `./actualiza.sh`
-  o bajar el publicado (`/datos/prevision.json` de la web) a una copia de `web/`.
+  al desplegar, no en git), y el de cada estación también: pasados sus tres
+  días, `plan.html` sale vacío. Así falló el 2026-12-15 el plan de Sierra Nevada
+  («no sale Pradollano»): era el dato, que acababa el día 10; con el mismo
+  código y el reloj en el 8 sale. `node ver_mundo.js` ya no depende de esto
+  (lleva sus datos); con `URL=…` contra `web/` tal cual, sí. Para mirar a mano,
+  `./actualiza.sh` o bajar el publicado (`/datos/prevision.json` de la web) a
+  una copia de `web/`.
+- **Navegador de las pruebas en GitHub**: `ubuntu-24.04` fijo. `ubuntu-latest`
+  ya es la 26.04 y Playwright 1.56 no tiene Chromium para ella.
 
 - **Fluidez** (medido el 2026-10-23 con la GPU del Mac de 2017: Playwright con
   `channel: 'chromium'` y `--use-angle=metal`; el headless por defecto rasteriza

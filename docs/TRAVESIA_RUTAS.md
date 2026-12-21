@@ -405,6 +405,17 @@ ruta al Garmin o similar.
    la guía editorial, y commit en español explicando el porqué. Push a
    `main` cuando esté verificado.
 
+**Punto 2 hecho el 2026-12-21** (`ver_mundo.js`, 8e, 24 comprobaciones; corre en
+GitHub Actions): salida y dos paradas con su hora y su tiempo, cifras del
+recorrido contra la suma de sus tramos en el grafo, perfil y puntos clave, la
+ruta dibujada en el mapa (píxeles con los colores de sus bandas), otro día, otro
+ritmo, noche en la Restanca, la dirección compartida en otro navegador, el grado
+del boletín y qué dice sin él, y de la ficha de una cima en Travesía a
+Planifica. En el teléfono, con toques de verdad: un dedo mueve la página y no el
+mapa, dos mueven el mapa, y «Ampliar mapa» lo abre a toda la pantalla, donde un
+dedo sí lo mueve. De Travesía sólo se prueba ese enlace: su mapa y sus fichas
+siguen sin apartado propio.
+
 ## Fuera de este plan
 
 - Si la carretera de acceso está abierta en invierno: no hay fuente. Se

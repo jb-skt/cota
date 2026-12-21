@@ -325,9 +325,11 @@ sigue, por orden, y lo que espera una decisión.
    2026-10-26: escala tipográfica por tokens (`--tipo-h1/h2/label`) e iconos
    del libro en toda la previsión, el panel y «El día» (falta la luna: el
    libro no la tiene y de noche sigue la propia).
-9. **Higiene**: correr
-   `ver_mundo.js` en CI; dominio propio en Vercel. (El buscador de la
-   cabecera ya funciona: busca estaciones y sectores, paso 7.)
+9. **Higiene**: hecha. Todas las pruebas corren en GitHub Actions en cada
+   push y pull request (2026-12-21, `.github/workflows/pruebas.yml`), con
+   `ver_mundo.js` sobre datos guardados y reloj fijo; el dominio propio, desde
+   el 2026-11-28. Falta decidir (Javier) si `prevision.yml` espera a que estén
+   en verde antes de publicar.
 10. **Ideas de Javier aún sin empezar**: reportes de usuarios por zona (tipo
     Waze), sombras/estado de nieve por zona con más detalle, alertas
     personales con avisos reales.
@@ -358,7 +360,8 @@ sigue, por orden, y lo que espera una decisión.
     **2026-11-15**: mapa continuo (base del IGN en directo, MapLibre, 3D
     sobre el relieve propio), ruta coloreada por pendiente y dibujada al
     añadir tramos, y «Tu recorrido» con cifras, perfil y puntos clave
-    (`docs/TRAVESIA_RUTAS.md`). Falta la fase 5 (apartado en `ver_mundo.js`).
+    (`docs/TRAVESIA_RUTAS.md`). **Fase 5 hecha (2026-12-21)**: apartado de
+    Planifica en `ver_mundo.js` (8e), también en el teléfono.
     **2026-11-15 (tarde)**: satélite (ortofoto PNOA) por defecto, «Ya no subo
     más: volver» (caminos al coche por tramos reseñados) y GPX para Garmin,
     Suunto, Coros o Wikiloc. Vincular con Garmin directamente: descartado por Javier el 2026-11-15 (D-25), se queda el GPX.
