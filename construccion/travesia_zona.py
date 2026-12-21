@@ -65,8 +65,8 @@ ZONAS = {
         "refugios_crudo": RAIZ / "datos_internos" / "tena" / "travesia_refugios_osm.json",
         "web": RAIZ / "web" / "datos" / "formigal-panticosa" / "travesia",
         "prevision": RAIZ / "web" / "datos" / "formigal-panticosa" / "prevision.json",
-        # AEMET publica el boletín del Pirineo aragonés; COTA no lo lee aún
-        # (hace falta la clave y no tiene CORS): la web lo enlaza.
+        # AEMET y el Gobierno de Aragón: sus zonas las pone travesia_aludes; el
+        # grado lo lee pipeline/boletin_aludes.py en cada actualización.
         "boletin": "aemet",
     },
     # Andorra alrededor de Grandvalira (2026-12-14, lo pidió Javier: «con todo,

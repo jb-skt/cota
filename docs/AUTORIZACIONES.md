@@ -1,4 +1,4 @@
-# Autorizaciones pendientes: partes, webcams y sensores
+# Autorizaciones pendientes: partes, webcams, sensores y boletín de aludes
 
 Preparado el 2026-12-14. Javier pidió que COTA tenga «siempre información»
 del parte de cada estación. Los lectores están escritos y probados, pero
@@ -44,6 +44,30 @@ Si ATUDEM contesta que no, o pide otra cosa: `cota/registro.py →
 atudem_parte` a PENDIENTE (deja de pedirse y cada parte_atudem.json dice
 «pendiente»), y la web vuelve sola a como estaba. Si contesta que sí, se
 pega su respuesta en `evidencia` y se anotan sus condiciones.
+
+## Boletín de aludes del Pirineo aragonés
+
+El boletín lo hacen juntos AEMET y el Gobierno de Aragón (`cota/registro.py →
+aludes_aragon`, PENDIENTE; D-30). El lector está escrito y probado
+(`cota/boletin_aludes.py`, `pipeline/boletin_aludes.py`) y no pide nada
+mientras siga así. Lo que dice cada aviso, leído el 2026-12-21:
+
+- **AEMET**, en la página donde cuelga el boletín en PDF: autoriza el uso y la
+  reproducción de la información citando a AEMET como autora.
+- **aludes.aragon.es/aviso-legal**: §4, prohíbe reproducir los contenidos,
+  «con fines comerciales o no», sin autorización escrita; §7, sólo admite
+  enlaces a la portada. Por eso COTA enlaza la portada.
+- **aludes.aragon.es/open-data**: dice que todos los datos del proyecto están
+  disponibles gratuitamente y explica cómo descargarlos.
+
+El PDF de AEMET no sirve para leer el grado de cada zona (están pintadas en
+una imagen), y el fichero que sí sirve está en el servidor de Aragón. De ahí
+la duda. Javier decide si se activa ya, como ATUDEM, o se espera respuesta.
+
+**Para activarlo**: en `cota/registro.py → aludes_aragon`, `estado=APROBADA` y
+en `evidencia` la respuesta o la decisión con su fecha. La siguiente
+actualización lo lee y la web enseña el grado sin tocar nada más. Para
+quitarlo, `PENDIENTE` otra vez. No hace falta ninguna clave.
 
 ## El día que contesten que sí
 
@@ -222,6 +246,30 @@ intelectual. La carta dice que COTA ya lo enseña: es lo que hay desde el
 >
 > Si preferís que no lo usemos o que lo hagamos de otra manera, decídnoslo y
 > lo cambiamos ese mismo día.
+>
+> Gracias,
+> Javier
+
+### Boletín de aludes (Gobierno de Aragón, bpa@aragon.es)
+
+> **Asunto:** COTA y el boletín de aludes del Pirineo aragonés
+>
+> Hola:
+>
+> Soy Javier García, de COTA (https://cotameteo.es), una web de meteorología
+> de montaña para esquiadores. En la sección de travesía del Valle de Tena,
+> el Valle de Benasque y el Valle del Aragón enlazamos vuestro boletín de
+> peligro de aludes.
+>
+> Os pedimos permiso para leer el fichero abierto que publicáis (CAAMLv6,
+> ES-AR) unas cinco veces al día y enseñar, en cada montaña, el grado de su
+> zona con la hora de emisión y la de validez, citando a AEMET y al Gobierno
+> de Aragón y enlazando al boletín completo. Si el boletín ha caducado o no
+> se puede leer, COTA lo dice y no enseña ningún grado.
+>
+> Vuestra página de datos abiertos dice que los datos están disponibles
+> gratuitamente y el aviso legal pide autorización escrita: por eso os
+> preguntamos. Si preferís otra forma de citaros o de leerlo, decídnoslo.
 >
 > Gracias,
 > Javier

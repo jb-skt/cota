@@ -66,6 +66,12 @@ find datos_cota/cache_http -type f -mtime +2 -delete 2>/dev/null || true
 "$PY" -m pipeline.meteoaran || echo "::warning::MeteoAran no se ha podido actualizar."
 "$PY" -m pipeline.comprueba_publicacion
 
+# El boletín de aludes del Pirineo aragonés (pipeline/boletin_aludes.py), para
+# Travesía y Planifica de Tena, Benasque y Aragón. Una petición. Si falla, el
+# fichero lo dice sin dar ningún grado, y si ni siquiera se puede escribir se
+# borra: la web enlaza el oficial. La previsión sale igual.
+"$PY" -m pipeline.boletin_aludes || { rm -f web/datos/aludes_aragon.json; echo "::warning::El boletín de aludes no se ha podido actualizar."; }
+
 # Segunda estación (Formigal-Panticosa): misma ingesta, otra exportación.
 # Nunca bloquea Baqueira. Si no pasa la comprobación se borra y la portada
 # de Formigal dice que no hay previsión: mejor eso que una rota o de otro día.

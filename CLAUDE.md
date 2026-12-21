@@ -282,9 +282,18 @@ meteorológico), `docs/PARTE.md` (el parte de Baqueira, preparado y sin conectar
   sin ella, la Val d'Aran de siempre). Datos en
   `web/datos/formigal-panticosa/travesia/`; la web elige zona por estación
   (`datos.js → ESTACIONES[…].travesia`, `mundo/travesia_zona.js`). Boletín
-  de aludes: AEMET (Pirineo aragonés), sólo enlazado: su API pide clave y no
-  tiene CORS. Al norte de la frontera el MDT05 vale 0: se guarda como sin
+  de aludes: el del Pirineo aragonés (entrada siguiente). Al norte de la frontera el MDT05 vale 0: se guarda como sin
   dato y no hay caras ni sol allí.
+- **Boletín de aludes del Pirineo aragonés** (2026-12-21, rama
+  `aludes-aemet`; `docs/TRAVESIA.md`): para Travesía y Planifica de Tena,
+  Benasque y Aragón. Lo hacen AEMET y el Gobierno de Aragón; se lee en
+  CAAMLv6 (`cota/boletin_aludes.py`, `pipeline/boletin_aludes.py` →
+  `web/datos/aludes_aragon.json`, `web/mundo/aludes.js`). **Con candado**
+  (`cota/registro.py → aludes_aragon`, D-30): mientras siga PENDIENTE no se
+  pide y la web sólo enlaza. Cada cima, itinerario y tramo lleva **todas** las
+  zonas del boletín que toca (`construccion/travesia_aludes.py`). Es
+  información de seguridad: el grado sólo sale con el boletín en vigor y
+  nunca se rellena por deducción ni con el del día anterior.
 - **Tercera estación, Sierra Nevada** (2026-12-08, rama `sierra-nevada`;
   ROADMAP, paso 7 bis; `docs/PANORAMA.md` → «Sierra Nevada»). 5 sectores × 3
   cotas (`construccion/estacion_sierra_nevada.py`), panorama, previsión, plan
@@ -818,6 +827,7 @@ node --test tests/travesia_busca.test.mjs             # buscador de Travesía (c
 node --test tests/plan_dia.test.mjs                   # requisitos del plan del día (~45 s)
 node --test tests/condiciones.test.mjs                # puntuación, fiabilidad, ranking y ventanas
 node --test tests/paginas_estacion.test.mjs           # páginas de estación, sitemap y dominio
+node --test tests/aludes.test.mjs                    # boletín de aludes del Pirineo aragonés: qué dice la web
 node --test tests/*.test.mjs                          # todas las de Node (~1 min)
 node ver_mundo.js                                    # prueba visual, con su propio sitio y su reloj (~2 min)
 node ver_mundo.js --solo planifica                   # un bloque: portada, paginas o planifica

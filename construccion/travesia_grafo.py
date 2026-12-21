@@ -358,6 +358,9 @@ def main():
     if destino == DESTINO:
         from construccion import travesia_zonas
         travesia_zonas.main()
+        if Z["boletin"] == "aemet":
+            from construccion import travesia_aludes
+            travesia_aludes.main()
 
 
 if __name__ == "__main__":
