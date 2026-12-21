@@ -4,13 +4,27 @@
  * recorre los cinco escenarios, comprueba invariantes que tienen que
  * cumplirse sí o sí, mide el ritmo de la animación y deja capturas.
  *
- * Uso:  node ver_mundo.js            (con el servidor en :8420)
+ * Uso:  node ver_mundo.js                    monta y sirve su propio sitio
+ *                                          (tests/sitio_prueba.cjs): datos
+ *                                          publicados un día concreto y el
+ *                                          reloj a la hora de esos datos. Da
+ *                                          lo mismo a cualquier hora y con
+ *                                          las estaciones abiertas o no.
+ *       node ver_mundo.js --solo planifica   sólo un bloque: portada (1–7),
+ *                                          paginas (8–8d) o planifica (8e)
+ *       URL=http://localhost:8420/ node ver_mundo.js
+ *                                          contra un servidor en marcha, con
+ *                                          sus datos y la hora de ahora
  */
 const { chromium } = require('playwright');
 const fs = require('fs');
 const path = require('path');
+const { montaSitio, boletin } = require('./tests/sitio_prueba.cjs');
 
-const URL = process.env.URL || 'http://localhost:8420/';
+let URL = process.env.URL || null;
+const BLOQUES = ['portada', 'paginas', 'planifica'];
+const SOLO = process.argv.includes('--solo') ? process.argv[process.argv.indexOf('--solo') + 1] : null;
+if (SOLO && !BLOQUES.includes(SOLO)) { console.error(`--solo ${SOLO}: tiene que ser ${BLOQUES.join(', ')}`); process.exit(2); }
 const SALIDA = path.join(__dirname, 'capturas', 'mundo');
 // Las 14 atmósferas de referencia del libro de marca, más la previsión real.
 const ESCENARIOS = ['real', 'despejado', 'intervalos', 'cubierto', 'nieblaBaja',
@@ -69,12 +83,39 @@ async function estado(pagina) {
 // la portada se queda con el fichero (parte.js → parteAlDia). No es un fallo.
 const soloVercel = m => /\/api\//.test(m.location()?.url || '');
 
-(async () => {
-  fs.mkdirSync(SALIDA, { recursive: true });
-  const navegador = await chromium.launch({
-    args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'],
+let sitio = null;        // el de tests/sitio_prueba.cjs, o null contra un servidor en marcha
+const PUNTO = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGO4cecOAAUgApFUwbAFAAAAAElFTkSuQmCC', 'base64');   // un píxel gris
+
+/** Un navegador nuevo, en hora de Madrid (los escenarios usan la hora local:
+ *  en un servidor en UTC se moverían) y, con el sitio de prueba, con el
+ *  reloj a la hora de sus datos: arranca en ese instante y avanza normal. */
+async function abreContexto(navegador, opciones = {}) {
+  const c = await navegador.newContext({ timezoneId: 'Europe/Madrid', ...opciones });
+  if (sitio) {
+    await c.addInitScript(t0 => {
+      const Real = Date, desfase = t0 - Real.now();
+      window.Date = class Date extends Real {
+        constructor(...a) { if (a.length) super(...a); else super(Real.now() + desfase); }
+        static now() { return Real.now() + desfase; }
+      };
+    }, sitio.instante + (Date.now() - sitio.montado));
+  }
+  // Las fotos de las cámaras y las teselas del IGN son de otros servidores:
+  // que uno no conteste (o vete al de las pruebas) no es un fallo de COTA.
+  await c.route(u => !/^(localhost|127\.0\.0\.1)$/.test(u.hostname), ruta => {
+    const pide = ruta.request();
+    if (pide.resourceType() === 'image' || /ign\.es$/.test(new globalThis.URL(pide.url()).hostname)) {
+      return ruta.fulfill({ status: 200, contentType: 'image/png', headers: { 'access-control-allow-origin': '*' }, body: PUNTO });
+    }
+    return ruta.fallback();
   });
-  const contexto = await navegador.newContext({ viewport: { width: 1440, height: 900 } });
+  return c;
+}
+
+/* ------------------------------------------------- portada, plan y modelos */
+
+async function portada(navegador) {
+  const contexto = await abreContexto(navegador, { viewport: { width: 1440, height: 900 } });
   const pagina = await contexto.newPage();
   const errores = [];
   pagina.on('console', m => { if (m.type() === 'error' && !soloVercel(m)) errores.push(m.text()); });
@@ -415,7 +456,8 @@ const soloVercel = m => /\/api\//.test(m.location()?.url || '');
   if (!enPortada.ruta && enPortada.menu === 'Plan') ok('la portada no lleva el plan; el menú enlaza a plan.html');
   else mal(`plan en la portada: ${JSON.stringify(enPortada)}`);
   {
-    const pp = await navegador.newPage({ viewport: { width: 1440, height: 900 } });
+    const ctxPlan = await abreContexto(navegador, { viewport: { width: 1440, height: 900 } });
+    const pp = await ctxPlan.newPage();
     await pp.goto(URL + 'plan.html', { waitUntil: 'networkidle' });
     await pp.waitForFunction(() => document.querySelector('#ruta .rt-linea, #ruta .rt-espera:not([aria-busy]) p'), null, { timeout: 30000 }).catch(() => {});
     const plan1 = await pp.evaluate(() => ({
@@ -427,8 +469,10 @@ const soloVercel = m => /\/api\//.test(m.location()?.url || '');
       espera: document.querySelector('#ruta .rt-espera:not([aria-busy])') ? document.querySelector('.rt-res .mu-cap__tit')?.textContent : null,
     }));
     // Sin nieve acumulada (o con la estación cerrada) el plan no se calcula:
-    // lo dice y espera a que la haya.
-    if (plan1.espera) {
+    // lo dice y espera a que la haya. Con el sitio de prueba hay nieve y está
+    // abierta: tiene que salir (la estación cerrada se prueba en 8d).
+    if (plan1.espera && sitio) mal(`con nieve y la estación abierta, el plan no se calcula: «${plan1.espera}»`);
+    else if (plan1.espera) {
       if (/nieve acumulada|remonte abierto|está cerrada/.test(plan1.espera) && !plan1.linea && !plan1.alt.length) ok(`sin nieve, el plan espera: «${plan1.espera}»`);
       else mal(`plan en espera: ${JSON.stringify(plan1)}`);
     } else {
@@ -449,7 +493,7 @@ const soloVercel = m => /\/api\//.test(m.location()?.url || '');
     const dur = await pp.evaluate(() => [document.getElementById('rtDur')?.value, location.search]);
     if (dur[0] === '240' && /plan_dur=240/.test(dur[1])) ok('acabar a las 13:00 empezando a las 9:00 son 4 h, y va en la dirección');
     else mal(`acabar a las 13:00: ${JSON.stringify(dur)}`);
-    await pp.close();
+    await ctxPlan.close();
   }
   const tablaAbierta = await pagina.evaluate(() => ({
     tabla: !!document.querySelector('#prevision .pv-tabla'), boton: !!document.querySelector('#prevision button[data-tabla="0"], #prevision .pv-plegar'),
@@ -529,7 +573,7 @@ const soloVercel = m => /\/api\//.test(m.location()?.url || '');
   console.log('\n8a. Portada sin previsión');
   // Si prevision.json no llega, la montaña y el aviso; ningún tiempo inventado.
   // Contexto aparte y sin service worker, que serviría la copia guardada.
-  const ctxSin = await navegador.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: 'block' });
+  const ctxSin = await abreContexto(navegador, { viewport: { width: 390, height: 844 }, serviceWorkers: 'block' });
   const sin = await ctxSin.newPage();
   const erroresSin = [];
   sin.on('pageerror', e => erroresSin.push(String(e)));
@@ -578,10 +622,19 @@ const soloVercel = m => /\/api\//.test(m.location()?.url || '');
   for (const e of erroresPM) mal(`consola en modelos.html: ${e}`);
   await pm.screenshot({ path: path.join(SALIDA, 'modelos.png'), fullPage: false });
 
+  console.log('\n9. Errores de consola');
+  if (errores.length === 0) ok('ninguno');
+  else for (const e of errores) mal(`consola: ${e}`);
+  await contexto.close();
+}
+
+/* ------------------------- otras estaciones y elección de la primera visita */
+
+async function estaciones(navegador) {
   console.log('\n8c. Segunda estación: Formigal (elección desde la cabecera)');
   // Contexto aparte: elegir estación se recuerda en la visita y no debe
   // tocar lo que se ha comprobado de Baqueira.
-  const ctxF = await navegador.newContext({ viewport: { width: 1440, height: 900 } });
+  const ctxF = await abreContexto(navegador, { viewport: { width: 1440, height: 900 } });
   const pf = await ctxF.newPage();
   const erroresF = [];
   pf.on('console', x => { if (x.type() === 'error' && !soloVercel(x)) erroresF.push(x.text()); });
@@ -666,7 +719,7 @@ const soloVercel = m => /\/api\//.test(m.location()?.url || '');
   console.log('\n8c bis. Primera visita: elegir estación');
   // Con un navegador «de persona»: a los robots (y al Chromium sin pantalla,
   // que se anuncia «HeadlessChrome») no se les pone la pantalla delante.
-  const ctxP = await navegador.newContext({ viewport: { width: 390, height: 844 },
+  const ctxP = await abreContexto(navegador, { viewport: { width: 390, height: 844 },
     userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1' });
   const pp = await ctxP.newPage();
   const erroresP = [];
@@ -766,7 +819,7 @@ const soloVercel = m => /\/api\//.test(m.location()?.url || '');
   await ctxP.close();
 
   console.log('\n8d. Tercera estación: Sierra Nevada');
-  const ctxS = await navegador.newContext({ viewport: { width: 1440, height: 900 } });
+  const ctxS = await abreContexto(navegador, { viewport: { width: 1440, height: 900 } });
   const ps = await ctxS.newPage();
   const erroresS = [];
   ps.on('console', x => { if (x.type() === 'error' && !soloVercel(x)) erroresS.push(x.text()); });
@@ -792,23 +845,341 @@ const soloVercel = m => /\/api\//.test(m.location()?.url || '');
   else mal(`Sierra Nevada: menú ${vs.menu.join(', ')}`);
   for (const [pag, espera] of [['plan', /Pradollano/], ['modelos', /Borreguiles/], ['webcams', /Borreguiles/]]) {
     await ps.goto(raiz.replace(/\/$/, `/${pag}.html?estacion=sierra-nevada`), { waitUntil: 'networkidle' });
-    await ps.waitForTimeout(1500);
+    await ps.waitForFunction(x => new RegExp(x).test(document.body.innerText), espera.source, { timeout: 15000 }).catch(() => {});
     const t = await ps.evaluate(() => document.body.innerText);
     if (espera.test(t) && !/Bonaigua|Orri/.test(t)) ok(`${pag}.html enseña Sierra Nevada y nada de Baqueira`);
     else mal(`${pag}.html de Sierra Nevada: ${espera.test(t) ? 'nombra sectores de Baqueira' : 'no sale ' + espera}`);
   }
   for (const e of erroresS) mal(`consola (Sierra Nevada): ${e}`);
   await ctxS.close();
+  if (sitio) {
+    // El mismo día, abierta y cerrada: sólo cambia lo que dice su parte.
+    const miraPlan = async abierta => {
+      const c = await abreContexto(navegador, { viewport: { width: 1440, height: 900 }, serviceWorkers: 'block' });
+      const p = await c.newPage();
+      if (!abierta) {
+        await p.route('**/sierra-nevada/parte_atudem.json*', async ruta => {
+          const r = await ruta.fetch();
+          await ruta.fulfill({ response: r, json: { ...await r.json(), abierta: false, rotulo: 'Estación cerrada' } });
+        });
+      }
+      await p.goto(raiz.replace(/\/$/, '/plan.html?estacion=sierra-nevada'), { waitUntil: 'networkidle' });
+      await p.waitForFunction(() => document.querySelector('#ruta .rt-linea, #ruta .rt-espera:not([aria-busy]) p'), null, { timeout: 30000 }).catch(() => {});
+      const v = await p.evaluate(() => ({
+        salidas: [...document.querySelectorAll('#ruta button, #ruta option')].map(b => b.textContent.trim()).filter(t => /Pradollano|Peñones/.test(t)),
+        titular: document.querySelector('#ruta .rt-res .mu-cap__tit')?.textContent || '',
+        etapas: document.querySelectorAll('#ruta .rt-linea .rt-bloque__cab').length,
+        nota: document.querySelector('#ruta .rt-espera p')?.textContent || '',
+      }));
+      await c.close();
+      return v;
+    };
+    const abre = await miraPlan(true), cierra = await miraPlan(false);
+    if (abre.etapas > 0 && abre.salidas.length === 2) ok(`Sierra Nevada abierta: plan de ${abre.etapas} etapas, «${abre.titular}», saliendo de ${abre.salidas.join(' o ')}`);
+    else mal(`Sierra Nevada abierta: ${JSON.stringify(abre)}`);
+    if (!cierra.etapas && cierra.titular === 'La estación está cerrada' && /parte de la estación/.test(cierra.nota) && cierra.salidas.length === 2) ok('Sierra Nevada cerrada según su parte: lo dice y no propone recorrido');
+    else mal(`Sierra Nevada cerrada: ${JSON.stringify(cierra)}`);
+  }
 
-  console.log('\n9. Errores de consola');
-  if (errores.length === 0) ok('ninguno');
-  else for (const e of errores) mal(`consola: ${e}`);
+}
 
-  await navegador.close();
+/* ----------------------------------------------------- planifica tu travesía */
+
+/** Un dedo (o dos) que baja, se arrastra `dy` px y se levanta: toques de
+ *  verdad, que el navegador reparte entre la página y el mapa. */
+async function arrastra(pagina, x, y, dy, dedos = 1) {
+  const cdp = await pagina.context().newCDPSession(pagina);
+  const puntos = d => Array.from({ length: dedos }, (_, i) => ({ x: x + i * 70, y: y + d, id: i }));
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: puntos(0) });
+  for (let k = 1; k <= 12; k++) {
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: puntos(dy * k / 12) });
+    await pagina.waitForTimeout(25);
+  }
+  await pagina.waitForTimeout(120);        // quieto antes de soltar: sin inercia
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  await cdp.detach();
+}
+
+async function planifica(navegador) {
+  console.log('\n8e. Planifica tu travesía');
+  const raiz = URL.replace(/\/?(\?.*)?$/, '/');
+  const errores = [];
+  // El boletín, el guardado de ese día; con `boletinCaido`, sin respuesta.
+  const abre = async (opciones, { boletinCaido = false } = {}) => {
+    const c = await abreContexto(navegador, opciones);
+    if (sitio || boletinCaido) {
+      await c.route('https://bpa.icgc.cat/**', r => (boletinCaido ? r.abort()
+        : r.fulfill({ contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: boletin() })));
+    }
+    const p = await c.newPage();
+    p.on('console', x => {
+      if (x.type() === 'error' && !soloVercel(x) && !/Failed to fetch/.test(x.text())
+        && !(boletinCaido && /bpa\.icgc/.test(x.location()?.url || ''))) errores.push(x.text());
+    });
+    // «Failed to fetch» no dice de qué, y MapLibre lo apunta también al irse de
+    // la página con teselas a medio bajar (ERR_ABORTED). Cada petición que
+    // falla por otra cosa cuenta, con su motivo y su dirección.
+    p.on('requestfailed', x => {
+      const motivo = x.failure()?.errorText || '';
+      if (motivo !== 'net::ERR_ABORTED' && !(boletinCaido && /bpa\.icgc/.test(x.url()))) errores.push(`${motivo} ${x.url().slice(0, 120)}`);
+    });
+    p.on('pageerror', e => errores.push(String(e)));
+    return p;
+  };
+  const conMapa = p => p.waitForFunction(() => !document.getElementById('mapaCargando') && document.querySelector('#mapaML .maplibregl-marker'),
+    null, { timeout: 60000 }).then(() => true, () => false);
+  const elige = (p, destino) => p.locator('.pl-destino', { hasText: destino }).locator('button[data-paso]').first().click();
+
+  const grafo = await (await fetch(`${raiz}datos/travesia_grafo.json`)).json();
+  const tramoDe = new Map(grafo.tramos.map(t => [t.id, t]));
+  /** Lo que tiene que decir el resumen, sumado aquí desde el grafo. */
+  const sumaDe = url => {
+    const pasos = new globalThis.URL(url).searchParams.get('ruta').split(';').at(-1).split('|')[1].split(',').filter(Boolean)
+      .map(x => x.split('~')).map(([id, s]) => ({ t: tramoDe.get(id), s: Number(s) }));
+    const suma = f => pasos.reduce((a, x) => a + f(x), 0);
+    return { km: suma(x => x.t.largo_m) / 1000, sube: suma(x => (x.s > 0 ? x.t.sube_m : x.t.baja_m)), baja: suma(x => (x.s > 0 ? x.t.baja_m : x.t.sube_m)) };
+  };
+  const num = t => Number(String(t).replace(/\./g, '').replace(',', '.'));
+  const enMin = t => { const m = /^(\d\d):(\d\d)$/.exec(t); return m ? m[1] * 60 + +m[2] : NaN; };
+  // Las cifras se mueven hasta su valor nuevo (0,4 s, o más sin GPU): se leen
+  // cuando llevan medio segundo quietas.
+  const quietas = p => p.waitForFunction(() => {
+    const t = [...document.querySelectorAll('#recorrido [data-kpi]')].map(e => e.textContent).join('|');
+    if (window.__kpi !== t) { window.__kpi = t; window.__kpiDesde = performance.now(); }
+    return t && performance.now() - window.__kpiDesde > 500;
+  }, null, { timeout: 20000, polling: 100 }).catch(() => mal('las cifras del recorrido no se quedan quietas'));
+  const lee = async p => (await quietas(p), p.evaluate(() => {
+    const kpi = k => document.querySelector(`#recorrido [data-kpi="${k}"]`)?.textContent ?? null;
+    return {
+      paradas: [...document.querySelectorAll('.pl-parada')].map(li => ({
+        nombre: li.querySelector('h3').firstChild.textContent.trim(), hora: li.querySelector('.pl-hora').textContent,
+        tiempo: li.querySelectorAll('.pl-tiempo li').length, sinDatos: !!li.querySelector('.pl-sindatos') })),
+      kpi: Object.fromEntries(['km', 'sube', 'baja', 'dur', 'zmax', 'llega'].map(k => [k, kpi(k)])),
+      perfil: document.querySelectorAll('#perfil2 polygon').length,
+      claves: [...document.querySelectorAll('.pl-claves b')].map(b => b.textContent),
+    };
+  }));
+
+  // --- Escritorio: elegir salida y paradas
+  const p = await abre({ viewport: { width: 1440, height: 900 } });
+  await p.goto(`${raiz}planifica.html`, { waitUntil: 'load' });
+  await p.waitForSelector('#ruta [data-salida]', { timeout: 20000 });
+  const salidas = await p.evaluate(() => [...document.querySelectorAll('.pl-opcion[data-salida]')].map(b => b.innerText.replace(/\s+/g, ' ')));
+  if (salidas.length === 8 && salidas.every(t => /A las 08:00: −?\d+ °C/.test(t))) ok(`${salidas.length} salidas, cada una con su tiempo a las 8:00`);
+  else mal(`salidas: ${salidas.length}, «${salidas.find(t => !/A las 08:00: −?\d+ °C/.test(t)) || salidas[0]}»`);
+  await p.locator('.pl-opcion[data-salida]', { hasText: 'Pònt deth Ressèc' }).click();
+  await elige(p, 'Cabana de Rius');
+  await elige(p, 'Refugi dera Restanca');
+  const r = await lee(p), url1 = p.url();
+  const nombres = r.paradas.map(x => x.nombre).join(' → ');
+  if (nombres === 'Pònt deth Ressèc → Cabana de Rius → Refugi dera Restanca') ok(`recorrido: ${nombres}`);
+  else mal(`recorrido: «${nombres}»`);
+  const horas = r.paradas.map(x => enMin(x.hora));
+  if (horas[0] === 480 && horas.every((h, i) => !i || h > horas[i - 1])) ok(`horas de paso: ${r.paradas.map(x => x.hora).join(', ')}`);
+  else mal(`horas de paso: ${r.paradas.map(x => x.hora).join(', ')}`);
+  if (r.paradas.every(x => x.tiempo === 4 && !x.sinDatos)) ok('cada parada con su temperatura, viento, visibilidad y cielo');
+  else mal(`tiempo en las paradas: ${JSON.stringify(r.paradas)}`);
+
+  // Las cifras, contra la suma hecha aquí con los tramos del grafo.
+  const s = sumaDe(url1);
+  if (r.kpi.km === s.km.toFixed(1).replace('.', ',') && num(r.kpi.sube) === s.sube && num(r.kpi.baja) === s.baja) ok(`cifras: ${r.kpi.km} km, +${r.kpi.sube} m y −${r.kpi.baja} m, las que suman sus tramos`);
+  else mal(`cifras: ${JSON.stringify(r.kpi)} y los tramos suman ${JSON.stringify(s)}`);
+  const dur = /^(?:(\d+) h ?)?(?:(\d+) min)?$/.exec(r.kpi.dur || '');
+  const durMin = dur ? (dur[1] || 0) * 60 + +(dur[2] || 0) : NaN;
+  if (r.kpi.llega === r.paradas.at(-1).hora && Math.abs(enMin(r.kpi.llega) - 480 - durMin) <= 1) ok(`llegada a las ${r.kpi.llega}: ${r.kpi.dur} desde las 8:00`);
+  else mal(`llegada ${r.kpi.llega} con ${r.kpi.dur} de duración y la última parada a las ${r.paradas.at(-1).hora}`);
+  if (num(r.kpi.zmax) >= 2000 && num(r.kpi.zmax) <= 2100) ok(`altitud máxima ${r.kpi.zmax} m, la de la Restanca`);
+  else mal(`altitud máxima ${r.kpi.zmax} m con el refugio a 2.010`);
+  if (r.perfil > 0 && ['Pònt deth Ressèc', 'Cabana de Rius', 'Refugi dera Restanca', 'Punto más alto'].every(x => r.claves.includes(x))) ok(`perfil dibujado y puntos clave: ${r.claves.join(', ')}`);
+  else mal(`perfil de ${r.perfil} trozos y puntos clave ${r.claves.join(', ')}`);
+
+  // El recorrido, también en el mapa: las tres paradas y la línea.
+  if (await conMapa(p)) {
+    await p.waitForTimeout(2500);
+    const enMapa = await p.evaluate(() => [...document.querySelectorAll('#mapaML .plm-parada .plm-txt')].map(t => t.textContent.trim()));
+    if (['Pònt deth Ressèc', 'Cabana de Rius', 'Refugi dera Restanca'].every(x => enMapa.includes(x))) ok(`en el mapa: ${enMapa.join(', ')}`);
+    else mal(`paradas en el mapa: ${enMapa.join(', ')}`);
+    // Los colores de las bandas de pendiente sólo los lleva la ruta: sin
+    // teselas (son un punto liso) y con la capa de pendientes apagada.
+    // Las marcas y la cabecera se esconden: también llevan azul.
+    await p.uncheck('#optPendientes');
+    await p.screenshot({ path: path.join(SALIDA, 'planifica.png') });
+    await p.addStyleTag({ content: '#mapaML .maplibregl-marker, .mu-cabecera { visibility: hidden !important }' });
+    const pinta = async () => {
+      await p.waitForTimeout(700);
+      const png = (await p.locator('#mapaML').screenshot()).toString('base64');
+      return p.evaluate(async b64 => {
+        const img = new Image(); img.src = `data:image/png;base64,${b64}`; await img.decode();
+        const c = Object.assign(document.createElement('canvas'), { width: img.width, height: img.height }), g = c.getContext('2d');
+        g.drawImage(img, 0, 0);
+        const d = g.getImageData(0, 0, c.width, c.height).data;
+        const bandas = [[27, 110, 243], [245, 158, 11], [239, 68, 68], [124, 58, 237]];
+        let n = 0;
+        for (let i = 0; i < d.length; i += 4) if (bandas.some(b => Math.abs(d[i] - b[0]) + Math.abs(d[i + 1] - b[1]) + Math.abs(d[i + 2] - b[2]) < 45)) n++;
+        return n;
+      }, png);
+    };
+    const conRuta = await pinta();
+    await p.evaluate(() => document.querySelector('[data-accion="otra"]').click());
+    const sinRuta = await pinta();
+    if (conRuta > 400 && sinRuta < 40) ok(`la ruta se dibuja en el mapa (${conRuta} píxeles suyos; sin ruta, ${sinRuta})`);
+    else mal(`la ruta no se ve en el mapa: ${conRuta} píxeles con ella y ${sinRuta} sin ella`);
+    await p.goto(url1, { waitUntil: 'load' });
+    await p.waitForSelector('.pl-parada');
+  } else mal('el mapa de Planifica no ha cargado');
+
+  // Aludes: el grado del boletín de Arán, con número y nombre.
+  const bol = JSON.parse(boletin()).find(z => z.id_zona == 1);
+  await p.waitForSelector('#aludes .tr-grado', { timeout: 10000 }).catch(() => {});
+  const aludes = await p.evaluate(() => document.getElementById('aludes').innerText.replace(/\s+/g, ' '));
+  if (!sitio) aviso('boletín de aludes: el del día, sin comprobar el grado');
+  else if (aludes.includes(`Peligro de aludes ${bol.grau_perill_primari} (Notable)`)) ok(`boletín del ICGC en su zona: grado ${bol.grau_perill_primari} (Notable)`);
+  else mal(`boletín de aludes: «${aludes.slice(0, 160)}»`);
+
+  // Otro día, otro ritmo y noche en el refugio.
+  await p.click('#dias button:nth-child(2)');
+  const otro = await p.evaluate(() => [new URLSearchParams(location.search).get('dia'), document.querySelector('#dias [aria-pressed="true"]').dataset.dia,
+    document.querySelectorAll('.pl-sindatos').length]);
+  if (otro[0] && otro[0] === otro[1] && !otro[2]) ok(`cambiar de día: ${otro[0]}, con su previsión y en la dirección`);
+  else mal(`cambiar de día: ${JSON.stringify(otro)}`);
+  await p.click('#ritmos [data-ritmo="rapido"]');
+  const rapido = await lee(p);
+  if (enMin(rapido.paradas.at(-1).hora) < horas.at(-1)) ok(`ritmo rápido: se llega a las ${rapido.paradas.at(-1).hora} en vez de a las ${r.kpi.llega}`);
+  else mal(`ritmo rápido: se llega a las ${rapido.paradas.at(-1).hora}`);
+  await p.click('#ritmos [data-ritmo="normal"]');
+  await p.click('#dias button:nth-child(1)');
+  await p.click('[data-accion="duermo"]');
+  await elige(p, 'Tuc des Monges');
+  const dia2 = await lee(p), url2 = p.url();
+  const pest = await p.evaluate(() => [...document.querySelectorAll('.pl-pestanas button')].map(b => b.getAttribute('aria-pressed')));
+  if (pest.join() === 'false,true' && dia2.paradas.map(x => x.nombre).join(' → ') === 'Refugi dera Restanca → Tuc des Monges' && dia2.paradas.every(x => !x.sinDatos)) ok(`duermo en la Restanca: el día 2 sale de allí, ${dia2.paradas.map(x => x.nombre).join(' → ')}`);
+  else mal(`día 2: ${JSON.stringify([pest, dia2.paradas])}`);
+
+  // La dirección lleva la ruta entera: otro navegador ve lo mismo.
+  const q = await abre({ viewport: { width: 1440, height: 900 } }, { boletinCaido: true });
+  await q.goto(url2, { waitUntil: 'load' });
+  await q.waitForSelector('.pl-parada', { timeout: 20000 }).catch(() => {});
+  const copia = await lee(q);
+  if (JSON.stringify([copia.paradas, copia.kpi]) === JSON.stringify([dia2.paradas, dia2.kpi])) ok('la dirección compartida abre la misma ruta en otro navegador');
+  else mal(`dirección compartida: ${JSON.stringify(copia.paradas)} en vez de ${JSON.stringify(dia2.paradas)}`);
+  // Sin boletín, ni grado ni calma.
+  const sinBol = await q.evaluate(() => [document.getElementById('aludes').innerText.replace(/\s+/g, ' '), document.querySelectorAll('#aludes .tr-grado').length]);
+  if (/sin datos \(no se ha podido leer\)/.test(sinBol[0]) && !sinBol[1]) ok('sin respuesta del ICGC, dice que no hay datos y no da grado');
+  else mal(`sin respuesta del ICGC: «${sinBol[0].slice(0, 160)}»`);
+  // De Travesía a Planifica y vuelta (D-22).
+  await q.goto(`${raiz}travesia.html?cima=Montardo`, { waitUntil: 'load' });
+  await q.waitForSelector('a.tr-planifica', { timeout: 20000 }).catch(() => {});
+  // Clic del DOM: con el 3D dibujándose sin GPU, el del ratón espera de más.
+  await Promise.all([q.waitForURL(/planifica\.html/, { timeout: 30000 }), q.evaluate(() => document.querySelector('a.tr-planifica').click())]).catch(e => mal(`de Travesía a Planifica: ${e.message.split('\n')[0]}`));
+  await q.waitForSelector('.pl-filtro', { timeout: 20000 }).catch(() => {});
+  const filtro = await q.evaluate(() => [document.querySelector('.pl-filtro')?.textContent.replace(/\s+/g, ' ').trim(),
+    [...document.querySelectorAll('.pl-opcion[data-salida] b')].map(b => b.textContent)]);
+  if (/Montardo/.test(filtro[0]) && filtro[1].includes('Pònt deth Ressèc')) ok(`desde la ficha del Montardo, las ${filtro[1].length} salidas que llegan a él`);
+  else mal(`desde la ficha del Montardo: ${JSON.stringify(filtro)}`);
+  await q.context().close();
+  await p.context().close();
+
+  // --- Teléfono: el mapa no atrapa el dedo y se amplía
+  console.log('\n8e bis. Planifica en el teléfono');
+  const t = await abre({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 });
+  await t.goto(url1, { waitUntil: 'load' });
+  await t.waitForSelector('.pl-parada', { timeout: 20000 });
+  const tl = await lee(t);
+  const ancho = await t.evaluate(() => [document.documentElement.scrollWidth, innerWidth]);
+  if (JSON.stringify(tl.kpi) === JSON.stringify(r.kpi) && ancho[0] <= ancho[1]) ok('en el teléfono, las mismas cifras y sin desbordar');
+  else mal(`en el teléfono: ${JSON.stringify(tl.kpi)}, ${ancho[0]} px en ${ancho[1]}`);
+  if (!(await conMapa(t))) mal('el mapa de Planifica no ha cargado en el teléfono');
+  await t.waitForTimeout(2000);
+  await t.evaluate(() => { const m = document.getElementById('mapa').getBoundingClientRect(); scrollTo(0, scrollY + m.top - 200); });
+  await t.waitForTimeout(500);
+  /** Dónde está la página, y dónde la salida dentro del mapa (si el mapa se
+   *  mueve o cambia de escala, cambia). */
+  const ahora = () => t.evaluate(() => {
+    const m = document.getElementById('mapa').getBoundingClientRect(), n = [...document.querySelectorAll('#mapaML .plm-parada .plm-num')].map(e => e.getBoundingClientRect());
+    return { y: scrollY, mapa: n.map(b => [Math.round(b.left - m.left), Math.round(b.top - m.top)]), caja: { x: m.left, y: m.top, w: m.width, h: m.height } };
+  });
+  // Se lee cuando página y mapa llevan medio segundo parados.
+  const donde = async () => {
+    let antes = await ahora();
+    for (let k = 0, igual = 0; k < 60 && igual < 2; k++) {
+      await t.waitForTimeout(250);
+      const d = await ahora();
+      igual = JSON.stringify(d) === JSON.stringify(antes) ? igual + 1 : 0;
+      antes = d;
+    }
+    return antes;
+  };
+  const movido = (a, b) => Math.max(...a.mapa.map((v, i) => Math.hypot(v[0] - b.mapa[i][0], v[1] - b.mapa[i][1])));
+  const enMedio = d => [d.caja.x + d.caja.w * 0.4, d.caja.y + d.caja.h * 0.7];
+  const a0 = await donde();
+  await arrastra(t, ...enMedio(a0), -220);
+  const a1 = await donde();
+  if (a1.y - a0.y > 150 && movido(a0, a1) < 3) ok(`un dedo sobre el mapa mueve la página (${Math.round(a1.y - a0.y)} px) y el mapa se queda quieto`);
+  else mal(`un dedo sobre el mapa: la página se mueve ${Math.round(a1.y - a0.y)} px y el mapa ${Math.round(movido(a0, a1))}`);
+  await t.evaluate(y => scrollTo(0, y), a0.y);
+  const a2 = await donde();
+  await arrastra(t, ...enMedio(a2), -120, 2);
+  const a3 = await donde();
+  if (movido(a2, a3) > 40) ok(`dos dedos mueven el mapa (${Math.round(movido(a2, a3))} px)`);
+  else mal(`dos dedos: el mapa sólo se mueve ${Math.round(movido(a2, a3))} px`);
+
+  await t.tap('#ampliar');
+  await t.waitForTimeout(1500);
+  const estadoMapa = () => t.evaluate(() => {
+    const c = document.querySelector('.pl-mapa-caja'), r = c.getBoundingClientRect(), m = document.getElementById('mapa').getBoundingClientRect(), b = document.getElementById('ampliar');
+    const rb = b.getBoundingClientRect();
+    return { ampliado: c.classList.contains('is-ampliado'), llena: r.left <= 0 && r.top <= 0 && r.width >= innerWidth && r.height >= innerHeight,
+      alto: Math.round(m.height), boton: b.textContent, dedo: b.offsetHeight, aMano: b.contains(document.elementFromPoint(rb.left + rb.width / 2, rb.top + rb.height / 2)),
+      detras: document.getElementById('ruta').closest('[inert]') !== null, foco: document.activeElement === b };
+  });
+  const g = await estadoMapa();
+  if (g.ampliado && g.llena && g.alto > 500 && g.detras) ok(`«Ampliar mapa» lo abre a toda la pantalla (${g.alto} px de mapa)`);
+  else mal(`mapa ampliado: ${JSON.stringify(g)}`);
+  if (g.boton === 'Cerrar mapa' && g.aMano && g.dedo >= 44) ok('ampliado, «Cerrar mapa» queda a mano y mide 44 px');
+  else mal(`botón del mapa ampliado: ${JSON.stringify(g)}`);
+  await t.screenshot({ path: path.join(SALIDA, 'planifica-movil-mapa.png') });
+  const b0 = await donde();
+  await arrastra(t, ...enMedio(b0), -120);
+  const b1 = await donde();
+  if (movido(b0, b1) > 40 && Math.abs(b1.y - b0.y) < 2) ok(`ampliado, un dedo sí mueve el mapa (${Math.round(movido(b0, b1))} px) y la página no`);
+  else mal(`ampliado, un dedo: el mapa se mueve ${Math.round(movido(b0, b1))} px y la página ${Math.round(b1.y - b0.y)}`);
+  await t.tap('#ampliar');
+  await t.waitForTimeout(800);
+  const f = await estadoMapa(), b2 = await donde();
+  if (!f.ampliado && f.boton === 'Ampliar mapa' && !f.detras && f.foco && Math.abs(b2.y - b0.y) < 2) ok('«Cerrar mapa» vuelve a la página, donde estaba');
+  else mal(`al cerrar el mapa: ${JSON.stringify(f)}, la página en ${b2.y} y estaba en ${b0.y}`);
+  await t.context().close();
+
+  for (const e of errores) mal(`consola (Planifica): ${e.split('\n')[0]}`);
+}
+
+(async () => {
+  if (!URL) {
+    sitio = await montaSitio();
+    sitio.montado = Date.now();
+    URL = sitio.url;
+    console.log(`Sitio de prueba en ${URL}, con el reloj a las ${new Date(sitio.instante).toLocaleString('es-ES', { timeZone: 'Europe/Madrid' })}`);
+  }
+  fs.mkdirSync(SALIDA, { recursive: true });
+  const navegador = await chromium.launch({
+    args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'],
+  });
+  try {
+    for (const [id, prueba] of [['portada', portada], ['paginas', estaciones], ['planifica', planifica]]) {
+      if (SOLO && SOLO !== id) continue;
+      const t0 = Date.now();
+      // Que un bloque se rompa a medias es un fallo más, y los demás siguen.
+      await prueba(navegador).catch(e => mal(`${id}: se ha parado en «${String(e.message || e).split('\n').slice(0, 3).join(' ')}»`));
+      console.log(`\n   (${id}: ${Math.round((Date.now() - t0) / 1000)} s)`);
+    }
+  } finally {
+    await navegador.close();
+    sitio?.cierra();
+  }
   console.log(`\n${'='.repeat(62)}`);
   console.log(`Fallos: ${fallos.length}   Avisos: ${avisos.length}`);
   for (const f of fallos) console.log(`  ✗ ${f}`);
   for (const a of avisos) console.log(`  ! ${a}`);
   console.log(`Capturas en ${SALIDA}`);
   process.exit(fallos.length ? 1 : 0);
-})();
+})().catch(e => { console.error(e); process.exit(1); });

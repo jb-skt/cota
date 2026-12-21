@@ -87,8 +87,12 @@ tests/          pruebas de Python · ver_mundo.js: prueba visual de la página
 
 ```bash
 .venv/bin/python -m unittest discover -s tests -t .
-node ver_mundo.js            # con el servidor en marcha
+node --test tests/*.test.mjs
+node ver_mundo.js            # monta su propio sitio, con datos guardados y el reloj a su hora
 ```
+
+Las tres corren solas en GitHub Actions en cada push y en cada pull request
+(`.github/workflows/pruebas.yml`).
 
 ### Qué comprueba ver_mundo.js
 

@@ -282,10 +282,9 @@ node --test tests/*.test.mjs
 node pipeline/paginas_estacion.mjs web
 ```
 
-- `ver_mundo.js` con datos frescos (los versionados de Baqueira son viejos y
-  dan fallos que no son de la estación nueva): copiar `web/` a una carpeta
-  temporal, bajar encima `prevision.json`, `nieve_zonas.json` y
-  `modelos.json` de https://cotameteo.es y servirla.
+- `node ver_mundo.js`, tal cual: lleva sus datos y su reloj. Si se le añade un
+  apartado de la estación nueva, sus ficheros van en `FICHEROS` de
+  `tests/sitio_prueba.cjs` (y `--graba` cuando ya estén publicados).
 - Playwright, escritorio (1440 px) y móvil (390 px), sin errores de consola:
   `<id>.html`, y `plan`, `webcams`, `modelos`, `travesia` y `planifica` con
   `?estacion=<id>`, más la portada y otra estación para ver que no se rompió
