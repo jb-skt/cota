@@ -223,7 +223,16 @@ main:focus { outline: none; }
   letter-spacing: -1.4px; line-height: 1.02; font-weight: 300;
   text-shadow: 0 2px 18px rgba(5,22,40,.45);
 }
-.mu-hero__txt h1 em { font-style: normal; color: var(--senal); }
+/* «ahora» y «Tu plan también», en blanco sobre azul señal (4,6 a 1; lo eligió
+   Javier el 2026-12-21). En letra azul sobre el cielo quedaban en 1,1 a 1. */
+.mu-hero__txt h1 em, .mu-el__lema h1 span + span {
+  color: #fff; background: var(--senal); font-weight: 400; text-shadow: none;
+  padding: 0 .17em .05em; border-radius: .16em;
+}
+.mu-hero__txt h1 em { display: inline-block; font-style: normal; white-space: nowrap; }
+/* Una fecha larga («mié 23 dic 14 h») cabe en la línea del nombre: en dos,
+   la segunda queda debajo de las tarjetas de los sectores. */
+@media (min-width: 901px) { .mu-hero__txt { max-width: 70%; } }
 .mu-hero__sub { margin: 0; font-size: clamp(11px, 1.05vw, 14px); color: #CBDCEA; font-weight: 550; }
 
 .mu-estado {
@@ -412,8 +421,8 @@ html:has(dialog.mu-eleccion[open]) { overflow: hidden; }
   text-wrap: balance; text-shadow: 0 2px 30px rgba(16,36,58,.35);
 }
 .mu-el__lema h1 span { display: block; animation: mu-el-sube .9s var(--ease-out) both; }
-/* La segunda línea en azul señal, como «ahora» en la portada de cada estación. */
-.mu-el__lema h1 span + span { color: var(--senal); font-weight: 400; animation-delay: .12s; }
+/* La segunda línea, con el fondo de «ahora» en la portada de cada estación. */
+.mu-el__lema h1 span + span { width: fit-content; margin-top: .1em; animation-delay: .12s; }
 .mu-el__lema p { font-size: clamp(17px, .5vw + 14px, 20px); line-height: 1.5; color: var(--hielo); margin: 0 0 28px; max-width: 560px; animation: mu-el-sube .9s .24s var(--ease-out) both; }
 .mu-el__lema .mu-el__etq { animation: mu-el-sube .9s var(--ease-out) both; }
 @keyframes mu-el-sube { from { opacity: 0; transform: translateY(18px); } }

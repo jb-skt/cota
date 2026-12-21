@@ -41,8 +41,8 @@ quedaba con el gesto.
 - «ahora» (portada) y «Tu plan también» (elección de estación) van en azul
   señal sobre el cielo y la foto, con poco contraste: «ahora», 1,1 a 1 con el
   cielo de día y 3,7 de noche; «Tu plan también», unos 2 a 1 (AA pide 3 en texto
-  grande). Es una
-  decisión de marca: no se ha tocado.
+  grande). **Resuelto el 2026-12-21**: Javier eligió el texto blanco sobre
+  azul señal, 4,6 a 1 con cualquier fondo.
 - La advertencia de aludes de Travesía ya no está fija en el teléfono: es lo
   primero de la página y sube con ella. El grado del boletín oficial sale en
   la ficha de cada cima.
