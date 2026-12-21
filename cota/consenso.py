@@ -44,7 +44,7 @@ VERSION = "1.2"
 # (descenso.INCERT_MODELO_2M): por debajo de 1,5 °C los modelos están dentro
 # del error de uno solo; por encima de 3,5 °C discrepan más que el doble.
 COINCIDEN_C = 1.5
-DISCREPAN_C = 35.0
+DISCREPAN_C = 3.5
 
 # ------------------------------------------------------- sesgo de cada modelo
 # Error medio (previsto − medido, °C) que se le resta a cada modelo ya bajado
