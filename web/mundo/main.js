@@ -37,7 +37,7 @@ import * as ui from './ui.js';
 import { pintaDia, pintaPrevision, partes, marcaHoraPegas, valoraSector, factor } from './prevision.js';
 import { pintaSemana } from './semana.js';
 import { Vida, cedeAlTiempo } from './vida.js';
-import { vigencia, porSector, remontesAbiertos, resumenEstacion, resumenSimple, cargaParte, PARTE_DIRECTO } from './parte.js';
+import { vigencia, porSector, remontesAbiertos, resumenEstacion, resumenSimple, cargaParte, parteAlDia, PARTE_DIRECTO } from './parte.js';
 
 const $ = id => document.getElementById(id);
 
@@ -844,6 +844,21 @@ async function inicia() {
       const nuevo = await cargaParte(new URL('../datos/parte.json', import.meta.url).href);
       if (nuevo && JSON.stringify(nuevo) !== JSON.stringify(app.parte)) { app.parte = nuevo; repinta(); }
     }, (PARTE_DIRECTO ? 5 : 10) * 60000);
+  }
+  // El resumen de ATUDEM (Baqueira, Astún-Candanchú, Sierra Nevada), leído al
+  // momento: al abrir, cada 10 min y al volver a la pestaña. El del fichero
+  // sale primero, así que la portada no espera por él.
+  if (estacionActual().parteAtudem && new URLSearchParams(location.search).get('demo') !== 'parte') {
+    let leidoEn = 0;
+    const alDia = async () => {
+      if (document.hidden || Date.now() - leidoEn < 5 * 60000) return;
+      leidoEn = Date.now();
+      const nuevo = await parteAlDia(app.estadoParte, estacionActual().id);
+      if (nuevo !== app.estadoParte) { app.estadoParte = nuevo; repinta(); }
+    };
+    alDia();
+    setInterval(alDia, 10 * 60000);
+    document.addEventListener('visibilitychange', alDia);
   }
   document.addEventListener('visibilitychange', () => {
     if (!document.hidden && (!app.prevision || Date.now() - pedidaEn > 30 * 60000)) refresca();

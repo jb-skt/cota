@@ -73,6 +73,20 @@ export async function cargaParte(url) {
   return parte;
 }
 
+/** El parte de ATUDEM leído al momento (api/parte-atudem.mjs), si es más
+ *  reciente que `actual`; si no, `actual`. El fichero se escribe con la
+ *  previsión y por la tarde se quedaba en las cifras del mediodía. Con la
+ *  fuente pendiente (cota/registro.py) no se pide nada. */
+export async function parteAlDia(actual, estacion) {
+  if (actual?.estado === 'pendiente_autorizacion') return actual;
+  try {
+    const r = await fetch(new URL('../api/parte-atudem', import.meta.url), { cache: 'no-cache' });
+    const nuevo = r.ok ? (await r.json()).estaciones?.[estacion] : null;
+    if (nuevo?.estado !== 'ok' || !nuevo.emitido) return actual;
+    return actual?.estado !== 'ok' || nuevo.emitido > (actual.emitido || '') ? nuevo : actual;
+  } catch { return actual; }
+}
+
 /** Pone encima de parte.json el estado de cada elemento leído ahora mismo
  *  de la estación, por su id. El inventario y el cruce con OSM siguen siendo
  *  los de parte.json: aquí sólo cambia `estado`. */

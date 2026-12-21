@@ -324,7 +324,9 @@ meteorológico), `docs/PARTE.md` (el parte de Baqueira, preparado y sin conectar
   Formigal y Cerler), el plan del día (`estadoPorParte`) y la nieve acumulada
   de Astún-Candanchú y Sierra Nevada (`export_prevision.py → nieve_atudem`;
   Baqueira sigue con el sensor de Bonaigua). La página da una sola hora para
-  todas las estaciones, sin fecha. Si ATUDEM pide que no: `atudem_parte` a
+  todas las estaciones, sin fecha. La portada lo lee además al momento
+  (2026-12-21: `web/api/parte-atudem.mjs`, función de Vercel con copia de
+  10 min; `parte.js → parteAlDia`). Si ATUDEM pide que no: `atudem_parte` a
   PENDIENTE y todo vuelve a como estaba.
 - overpass-api.de tiene vetado este equipo: las descargas van por
   espejos (`travesia_refugios.OVERPASS`, que usa también `osm_estacion`).

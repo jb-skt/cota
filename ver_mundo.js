@@ -65,6 +65,10 @@ async function estado(pagina) {
   });
 }
 
+// Las funciones de web/api sólo existen en Vercel: el servidor local da 404 y
+// la portada se queda con el fichero (parte.js → parteAlDia). No es un fallo.
+const soloVercel = m => /\/api\//.test(m.location()?.url || '');
+
 (async () => {
   fs.mkdirSync(SALIDA, { recursive: true });
   const navegador = await chromium.launch({
@@ -73,7 +77,7 @@ async function estado(pagina) {
   const contexto = await navegador.newContext({ viewport: { width: 1440, height: 900 } });
   const pagina = await contexto.newPage();
   const errores = [];
-  pagina.on('console', m => { if (m.type() === 'error') errores.push(m.text()); });
+  pagina.on('console', m => { if (m.type() === 'error' && !soloVercel(m)) errores.push(m.text()); });
   pagina.on('pageerror', e => errores.push(String(e)));
 
   const t0 = Date.now();
@@ -556,7 +560,7 @@ async function estado(pagina) {
   console.log('\n8b. Página «Modelos»');
   const pm = await contexto.newPage();
   const erroresPM = [];
-  pm.on('console', x => { if (x.type() === 'error') erroresPM.push(x.text()); });
+  pm.on('console', x => { if (x.type() === 'error' && !soloVercel(x)) erroresPM.push(x.text()); });
   pm.on('pageerror', e => erroresPM.push(String(e)));
   await pm.goto(URL.replace(/\/?(\?.*)?$/, '/modelos.html'), { waitUntil: 'networkidle' });
   await pm.waitForFunction(() => (document.querySelector('[data-cota-modelos]')?.innerText || '').length > 500,
@@ -580,7 +584,7 @@ async function estado(pagina) {
   const ctxF = await navegador.newContext({ viewport: { width: 1440, height: 900 } });
   const pf = await ctxF.newPage();
   const erroresF = [];
-  pf.on('console', x => { if (x.type() === 'error') erroresF.push(x.text()); });
+  pf.on('console', x => { if (x.type() === 'error' && !soloVercel(x)) erroresF.push(x.text()); });
   pf.on('pageerror', e => erroresF.push(String(e)));
   const raiz = URL.replace(/\/?(\?.*)?$/, '/');
   const miraZona = async (zona, sectores) => {
@@ -765,7 +769,7 @@ async function estado(pagina) {
   const ctxS = await navegador.newContext({ viewport: { width: 1440, height: 900 } });
   const ps = await ctxS.newPage();
   const erroresS = [];
-  ps.on('console', x => { if (x.type() === 'error') erroresS.push(x.text()); });
+  ps.on('console', x => { if (x.type() === 'error' && !soloVercel(x)) erroresS.push(x.text()); });
   ps.on('pageerror', e => erroresS.push(String(e)));
   await ps.goto(`${raiz}?estacion=sierra-nevada`, { waitUntil: 'networkidle' });
   await ps.waitForFunction(() => document.querySelectorAll('#resumenes [data-sector]').length > 0,

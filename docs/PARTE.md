@@ -17,6 +17,41 @@ de ATUDEM (docs/AUTORIZACIONES.md). No da nada por pista ni por sensor: eso
 sigue esperando a Baqueira. Con el parte de Baqueira vigente, manda el suyo
 (`main.js → pintaHoy`).
 
+### Leído al momento (2026-12-21)
+
+Javier avisó de que COTA no coincidía con la web de Baqueira. Comparado ese
+día, con la estación abierta:
+
+| | Hora | Remontes | Pistas | Km |
+|---|---|---|---|---|
+| Web de Baqueira | 16:35 | 21/36 | 54/133 | 78/175 |
+| ATUDEM | 16:30 | 21/36 | 54/122 | 78/171 |
+| COTA, publicado | 12:30 | 18/36 | 49/122 | 74/171 |
+
+ATUDEM y la estación decían lo mismo en lo abierto; el atrasado era COTA, que
+sólo leía ATUDEM con cada previsión. Desde entonces la portada lo pide también
+al momento a `web/api/parte-atudem.mjs` (función de Vercel, una lectura cada
+10 min como mucho para todos) y se queda con el más reciente
+(`parte.js → parteAlDia`). Si falla, queda el del fichero. Los totales sí
+difieren (122 y 133 pistas, 171 y 175 km): son los que declara cada una. El
+espesor de Baqueira en ATUDEM es «0/0» con la estación abierta, y no se enseña.
+El plan del día sigue con el fichero: sólo usa si está abierta o cerrada.
+
+La función sólo existe en Vercel; con el servidor local da 404 y se ve el
+fichero. Prueba: `node --test tests/parte_vivo.test.mjs`.
+
+El filtro de robots de baqueira.es no se salta: sus JSON piden autorización.
+
+### Cómo presenta el parte la estación, abierta (2026-12-21)
+
+Mirado en su web como visitante. Vocabulario que faltaba por confirmar:
+viento «Calm» y «Light»; visibilidad «GOOD» (cuatro puntos) y «VARIABLE»;
+relieve «VARIABLE» y «BAD»; nieve «Fresh». `_GRADO` (`cota/parte.py`) no tiene
+`variable` ni `bad`: hay que añadirlos el día que se conecte. Espesor y nieve
+nueva van por sector (Baqueira 30 y 40 cm, Beret 30 y 40, Baciver 60 y 50,
+Bonaigua 50 y 45): la nieve nueva supera al espesor, así que no miden lo mismo
+y hay que preguntarlo. El inventario es de 133 pistas (eran 132 en octubre).
+
 ## Visto el 14 de noviembre de 2026
 
 La web de la estación ya enseña el parte de pretemporada («Estado de la
