@@ -48,8 +48,7 @@ previsión tal cual, citada y enlazada, y guardada para medir.
 - **Lectura**: `cota/meteoaran.py` convierte su página en datos (fecha de
   emisión, titular y, por día, el texto, la cota de nieve cuando la da en
   metros y las temperaturas de los pueblos, que cambian cada semana). Corta
-  cada día por su encabezado en negrita: las previsiones de octubre van en
-  `<div>` y las nuevas en `<p>`.
+  cada día por su encabezado: «Las maquetas de su web», abajo.
 - **Conector**: `pipeline/meteoaran.py`, en `actualiza.sh` detrás de la
   previsión. Lee `/es/forecast` una vez por actualización (cuatro al día;
   `robots.txt` lo permite todo), le pone al lado la cota de nieve de COTA y
@@ -57,12 +56,54 @@ previsión tal cual, citada y enlazada, y guardada para medir.
   de COTA sale igual.
 - **Archivo**: `--archiva` en el workflow guarda cada previsión en
   `verificacion/meteoaran/AAAA/MM/AAAA-MM-DD.json.gz`. El histórico desde el
-  16-oct-2026 se rellenó con `--historico 3`.
+  16-oct-2026 se rellenó con `--historico 3`. Desde el 2026-12-21
+  `--historico N` sólo añade lo que falta: lo archivado es lo que se leyó ese
+  día y no se reescribe.
 - **Medición**: `medicion/verificacion_meteoaran.py` en el workflow →
   `verificacion/resultado_meteoaran.json`, y el resumen en
   `web/datos/meteoaran.json → acuerdo`.
 - **Web**: Modelos enseña su previsión entera, la tabla de la cota de nieve
   de MeteoAran y la de COTA, y cuánto se apartan de media.
+
+### Las maquetas de su web
+
+La previsión la escriben a mano en un editor y el HTML cambia sin avisar. Lo
+visto hasta el 2026-12-21, todo con su prueba en `tests/test_meteoaran.py`:
+
+| Desde | Qué cambia |
+|---|---|
+| octubre | cada día en un `<div>`, con el encabezado en negrita |
+| noviembre | cada día en un `<p>`. El 15-nov, la negrita partida dentro de la fecha; el 16-nov, «Lunes 16», sin mes; el 21-nov, sin negrita |
+| 8-dic | el `<br>` dentro de la negrita. El 7-dic, «Lunes 7 diciembre»; los días 12 y 14, con dos puntos detrás |
+| 20-dic | `<main>` sólo trae un esqueleto de carga y la previsión llega después de `</main>`, en un `<div hidden>` que coloca el navegador; el titular, en `<h1>` (en el histórico sigue en `<h2>`) |
+
+**Del 20 al 21 de diciembre no se leyó nada** por lo último: el lector
+descartaba todo lo que venía detrás de `</main>`. Ahora no mira dónde está la
+previsión, sino su fecha (`<div class="text-left">21/12/2026</div>`), y quita
+los `<script>`, que la repiten. Vale como encabezado cualquier línea que sólo
+diga un día.
+
+También se perdían temperaturas cuando la negrita no iba justo en el nombre
+del pueblo (del 30-nov al 2-dic, 17 y 19-dic): ahora se leen del texto sin
+etiquetas.
+
+**Cota de nieve.** Desde el 20-dic hay días que dicen «la cota» a secas
+(«nevadas con la cota bajando de 1.300 a 1.100 m»). Se lee así sólo si ese día
+no da ninguna «cota de nieve» con cifra; los días que ya la daban se leen
+igual que antes.
+
+**Días que faltan en el archivo**, los ocho en su histórico el 2026-12-21: 15,
+16 y 21 de noviembre; 7, 12, 14, 20 y 21 de diciembre. Se recuperan con la
+rama `verificacion` montada, desde la raíz:
+
+```bash
+.venv/bin/python -m pipeline.meteoaran --historico 4
+```
+
+Lee cuatro páginas (diez previsiones cada una, de la más reciente a la más
+antigua) con pausas de 2 s. Cada día que pasa las corre una: el 15 de noviembre
+sale de las cuatro primeras el 25 de diciembre y desde entonces hay que
+pedir cinco.
 
 ### Lo medido (16-oct a 14-nov de 2026, `datos_cota/verificacion_meteoaran.json`)
 

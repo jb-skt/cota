@@ -57,6 +57,25 @@ function madrid(fecha) {
   return { fecha: `${p.year}-${p.month}-${p.day}`, hora: `${p.hour}:${p.minute}` };
 }
 
+/** Qué hora se enseña de un parte sencillo. La del parte si la fuente la da
+ *  (Aramón, «Emitido a las…»). ATUDEM no: la suya es la de rehacer su página
+ *  cada media hora (`hora_propia: false`, cota/parte_atudem.py), así que se
+ *  enseña la de la consulta y se dice que es eso. */
+export function horaDelParte(ep) {
+  if (ep.hora_propia !== false) return { propia: true, fecha: ep.emitido.slice(0, 10), hora: ep.emitido.slice(11, 16) };
+  return { propia: false, ...madrid(new Date(ep.consultado_en)) };
+}
+
+/** Lo mismo en una frase, detrás de «el parte de la estación»: «del 26 de
+ *  noviembre a las 13:32» o «en ATUDEM (consultado el 21 de diciembre a las
+ *  19:44)». */
+export function cuandoParte(ep) {
+  if (!ep?.emitido) return '';
+  const { propia, fecha, hora } = horaDelParte(ep);
+  const dia = new Intl.DateTimeFormat('es-ES', { day: 'numeric', month: 'long', timeZone: 'UTC' }).format(new Date(`${fecha}T12:00:00Z`));
+  return propia ? `del ${dia} a las ${hora}` : `en ATUDEM (consultado el ${dia} a las ${hora})`;
+}
+
 /* ------------------------------------------------------- carga */
 
 /** parte.json y, si está configurado, la apertura en directo encima. Sin
@@ -267,7 +286,8 @@ export function resumenSimple(ep) {
   const c = ep.cifras || {}, t = ep.totales || {};
   const par = (v, tot) => (v && typeof v === 'object' ? (v.abiertos != null ? v : null)
     : v != null ? { abiertos: v, total: tot || null } : null);
-  const fecha = ep.emitido.slice(0, 10), hora = ep.emitido.slice(11, 16);
+  const fecha = ep.emitido.slice(0, 10), { propia, hora } = horaDelParte(ep);
+  const fuente = ep.fuente || 'Parte de la estación';
   const esp = c.espesor_cm;
   const remontes = par(c.remontes, t.remontes);
   // Sin rótulo (Cerler), abierta si funciona algún remonte, como el plan
@@ -280,8 +300,9 @@ export function resumenSimple(ep) {
     espesor: abierta && esp && esp.max != null && esp.max > 0 ? esp : null,
     calidad: abierta ? c.calidad || null : null,
     aviso: ep.aviso || null,
-    vig: { estado: 'ok', apertura: true, demo: false, fecha, hora, fuente: ep.fuente, url: ep.url,
-           texto: `${ep.fuente || 'Parte de la estación'}, actualizado a las ${hora}.` },
+    vig: { estado: 'ok', apertura: true, demo: false, fecha, hora, horaPropia: propia, fuente: ep.fuente, url: ep.url,
+           texto: propia ? `${fuente}, actualizado a las ${hora}.`
+             : `${fuente}, consultado a las ${hora}. ATUDEM no indica a qué hora envió su parte la estación.` },
   };
 }
 

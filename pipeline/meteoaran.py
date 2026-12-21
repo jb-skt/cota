@@ -23,7 +23,8 @@ mismos datos dan los mismos bytes). Es lo que lee
 `medicion/verificacion_meteoaran.py`.
 
 `--historico N`: lee las N primeras páginas de su histórico (diez previsiones
-cada una) y las archiva. Para rellenar el archivo una vez; se puede repetir.
+cada una) y archiva las que falten. Lo ya archivado no se toca: es lo que se
+leyó ese día, y es con lo que se mide.
 
 Uso:
   .venv/bin/python -m pipeline.meteoaran
@@ -115,9 +116,13 @@ def exporta(cliente: Cliente | None = None) -> dict:
     return salida
 
 
-def _archiva_una(prevision: dict) -> Path:
+def _ruta(prevision: dict) -> Path:
     e = prevision["emitida"]
-    destino = ARCHIVO / e[:4] / e[5:7] / f"{e}.json.gz"
+    return ARCHIVO / e[:4] / e[5:7] / f"{e}.json.gz"
+
+
+def _archiva_una(prevision: dict) -> Path:
+    destino = _ruta(prevision)
     destino.parent.mkdir(parents=True, exist_ok=True)
     datos = json.dumps({"fuente": "MeteoAran (meteoaran.com)", "prevision": prevision},
                        sort_keys=True, ensure_ascii=False, separators=(",", ":")).encode()
@@ -141,7 +146,8 @@ def historico(paginas: int, cliente: Cliente | None = None) -> list[Path]:
         if n > 1:
             time.sleep(PAUSA_HISTORICO_S)     # sin prisa: es la web de una empresa pequeña
         for p in M.analiza(cliente.texto(M.HISTORICO.format(pagina=n), usar_cache=False)):
-            fuera.append(_archiva_una(p))
+            if not _ruta(p).exists():
+                fuera.append(_archiva_una(p))
     return fuera
 
 
@@ -149,7 +155,7 @@ def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--archiva", action="store_true", help="copiar la última previsión al archivo")
     ap.add_argument("--historico", type=int, default=0, metavar="N",
-                    help="archivar las N primeras páginas de su histórico")
+                    help="archivar lo que falte de las N primeras páginas de su histórico")
     a = ap.parse_args(argv)
     if a.archiva:
         d = archiva()

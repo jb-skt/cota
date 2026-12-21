@@ -19,7 +19,12 @@ se pide nada más.
 Lo que se ha visto el 2026-12-14 (fixture tests/fixtures/atudem_partes_20261214.html):
 
   - Una sola hora para toda la página: «Última actualización 19:30», sin
-    fecha. No dice a qué hora mandó su parte cada estación. La fecha es la
+    fecha. Es la hora a la que ATUDEM rehace la página, cada media hora, no la
+    del parte: no dice a qué hora mandó el suyo cada estación (el
+    2026-12-21 pasó de 19:30 a 20:00 sin cambiar un dato de las 31). Por
+    eso el parte lleva `hora_propia: False` y la web enseña la hora a la que
+    COTA lo consultó. `emitido` se guarda para saber de qué día es y cuál de
+    dos lecturas es la más reciente. La fecha es la
     del día en que se lee; si la hora queda por delante de la lectura, es la
     de la víspera.
   - Una fila por estación (`<tr>` cuya primera celda lleva
@@ -145,7 +150,7 @@ def normaliza(html: str, consultado_en: str, estacion: str) -> dict:
     abierta = f["abierta"]
     return {
         "estado": "ok", "fuente": CITA, "url": URL, "consultado_en": consultado_en,
-        "emitido": emitido, "abierta": abierta,
+        "emitido": emitido, "hora_propia": False, "abierta": abierta,
         "rotulo": "Estación abierta" if abierta else "Estación cerrada" if abierta is False else None,
         "aviso": f["observaciones"],
         "cifras": {"remontes": f["remontes"], "pistas": f["pistas"], "km": f["km"],

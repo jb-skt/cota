@@ -37,6 +37,27 @@ difieren (122 y 133 pistas, 171 y 175 km): son los que declara cada una. El
 espesor de Baqueira en ATUDEM es «0/0» con la estación abierta, y no se enseña.
 El plan del día sigue con el fichero: sólo usa si está abierta o cerrada.
 
+**La hora de ATUDEM no es la del parte** (comprobado el 2026-12-21).
+«Última actualización» es un rótulo único para toda la página, que ATUDEM
+rehace cada media hora:
+
+| Leída (Madrid) | Su rótulo | Qué cambió en la tabla |
+|---|---|---|
+| 19:18 | 19:00 | |
+| 19:44 | 19:30 | en Baqueira, nada |
+| 20:03 | 20:00 | nada, en ninguna de las 31 estaciones |
+
+Con las estaciones ya cerradas la hora avanza y los datos no.
+
+Por eso `parte_atudem.json` y la función llevan `hora_propia: false` y la web
+enseña la hora a la que COTA lo consultó («consultado a las 19:44. ATUDEM no
+indica a qué hora envió su parte la estación»), en «La estación hoy», la nieve
+acumulada y el aviso de estación cerrada del plan (`parte.js → horaDelParte,
+cuandoParte`; `cota/parte_aramon.py → _cuando`). `emitido` sigue en el fichero
+para saber de qué día es el parte y cuál de dos lecturas es la más reciente.
+El parte de Aramón (Formigal y Cerler) sí trae su hora, «Emitido a las…», y se
+enseña igual que antes.
+
 La función sólo existe en Vercel; con el servidor local da 404 y se ve el
 fichero. Prueba: `node --test tests/parte_vivo.test.mjs`.
 

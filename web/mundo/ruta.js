@@ -25,6 +25,7 @@
 import { posicionSolar } from './meteo.js';
 import { instanteDe } from './datos.js';
 import { partes, valoraCota, valoraEstacion, diasDisponibles, sueloDelDia, fuenteNieve, puntosEsqui, NIVELES, DIA_ESQUI } from './prevision.js';
+import { cuandoParte } from './parte.js';
 import { espera, ABRE, ULTIMA_SUBIDA, CIERRA, velocidadLinea } from './afluencia.js';
 import { superficie, transmitanciaNubes, nubosidadEfectiva, ALBEDO_NUEVA, ALBEDO_DESCONOCIDA, REHIELO_C } from './balance.js';
 import { pestanasDia } from './ui.js';
@@ -163,7 +164,7 @@ export function estadoPorParte(ep, fecha) {
   const vale = fecha === dia || (fecha === manana.toISOString().slice(0, 10) && +ep.emitido.slice(11, 13) >= 14);
   if (!vale) return null;
   if (ep.abierta === false) {
-    return { cerrada: `Según el parte de la estación del ${fechaLarga(dia, false)} a las ${ep.emitido.slice(11, 16)}, está cerrada. El plan del día saldrá cuando abra.` };
+    return { cerrada: `Según el parte de la estación ${cuandoParte(ep)}, está cerrada. El plan del día saldrá cuando abra.` };
   }
   return (ep.cifras?.remontes || 0) > 0 ? { abierta: true } : null;
 }

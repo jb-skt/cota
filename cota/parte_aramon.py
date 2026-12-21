@@ -32,7 +32,7 @@ from __future__ import annotations
 
 import html as _html
 import re
-from datetime import datetime
+from datetime import datetime, timezone
 from zoneinfo import ZoneInfo
 
 URL = "https://www.aramon.com/formigal-panticosa/partes/parteNieve"
@@ -163,6 +163,15 @@ def _fecha_legible(iso: str) -> str:
     return f"{t.day} de {mes} a las {t:%H:%M}"
 
 
+def _cuando(parte: dict) -> str:
+    """«del 26 de noviembre a las 13:32». Si la fuente no da la hora del parte
+    (ATUDEM, `hora_propia: False`), la de la consulta y dicho así."""
+    if parte.get("hora_propia") is not False:
+        return f"del {_fecha_legible(parte['emitido'])}"
+    t = datetime.strptime(parte["consultado_en"], "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=timezone.utc).astimezone(ZONA)
+    return f"en ATUDEM (consultado el {_fecha_legible(t.strftime('%Y-%m-%dT%H:%M'))})"
+
+
 def nieve_suelo(parte: dict, ahora: datetime) -> dict | None:
     """`nieve_suelo` de prevision.json sacado del parte, o None si el parte no
     sirve (pendiente, con error o sin hora). Mismas claves que
@@ -184,24 +193,26 @@ def nieve_suelo(parte: dict, ahora: datetime) -> dict | None:
             "lecturas": 1, "hasta": em,
             "parte": {"url": parte.get("url", URL), "emitido": em, "abierta": parte.get("abierta"),
                       "rotulo": parte.get("rotulo"), "espesor_cm": esp}}
-    cuando = _fecha_legible(em)
+    if parte.get("hora_propia") is False:
+        base["parte"] |= {"hora_propia": False, "consultado_en": parte["consultado_en"]}
+    cuando = _cuando(parte)
     edad_h = (ahora.astimezone(ZONA).replace(tzinfo=None)
               - datetime.strptime(em, "%Y-%m-%dT%H:%M")).total_seconds() / 3600
 
     if parte.get("abierta") is False:
         return {**base, "cm": None, "estado": "sin_datos",
-                "metodo": (f"Según su parte del {cuando}, la estación está cerrada: "
+                "metodo": (f"Según su parte {cuando}, la estación está cerrada: "
                            "con la estación cerrada el parte no da espesor de nieve.")}
     if edad_h > VIGENCIA_ABIERTA_H:
         return {**base, "cm": None, "estado": "sin_datos",
-                "metodo": f"El último parte de la estación es del {cuando}: demasiado antiguo para hoy."}
+                "metodo": f"El último parte de la estación {cuando} es demasiado antiguo para hoy."}
     if not esp or esp.get("max") is None:
         return {**base, "cm": None, "estado": "sin_datos",
-                "metodo": f"El parte del {cuando} no da espesor de nieve."}
+                "metodo": f"El parte {cuando} no da espesor de nieve."}
     cm = round(esp["max"])
     estado = "sin_nieve" if cm < UMBRALES_CM["sin_nieve"] else "poca" if cm < UMBRALES_CM["esquiable"] else "hay"
     rango = f"{round(esp['min'])} a {cm} cm" if esp.get("min") is not None and esp["min"] != esp["max"] else f"{cm} cm"
     return {**base, "cm": cm, "estado": estado,
-            "metodo": (f"Espesor de nieve del parte de la estación del {cuando}: {rango} "
+            "metodo": (f"Espesor de nieve del parte de la estación {cuando}: {rango} "
                        "en pistas (se toma el máximo). Lo da la estación, no un sensor; "
                        f"{UMBRALES_CM['esquiable']} cm para esquiar es convención de COTA.")}

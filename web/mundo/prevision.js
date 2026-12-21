@@ -12,7 +12,7 @@
 
 import { iconoCota, iconoLineal, pestanasDia } from './ui.js';
 import { sensacionTermica, vientoEnCristiano } from './meteo.js';
-import { pastilla, iconoEstado } from './parte.js';
+import { pastilla, iconoEstado, cuandoParte } from './parte.js';
 
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c =>
   ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -389,23 +389,14 @@ export function fuenteNieve(s) {
   return s?.origen === 'parte' ? 'el parte de la estación' : `el sensor de ${s?.estacion?.nombre || 'Bonaigua'}`;
 }
 
-/** «26 de noviembre a las 13:32» de un «2026-11-26T13:32». */
-function emitidoLegible(iso) {
-  const [f, h] = (iso || '').split('T');
-  const [, m, d] = (f || '').split('-').map(Number);
-  const MES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto',
-               'septiembre', 'octubre', 'noviembre', 'diciembre'];
-  return m && d ? `${d} de ${MES[m - 1]}${h ? ` a las ${h}` : ''}` : '';
-}
-
 /** Sin espesor que dar, lo que se sabe: la estación cerrada según su parte,
  *  un parte sin espesor o que la estación no tiene sensor abierto pero sí
  *  parte (que se enlaza aparte). */
 function sinDatoNieve(s) {
   if (s?.origen === 'parte') {
     return s.parte?.abierta === false
-      ? `Estación cerrada según su parte del ${emitidoLegible(s.parte.emitido)}`
-      : `El parte de la estación del ${emitidoLegible(s.parte?.emitido)} no da espesor de nieve`;
+      ? `Estación cerrada según su parte ${cuandoParte(s.parte)}`
+      : `El parte de la estación ${cuandoParte(s.parte)} no da espesor de nieve`;
   }
   if (s && s.estacion === null) {
     return s.parte_url ? 'Sin sensor de nieve abierto: el espesor lo da el parte de la estación'
@@ -524,7 +515,7 @@ function estacionHoy(e) {
       <span class="mu-natur ${e.vig.demo ? 'mu-natur--sim">Demo' : 'mu-natur--obs">Parte oficial'}</span></div>
     <div class="pv-parte__rej">
       ${filas.join('')}
-      <div class="pv-parte__m">${iconoEstado(e.vig.demo ? 'sin_datos' : 'abierto')}<span>Última actualización</span><strong>${e.vig.demo ? 'Demo' : esc(e.vig.hora)}</strong></div>
+      <div class="pv-parte__m">${iconoEstado(e.vig.demo ? 'sin_datos' : 'abierto')}<span>${e.vig.horaPropia === false ? 'Consultado' : 'Última actualización'}</span><strong>${e.vig.demo ? 'Demo' : esc(e.vig.hora)}</strong></div>
     </div>
     <p class="pv-leyenda__nota">${nota}</p>
   </section>`;
@@ -546,7 +537,7 @@ export function pintaDia(cont, doc, pano, normaliza, op) {
   if (!r) { cont.innerHTML = ''; return; }
 
   const est = op.parte?.resumen;                     // parte.js → resumenEstacion o resumenSimple
-  const parteHoy = est && { fecha: est.vig.fecha, pistas: est.pistas?.abiertos ?? 0, hora: est.vig.hora, demo: !!est.vig.demo };
+  const parteHoy = est && { fecha: est.vig.fecha, pistas: est.pistas?.abiertos ?? 0, hora: est.vig.hora, horaPropia: est.vig.horaPropia, demo: !!est.vig.demo };
   const suelo = sueloDelDia(doc, fecha, op.iAhora, normaliza, parteHoy);
   const sinNieve = suelo.estado === 'sin_nieve' || suelo.estado === 'poca';
   const f = r.buena || r.pasable;
@@ -557,11 +548,11 @@ export function pintaDia(cont, doc, pano, normaliza, op) {
   // La nieve acumulada sale una sola vez en la portada: aquí. Sin nieve es
   // lo primero que hay que saber; con nieve, va al lado del mejor momento.
   const nieveDonde = suelo.parte
-    ? `${suelo.parte.pistas} pistas abiertas según ${suelo.parte.demo ? 'el parte de demostración' : `el parte de las ${suelo.parte.hora}`}: hay nieve en pista${suelo.cm != null ? `, aunque el sensor de nieve natural de ${suelo.s?.estacion?.nombre || 'Bonaigua'} marque ${suelo.cm} cm` : ''}`
+    ? `${suelo.parte.pistas} pistas abiertas según ${suelo.parte.demo ? 'el parte de demostración' : suelo.parte.horaPropia === false ? `el parte de ATUDEM consultado a las ${suelo.parte.hora}` : `el parte de las ${suelo.parte.hora}`}: hay nieve en pista${suelo.cm != null ? `, aunque el sensor de nieve natural de ${suelo.s?.estacion?.nombre || 'Bonaigua'} marque ${suelo.cm} cm` : ''}`
     : suelo.cm != null && suelo.s?.estacion
     ? `Medida en ${suelo.s.estacion.nombre} (${miles(suelo.s.estacion.m)} m)${suelo.nueva >= 1 ? ', más la prevista' : ''}${fecha === dias[0].fecha ? cambio48(suelo.s.cambio_48h_cm, dia.largo === 'hoy') : ''}`
     : suelo.cm != null && suelo.s?.origen === 'parte'
-    ? `Según el parte de la estación del ${emitidoLegible(suelo.s.parte?.emitido)}${suelo.nueva >= 1 ? ', más la prevista' : ''}`
+    ? `Según el parte de la estación ${cuandoParte(suelo.s.parte)}${suelo.nueva >= 1 ? ', más la prevista' : ''}`
     : suelo.s?.origen === 'parte' && suelo.estado === 'hay'
     ? 'Estación abierta según su parte de hoy'
     : sinDatoNieve(suelo.s);
