@@ -64,7 +64,9 @@ meteorológico), `docs/PARTE.md` (el parte de Baqueira, preparado y sin conectar
   `.github/workflows/pruebas.yml`, en cada push a una rama y en cada pull
   request, aparte de `prevision.yml`, sin secretos y sin publicar. Cinco
   trabajos a la vez: Python, Node y `ver_mundo.js` en tres bloques (`portada`,
-  `paginas`, `planifica`). TIEMPO_CI
+  `paginas`, `planifica`). Medido: 1 min 20 s (en serie serían 4 min y medio; lo
+  más largo, `plan_dia.test.mjs`). Comprobado que cada uno se pone rojo con un
+  fallo a propósito, ya revertido.
   `ver_mundo.js` monta ahora su propio sitio (`tests/sitio_prueba.cjs`): lo que
   COTA publicó el 21-dic-2026 (`tests/fixtures/sitio`, con nieve y las
   estaciones abiertas) y el reloj del navegador a esa hora, en Madrid. Da lo
