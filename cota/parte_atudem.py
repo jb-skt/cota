@@ -45,6 +45,8 @@ import re
 from datetime import datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 
+from cota.parte import _TIPO_NIEVE
+
 URL = "https://www.atudem.es/20151009/Partes-nieve.aspx"
 CITA = "Parte de nieve de ATUDEM"
 ZONA = ZoneInfo("Europe/Madrid")
@@ -121,10 +123,12 @@ def actualizado(html: str, consultado_en: str) -> str | None:
 
 
 def _calidad(texto: str | None) -> str | None:
-    """«POLVO-DURA» → «polvo, dura»; «n-a» (no aplica) → None."""
+    """«POLVO-DURA» → «polvo, dura»; «Fresh» → «reciente»; «n-a» (no aplica) →
+    None. Baqueira manda el suyo en inglés (visto el 2026-12-21): se traduce
+    como en su parte (cota/parte.py) y lo desconocido se deja tal cual."""
     if not texto or texto.strip().lower() in {"n-a", "n/a", "-"}:
         return None
-    return ", ".join(p.strip() for p in texto.lower().split("-") if p.strip())
+    return ", ".join(_TIPO_NIEVE.get(p.strip(), p.strip()) for p in texto.lower().split("-") if p.strip())
 
 
 def normaliza(html: str, consultado_en: str, estacion: str) -> dict:

@@ -35,8 +35,13 @@ const texto = f => f.replace(/<[^>]+>/g, ' ')
 const numero = t => (/^-?\d+(?:[.,]\d+)?$/.test(t) ? Number(t.replace(',', '.')) : null);
 const clave = n => n.replace(/\(.*?\)/g, ' ').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '')
   .replace(/[^a-z0-9]+/g, ' ').trim();
+// Baqueira manda el tipo de nieve en inglés: las palabras de cota/parte.py →
+// _TIPO_NIEVE (las compara la prueba). Lo desconocido se deja tal cual.
+export const TIPO_NIEVE = { powder: 'polvo', fresh: 'reciente', hard: 'dura', packed: 'compactada', spring: 'primavera',
+                            wet: 'húmeda', crust: 'costra', windblown: 'venteada', icy: 'helada', ice: 'helada',
+                            artificial: 'producida' };
 const calidad = t => (!t || ['n-a', 'n/a', '-'].includes(t.toLowerCase()) ? null
-  : t.toLowerCase().split('-').map(p => p.trim()).filter(Boolean).join(', '));
+  : t.toLowerCase().split('-').map(p => p.trim()).filter(Boolean).map(p => TIPO_NIEVE[p] ?? p).join(', '));
 
 function filas(html) {
   const salida = {};

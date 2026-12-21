@@ -46,6 +46,8 @@ class Lector(unittest.TestCase):
 
     def test_tipo_de_nieve_legible(self):
         self.assertEqual(A._calidad("POLVO-DURA"), "polvo, dura")
+        self.assertEqual(A._calidad("Fresh"), "reciente")       # Baqueira, en inglés
+        self.assertEqual(A._calidad("rara"), "rara")            # desconocido: tal cual
         self.assertIsNone(A._calidad("n-a"))
         self.assertIsNone(A._calidad(""))
 

@@ -8,7 +8,7 @@ import { cpSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { lee, GET } from '../web/api/parte-atudem.mjs';
+import { lee, GET, TIPO_NIEVE } from '../web/api/parte-atudem.mjs';
 
 const RAIZ = fileURLToPath(new URL('..', import.meta.url));
 const FIXTURE = join(RAIZ, 'tests/fixtures/atudem_partes_20261214.html');
@@ -31,6 +31,14 @@ test('dice lo mismo que cota/parte_atudem.py, de día y a la mañana siguiente',
       + 'print(json.dumps({e:A.normaliza(h,sys.argv[2],e) for e in A.ESTACIONES}))', FIXTURE, cuando], { cwd: RAIZ }));
     assert.deepEqual(lee(HTML, new Date(cuando)), py);
   }
+});
+
+test('el tipo de nieve en inglés sale traducido, con las mismas palabras que en Python', () => {
+  const py = JSON.parse(execFileSync(process.env.PYTHON || 'python3', ['-c',
+    'import json\nfrom cota.parte import _TIPO_NIEVE\nprint(json.dumps(_TIPO_NIEVE))'], { cwd: RAIZ }));
+  assert.deepEqual(TIPO_NIEVE, py);
+  assert.match(HTML, />\s*polvo\s*</i);
+  assert.equal(lee(HTML.replaceAll(/>\s*polvo\s*</gi, '>Fresh<'))['sierra-nevada'].cifras.calidad, 'reciente');
 });
 
 test('si cambia la página no hay parte, nunca uno inventado', async () => {
