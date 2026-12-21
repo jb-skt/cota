@@ -45,7 +45,7 @@ VERSION = "1.3"
 
 # Gradiente de reserva cuando no hay perfil. Es el estándar de atmósfera
 # tipo. Se usa SÓLO si faltan los niveles de presión, y se declara.
-GRADIENTE_RESERVA = 6.5          # °C/km
+GRADIENTE_RESERVA = -6.5          # °C/km
 GRADIENTE_RESERVA_INCERT = 2.5    # °C/km: en montaña la dispersión real es alta
 
 # Límites físicos del gradiente admisible. Fuera de esto, el perfil no es

@@ -47,7 +47,7 @@ export class MapaMovil {
   }
 
   /** ¿El dedo es para la página (y el mapa pide dos)? */
-  get compartido() { return false; }
+  get compartido() { return this.estrecha.matches && !this.ampliado; }
 
   /** El mapa de MapLibre, cuando esté. */
   ponMapa(ml) {
