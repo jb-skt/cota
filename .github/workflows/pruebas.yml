@@ -55,7 +55,9 @@ jobs:
 
   web:
     name: Web (${{ matrix.bloque }})
-    runs-on: ubuntu-latest
+    # No ubuntu-latest: ya es la 26.04 y Playwright 1.56 no tiene navegador
+    # para ella (visto el 2026-12-21). Al subir Playwright, probar a quitarlo.
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     strategy:
       fail-fast: false                # que falle un bloque no calla a los demás
