@@ -18,6 +18,7 @@ quién y qué se activa el día que contesten. Las cartas son borradores:
 | Grandvalira | `grandvalira_parte`, PENDIENTE | `cota/partes_estacion.py → lee_grandvalira`, probado, con candado | enlazadas, sin imagen | la autorización (parte e imágenes) |
 | Astún-Candanchú | `astuncandanchu_parte`, PENDIENTE | Candanchú: `lee_candanchu`, probado, con candado. Astún: sin lector | enlazadas, sin imagen | las dos autorizaciones y, de Astún, por dónde leer su parte |
 | Sierra Nevada | `sierranevada_parte`, PENDIENTE | sin lector | enlazadas, sin imagen | la autorización y por dónde leer el parte |
+| Boletín de aludes (Tena, Benasque, Aragón) | `aludes_aragon`, **APROBADA sin autorización** (Javier, 2026-12-22) | `cota/boletin_aludes.py`, en marcha | — | la autorización de Aragón (carta abajo) |
 | Todas las españolas (resumen) | `atudem_parte`, **APROBADA sin autorización** (Javier, 2026-12-14) | `cota/parte_atudem.py`, en marcha para Baqueira, Astún-Candanchú y Sierra Nevada | — | la autorización de ATUDEM (carta abajo) |
 
 Por qué Astún y Sierra Nevada no tienen lector:
@@ -48,9 +49,9 @@ pega su respuesta en `evidencia` y se anotan sus condiciones.
 ## Boletín de aludes del Pirineo aragonés
 
 El boletín lo hacen juntos AEMET y el Gobierno de Aragón (`cota/registro.py →
-aludes_aragon`, PENDIENTE; D-30). El lector está escrito y probado
-(`cota/boletin_aludes.py`, `pipeline/boletin_aludes.py`) y no pide nada
-mientras siga así. Lo que dice cada aviso, leído el 2026-12-21:
+aludes_aragon`, **APROBADA sin autorización**, D-30). Lector en
+`cota/boletin_aludes.py` y `pipeline/boletin_aludes.py`. Lo que dice cada
+aviso, leído el 2026-12-21:
 
 - **AEMET**, en la página donde cuelga el boletín en PDF: autoriza el uso y la
   reproducción de la información citando a AEMET como autora.
@@ -62,12 +63,13 @@ mientras siga así. Lo que dice cada aviso, leído el 2026-12-21:
 
 El PDF de AEMET no sirve para leer el grado de cada zona (están pintadas en
 una imagen), y el fichero que sí sirve está en el servidor de Aragón. De ahí
-la duda. Javier decide si se activa ya, como ATUDEM, o se espera respuesta.
+la duda. **Javier decidió el 2026-12-22 activarlo ya** («Activar ya»), como
+ATUDEM, y pedir el permiso a la vez (carta abajo, sin enviar todavía).
 
-**Para activarlo**: en `cota/registro.py → aludes_aragon`, `estado=APROBADA` y
-en `evidencia` la respuesta o la decisión con su fecha. La siguiente
-actualización lo lee y la web enseña el grado sin tocar nada más. Para
-quitarlo, `PENDIENTE` otra vez. No hace falta ninguna clave.
+Si Aragón contesta que no, o pide otra cosa: `cota/registro.py →
+aludes_aragon` a PENDIENTE. Deja de pedirse, aludes_aragon.json dice
+«pendiente» y la web vuelve a enlazarlo y a decir que no lo lee. Si contesta
+que sí, se pega su respuesta en `evidencia` y se anotan sus condiciones.
 
 ## El día que contesten que sí
 

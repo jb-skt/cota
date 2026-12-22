@@ -271,9 +271,10 @@ meteorológico), `docs/PARTE.md` (el parte de Baqueira, preparado y sin conectar
   `aludes-aemet`; `docs/TRAVESIA.md`): para Travesía y Planifica de Tena,
   Benasque y Aragón. Lo hacen AEMET y el Gobierno de Aragón; se lee en
   CAAMLv6 (`cota/boletin_aludes.py`, `pipeline/boletin_aludes.py` →
-  `web/datos/aludes_aragon.json`, `web/mundo/aludes.js`). **Con candado**
-  (`cota/registro.py → aludes_aragon`, D-30): mientras siga PENDIENTE no se
-  pide y la web sólo enlaza. Cada cima, itinerario y tramo lleva **todas** las
+  `web/datos/aludes_aragon.json`, `web/mundo/aludes.js`). **Activado el
+  2026-12-22 sin la autorización de Aragón** (Javier: «Activar ya»; D-30,
+  permiso pedido a la vez): si dicen que no, `cota/registro.py →
+  aludes_aragon` a PENDIENTE y la web vuelve a enlazarlo. Cada cima, itinerario y tramo lleva **todas** las
   zonas del boletín que toca (`construccion/travesia_aludes.py`). Es
   información de seguridad: el grado sólo sale con el boletín en vigor y
   nunca se rellena por deducción ni con el del día anterior.
