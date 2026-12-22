@@ -57,7 +57,7 @@ function filas(html) {
 
 const FMT = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Madrid', year: 'numeric', month: '2-digit',
                                                 day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
-/** La hora a la que ATUDEM rehace su página, cada media hora: no es la del
+/** La hora a la que ATUDEM rehace su página, varias veces al día: no es la del
  *  parte de cada estación, que no la da (`hora_propia: false`). Va sin fecha: la del día de la lectura, o la víspera si
  *  esa hora aún no ha llegado. */
 function emitido(html, ahora) {

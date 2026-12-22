@@ -59,7 +59,7 @@ function madrid(fecha) {
 
 /** Qué hora se enseña de un parte sencillo. La del parte si la fuente la da
  *  (Aramón, «Emitido a las…»). ATUDEM no: la suya es la de rehacer su página
- *  cada media hora (`hora_propia: false`, cota/parte_atudem.py), así que se
+ *  varias veces al día (`hora_propia: false`, cota/parte_atudem.py), así que se
  *  enseña la de la consulta y se dice que es eso. */
 export function horaDelParte(ep) {
   if (ep.hora_propia !== false) return { propia: true, fecha: ep.emitido.slice(0, 10), hora: ep.emitido.slice(11, 16) };

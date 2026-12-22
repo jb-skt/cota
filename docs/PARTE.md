@@ -39,13 +39,15 @@ El plan del día sigue con el fichero: sólo usa si está abierta o cerrada.
 
 **La hora de ATUDEM no es la del parte** (comprobado el 2026-12-21).
 «Última actualización» es un rótulo único para toda la página, que ATUDEM
-rehace cada media hora:
+rehace varias veces al día, casi siempre en punto o a y media:
 
 | Leída (Madrid) | Su rótulo | Qué cambió en la tabla |
 |---|---|---|
 | 19:18 | 19:00 | |
 | 19:44 | 19:30 | en Baqueira, nada |
 | 20:03 | 20:00 | nada, en ninguna de las 31 estaciones |
+| 22-dic, 10:39 | 10:30 | |
+| 22-dic, 12:00 | 11:59 | |
 
 Con las estaciones ya cerradas la hora avanza y los datos no.
 

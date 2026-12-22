@@ -19,7 +19,7 @@ se pide nada más.
 Lo que se ha visto el 2026-12-14 (fixture tests/fixtures/atudem_partes_20261214.html):
 
   - Una sola hora para toda la página: «Última actualización 19:30», sin
-    fecha. Es la hora a la que ATUDEM rehace la página, cada media hora, no la
+    fecha. Es la hora a la que ATUDEM rehace la página (varias veces al día), no la
     del parte: no dice a qué hora mandó el suyo cada estación (el
     2026-12-21 pasó de 19:30 a 20:00 sin cambiar un dato de las 31). Por
     eso el parte lleva `hora_propia: False` y la web enseña la hora a la que

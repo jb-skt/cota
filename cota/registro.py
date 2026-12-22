@@ -460,7 +460,7 @@ FUENTES: dict[str, Fuente] = {
         formato=("HTML: «Última actualización HH:MM» (sin fecha) y una fila por estación con "
                  "estado (title Abierta/Cerrada), remontes, pistas y km abiertos y totales, "
                  "espesor mín./máx., tipo de nieve y observaciones"),
-        actualizacion=("La página se rehace cada media hora; su hora es ésa, una para todas las "
+        actualizacion=("La página se rehace varias veces al día; su hora es ésa, una para todas las "
                        "estaciones, y no la de cada parte (docs/PARTE.md, 2026-12-21)"),
         verificado_en="2026-12-14",
         evidencia=("https://www.atudem.es/aviso_legal.aspx y robots.txt leídos el 2026-12-14; "
