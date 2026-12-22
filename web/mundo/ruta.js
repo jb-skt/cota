@@ -1506,7 +1506,19 @@ export function pintaRuta(cont, doc, pano, sol, normaliza, op) {
   if (!doc || !sol?.tramos) { cont.innerHTML = ''; cont.hidden = true; return; }
   cont.hidden = false;
   const dias = diasDisponibles(doc, op.iAhora);
-  if (!dias.length) { cont.innerHTML = ''; return; }
+  // La previsión guardada acaba antes de hoy (indiceDeHora da su última hora,
+  // ya fuera del horario de esquí): no hay día que planear. Se dice, con el
+  // último día que cubría, en vez de dejar la sección vacía.
+  if (!dias.length) {
+    cont.classList.remove('rt-calculando');
+    cont.dataset.pintada = '';
+    cont.innerHTML = `<header class="mu-cap rt-res">
+        <p class="mu-cap__kick">Sin plan por ahora</p>
+        <h2 class="mu-cap__tit">No hay previsión vigente</h2>
+      </header>
+      <div class="rt-espera"><p class="pv-nota">La última previsión de COTA llegaba hasta el ${esc(fechaLarga(partes(doc.horas.at(-1)).fecha))}. El plan del día saldrá cuando llegue una nueva.</p></div>`;
+    return;
+  }
   // Pasadas las 16 h ya no da tiempo a un plan hoy: por defecto, mañana.
   const tarde = partes(doc.horas[op.iAhora]).hora >= 16 && dias[0].fecha === partes(doc.horas[op.iAhora]).fecha && dias[1];
   const fecha = dias.some(d => d.fecha === op.fecha) ? op.fecha : (tarde ? dias[1] : dias[0]).fecha;
