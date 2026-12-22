@@ -186,11 +186,20 @@ teselas); las entradas, a `datos_internos/tena/`.
 ## Boletín de aludes del Pirineo aragonés (2026-12-21)
 
 Para los tres valles con `boletin: 'aemet'`: Tena, Benasque y Aragón. COTA
-pasa de enlazarlo a leerlo en cada actualización. **El lector está escrito y
-probado, con candado**: los avisos legales se contradicen y falta que Javier
-decida (D-30, docs/AUTORIZACIONES.md). Con el candado puesto no se pide nada
-y la web dice «COTA no lee todavía el de AEMET y el Gobierno de Aragón», con
-los enlaces.
+pasa de enlazarlo a leerlo en cada actualización. **Activado el 2026-12-22**
+por decisión de Javier, sin esperar al permiso de Aragón: los avisos legales
+se contradicen (D-30, docs/AUTORIZACIONES.md). Si hubiera que quitarlo, la
+fuente vuelve a PENDIENTE en `cota/registro.py`, no se pide nada y la web
+dice «COTA no lee todavía el de AEMET y el Gobierno de Aragón», con los
+enlaces.
+
+Primera lectura real, el 2026-12-22 a las 11:00 UTC: 20 zonas, emitido el 21
+a las 19:08 UTC (reedición del de las 17:00 de Madrid), válido hasta el 22 a
+las 16:00 UTC. Grados iguales a los del PDF de AEMET: 4 en Canal
+Roya-Portalet, Canfranc-Formigal y Aspe-Somport; 3 en Perdiguero y Norte de
+Maladeta y en Vallibierna-Llauset; 2 en Cerler-Castanesa. El PDF de AEMET de
+esa mañana seguía siendo el de las 17:10: las reediciones llegan antes al
+fichero que lee COTA.
 
 **Qué producto es.** AEMET y el Gobierno de Aragón hacen un solo boletín
 para el Pirineo aragonés, en temporada (de principios de diciembre a

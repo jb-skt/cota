@@ -242,7 +242,7 @@ sigue, por orden, y lo que espera una decisión.
    motor. Travesía y Planifica, con el Valle de Tena: `docs/TRAVESIA.md` →
    «Valle de Tena». **Boletín de aludes del Pirineo aragonés** (2026-12-21,
    rama `aludes-aemet`): lector, zonas y web hechos para Tena, Benasque y
-   Aragón, con candado hasta D-30. No usa la clave de AEMET: el mismo boletín
+   Aragón, activado el 2026-12-22 (D-30). No usa la clave de AEMET: el mismo boletín
    está en abierto en formato europeo (`docs/TRAVESIA.md` → «Boletín de aludes
    del Pirineo aragonés»). Posible mejora: leerlo en directo desde el
    navegador para no decir «caducado» entre las 17:00 y la actualización de
@@ -393,7 +393,7 @@ sigue, por orden, y lo que espera una decisión.
 | D-27 | ¿Se pide permiso a Cetursa (Sierra Nevada) para el parte, las cámaras y sus termómetros (Veleta, Borreguiles, Pradollano)? | Su aviso legal (leído el 2026-12-07) exige autorización escrita. Mientras tanto la web sólo enlaza. Con permiso: lector del parte, `imagenes: true` en `webcams.js` y Feratel en la página de privacidad |
 | ~~D-28~~ | ~~Clave de AEMET OpenData~~ | **Resuelto el 2026-12-08**: en los secretos de GitHub (`AEMET_API_KEY`). Para usarla en el Mac falta en `.env`. Permite mirar también qué hay en Formigal |
 | D-29 | ¿Se pide permiso a Grandvalira y a Astún/Candanchú para el parte y las cámaras? | Sus avisos legales (leídos el 2026-12-14) no permiten reproducir sin autorización. La web sólo enlaza. Con permiso: lector del parte e `imagenes: true` en `webcams.js` |
-| D-30 | ¿Se activa ya la lectura del boletín de aludes del Pirineo aragonés o se espera al permiso? | AEMET autoriza reproducir su boletín citándola; el aviso legal de aludes.aragon.es, de donde sale el mismo boletín en formato legible, lo prohíbe sin permiso escrito, y su página de datos abiertos dice que los datos están disponibles gratuitamente (los tres textos, leídos el 2026-12-21). Todo hecho y con candado: se activa en `cota/registro.py → aludes_aragon`. Carta sin enviar en `docs/AUTORIZACIONES.md` |
+| ~~D-30~~ | ~~¿Se activa ya la lectura del boletín de aludes del Pirineo aragonés o se espera al permiso?~~ | **Decidido el 2026-12-22: activado ya** (Javier: «Activar ya»), con el permiso pedido a la vez. AEMET autoriza reproducir su boletín citándola; el aviso legal de aludes.aragon.es, de donde sale el mismo boletín en formato legible, lo prohíbe sin permiso escrito, y su página de datos abiertos dice que los datos están disponibles gratuitamente (los tres textos, leídos el 2026-12-21). Si Aragón dice que no, `cota/registro.py → aludes_aragon` vuelve a PENDIENTE. Carta en `docs/AUTORIZACIONES.md` |
 | D-19 | ¿Se pide al SAIH Ebro permiso para leer sus telenivómetros? | Única observación abierta dentro de Formigal-Panticosa (Sarrios N014). El aviso legal de la CHE autoriza reproducir citando el origen, pero es genérico; su JSON no está documentado y la web sirve una cadena de certificados incompleta. Ver `cota/registro.py → saih_ebro` |
 
 ## Riesgos
