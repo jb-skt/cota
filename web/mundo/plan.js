@@ -12,9 +12,9 @@
 import { cargar, indiceDeHora, estacionCon, vaSinParametro, PILOTO } from './datos.js';
 import { urlEstacion } from './estacion.js';
 import { normaliza } from './meteo.js';
-import { pintaRuta, usaEstacion, quierePisadas, ENTRADAS, NIVELES_ESQUI, ORDEN, ABRE, CIERRA } from './ruta.js';
+import { pintaRuta, usaEstacion, quierePisadas, ENTRADAS, NIVELES_ESQUI, ORDEN, ABRE, CIERRA, estadoPorParte } from './ruta.js';
 import * as ui from './ui.js';
-import { vigencia, paraRuta } from './parte.js';
+import { vigencia, paraRuta, masReciente, vigilaParte } from './parte.js';
 
 const $ = id => document.getElementById(id);
 
@@ -202,6 +202,15 @@ async function inicia() {
   escribeURL();
   ui.teclasDeGrupo(document);
 
+  // Abierta o cerrada, según el parte leído al momento (parte.js). Sólo se
+  // vuelve a pintar si cambia lo que el plan dice por él.
+  const dicho = ep => JSON.stringify([...new Set(doc.horas.map(h => h.slice(0, 10)))].map(f => estadoPorParte(ep, f)));
+  vigilaParte(EST, () => paquete.estadoParte, nuevo => {
+    const antes = dicho(paquete.estadoParte);
+    paquete.estadoParte = nuevo;
+    if (dicho(nuevo) !== antes) pinta();
+  });
+
   // Al volver a la pestaña (el teléfono en el bolsillo, la página abierta
   // desde ayer) la hora ha cambiado y puede haber previsión nueva: se vuelve
   // a pintar y, pasada media hora, se piden los datos otra vez.
@@ -213,6 +222,8 @@ async function inicia() {
       recargando = true;
       try {
         const nuevo = await cargar(EST.id);
+        // El parte leído al momento es más reciente que el del fichero.
+        nuevo.estadoParte = masReciente(nuevo.estadoParte, paquete.estadoParte);
         if (nuevo.prevision) { paquete = nuevo; doc = nuevo.prevision; cargado = Date.now(); }
       } catch { /* sin conexión: se queda la que había */ }
       recargando = false;

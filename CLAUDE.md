@@ -353,8 +353,11 @@ meteorológico), `docs/PARTE.md` (el parte de Baqueira, preparado y sin conectar
   Baqueira sigue con el sensor de Bonaigua). La página da una sola hora para
   todas las estaciones, sin fecha, y es la de rehacer la página, no la del
   parte: la web dice «consultado a las» (`hora_propia: false`). La portada lo lee además al momento
-  (2026-12-21: `web/api/parte-atudem.mjs`, función de Vercel con copia de
-  10 min; `parte.js → parteAlDia`). Si ATUDEM pide que no: `atudem_parte` a
+  (2026-12-21: `web/api/parte-atudem.mjs`, función de Vercel). **El estado de
+  una estación no pasa de 5 minutos** (Javier, 2026-12-27): copia de 3 min en
+  Vercel y consulta de la web cada minuto, también Formigal y Cerler
+  (`web/api/parte-aramon.mjs`) y también en el plan (`parte.js →
+  vigilaParte`). No con GitHub Actions: `docs/PARTE.md`. Si ATUDEM pide que no: `atudem_parte` a
   PENDIENTE y todo vuelve a como estaba.
 - overpass-api.de tiene vetado este equipo: las descargas van por
   espejos (`travesia_refugios.OVERPASS`, que usa también `osm_estacion`).

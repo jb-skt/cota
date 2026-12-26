@@ -92,18 +92,51 @@ export async function cargaParte(url) {
   return parte;
 }
 
-/** El parte de ATUDEM leído al momento (api/parte-atudem.mjs), si es más
- *  reciente que `actual`; si no, `actual`. El fichero se escribe con la
- *  previsión y por la tarde se quedaba en las cifras del mediodía. Con la
- *  fuente pendiente (cota/registro.py) no se pide nada. */
-export async function parteAlDia(actual, estacion) {
-  if (actual?.estado === 'pendiente_autorizacion') return actual;
+/** Cada cuánto pregunta la web por el parte con la página a la vista. Con lo
+ *  que guarda Vercel (api/parte-atudem.mjs → GUARDA_S), lo que se ve nunca
+ *  tiene más de 5 minutos mientras la fuente conteste. */
+export const CADA_MS = 60000;
+
+/** De dos lecturas del mismo parte, la última que se hizo. Manda la hora de
+ *  la consulta y no la del parte: lo último leído es lo que la estación dice
+ *  ahora. Si el fichero dice que la fuente está pendiente, manda él. */
+export function masReciente(actual, nuevo) {
+  if (actual?.estado === 'pendiente_autorizacion' || nuevo?.estado !== 'ok' || !nuevo.emitido) return actual;
+  return actual?.estado !== 'ok' || nuevo.consultado_en > (actual.consultado_en || '') ? nuevo : actual;
+}
+
+/** El parte sencillo leído al momento, si es más reciente que `actual`; si no,
+ *  `actual`. `est` es la estación de datos.js: las de Aramón (`parteSimple`)
+ *  salen de api/parte-aramon.mjs y las de ATUDEM (`parteAtudem`), de
+ *  api/parte-atudem.mjs. El fichero se escribe con la previsión y por la tarde
+ *  se quedaba en las cifras del mediodía. Con la fuente pendiente
+ *  (cota/registro.py) no se pide nada. */
+export async function parteAlDia(actual, est) {
+  const api = est.parteSimple ? 'parte-aramon' : est.parteAtudem ? 'parte-atudem' : null;
+  if (!api || actual?.estado === 'pendiente_autorizacion') return actual;
   try {
-    const r = await fetch(new URL('../api/parte-atudem', import.meta.url), { cache: 'no-cache' });
-    const nuevo = r.ok ? (await r.json()).estaciones?.[estacion] : null;
-    if (nuevo?.estado !== 'ok' || !nuevo.emitido) return actual;
-    return actual?.estado !== 'ok' || nuevo.emitido > (actual.emitido || '') ? nuevo : actual;
+    const r = await fetch(new URL(`../api/${api}`, import.meta.url), { cache: 'no-cache' });
+    return r.ok ? masReciente(actual, (await r.json()).estaciones?.[est.id]) : actual;
   } catch { return actual; }
+}
+
+/** Mantiene al día el parte sencillo: al abrir, cada CADA_MS con la página a
+ *  la vista y al volver a ella. `lee()` da el que hay y `pon(nuevo)` recibe
+ *  uno más reciente. La demostración no se toca. */
+export function vigilaParte(est, lee, pon) {
+  if (!(est.parteSimple || est.parteAtudem) || new URLSearchParams(location.search).get('demo') === 'parte') return;
+  let ocupado = false;
+  const mira = async () => {
+    if (document.hidden || ocupado) return;
+    ocupado = true;
+    try {
+      const nuevo = await parteAlDia(lee(), est);
+      if (nuevo !== lee() && masReciente(lee(), nuevo) === nuevo) pon(nuevo);
+    } finally { ocupado = false; }
+  };
+  mira();
+  setInterval(mira, CADA_MS);
+  document.addEventListener('visibilitychange', mira);
 }
 
 /** Pone encima de parte.json el estado de cada elemento leído ahora mismo
@@ -301,7 +334,9 @@ export function resumenSimple(ep) {
     calidad: abierta ? c.calidad || null : null,
     aviso: ep.aviso || null,
     vig: { estado: 'ok', apertura: true, demo: false, fecha, hora, horaPropia: propia, fuente: ep.fuente, url: ep.url,
-           texto: propia ? `${fuente}, actualizado a las ${hora}.`
+           // La hora de la consulta también, para que se vea que COTA lo sigue
+           // mirando aunque la estación no lo haya cambiado desde la mañana.
+           texto: propia ? `${fuente}, actualizado a las ${hora}.${ep.consultado_en ? ` COTA lo ha consultado a las ${madrid(new Date(ep.consultado_en)).hora}.` : ''}`
              : `${fuente}, consultado a las ${hora}. ATUDEM no indica a qué hora envió su parte la estación.` },
   };
 }

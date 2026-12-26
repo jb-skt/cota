@@ -431,7 +431,7 @@ FUENTES: dict[str, Fuente] = {
                "mientras no haya sensor abierto (saih_ebro). Lector en "
                "cota/parte_aramon.py, descarga en pipeline/parte_aramon.py, uso en "
                "pipeline/export_prevision.py → nieve_aramon. Una petición por "
-               "actualización (tres al día). Con la estación abierta la "
+               "actualización y, con visitas, una cada 3 min (web/api/parte-aramon.mjs). Con la estación abierta la "
                "página aún no se ha visto: el lector sólo lee la cabecera y la "
                "franja «Live», y la descarga guarda el HTML crudo para completarlo."),
     ),
@@ -469,7 +469,7 @@ FUENTES: dict[str, Fuente] = {
         notas=("Para las estaciones sin otro parte leído: Baqueira (mientras baqueira_parte "
                "siga pendiente), Astún-Candanchú y Sierra Nevada. Lector en "
                "cota/parte_atudem.py, descarga en pipeline/parte_atudem.py (una petición por "
-               "actualización), parte_atudem.json en la carpeta de cada estación. Lo usan "
+               "actualización y, con visitas, una cada 3 min: web/api/parte-atudem.mjs), parte_atudem.json en la carpeta de cada estación. Lo usan "
                "«La estación hoy», el plan del día y, en Astún-Candanchú y Sierra Nevada, la "
                "nieve acumulada."),
     ),

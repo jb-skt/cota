@@ -37,7 +37,7 @@ import * as ui from './ui.js';
 import { pintaDia, pintaPrevision, partes, marcaHoraPegas, valoraSector, factor } from './prevision.js';
 import { pintaSemana } from './semana.js';
 import { Vida, cedeAlTiempo } from './vida.js';
-import { vigencia, porSector, remontesAbiertos, resumenEstacion, resumenSimple, cargaParte, parteAlDia, PARTE_DIRECTO } from './parte.js';
+import { vigencia, porSector, remontesAbiertos, resumenEstacion, resumenSimple, cargaParte, vigilaParte, PARTE_DIRECTO } from './parte.js';
 
 const $ = id => document.getElementById(id);
 
@@ -358,7 +358,7 @@ function contextoBloques() {
 // sólo cambia la hora marcada en «Dónde y cuándo hay pegas». Rehacerlo en cada cambio de
 // «Momento» costaba maquetarlo entero.
 const firmaHoy = ({ iAhora }) => JSON.stringify([app.dia, iAhora, app.parte?.actualizado_fuente ?? null, vigencia(app.parte).apertura,
-  app.estadoParte?.emitido ?? null]);
+  app.estadoParte?.consultado_en ?? null]);
 
 function pintaHoy({ doc, iAhora, iSel }) {
   if (igualQueLoPintado('hoy', doc, firmaHoy({ iAhora }))) {
@@ -845,21 +845,10 @@ async function inicia() {
       if (nuevo && JSON.stringify(nuevo) !== JSON.stringify(app.parte)) { app.parte = nuevo; repinta(); }
     }, (PARTE_DIRECTO ? 5 : 10) * 60000);
   }
-  // El resumen de ATUDEM (Baqueira, Astún-Candanchú, Sierra Nevada), leído al
-  // momento: al abrir, cada 10 min y al volver a la pestaña. El del fichero
-  // sale primero, así que la portada no espera por él.
-  if (estacionActual().parteAtudem && new URLSearchParams(location.search).get('demo') !== 'parte') {
-    let leidoEn = 0;
-    const alDia = async () => {
-      if (document.hidden || Date.now() - leidoEn < 5 * 60000) return;
-      leidoEn = Date.now();
-      const nuevo = await parteAlDia(app.estadoParte, estacionActual().id);
-      if (nuevo !== app.estadoParte) { app.estadoParte = nuevo; repinta(); }
-    };
-    alDia();
-    setInterval(alDia, 10 * 60000);
-    document.addEventListener('visibilitychange', alDia);
-  }
+  // El parte sencillo (Aramón o ATUDEM), leído al momento: nunca con más de 5
+  // minutos (parte.js → vigilaParte). El del fichero sale primero, así que la
+  // portada no espera por él. Sólo lo usa «La estación hoy».
+  vigilaParte(estacionActual(), () => app.estadoParte, nuevo => { app.estadoParte = nuevo; repinta('hoy'); });
   document.addEventListener('visibilitychange', () => {
     if (!document.hidden && (!app.prevision || Date.now() - pedidaEn > 30 * 60000)) refresca();
   });

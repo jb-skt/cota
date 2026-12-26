@@ -51,6 +51,9 @@ test('Aramón: {abiertos, total} tal cual, y sin cifra no se inventa', () => {
   // Aramón sí da la hora a la que emite el parte: esa se queda.
   assert.equal(r.vig.hora, '08:10');
   assert.match(r.vig.texto, /\(Aramón\), actualizado a las 08:10\.$/);
+  // Y, si se sabe, a qué hora lo ha mirado COTA (parte.js → vigilaParte).
+  assert.match(resumenSimple({ estado: 'ok', emitido: '2026-12-14T08:10', consultado_en: '2026-12-14T15:03:00Z' }).vig.texto,
+    /actualizado a las 08:10\. COTA lo ha consultado a las 16:03\.$/);
   assert.equal(cuandoParte({ emitido: '2026-12-14T08:10' }), 'del 14 de diciembre a las 08:10');
 });
 

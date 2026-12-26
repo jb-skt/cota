@@ -30,12 +30,11 @@ día, con la estación abierta:
 
 ATUDEM y la estación decían lo mismo en lo abierto; el atrasado era COTA, que
 sólo leía ATUDEM con cada previsión. Desde entonces la portada lo pide también
-al momento a `web/api/parte-atudem.mjs` (función de Vercel, una lectura cada
-10 min como mucho para todos) y se queda con el más reciente
-(`parte.js → parteAlDia`). Si falla, queda el del fichero. Los totales sí
+al momento a `web/api/parte-atudem.mjs` (función de Vercel) y se queda con el
+más reciente (`parte.js → parteAlDia`). Si falla, queda el del fichero. Los totales sí
 difieren (122 y 133 pistas, 171 y 175 km): son los que declara cada una. El
 espesor de Baqueira en ATUDEM es «0/0» con la estación abierta, y no se enseña.
-El plan del día sigue con el fichero: sólo usa si está abierta o cerrada.
+El plan del día también, desde el 2026-12-27.
 
 **La hora de ATUDEM no es la del parte** (comprobado el 2026-12-21).
 «Última actualización» es un rótulo único para toda la página, que ATUDEM
@@ -64,6 +63,28 @@ La función sólo existe en Vercel; con el servidor local da 404 y se ve el
 fichero. Prueba: `node --test tests/parte_vivo.test.mjs`.
 
 El filtro de robots de baqueira.es no se salta: sus JSON piden autorización.
+
+### Nunca más de 5 minutos (2026-12-27)
+
+Javier: «no pueden pasar más de 5 minutos». Cómo se cumple:
+
+- Vercel guarda cada lectura **3 min** (`parte-atudem.mjs → GUARDA_S`) y la web
+  pregunta **cada minuto** con la página a la vista y al volver a ella
+  (`parte.js → vigilaParte`): 4 min y lo que tarde la fuente. Si la fuente
+  falla, se reintenta al minuto y queda la última lectura, con su hora.
+- Formigal y Cerler tienen su función, `web/api/parte-aramon.mjs`, con el mismo
+  lector que `cota/parte_aramon.py` (los compara
+  `tests/parte_aramon_vivo.test.mjs`).
+- Son 5 minutos desde que COTA lee la fuente. Lo que tarde la estación en
+  avisar a ATUDEM, o Aramón en rehacer su parte, no depende de COTA.
+- Al abrir se ve un momento el parte del fichero, hasta que contesta la función.
+- Sin visitas no se lee nada: la primera visita provoca la lectura.
+- Grandvalira no entra: su fuente sigue PENDIENTE. La nieve acumulada de la
+  previsión tampoco: sale de `prevision.json`, con cada previsión.
+
+**Por qué no GitHub Actions**, aunque el repositorio sea público y los minutos
+gratis: su cron arranca de 2 a 5 h tarde (`docs/PUNTUALIDAD.md`), y cada
+lectura tendría que publicar la web entera, 288 veces al día.
 
 ### Cómo presenta el parte la estación, abierta (2026-12-21)
 

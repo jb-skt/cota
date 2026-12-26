@@ -7,15 +7,23 @@
  * misma página y la portada se queda con el parte más reciente de los dos
  * (mundo/parte.js → parteAlDia).
  *
- * Una petición a ATUDEM cada 10 min como mucho, la pida quien la pida: la
- * respuesta lleva todas las estaciones y la guarda la red de Vercel. Por eso
- * no admite parámetros, que se saltarían esa copia.
+ * La respuesta lleva todas las estaciones y la guarda la red de Vercel
+ * (GUARDA_S), la pida quien la pida. Por eso no admite parámetros, que se
+ * saltarían esa copia.
  *
  * El lector es el de cota/parte_atudem.py, regla por regla; los compara
  * tests/parte_vivo.test.mjs con la misma página guardada. El candado es el de
  * cota/registro.py → atudem_parte: con la fuente PENDIENTE, parte_atudem.json
  * lo dice y la portada no llama aquí.
  */
+/** Cuánto guarda Vercel cada lectura. Javier, 2026-12-27: el estado de cada
+ *  estación, nunca con más de 5 minutos. 3 de copia y 1 entre dos consultas de
+ *  la web (mundo/parte.js → CADA_MS) son 4, y queda 1 de margen para lo que
+ *  tarde la fuente. Sin `stale-while-revalidate`: serviría una copia caducada
+ *  al primero que llega después de un rato sin visitas. */
+export const GUARDA_S = 180;
+export const GUARDA_FALLO_S = 60;
+
 const URL_ATUDEM = 'https://www.atudem.es/20151009/Partes-nieve.aspx';
 const CITA = 'Parte de nieve de ATUDEM';
 const ESTACIONES = {
@@ -27,7 +35,7 @@ const ESTACIONES = {
 const ENTIDADES = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ', aacute: 'á', eacute: 'é', iacute: 'í',
                     oacute: 'ó', uacute: 'ú', ntilde: 'ñ', uuml: 'ü', Aacute: 'Á', Eacute: 'É', Iacute: 'Í', Oacute: 'Ó',
                     Uacute: 'Ú', Ntilde: 'Ñ', Uuml: 'Ü' };
-const texto = f => f.replace(/<[^>]+>/g, ' ')
+export const texto = f => f.replace(/<[^>]+>/g, ' ')
   .replace(/&#x([0-9a-f]+);/gi, (_, n) => String.fromCodePoint(parseInt(n, 16)))
   .replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(+n))
   .replace(/&([a-z]+);/gi, (t, n) => ENTIDADES[n] ?? t)
@@ -94,20 +102,21 @@ export function lee(html, ahora = new Date()) {
   return salida;
 }
 
-const responde = (cuerpo, status, cache) => new Response(JSON.stringify(cuerpo), {
-  status, headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': cache },
+export const responde = (cuerpo, status, guarda) => new Response(JSON.stringify(cuerpo), {
+  status, headers: { 'Content-Type': 'application/json; charset=utf-8',
+                     'Cache-Control': `public, max-age=0, must-revalidate, s-maxage=${guarda}` },
 });
 
 export async function GET(req) {
-  if (new URL(req.url, 'https://cotameteo.es').search) return responde({ error: 'Sin parámetros.' }, 400, 'public, s-maxage=86400');
+  if (new URL(req.url, 'https://cotameteo.es').search) return responde({ error: 'Sin parámetros.' }, 400, 86400);
   try {
     const r = await fetch(URL_ATUDEM, { headers: { 'User-Agent': 'COTA/1.0' }, signal: AbortSignal.timeout(8000) });
     if (!r.ok) throw new Error(`ATUDEM responde ${r.status}`);
     const estaciones = lee(await r.text());
     if (!Object.keys(estaciones).length) throw new Error('La página de ATUDEM ha cambiado su forma.');
-    return responde({ estaciones }, 200, 'public, max-age=60, s-maxage=600, stale-while-revalidate=60');
+    return responde({ estaciones }, 200, GUARDA_S);
   } catch (e) {
     // El fallo también se guarda un rato: si ATUDEM está caída, no se insiste.
-    return responde({ error: e.message }, 502, 'public, s-maxage=120');
+    return responde({ error: e.message }, 502, GUARDA_FALLO_S);
   }
 }
