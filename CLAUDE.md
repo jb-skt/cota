@@ -171,6 +171,19 @@ meteorológico), `docs/PARTE.md` (el parte de Baqueira, preparado y sin conectar
   ahora 347 px y caben sin recorrer la tira (`mundo.css`, padding 4 px y
   mínimo 44 px por entrada). En escritorio a 1.024 px ya no se corta el reloj.
 
+- **Las pegas, por sector y cota** (2026-12-27, lo pidió Javier: «la propuesta
+  de valor de COTA es aterrizar todo por sector»; rama `pegas-sector`).
+  «Dónde y cuándo hay pegas» tiene una fila por sector siempre que el tiempo dé
+  alguna, y debajo lo propio de cada uno (`prevision.js → detalleSector`):
+  nieve nueva y rachas arriba, en qué cotas hay niebla y a qué horas, y lluvia
+  en la base. Sustituye a la fila única «Toda la estación» del 15-nov, que
+  queda sólo sin pegas de tiempo. La niebla ya no sale de la visibilidad del
+  GFS (una por celda de 25 km, la misma en los cuatro sectores) sino de la
+  humedad de los tres modelos a la altura de cada cota (`humedadCota`,
+  `meteo.js → HUMEDAD_NUBE`); el GFS sólo dice si es densa. Vale para toda la
+  web. Medido en `medicion/niebla_cota.py` (docs/MOTOR.md): mejora, pero entre
+  sectores a la misma hora distingue poco.
+
 - **Los próximos fines de semana y «14 días» a la vista** (2026-12-13, lo
   pidió Javier: la gente busca los 14 días para planear sus fines de semana;
   maqueta A + C aprobada). Debajo de la tabla «Por tramos», una tarjeta por

@@ -660,7 +660,10 @@ export function pintaDia(cont, doc, pano, normaliza, op) {
 // sin pegas eran 36 guiones que repetían la primera tarjeta, y el guion valía
 // igual para «sin condicionantes» que para «sin datos». Ahora cada pega es
 // una barra con su nombre y su horario; lo que queda en blanco no tiene
-// pegas, y si todos los sectores dicen lo mismo basta la frase.
+// pegas. Con pegas hay siempre una fila por sector (Javier, 2026-12-27) y,
+// debajo, lo que ese sector tiene de propio: la etiqueta de la barra es la
+// peor pega, y dos sectores con la misma etiqueta pueden tener rachas, nieve
+// nueva y lluvia en la base muy distintas.
 
 // El nombre corto de cada motivo para la frase («viento en Beret…»).
 const NOMBRE_PEGA = { 'viento fuerte': 'viento', 'viento muy fuerte': 'viento', niebla: 'niebla', 'niebla densa': 'niebla',
@@ -670,7 +673,7 @@ const yLista = l => (l.length < 2 ? l[0] : `${l.slice(0, -1).join(', ')} y ${l.a
 
 /** Las pegas de cada sector en tramos de horas seguidas con el mismo motivo.
  *  `libres` cuenta las horas de sector sin pega (la prueba lo usa). */
-function pegasDelDia(r, ids, suelo) {
+export function pegasDelDia(r, ids, suelo) {
   const tramos = {};
   let libres = 0;
   for (const id of ids) {
@@ -692,10 +695,66 @@ function pegasDelDia(r, ids, suelo) {
   return { tramos, libres, uniforme: ids.every(id => firma(id) === firma(ids[0])) };
 }
 
+/** «a las 9 h», «de 9 a 12 h» o, con huecos, «a ratos de 9 a 12 h». */
+function tramoHoras(l) {
+  const a = l[0], b = l.at(-1);
+  return a === b ? `a las ${a} h` : `${b - a + 1 === l.length ? '' : 'a ratos '}de ${a} a ${b} h`;
+}
+
+/** Lo propio de un sector en las horas de esquí que quedan: nieve nueva y racha
+ *  máxima en la cota alta, y si en la base llueve mientras arriba nieva. */
+export function detalleSector(r, id) {
+  const hs = r.horas.map(h => ({ hora: h.hora, c: h.estado.sectores[id]?.cotas })).filter(h => h.c);
+  if (!hs.length) return '';
+  const cm = Math.round(hs.reduce((a, h) => a + (h.c.alta.nieve ?? 0), 0));
+  const racha = hs.reduce((m, h) => ((h.c.alta.rachas ?? -1) > (m?.c.alta.rachas ?? -1) ? h : m), null);
+  const arriba = [];
+  if (cm >= 1) arriba.push(`${cm} cm de nieve nueva`);
+  if (racha) arriba.push(`rachas de hasta ${Math.round(racha.c.alta.rachas)} km/h a las ${racha.hora} h`);
+  const frases = arriba.length ? [`Arriba, ${arriba.join(' y ')}.`] : [];
+  // En qué cotas hay niebla y a qué horas: tapado abajo y despejado arriba no
+  // lo dice la barra. Sólo con humedad en la cota, que es propia de cada una.
+  if (hs.some(h => h.c.alta.humedadCota != null)) {
+    const porHoras = new Map();
+    for (const [n, etq] of [['alta', 'la cota alta'], ['media', 'la media'], ['baja', 'la base']]) {
+      const con = hs.filter(h => h.c[n].enNube).map(h => h.hora);
+      if (!con.length) continue;
+      const k = tramoHoras(con);
+      porHoras.set(k, [...(porHoras.get(k) || []), etq]);
+    }
+    if (porHoras.size) frases.push(`Niebla en ${yLista([...porHoras].map(([k, l]) => `${yLista(l)} ${k}`))}.`);
+  }
+  // Sólo si arriba nieva: si llueve en todo el sector ya lo dice la barra.
+  const moja = hs.filter(h => ['lluvia', 'aguanieve'].includes(h.c.baja.tipoPrecip) && h.c.alta.tipoPrecip === 'nieve');
+  if (moja.length) {
+    const tipos = ['lluvia', 'aguanieve'].filter(t => moja.some(h => h.c.baja.tipoPrecip === t));
+    frases.push(`En la base (${miles(moja[0].c.baja.m)} m), ${tipos.join(' o ')} ${tramoHoras(moja.map(h => h.hora))}.`);
+  }
+  return frases.join(' ');
+}
+
+/** ¿La niebla del día es el mismo dato en todos los sectores? La visibilidad
+ *  sólo la publica el GFS (0,25°): una estación entera suele caber en una
+ *  celda. Entonces se dice, para que cuatro filas iguales no parezcan cuatro
+ *  previsiones distintas. */
+export function nieblaSinSector(r, ids) {
+  if (ids.length < 2) return false;
+  const con = r.horas.filter(h => ids.some(id => {
+    const c = h.estado.sectores[id]?.cotas;
+    return c && (c.alta.enNube || c.media.enNube);
+  }));
+  return con.length > 0 && con.every(h => {
+    const v = ids.map(id => h.estado.sectores[id]?.cotas.alta.visibilidad);
+    // Con humedad en la cota, la niebla ya es de cada sector.
+    const propia = ids.some(id => h.estado.sectores[id]?.cotas.alta.humedadCota != null);
+    return !propia && v[0] != null && v.every(x => x === v[0]);
+  });
+}
+
 /** Una frase con lo que hay que saber del día: «Niebla en Baciver hasta las
  *  11 h y viento en Beret de 13 a 16 h». Con más de tres pegas, sólo cuáles
  *  y dónde: el detalle está en las barras. */
-function frasePegas(p, ids, nombre, r) {
+export function frasePegas(p, ids, nombre, r) {
   const prim = r.horas[0].hora, ult = r.horas.at(-1).hora;
   const todo = prim === DIA_ESQUI.desde ? 'todo el día' : 'el resto del día';
   const cuando = (a, b) => a === prim && b === ult ? todo : a === b ? `a las ${a} h`
@@ -726,14 +785,20 @@ function frasePegas(p, ids, nombre, r) {
     // estación y niebla en Beret», nunca una pega en un sector que no la tiene.
     const porPega = new Map();
     for (const f of frases) porPega.set(f.n, [...new Set([...(porPega.get(f.n) || []), ...f.sec])]);
-    txt = yLista([...porPega].map(([n, sec]) => `${n} en ${donde(sec)}${n === 'sin datos' ? ' a ratos' : ''}`));
+    // Las que salen en los mismos sectores van juntas: «nieve y niebla en
+    // toda la estación».
+    const porSitio = new Map();
+    for (const [n, sec] of porPega) {
+      const d = `${donde(sec)}${n === 'sin datos' ? ' a ratos' : ''}`;
+      porSitio.set(d, [...(porSitio.get(d) || []), n]);
+    }
+    txt = yLista([...porSitio].map(([d, ns]) => `${yLista(ns)} en ${d}`));
   }
   return `${txt[0].toUpperCase()}${txt.slice(1)}.`;
 }
 
 /** La sección: frase, selector de hora (el «selector temporal» del libro,
- *  §12) y, si los sectores no dicen lo mismo, una pista por sector con sus
- *  barras. La hora elegida mueve la montaña; la marca marcaHoraPegas. */
+ *  §12) y una pista por sector con sus barras y su detalle. La hora elegida mueve la montaña; la marca marcaHoraPegas. */
 function seccionPegas(p, r, ids, nombre, iSel) {
   const barra = (id, t, rot) => {
     const k = t.fin - t.ini + 1, sd = t.motivo === 'sin datos';
@@ -743,11 +808,13 @@ function seccionPegas(p, r, ids, nombre, iSel) {
       style="grid-column:${t.ini + 1} / ${t.fin + 2}" data-i="${t.i}"${rot[id] === nombre[id] ? ` data-sector="${id}"` : ''} title="${esc(etq)}" aria-label="${esc(etq)}">${
       sd ? '' : marcaFactor(t.v)}${k > 1 || sd ? `<span>${esc(txt)}${k > 2 ? ` <small>${t.desde}–${t.hasta} h</small>` : ''}</span>` : ''}</button>`;
   };
-  // Una fila por sector (Javier, 2026-11-14): así se entiende qué enseña la
-  // sección. Si los cuatro dicen lo mismo a las mismas horas, una sola fila,
-  // «Toda la estación»: cuatro iguales no dicen más que una (2026-11-15).
+  // Una fila por sector siempre que el tiempo dé alguna pega (Javier,
+  // 2026-12-27). Una sola, «Toda la estación», sólo si no hay ninguna o si la
+  // pega es la nieve acumulada, que es un único dato para la estación.
   // Con una sola hora por delante no hay hora que elegir: sin selector.
-  const filas = p.uniforme && ids.length > 1 ? [[ids[0], 'Toda la estación']] : ids.map(id => [id, nombre[id]]);
+  const deTiempo = ids.some(id => p.tramos[id].some(t => t.v && !/nieve acumulada/.test(t.motivo)));
+  const filas = p.uniforme && !deTiempo && ids.length > 1 ? [[ids[0], 'Toda la estación']] : ids.map(id => [id, nombre[id]]);
+  const detalle = id => (deTiempo ? detalleSector(r, id) : '');
   const rot = Object.fromEntries(filas.map(([id, n]) => [id, n]));
   const selector = r.horas.length > 1;
   return `<section class="pv-pegas" aria-labelledby="pegas-tit" data-libres="${p.libres}" style="--n:${r.horas.length}">
@@ -760,8 +827,11 @@ function seccionPegas(p, r, ids, nombre, iSel) {
         ${filas.map(([id, n]) => `<span class="pv-pegas__sec">${esc(n)}</span>
         <div class="pv-pegas__pista"><i class="pv-pegas__sel" aria-hidden="true"></i>${p.tramos[id].length
           ? p.tramos[id].map(t => barra(id, t, rot)).join('')
-          : `<span class="pv-pegas__bien">${iconoEstado('abierto', 13)}Todo bien</span>`}</div>`).join('')}
+          : `<span class="pv-pegas__bien">${iconoEstado('abierto', 13)}Todo bien</span>`}</div>${detalle(id) ? `
+        <p class="pv-pegas__det">${esc(detalle(id))}</p>` : ''}`).join('')}
       </div>
+      ${deTiempo && nieblaSinSector(r, ids) ? `<p class="pv-nota">La niebla sale igual en todos los sectores porque la visibilidad
+        sólo la da un modelo, el GFS, y su malla de unos 25 km no los distingue. Arriba y abajo puede ser distinta.</p>` : ''}
     </section>`;
 }
 

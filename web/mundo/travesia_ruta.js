@@ -33,7 +33,7 @@ const MUESTRA_M = 300;                  // tiempo cada ~300 m de tramo
 
 /* Campos que no cambian con la altitud de forma conocida: se toman de la
  * cota del sector más próxima en altitud. */
-const DE_LA_COTA = ['nubosidad', 'nubosidadBaja', 'nubosidadMedia', 'nubosidadAlta', 'visibilidad', 'nieve', 'miembros'];
+const DE_LA_COTA = ['nubosidad', 'nubosidadBaja', 'nubosidadMedia', 'nubosidadAlta', 'visibilidad', 'humedadCota', 'nieve', 'miembros'];
 
 const PEGAS_ORDEN = ['viento muy fuerte', 'niebla densa', 'lluvia', 'aguanieve', 'viento fuerte', 'niebla',
   'nevando fuerte', 'nevando', 'llovizna', 'indicio de placas', 'de noche', 'sin datos'];

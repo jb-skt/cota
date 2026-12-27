@@ -85,15 +85,18 @@ MIN_MIEMBROS_LARGO = 2        # con un solo modelo no se publica: no es consenso
 HUECO_MAX_H = 3               # más separación que esto no se interpola
 PASADA_VIEJA_H = 36           # una pasada más antigua no entra en el consenso
 
+from cota.descenso import NIVELES_PERFIL  # noqa: E402
+HUMEDAD = tuple(f"humedad_{n}hPa" for n in NIVELES_PERFIL)
+
 VARIABLES = ("temperatura_2m", "punto_rocio_2m", "altitud_modelo_m",
              "precipitacion_intensidad", "viento_velocidad_10m",
              "viento_direccion_10m", "viento_racha_10m", "nubosidad_total",
              "nubosidad_baja", "nubosidad_media", "nubosidad_alta",
-             "visibilidad", "nivel_congelacion") + PERFIL
+             "visibilidad", "nivel_congelacion") + PERFIL + HUMEDAD
 
 # Cómo se lleva cada magnitud a una hora que el modelo no publicó.
 LINEAL = ("temperatura", "spread", "viento", "nubosidad", "nubosidadBaja",
-          "nubosidadMedia", "nubosidadAlta", "congelacion")
+          "nubosidadMedia", "nubosidadAlta", "congelacion", "humedadCota")
 LOGARITMICA = ("visibilidad",)
 POR_INTERVALO = ("precipitacion", "rachas")      # vale para todo el intervalo
 
@@ -117,6 +120,17 @@ def lee(cx, modelo: str, run: str, lat: float, lon: float) -> dict[datetime, dic
     for v, var, val in cx.execute(q, (modelo, run, lat, lon, *VARIABLES)):
         fuera[_dt(v)][var] = val
     return fuera
+
+
+def humedad_en_cota(reg: dict, altitud: float) -> float | None:
+    """Humedad del aire (%) a la altura de la cota, interpolada entre los dos
+    niveles de presión que la rodean. Fuera del perfil no se estira."""
+    niveles = sorted((reg[f"altura_{n}hPa"], reg[f"humedad_{n}hPa"]) for n in NIVELES_PERFIL
+                     if reg.get(f"altura_{n}hPa") is not None and reg.get(f"humedad_{n}hPa") is not None)
+    for (z0, h0), (z1, h1) in zip(niveles, niveles[1:]):
+        if z0 <= altitud <= z1:
+            return min(100.0, h0 + (h1 - h0) * (altitud - z0) / (z1 - z0))
+    return None
 
 
 def publicado(reg: dict, altitud: float) -> dict:
@@ -145,6 +159,7 @@ def publicado(reg: dict, altitud: float) -> dict:
         "nubosidadMedia": reg.get("nubosidad_media"),
         "nubosidadAlta": reg.get("nubosidad_alta"),
         "visibilidad": reg.get("visibilidad"),
+        "humedadCota": humedad_en_cota(reg, altitud),
         "congelacion": reg.get("nivel_congelacion"),
     }
 
@@ -228,6 +243,7 @@ def consenso_hora(por_modelo: dict[str, dict]) -> dict:
         "nubosidadMedia": _r(_med(col("nubosidadMedia")), 0),
         "nubosidadAlta": _r(_med(col("nubosidadAlta")), 0),
         "visibilidad": _r(_med_log(col("visibilidad")), -1),
+        "humedadCota": _r(_med(col("humedadCota")), 0),
         "congelacion": _r(_med(col("congelacion")), -1),
         "miembros": len(c["miembros"]),
         "acuerdo": c["acuerdo"]["nivel"],
@@ -283,7 +299,7 @@ def bloque(pasos: dict[datetime, dict], t: datetime) -> dict | None:
 
 SERIES_LARGO = ("temperatura", "tMinModelos", "tMaxModelos", "viento", "rachas",
                 "direccion", "precipitacion", "fase", "nieve", "nubosidad",
-                "nubosidadBaja", "visibilidad", "congelacion", "miembros",
+                "nubosidadBaja", "visibilidad", "humedadCota", "congelacion", "miembros",
                 "acuerdo", "modelos")
 
 
@@ -348,7 +364,7 @@ def dias_punto(series: dict, dia_de: list[str], fechas: list[str]) -> dict:
 
 SERIES = ("temperatura", "rocio", "viento", "rachas", "direccion", "precipitacion",
           "fase", "nieve", "nubosidad", "nubosidadBaja", "nubosidadMedia",
-          "nubosidadAlta", "visibilidad", "congelacion", "miembros", "acuerdo")
+          "nubosidadAlta", "visibilidad", "humedadCota", "congelacion", "miembros", "acuerdo")
 
 
 def destino_de(estacion: str) -> Path:
@@ -553,6 +569,9 @@ def main(estacion: str = PILOTO) -> None:
             "nubosidad": "Mediana de los modelos, %.",
             "nubosidadBaja": "Mediana de GFS e ICON-EU (el IFS abierto no la publica).",
             "visibilidad": "La del GFS, m (ni el IFS abierto ni el ICON-EU la publican).",
+            "humedadCota": ("Humedad del aire a la altura de la cota, %: mediana de los modelos, "
+                            "interpolada entre niveles de presión. Desde 89 % la cota se da por "
+                            "dentro de la nube (datos_cota/niebla_cota.json)."),
             "congelacion": "Isocero del modelo (GFS e ICON-EU), mediana, m.",
             "miembros": "Cuántos modelos entran en el consenso a esa hora.",
         },

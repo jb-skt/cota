@@ -1052,6 +1052,8 @@ html:has(dialog.mu-eleccion[open]) { overflow: hidden; }
 .pv-pegas__bien { grid-row: 1; grid-column: 1 / -1; align-self: center; justify-self: start; display: inline-flex; align-items: center; gap: 5px;
   margin-left: 6px; padding: 2px 8px; border-radius: 5px; background: var(--papel); font-size: 12px; font-weight: 650; color: #11693A; }
 .pv-pegas__bien .ico { color: var(--abierto); flex: none; }
+/* Lo propio de cada sector, bajo su pista */
+.pv-pegas__det { grid-column: 2; margin: -4px 0 8px; padding: 0 3px; font-size: 12.5px; line-height: 1.4; color: var(--piedra); }
 .pv-pega {
   grid-row: 1; align-self: center; z-index: 1; display: flex; align-items: center; gap: 7px; min-width: 0; height: 30px; padding: 0 10px;
   border-radius: 6px; background: var(--hielo); border: 1px solid #C9D8E3; color: var(--piedra);
