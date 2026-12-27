@@ -62,6 +62,11 @@ UNIDADES = {
     "temperatura_900hPa": "degC",
     "temperatura_850hPa": "degC",
     "temperatura_700hPa": "degC",
+    # Humedad relativa de los mismos niveles: dice si la cota está en la nube.
+    "humedad_925hPa": "percent",
+    "humedad_900hPa": "percent",
+    "humedad_850hPa": "percent",
+    "humedad_700hPa": "percent",
     "altura_925hPa": "m",
     "altura_900hPa": "m",
     "altura_850hPa": "m",
@@ -96,6 +101,11 @@ LIMITES = {
     "temperatura_900hPa": (-60.0, 50.0),
     "temperatura_850hPa": (-60.0, 45.0),
     "temperatura_700hPa": (-70.0, 35.0),
+    # El aire sobresaturado respecto al hielo pasa de 100 sin ser un error.
+    "humedad_925hPa": (0.0, 130.0),
+    "humedad_900hPa": (0.0, 130.0),
+    "humedad_850hPa": (0.0, 130.0),
+    "humedad_700hPa": (0.0, 130.0),
     "altura_925hPa": (0.0, 2500.0),
     "altura_900hPa": (0.0, 3000.0),
     "altura_850hPa": (200.0, 4000.0),

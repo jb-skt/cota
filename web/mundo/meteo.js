@@ -141,18 +141,29 @@ export function sensacionTermica(t, vientoKmh) {
   return Math.min(t, 13.12 + 0.6215 * t - 11.37 * v + 0.3965 * t * v);
 }
 
+/** Humedad (%) a la altura de la cota desde la que se da por dentro de la nube:
+ *  el umbral con más acierto en diciembre y enero de 2025-26 (CSI). */
+export const HUMEDAD_NUBE = 89;
+
 export function derivaCota(bruto, altitudM, cotaNieveM) {
   const t = bruto.temperatura;
   const base = baseNube(t, bruto.rocio, altitudM);
-  const vis = categoriaVisibilidad(bruto.visibilidad);
   const viento = vientoEnCristiano(bruto.viento, bruto.rachas);
   const cielo = estadoCielo(bruto.nubosidad);
 
   // ¿está esta cota DENTRO de la nube? Dos indicios independientes: la base
   // estimada queda por debajo, y la visibilidad medida se desploma.
+  // Con la humedad a la altura de la cota (humedadCota) manda ella: es propia
+  // de cada sector y cota, y la visibilidad del GFS es una sola para toda la
+  // estación. Medido con la XEMA en medicion/niebla_cota.py.
   const porBase = base != null && base <= altitudM && (bruto.nubosidadBaja ?? 0) > 30;
   const porVisibilidad = bruto.visibilidad != null && bruto.visibilidad < 1200;
-  const enNube = porBase || porVisibilidad;
+  const hr = bruto.humedadCota;
+  const enNube = hr != null ? hr >= HUMEDAD_NUBE : porBase || porVisibilidad;
+  // El GFS ve niebla en su celda y el aire de esta cota no está saturado: su
+  // cifra no vale aquí, y otra no la hay. «Sin dato», no una inventada.
+  const visibilidad = hr != null && !enNube && porVisibilidad ? null : bruto.visibilidad;
+  const vis = categoriaVisibilidad(visibilidad);
 
   let tipoPrecip = 'ninguna';
   if ((bruto.precipitacion ?? 0) > 0.05) {
@@ -168,7 +179,7 @@ export function derivaCota(bruto, altitudM, cotaNieveM) {
   const intensidad = Math.min(1, (bruto.precipitacion ?? 0) / 2.5);
 
   return {
-    ...bruto, m: altitudM, cielo, visibilidadCat: vis, viento_cat: viento,
+    ...bruto, visibilidad, m: altitudM, cielo, visibilidadCat: vis, viento_cat: viento,
     sensacion: sensacionTermica(t, bruto.viento),
     baseNube: base, enNube, tipoPrecip, intensidadPrecip: intensidad,
   };
@@ -245,7 +256,7 @@ function coherencia(sector) {
  * «sin dato», nunca como cero. */
 const CAMPOS = ['temperatura', 'rocio', 'viento', 'rachas', 'direccion',
   'precipitacion', 'fase', 'nieve', 'nubosidad', 'nubosidadBaja',
-  'nubosidadMedia', 'nubosidadAlta', 'visibilidad', 'congelacion', 'miembros', 'acuerdo'];
+  'nubosidadMedia', 'nubosidadAlta', 'visibilidad', 'humedadCota', 'congelacion', 'miembros', 'acuerdo'];
 
 // Un mismo pintado pide el estado de la misma hora muchas veces (El día, la
 // nieve acumulada, los tramos, la tabla, la tira, el plan): se calcula una

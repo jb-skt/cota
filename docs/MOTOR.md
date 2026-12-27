@@ -108,6 +108,16 @@ perfil vertical (925/900/850/700 hPa) y la orografía de cada modelo.
    escala logarítmica (200 m y 20 km dan 2 km, no 10). Fase de la
    precipitación con la temperatura EN LA COTA: lluvia ≥ +1,5 °C (medido),
    nieve ≤ +0,5 °C (convención). Nieve en cm: 10:1.
+   **Niebla por cota** (2026-12-27): `humedadCota` es la mediana de la humedad
+   de los modelos a la altura de la cota, interpolada entre niveles de presión.
+   Desde 89 % la cota está en la nube. Contra la humedad de seis estaciones de
+   la XEMA (febrero y marzo de 2026, umbral elegido en diciembre y enero;
+   `datos_cota/niebla_cota.json`), los avisos falsos bajan del 84 al 76 %, y en
+   Bonaigua del 76 al 55 %; a cambio detecta menos horas (60 % en vez de 83 %).
+   Con una estación en la nube y otra no a la misma hora, señala la correcta el
+   60 % de las veces (el GFS, 54 %; 50 % es azar). La XEMA no mide visibilidad:
+   la humedad saturada es un sustituto. Si el GFS ve niebla y la cota no está
+   saturada, la visibilidad sale «sin dato».
 4. `prevision.json` lleva `horas` (reloj de Madrid) y `horas_utc`, la pasada
    de cada modelo, `miembros` (cuántos modelos entran a cada hora) y la
    explicación de cada variable. Son los días 1–3, hora a hora: lo que usan

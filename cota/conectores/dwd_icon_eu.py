@@ -234,7 +234,7 @@ class ConectorICONEU(Conector):
             for variable in list(self._superficie) + list(VIENTO) + [PRECIPITACION]:
                 urls.append(self._fichero_superficie(run, paso, variable))
             for nivel in NIVELES:
-                for variable in ("t", "fi"):
+                for variable in ("t", "fi", "relhum"):
                     urls.append(self._fichero_nivel(run, paso, variable, nivel))
 
         def uno(url):
@@ -277,7 +277,8 @@ class ConectorICONEU(Conector):
                     campos[variable] = self._comprueba(c, malla)
             for nivel in NIVELES:
                 for variable, destino in (("t", f"temperatura_{nivel}hPa"),
-                                          ("fi", f"altura_{nivel}hPa")):
+                                          ("fi", f"altura_{nivel}hPa"),
+                                          ("relhum", f"humedad_{nivel}hPa")):
                     c = self._campo(self._fichero_nivel(run, paso, variable, nivel))
                     if c is not None:
                         campos[destino] = self._comprueba(c, malla)
@@ -314,11 +315,13 @@ class ConectorICONEU(Conector):
 
                 for nivel in NIVELES:
                     for clave, nombre in ((f"temperatura_{nivel}hPa", "t"),
-                                          (f"altura_{nivel}hPa", "fi")):
+                                          (f"altura_{nivel}hPa", "fi"),
+                                          (f"humedad_{nivel}hPa", "relhum")):
                         v, celda, unidades = leer(clave)
                         if v is None:
                             continue
                         valor = (kelvin_a_celsius(v) if nombre == "t"
+                                 else v if nombre == "relhum"
                                  else _altura_en_metros(v, unidades))
                         salida.append(self._prevision(
                             ejecucion, valid, lat, lon, clave, valor,

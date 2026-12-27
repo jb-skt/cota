@@ -59,6 +59,10 @@ datos_cota/*.sqlite-shm
 # del invierno 2025-26 y de octubre de 2026 que respalda el cambio de método.
 !datos_cota/aire_libre.json
 
+# Y la medición de la niebla por cota (humedad en la cota contra visibilidad
+# del GFS): respalda el umbral de HUMEDAD_NUBE.
+!datos_cota/niebla_cota.json
+
 # --- salidas de verificación -------------------------------------------------
 # El archivo de verificación vive en la rama `verificacion` (el workflow la
 # monta aquí con git worktree). En main no entra: crece tres veces al día.
