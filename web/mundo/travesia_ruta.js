@@ -245,7 +245,7 @@ const horas = (a, b) => {
 /** Una frase con la pega principal de la ruta, o que no hay. */
 function frase(pegas, paradas) {
   const p = peorPega(pegas);
-  if (!p) return 'Sin pegas en la ruta a esas horas.';
+  if (!p) return 'Sin viento fuerte, niebla, lluvia ni nieve en la ruta a esas horas.';
   const a = paradas[p.tramo].nudo, b = paradas[p.tramo + 1].nudo;
   const tramo = `entre ${a.nombre || 'el inicio del trazado'} y ${b.nombre || 'el final del trazado'}`;
   const motivo = p.motivo[0].toUpperCase() + p.motivo.slice(1);

@@ -91,7 +91,11 @@ llegada»). No se tocan: `datos.js → sinPunto, refPunto` y el `nombre` de
 | isocero | nivel de congelación | en notas técnicas; en el editor de demostración se mantiene «Nivel de congelación» como control |
 | rachas | ráfagas | km/h |
 | visibilidad buena, media, mala | «gran visibilidad» | categorías de `meteo.js` |
-| pega | condicionante, problema | «Dónde y cuándo hay pegas», «Sin pegas». «Condicionante» suena a informe (Javier, 2026-12-27) |
+| viento fuerte, niebla, lluvia o nieve, por su nombre | pega, condicionante | «Pegas» no es profesional y «condicionante» suena a informe (Javier, 2026-12-27). Se nombra lo que pasa |
+| Qué esperar en cada sector | Dónde y cuándo hay pegas | sección de la portada |
+| A tener en cuenta | Pegas, Condicionante | fila de las tablas |
+| sin viento fuerte, niebla, lluvia ni nieve; buen tiempo | sin pegas, sin condicionantes | «buen tiempo» sólo en frases sobre esquiar en la estación; en travesía, «Nada que señalar» |
+| con niebla | dentro de la nube | |
 | mejor momento para subir | menos condicionantes, horas sin condicionantes | la franja de la portada |
 | parte de la estación | reporte, informe | lo que publica Baqueira |
 | boletín de aludes | parte de aludes | ICGC, Lauegi |

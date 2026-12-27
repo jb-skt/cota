@@ -296,7 +296,7 @@ const EXPUESTA_DESDE_M = 2100;
 const ESTADOS = {
   polvo: { etq: 'Polvo', nota: 3, clase: 'buena' },
   acumulada: { etq: 'Polvo acumulado por el viento', nota: 2.8, clase: 'buena' },
-  fria: { etq: 'Fría, sin transformar', nota: 2.5, clase: 'buena' },
+  fria: { etq: 'Fría, sin derretir', nota: 2.5, clase: 'buena' },
   punto: { etq: 'Transformada, en su punto', nota: 2.2, clase: 'buena' },
   irregular: { etq: 'Polvo irregular, con zonas barridas', nota: 1.8, clase: 'regular' },
   blanda: { etq: 'Blanda', nota: 1.6, clase: 'regular' },
@@ -1126,7 +1126,8 @@ function porQue(b, reg, anterior) {
       t = 'La nieve nueva al sol ya se apelmaza; aquí es donde mejor aguanta a esta hora.';
       break;
     case 'fria':
-      t = sol ? `Nieve fría en ${c}, al sol y con buena luz.` : `Nieve fría con buen agarre en ${c}.`;
+      // Con niebla o lluvia no se promete sol ni luz: la frase de después lo desmentía.
+      t = sol && b.tiempo.nivel === 0 ? `Nieve fría en ${c}, al sol y con buena luz.` : `Nieve fría con buen agarre en ${c}.`;
       break;
     case 'punto':
       t = b.n === 0 ? `${cap(c)} es de las primeras en recibir sol: su nieve es la que antes se ablanda.`
@@ -1156,7 +1157,7 @@ function titular(bloques, reg) {
   } else {
     regTxt = reg.id === 'nueva' ? `Ha nevado (unos ${reg.cm} cm arriba): busca las caras que la guardan.`
       : reg.id === 'primavera' ? 'Día de nieve primavera: sigue al sol.'
-      : 'Día frío: la nieve aguanta todo el día; mandan el sol y el viento.';
+      : 'Día frío: la nieve aguanta bien todo el día.';
   }
   // El recorrido, las subidas y las pistas van en la tarjeta de debajo: el
   // titular dice sólo qué día hace (guía editorial: nada dos veces).
@@ -1384,8 +1385,8 @@ function adelanta(w, doc, dias, fecha, op) {
 
 /** Lo que el plan sabe del parte, en una frase. */
 function avisoParte(parte, pt, soloPisadas = false) {
-  if (!parte) return 'Sin parte oficial vigente: supone abiertas todas las pistas y remontes. No es un itinerario operativo confirmado.';
-  if (!pt) return `El parte es del ${parte.fecha.split('-').reverse().join('/')}: para este día supone abiertas todas las pistas y remontes.`;
+  if (!parte) return 'COTA no tiene el parte de hoy de la estación, así que el plan da por abiertas todas las pistas y remontes. Antes de salir, comprueba cuáles lo están.';
+  if (!pt) return `El parte es del ${parte.fecha.split('-').reverse().join('/')}: para este día el plan da por abiertas todas las pistas y remontes.`;
   const de = pt.demo ? 'el parte de demostración (inventado)' : `el parte de Baqueira de las ${pt.hora}`;
   if (pt.estacionCerrada) return `Según ${de}, no funciona ningún remonte.`;
   const n = (k, uno, varios) => (k === 1 ? `1 ${uno}` : `${k} ${varios}`);
@@ -1656,7 +1657,7 @@ export function pintaRuta(cont, doc, pano, sol, normaliza, op) {
           ? `Pistas pisadas según ${pt.demo ? 'el parte de demostración' : `el parte de Baqueira de las ${pt.hora}`}.${op.soloPisadas == null && op.nivel === 'debutante' ? ' Para principiantes va marcado de entrada.' : ''}`
           : op.estadoParte?.estado === 'ok'
             // Aramón: COTA lee su parte, pero no dice pista a pista qué está pisado.
-            ? 'Qué pistas están pisadas no lo dice el parte de la estación: el plan no puede elegirlas.'
+            ? 'El parte de la estación no dice qué pistas están pisadas, así que el plan no puede elegirlas.'
             : `Qué pistas están pisadas lo dice el parte de la estación${op.parte ? ' de ese día' : ', que COTA aún no lee'}: sin él, el plan no puede elegirlas.`)}</small>`)}
       </div>
     </section>
@@ -1678,7 +1679,7 @@ export function pintaRuta(cont, doc, pano, sol, normaliza, op) {
     const it = rr.itinerarios;
     if (id === 'C' && it && !it.aptos) return `Hoy no: ${it.motivo}.`;
     if (id === 'C' && it && !it.usados.length) return 'Itinerarios en condiciones, pero no mejoran el plan por pistas.';
-    return `${id === 'C' && it ? `${it.usados.join(', ')}. ` : ''}${rr.resumen.orden.map(nombre).join(' → ') || '—'}. ${rr.resumen.puntos != null ? `${rr.resumen.puntos} de 100, ` : ''}${dec1(rr.resumen.km)} km, ${rr.resumen.subidas} subidas`;
+    return `${id === 'C' && it ? `${it.usados.join(', ')}. ` : ''}${rr.resumen.orden.map(nombre).join(' → ') || '—'}. ${rr.resumen.puntos != null ? `Nota ${rr.resumen.puntos} de 100, ` : ''}${dec1(rr.resumen.km)} km, ${rr.resumen.subidas} subidas`;
   };
   const alternativas = `<div class="rt-alt${altIds.length > 2 ? ' rt-alt--3' : ''}" role="group" aria-label="Alternativa">${altIds.map(id => {
     const rr = id === x.objetivo ? ruta : otras[id];
@@ -1688,7 +1689,7 @@ export function pintaRuta(cont, doc, pano, sol, normaliza, op) {
   // Con itinerarios en el plan, lo que hay que saber antes de meterse.
   const it = x.objetivo === 'C' ? ruta?.itinerarios : null;
   const avisoIt = !it ? '' : `<p class="rt-aviso"><b>Itinerarios.</b> ${it.aptos
-    ? `En condiciones según COTA ${it.horas.length ? `de ${it.horas[0]} a ${it.horas.at(-1) + 1} h` : ''}: nieve nueva suelta (unos ${ruta.regimen.cm} cm) y sin condicionantes de tiempo.`
+    ? `En condiciones según COTA ${it.horas.length ? `de ${it.horas[0]} a ${it.horas.at(-1) + 1} h` : ''}: nieve nueva suelta (unos ${ruta.regimen.cm} cm) y sin viento fuerte, niebla ni lluvia.`
     : `Hoy no entran en el plan: ${esc(it.motivo)}.`}
     No se pisan ni se garantizan: sólo se bajan si la estación los abre ese día (míralo en el parte) y con el boletín de aludes
     (<a href="https://lauegi.report/" target="_blank" rel="noopener">Lauegi</a> o <a href="https://bpa.icgc.cat/" target="_blank" rel="noopener">ICGC</a>).</p>`;
@@ -1701,7 +1702,7 @@ export function pintaRuta(cont, doc, pano, sol, normaliza, op) {
       const p = partes(doc.horas[i]);
       if (p.fecha !== fecha || p.hora * 60 < r.desde - 59 || p.hora * 60 > r.hasta) continue;
       const v = valoraEstacion(normaliza(doc, i));
-      if (antes && v.nivel !== antes.nivel) cambios.push(`${p.hora} h: ${v.nivel > antes.nivel ? 'empeora' : 'mejora'}${(v.nivel > antes.nivel ? v.motivo : antes.motivo) ? ` (${v.nivel > antes.nivel ? v.motivo : antes.motivo})` : ''}`);
+      if (antes && v.nivel !== antes.nivel) cambios.push(`a las ${p.hora} h, ${v.nivel > antes.nivel ? 'peor' : v.motivo ? 'algo mejor' : 'mejor'}: ${v.motivo || 'buen tiempo para esquiar'}`);
       antes = v;
     }
   }
@@ -1715,7 +1716,7 @@ export function pintaRuta(cont, doc, pano, sol, normaliza, op) {
     // Menos de 3 puntos, 3 km y 20 minutos: es el mismo plan con otro nombre.
     if (Math.abs(dp) < 3 && Math.abs(dk) < 3 && Math.abs(dm) < 20) { frente.push(`Plan ${id}: prácticamente el mismo recorrido`); continue; }
     const trozos = [];
-    if (Math.abs(dp) >= 3) trozos.push(`${Math.abs(dp)} puntos ${dp > 0 ? 'más' : 'menos'} de condiciones`);
+    if (Math.abs(dp) >= 3) trozos.push(`${Math.abs(dp)} puntos ${dp > 0 ? 'más' : 'menos'} de nota`);
     if (Math.abs(dk) >= 3) trozos.push(`${dec1(Math.abs(dk))} km ${dk > 0 ? 'más' : 'menos'}`);
     if (Math.abs(dm) >= 20) trozos.push(`${duracion(Math.abs(dm))} ${dm > 0 ? 'más' : 'menos'} de jornada`);
     frente.push(`Frente al plan ${id}: ${trozos.join(', ')}`);
@@ -1723,7 +1724,7 @@ export function pintaRuta(cont, doc, pano, sol, normaliza, op) {
   const depende = [];
   if (r?.flojo && r.puntos != null && r.flojo.puntos < r.puntos - 10) depende.push(`Lo más flojo: ${nombre(r.flojo.sector)} hacia las ${r.flojo.hora} h (${r.flojo.motivo}, ${r.flojo.puntos} de 100)`);
   if (r?.dudosas?.length) depende.push(`Los modelos discrepan ${r.dudosas.length === 1 ? `a las ${r.dudosas[0]} h` : `de ${r.dudosas[0]} a ${r.dudosas.at(-1) + 1} h`}: esa parte puede cambiar con la próxima previsión`);
-  if (r && !depende.length) depende.push('Los modelos coinciden durante el plan; cambiará si lo hace la próxima previsión (cada 6 h)');
+  if (r && !depende.length) depende.push('Los modelos coinciden en el tiempo de esas horas. El plan sólo cambiará si cambia la próxima previsión (sale cada 6 h)');
   const porques = bloques.filter(e => !e.traslado && e.porque).slice(0, 3)
     .map(e => `<li><b>${esc(nombre(e.sector))}</b>, ${hhmm(e.desde)}–${hhmm(e.hasta)}: ${e.porque}</li>`).join('');
   // La jornada acaba al llegar al coche, no en la última bajada.
@@ -1733,14 +1734,14 @@ export function pintaRuta(cont, doc, pano, sol, normaliza, op) {
       <dl class="rt-tarjeta__datos">
         <div><dt>Horario (aprox.)</dt><dd>${hhmm(r.desde)}–${hhmm(r.hasta + (finPlan?.min || 0))}</dd></div>
         <div><dt>Bajando</dt><dd>${dec1(r.km)} km en ${duracion(r.minEsqui)}</dd></div>
-        ${r.puntos != null ? `<div><dt>Condiciones</dt><dd>${r.puntos} de 100</dd></div>` : ''}
+        ${r.puntos != null ? `<div><dt>Nota de las condiciones</dt><dd>${r.puntos} de 100</dd></div>` : ''}
         <div><dt>Subidas</dt><dd>${r.subidas}${r.minRemonte ? `, ${duracion(r.minRemonte + r.minCola)}` : ''}</dd></div>
         <div><dt>Pistas distintas</dt><dd>${r.distintas}</dd></div>
       </dl>
       <div class="rt-tarjeta__porque">
         ${porques ? `<div><h3 class="rt-sub">Por qué este orden</h3><ul class="rt-porque">${porques}</ul></div>` : ''}
         <div><h3 class="rt-sub">Cambios previstos durante la jornada</h3>
-          <p class="rt-nota-c">${cambios.length ? esc(cambios.join('; ')) : 'Sin cambios de la valoración en la estación durante el plan.'}</p></div>
+          <p class="rt-nota-c">${cambios.length ? esc(`${cambios.join('; ')}.`.replace(/^a/, 'A')) : 'El tiempo no cambia lo bastante para notarlo durante el plan.'}</p></div>
         <div><h3 class="rt-sub">Frente a las otras alternativas</h3>
           <p class="rt-nota-c">${frente.length ? esc(frente.join('. ')) + '.' : 'Calculando las otras alternativas…'}</p></div>
         <div><h3 class="rt-sub">De qué depende</h3>
@@ -1756,8 +1757,8 @@ export function pintaRuta(cont, doc, pano, sol, normaliza, op) {
   const saber = `
       <h3 class="rt-sub">Lo que el plan no sabe</h3>
       <ul class="rt-limites">
-        <li>Recorrido sobre la red de pistas, remontes y enlaces de OpenStreetMap: verificable, pero no oficial.</li>
-        <li>Horas, subidas y bajadas estimadas; colas ${op.afluencia ? 'medidas' : 'estimadas, sin datos de afluencia'}; estado de la nieve estimado, sin validar.</li>
+        <li>Recorrido sobre la red de pistas, remontes y enlaces de OpenStreetMap, que no es un mapa oficial de la estación.</li>
+        <li>Horas, subidas y bajadas estimadas; colas ${op.afluencia ? 'medidas' : 'estimadas, sin datos de afluencia'}; estado de la nieve estimado, sin comprobar en la pista.</li>
         ${ESTACION_PLAN[estacionPlan].aviso ? `<li>${esc(ESTACION_PLAN[estacionPlan].aviso)}</li>` : ''}
         <li>No usa tu ubicación: para rehacerlo desde otro sitio u otra hora, cámbialos arriba. Se rehace solo cuando llega una previsión nueva (cada 6 h)${op.parte ? ' o un parte nuevo de la estación' : '; los cierres de pistas y remontes y lo que está pisado no, porque COTA no tiene el parte'}.</li>
       </ul>`;

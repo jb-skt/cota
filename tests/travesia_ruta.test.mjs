@@ -68,7 +68,7 @@ test('los tramos se recorren en los dos sentidos', () => {
 test('sin pegas con tiempo tranquilo, y la hora de cada parada', () => {
   const r = calculaRuta(GRAFO, prevision(), IDA);
   assert.deepEqual(r.pegas, []);
-  assert.equal(r.frase, 'Sin pegas en la ruta a esas horas.');
+  assert.equal(r.frase, 'Sin viento fuerte, niebla, lluvia ni nieve en la ruta a esas horas.');
   assert.equal(r.paradas[0].llegada, 9 * 60);
   // 600 m (1 h 43) y 2 km (30 min): 1 h 43 + 15 min = ~1 h 58
   assert.ok(Math.abs(r.paradas[1].llegada - (9 * 60 + 118)) <= 1, `llega a las ${r.paradas[1].llegada}`);

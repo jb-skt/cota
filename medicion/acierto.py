@@ -158,9 +158,9 @@ def resume_acierto(vs: list[dict], modelos, plazos) -> dict:
     var_vp = tuple(modelos) + ("cota_mediana", "media_simple")
     r = {
         "criterio": {
-            "temperatura": f"|error| ≤ {TOLERANCIA_C:g} °C (y ≤ {TOLERANCIA_FINA_C:g} °C)",
-            "viento": "misma categoría «en cristiano» que la web; y misma respuesta a «¿se puede esquiar?»",
-            "precipitacion": f"coincide «precipita o no» en 3 h (≥ {str(UMBRAL_PRECIP_MM).replace('.', ',')} mm)",
+            "temperatura": f"error de {TOLERANCIA_C:g} °C o menos (y de {TOLERANCIA_FINA_C:g} °C o menos)",
+            "viento": "la misma fuerza que dice la web, y si deja esquiar o no",
+            "precipitacion": f"si llueve o nieva, o no, en 3 h (desde {str(UMBRAL_PRECIP_MM).replace('.', ',')} mm)",
             "nota": "Convención de COTA, no norma externa. Con pocos días o un mes "
                     "seco, el acierto de viento y precipitación sale alto sin decir mucho: "
                     "mirar las cuentas y el reparto de lo observado.",

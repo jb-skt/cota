@@ -206,11 +206,13 @@ const FAMILIA_ICONO = { 'viento fuerte': 'viento', 'viento muy fuerte': 'viento'
   nevando: 'nieve', 'nevando fuerte': 'nieve', lluvia: 'gota', llovizna: 'gota', aguanieve: 'gota',
   'frío intenso': 'termo', 'sin nieve acumulada': 'nieve', 'poca nieve acumulada': 'nieve' };
 
+const SIN_NADA = 'Sin viento fuerte, niebla, lluvia ni nieve';
+
 /** El condicionante de una valoración, en palabras: «Viento fuerte»,
- *  «Sin pegas» o «Sin datos». */
+ *  «Sin viento fuerte, niebla, lluvia ni nieve» o «Sin datos». */
 export function factor(v) {
   if (!v) return { id: 'nada', texto: 'Sin datos' };
-  if (!v.motivo) return { id: 'nada', texto: 'Sin pegas' };
+  if (!v.motivo) return { id: 'nada', texto: SIN_NADA };
   return { id: FAMILIA_ICONO[v.motivo] || 'nada', texto: v.motivo[0].toUpperCase() + v.motivo.slice(1) };
 }
 
@@ -468,7 +470,7 @@ function titular(r, dia, suelo) {
 
 /** Lo que tiene una hora «buena» (valoraCota, nivel 0), dicho entero: hasta
  *  «viento notable» cuenta como buena, así que no se dice «sin viento». */
-const SIN_PEGAS = 'sin viento fuerte, niebla, lluvia ni nieve';
+const SIN_PEGAS = `s${SIN_NADA.slice(1)}`;
 /** valoraEstacion deja pasar un sector peor: si lo hay, se dice. */
 const enCasiToda = r => (r.horas.slice(r.buena.ini, r.buena.fin + 1)
   .every(h => h.estacion.sectores.every(v => v.nivel === 0)) ? '' : ' en casi toda la estación');
@@ -664,7 +666,6 @@ export function pintaDia(cont, doc, pano, normaliza, op) {
 const NOMBRE_PEGA = { 'viento fuerte': 'viento', 'viento muy fuerte': 'viento', niebla: 'niebla', 'niebla densa': 'niebla',
   nevando: 'nieve', 'nevando fuerte': 'nieve', lluvia: 'lluvia', llovizna: 'lluvia', aguanieve: 'aguanieve',
   'frío intenso': 'frío', 'sin datos': 'sin datos' };
-const CUANTOS = { 2: 'Los dos sectores', 3: 'Los tres sectores', 4: 'Los cuatro sectores', 5: 'Los cinco sectores' };
 const yLista = l => (l.length < 2 ? l[0] : `${l.slice(0, -1).join(', ')} y ${l.at(-1)}`);
 
 /** Las pegas de cada sector en tramos de horas seguidas con el mismo motivo.
@@ -713,8 +714,7 @@ function frasePegas(p, ids, nombre, r) {
       if (igual) igual.sec.push(nombre[id]); else frases.push({ ...c, sec: [nombre[id]] });
     }
   }
-  const total = CUANTOS[ids.length] || 'Todos los sectores';
-  if (!frases.length) return `Todo bien: ${total.toLowerCase()}, sin pegas ${prim === ult ? `a las ${prim} h` : `de ${prim} a ${ult} h`}.`;
+  if (!frases.length) return `${SIN_NADA} en toda la estación ${prim === ult ? `a las ${prim} h` : `de ${prim} a ${ult} h`}.`;
   const donde = sec => (sec.length === ids.length ? 'toda la estación' : yLista(sec));
   let txt;
   // La nieve acumulada es del día entero: sin horario («sin nieve acumulada
@@ -751,7 +751,7 @@ function seccionPegas(p, r, ids, nombre, iSel) {
   const rot = Object.fromEntries(filas.map(([id, n]) => [id, n]));
   const selector = r.horas.length > 1;
   return `<section class="pv-pegas" aria-labelledby="pegas-tit" data-libres="${p.libres}" style="--n:${r.horas.length}">
-      <h3 id="pegas-tit">Dónde y cuándo hay pegas</h3>
+      <h3 id="pegas-tit">Qué esperar en cada sector</h3>
       <p class="pv-pegas__frase">${esc(frasePegas(p, ids, nombre, r))}</p>
       <div class="pv-pegas__crono">
         ${selector ? `<span class="pv-pegas__etq" id="pegas-ver">Ver la montaña a las</span>
@@ -1090,7 +1090,7 @@ export function pintaPrevision(cont, doc, pano, normaliza, op) {
     // la cifra dice más (0,3 km es niebla; 20+ es día limpio).
     ['Visibilidad <small>km</small>', sinMedir('la estación no la mide'), cols.map((c, k) => td(c, k,
       `<span class="pv-vis pv-vis--${c.c.visibilidadCat.id}" title="${esc(c.c.visibilidadCat.texto)}">${km(c.c.visibilidad)}</span>`))],
-    ['Pegas', sinMedir('es de la previsión'), cols.map((c, k) => td(c, k,
+    ['A tener en cuenta', sinMedir('es de la previsión'), cols.map((c, k) => td(c, k,
       chipEsquia(seEsquia(c.valor, sueloDe(c.p.fecha)))))],
   ];
 

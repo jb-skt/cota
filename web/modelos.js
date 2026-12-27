@@ -54,8 +54,10 @@ const ModelosPantalla = (() => {
   };
 
   /* ------------------------------------------------------------ formato */
+  // Un −0,3 redondeado a cero es «0», no «−0».
+  const sinMenosCero = (v, d) => (Math.abs(v) < 0.5 / 10 ** d ? 0 : v);
   const num = (v, d = 1) => v == null ? '—'
-    : v.toLocaleString('es-ES', {minimumFractionDigits: d, maximumFractionDigits: d}).replace('-', '−');
+    : sinMenosCero(v, d).toLocaleString('es-ES', {minimumFractionDigits: d, maximumFractionDigits: d}).replace('-', '−');
   const ent = v => v == null ? '—' : Math.round(v).toLocaleString('es-ES').replace('-', '−');
   // Altitudes con punto de miles desde cuatro cifras (docs/GUIA_EDITORIAL.md):
   // el formato español por defecto no agrupa las de cuatro («2200»).
@@ -221,16 +223,16 @@ const ModelosPantalla = (() => {
         ? `${conArticulo(ini)} de ${hora(ini)} a ${hora(h[finP])}`
         : `de ${conArticulo(ini)} a las ${hora(ini)} a ${conArticulo(h[finP])} a las ${hora(h[finP])}`;
       const mm = `<b>≈ ${num(total, total < 10 ? 1 : 0)} mm</b>`;
-      const est = `<span class="mo-est">≈ ${num(cm, 0)} cm de nieve, estimado</span>`;
+      const est = `<span class="mo-est">≈ ${num(cm, 0)} cm, estimado</span>`;
       frases.push(nieve < 0.2 ? `Lluvia o aguanieve a esta cota, ${mm}, ${cuando}.`
         : nieve >= total - 0.05 ? `Nieve, ${mm} (${est}), ${cuando}.`
-        : `Precipitación, ${mm}, ${cuando}; parte como nieve (${est}).`);
+        : `Precipitación, ${mm}, ${cuando}; una parte, en forma de nieve (${est}).`);
     } else {
       frases.push('Sin precipitación apreciable.');
     }
     if (conDato) {
       const pct = Math.round(100 * conAcuerdo / conDato);
-      frases.push(`Los modelos coinciden el <b>${pct} %</b> del tiempo.`);
+      frases.push(`Los modelos coinciden en el <b>${pct} %</b> de esas horas.`);
     }
     return {horas, texto: frases.join(' ')};
   }
@@ -518,12 +520,12 @@ const ModelosPantalla = (() => {
       return `<article class="mo-mod">
         <header><span class="mo-sw">${muestra(k)}</span><h4 translate="no">${esc(md.nombre)}</h4><span class="mo-mod__org">${esc(sinPunto(md.organismo))}</span></header>
         <dl>
-          <div><dt>Rejilla</dt><dd>${esc(md.rejilla)}, ${md.resolucion_km} km</dd></div>
-          <div><dt>Pasada</dt><dd>${pasadaUTC(md.pasada)} (${haceCuantoCorto(md.pasada)})</dd></div>
+          <div><dt>Tamaño de cada celda</dt><dd>${esc(md.rejilla)}, ${md.resolucion_km} km</dd></div>
+          <div><dt>Calculado con datos de las</dt><dd>${pasadaUTC(md.pasada)} (${haceCuantoCorto(md.pasada)})</dd></div>
           <div><dt>Ve este punto a</dt><dd>${oro == null ? '—' : metros(oro)}</dd></div>
           <div><dt>Está en realidad a</dt><dd>${metros(p.altitud_m)}</dd></div>
           <div class="mo-mod__dz"><dt>COTA ${dz == null ? 'lo corrige' : dz >= 0 ? 'lo sube' : 'lo baja'}</dt><dd>${dz == null ? '—' : metros(Math.abs(dz))}</dd></div>
-          <div><dt>Gradiente que usa</dt><dd>${g == null ? '—' : num(g, 1) + ' °C/km'}</dd></div>
+          <div><dt>Por cada 1.000 m de subida</dt><dd>${g == null ? '—' : num(g, 1) + ' °C'}</dd></div>
         </dl></article>`;
     }).join('');
   }
@@ -576,26 +578,26 @@ const ModelosPantalla = (() => {
     const nombreMod = k => st.doc.modelos[k]?.nombre || k;
     const pct = x => x == null ? '—' : `${ent(x)} %`;
     const obsViento = Object.entries(a.viento_observado_por_categoria || {})
-      .map(([k, n]) => `${n} ${VIENTO_CAT[k] || k}`).join(', ');
+      .map(([k, n]) => `${ent(n)} ${VIENTO_CAT[k] || k}`).join(', ');
     const llovio = pr.con_precipitacion + pr.fallos;
     const datoPrecip = llovio === 0
       ? `<div class="mo-dato"><b>—</b><span>Precipitación: aún sin medir</span><small>En ${ent(pr.n)} tramos de 3 h no ha llovido ni nevado${pr.falsas_alarmas ? `, y COTA anunció precipitación en ${ent(pr.falsas_alarmas)} (falsas alarmas)` : ' y COTA tampoco lo anunció'}. Acertar «seco» no demuestra nada: falta un episodio con precipitación.</small></div>`
-      : `<div class="mo-dato"><b>${pct(pr.acierto_pct)}</b><span>de los tramos de 3 h acierta si precipita o no</span><small>Detectó ${ent(pr.con_precipitacion)} de ${ent(llovio)} tramos con precipitación (${pct(pr.deteccion_pct)}); ${ent(pr.falsas_alarmas)} falsas alarmas</small></div>`;
+      : `<div class="mo-dato"><b>${pct(pr.acierto_pct)}</b><span>de las veces acierta si llueve o nieva, o no, en 3 h</span><small>Avisó en ${ent(pr.con_precipitacion)} de los ${ent(llovio)} tramos de 3 h con lluvia o nieve (${pct(pr.deteccion_pct)}); en ${ent(pr.falsas_alarmas)} avisó y no cayó nada</small></div>`;
     const dias = (a.por_dia || []).slice(-7).reverse().map(d => `<tr><th scope="row">${dia(d.dia + 'T12:00:00Z')}</th>
       <td>${pct(d.temperatura_2c_pct)}</td><td>${pct(d.viento_pct)}</td><td>${d.hubo_precipitacion ? pct(d.precipitacion_pct) : d.falsas_alarmas ? `seco, ${ent(d.falsas_alarmas)} falsa${d.falsas_alarmas === 1 ? '' : 's'} alarma${d.falsas_alarmas === 1 ? '' : 's'}` : 'seco'}</td><td>${ent(d.n)}</td></tr>`).join('');
     return `<section class="mo-acierto" aria-labelledby="mo-acierto-t">
-      <div class="mo-kick">Seguimiento: ${ent(a.dias)} ${a.dias === 1 ? 'día' : 'días'} de ${ent(a.dias_para_decidir)}</div>
+      <div class="mo-kick">Seguimiento: ${ent(a.dias)} ${a.dias === 1 ? 'día' : 'días'}${a.suficiente_para_decidir ? '' : ` de los ${ent(a.dias_para_decidir)} necesarios`}</div>
       ${cab}
       <p class="mo-sub">${a.suficiente_para_decidir ? '' : `<b>Es una señal, no un resultado:</b> con menos de ${ent(a.dias_para_decidir)} días un solo episodio decide el promedio. `}${ent(a.casos)} comparaciones en ${ent(a.estaciones)} estaciones de la XEMA, ${a.desde === a.hasta ? `el ${fDiaMes.format(new Date(a.desde + 'T12:00:00Z'))}` : `del ${fDiaMes.format(new Date(a.desde + 'T12:00:00Z'))} al ${fDiaMes.format(new Date(a.hasta + 'T12:00:00Z'))}`}.</p>
       <div class="mo-datos">
         <div class="mo-dato"><b>${pct(t.acierto_2c_pct)}</b><span>de las veces la temperatura cae a 2 °C o menos de la real</span><small>A 1 °C o menos: ${pct(t.acierto_1c_pct)}; error medio ${num(t.mae_c, 1)} °C. El mejor modelo solo (${esc(nombreMod(mejor.modelo))}): ${pct(mejor.acierto_2c_pct)}</small></div>
-        <div class="mo-dato"><b>${pct(v.acierto_categoria_pct)}</b><span>acierta el viento «en cristiano» (calma, flojo, notable…)</span><small>A una categoría o menos: ${pct(v.a_una_categoria_pct)}; «¿se puede esquiar?»: ${pct(v.acierto_esquiable_pct)}${obsViento ? `. Medido: ${esc(obsViento)}` : ''}</small></div>
+        <div class="mo-dato"><b>${pct(v.acierto_categoria_pct)}</b><span>de las veces acierta la fuerza del viento (calma, flojo, notable, fuerte o ventisca)</span><small>Se equivoca como mucho en un escalón: ${pct(v.a_una_categoria_pct)}. Acierta si el viento deja esquiar: ${pct(v.acierto_esquiable_pct)}${obsViento ? `. Medido: ${esc(obsViento)}` : ''}</small></div>
         ${datoPrecip}
       </div>
       <div class="mo-tabla-env"><table class="mo-tabla"><caption>Acierto de COTA por día${(a.por_dia || []).length > 7 ? ' (últimos 7)' : ''}</caption>
         <thead><tr><th scope="col">Día</th><th scope="col">Temperatura ±2 °C</th><th scope="col">Viento</th><th scope="col">Precipitación</th><th scope="col">Casos</th></tr></thead>
         <tbody>${dias}</tbody></table></div>
-      <p class="mo-pie">Qué es acertar (convención de COTA, no norma externa): temperatura, ${esc(a.criterio.temperatura)}; viento, ${esc(a.criterio.viento)}; precipitación, ${esc(a.criterio.precipitacion)}. ${esc(a.fuente)} Calculado ${haceCuanto(a.generado_en)}.</p>
+      <p class="mo-pie">Qué cuenta como acierto (lo decide COTA, no hay una norma): temperatura, ${esc(a.criterio.temperatura)}; viento, ${esc(a.criterio.viento)}; precipitación, ${esc(a.criterio.precipitacion)}. ${esc(a.fuente)} Calculado ${haceCuanto(a.generado_en)}.</p>
     </section>`;
   }
   const fDiaMes = new Intl.DateTimeFormat('es-ES', {day: 'numeric', month: 'long', timeZone: 'UTC'});

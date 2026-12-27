@@ -285,7 +285,7 @@ const pegaHtml = p => `<span class="pl-pega pl-pega--${p.nivel >= 2 ? 'fuerte' :
   p.motivo === 'indicio de placas' ? ` (nieve con viento de ${p.viento} km/h antes de pasar)` : `, ${hhmm(p.desde)}${p.hasta - p.desde >= 30 ? `–${hhmm(p.hasta)}` : ''}`}</span>`;
 
 /** Una pega resumida para una opción o un día: la peor, o que no hay. */
-function peorHtml(p, sinTexto = 'Sin pegas a tu hora') {
+function peorHtml(p, sinTexto = 'Nada que señalar a tu hora') {
   return p ? `<span class="pl-pega pl-pega--${p.nivel >= 2 ? 'fuerte' : 'leve'}">${esc(mayus(p.motivo))}</span>`
            : `<span class="pl-pega pl-pega--no">${sinTexto}</span>`;
 }
@@ -318,7 +318,7 @@ function pintaSalidas() {
     filtro = meta.length
       ? `<p class="pl-filtro">Salidas desde las que se llega a <b>${esc(st.destino)}</b> por tramos reseñados: ${llegan.length}.
          <button type="button" class="tr-volver" data-accion="sinDestino">Ver todas</button></p>`
-      : `<p class="pl-filtro">Ningún tramo con trazado llega a <b>${esc(st.destino)}</b>. <button type="button" class="tr-volver" data-accion="sinDestino">Ver todas las salidas</button></p>`;
+      : `<p class="pl-filtro">Ningún tramo de ruta llega a <b>${esc(st.destino)}</b>. <button type="button" class="tr-volver" data-accion="sinDestino">Ver todas las salidas</button></p>`;
     if (meta.length) lista = llegan;
   }
   lista.sort((a, b) => b.tramos - a.tramos || String(a.nombre).localeCompare(String(b.nombre), 'es'));
@@ -329,8 +329,8 @@ function pintaSalidas() {
     const tipo = n.tipo === 'salida' ? 'Aparcamiento o acceso' : `${TIPO[n.tipo]} donde empiezan ${n.extremo_de} trazados`;
     return `<li><button type="button" class="pl-opcion" data-salida="${n.id}">
       <span class="pl-opcion__cab"><b>${esc(n.nombre || 'Sin nombre')}</b><span>${n.z != null ? `${miles(n.z)} m` : ''}</span></span>
-      <span class="pl-opcion__det">${esc(tipo)}. ${n.tramos} ${n.tramos === 1 ? 'tramo' : 'tramos'} con trazado.</span>
-      <span class="pl-opcion__tiempo">A las ${esc(st.hora)}: ${t.c ? `${grados(t.c.temperatura)}, ${esc(t.c.viento_cat.texto.toLowerCase())}${t.c.enNube ? ', dentro de la nube' : ''}` : 'sin previsión'}</span>
+      <span class="pl-opcion__det">${esc(tipo)}. ${n.tramos} ${n.tramos === 1 ? 'tramo de ruta' : 'tramos de ruta'} desde aquí.</span>
+      <span class="pl-opcion__tiempo">A las ${esc(st.hora)}: ${t.c ? `${grados(t.c.temperatura)}, ${esc(t.c.viento_cat.texto.toLowerCase())}${t.c.enNube ? ', con niebla' : ''}` : 'sin previsión'}</span>
       <span class="pl-opcion__nota">Acceso en invierno: sin datos</span>
     </button></li>`;
   };
@@ -399,7 +399,7 @@ function pintaDia(k) {
     return `<li class="pl-destino"><p class="pl-opcion__cab"><b>${esc(n.nombre || 'Final del trazado')}</b><span>${esc(TIPO[n.tipo])}${n.z != null ? `, ${miles(n.z)} m` : ''}${lista.length > 1 ? `, ${lista.length} reseñas` : ''}</span></p>
       ${lista.map(variante).join('')}</li>`;
   }).join('')}</ul>`
-    : '<p class="tr-vacio">Desde aquí no sale ningún otro tramo con trazado.</p>';
+    : '<p class="tr-vacio">Desde aquí no sale ningún otro tramo de ruta.</p>';
 
   const sinTrazado = st.g.sin_trazado.filter(x => x.desde === ultimo.id || x.pasa_por.includes(ultimo.id));
   const sinHtml = sinTrazado.length ? `<details class="pl-sintrazado"><summary>${sinTrazado.length} ${sinTrazado.length === 1 ? 'reseña' : 'reseñas'} sin trazado GPS desde aquí</summary>
@@ -530,9 +530,9 @@ function pintaQueDia() {
   const dias = queDia(st.g, st.prev, rutaDelDia(0), MAX_DIAS);
   caja.hidden = false;
   caja.innerHTML = `<h2>¿Qué día te conviene?</h2>
-    <p class="tr-nota">La peor pega de esta ruta, saliendo a las ${esc(st.hora)}, cada día con previsión hora a hora.</p>
+    <p class="tr-nota">Lo peor que te encontrarías en esta ruta, saliendo a las ${esc(st.hora)}, cada día con previsión hora a hora.</p>
     <div class="pl-dias">${dias.map(x => `<button type="button" data-dia="${x.dia}" aria-pressed="${x.dia === st.dia}">
-      <b>${esc(nombreFecha(x.dia))}</b>${peorHtml(x.peor, 'Sin pegas')}
+      <b>${esc(nombreFecha(x.dia))}</b>${peorHtml(x.peor, 'Nada que señalar')}
       ${x.peor && x.peor.motivo !== 'sin datos' ? `<small>${hhmm(x.peor.desde)}${x.peor.hasta - x.peor.desde >= 30 ? `–${hhmm(x.peor.hasta)}` : ''}</small>` : ''}</button>`).join('')}</div>
     ${st.dias.length > 1 ? '<p class="tr-nota">Con noche en un refugio, los días siguientes se mueven con el primero.</p>' : ''}`;
 }
@@ -554,7 +554,7 @@ function pintaAludes() {
     }
     const [nombre, color] = GRADOS[g] || ['—', '#9BAABB'];
     return `<div class="tr-bpa tr-bpa--vigente"><span class="tr-grado" style="--c:${color}">${g}</span>
-      <div><b>Peligro de aludes ${g} (${nombre})</b> <small>Boletín oficial del ICGC para ${esc(b.nom_zona)}, válido hasta ${esc(b.datavalidesabutlleti)}. ${enlace}</small></div></div>`;
+      <div><b>Peligro de aludes ${g} (${nombre})</b> <small>Boletín oficial del ICGC para ${esc(b.nom_zona)}, válido hasta el ${esc(new Intl.DateTimeFormat('es-ES', { day: 'numeric', month: 'long', timeZone: 'UTC' }).format(new Date(`${b.datavalidesabutlleti}T12:00:00Z`)))}. ${enlace}</small></div></div>`;
   };
   caja.hidden = false;
   caja.innerHTML = `<h2>Aludes y pendientes</h2>
@@ -668,9 +668,9 @@ function pintaRecorrido() {
       <span class="pl-p2-tip" id="p2Tip" hidden></span>
     </div>
     <div class="pl-p2-eje"><span>0 km</span><span>${dec(rec.km / 2)} km</span><span>${dec(rec.km)} km</span></div>
-    ${pegas.length ? `<div class="pl-p2-pegas" aria-label="Pegas a lo largo del recorrido">${pegas.map(p =>
+    ${pegas.length ? `<div class="pl-p2-pegas" aria-label="Tiempo adverso a lo largo del recorrido">${pegas.map(p =>
       `<span class="pl-p2-pega pl-p2-pega--${p.nivel >= 2 ? 'fuerte' : 'leve'}" style="left:${pct(p.desde)};width:${pct(Math.max(p.hasta - p.desde, D * 0.012))}" title="${esc(mayus(p.motivo))}"></span>`).join('')}</div>
-      <p class="pl-p2-leyenda">Pegas: ${[...new Set(pegas.map(p => p.motivo))].map(mayus).map(esc).join(', ')}.</p>` : ''}
+      <p class="pl-p2-leyenda">Marcado en la barra: ${[...new Set(pegas.map(p => p.motivo))].map(mayus).map(esc).join(', ')}.</p>` : ''}
     <p class="pl-p2-leyenda">El color es la pendiente del terreno bajo el trazado: ${NOMBRE_BANDA.map((t, b) => `<i style="background:${COLOR_BANDA[b]}"></i>${t}`).join(' ')}. ${rec.pct35} % del recorrido pasa por encima de 35°.</p>
     <p class="pl-p2-leyenda">El GPX lleva la ruta con su altitud y las paradas, sin las horas estimadas. Se importa en Garmin Connect (Recorridos), Suunto, Coros o Wikiloc y de ahí pasa al reloj.</p>
     <h3 class="pl-sub">Puntos clave</h3>

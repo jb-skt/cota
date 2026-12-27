@@ -385,7 +385,7 @@ async function portada(navegador) {
     const s = document.querySelector('#prevision');
     const filas = [...(s?.querySelectorAll('.se-tabla tbody tr') || [])];
     const tramos = filas[0] ? [...filas[0].querySelectorAll('td')].map(td => td.textContent.trim()) : [];
-    const esquia = filas.find(f => f.querySelector('th')?.textContent.includes('Pegas'));
+    const esquia = filas.find(f => f.querySelector('th')?.textContent.includes('A tener en cuenta'));
     return {
       unaSeccion: !document.getElementById('semana') && !document.querySelector('.mu-nav a[href="#semana"]'),
       vistas: [...(s?.querySelectorAll('.pv-controles button[data-vista]') || [])].map(b => b.textContent.trim()),
@@ -403,8 +403,8 @@ async function portada(navegador) {
   const deDia = semana.tramos.filter(t => t !== 'Día');
   if (deDia.length >= 15 && deDia.every(t => ['Mañ.', 'Tarde', 'Noche'].includes(t))) ok(`${deDia.length} tramos por día y ${semana.tramos.length - deDia.length} de tendencia`);
   else mal(`tramos inesperados: ${semana.tramos.slice(0, 6).join(', ')}… (${deDia.length})`);
-  if (semana.chips && !semana.chipsSinTexto) ok('«Pegas» con icono y texto, sin semáforo');
-  else mal('«Pegas» sin icono o sin texto accesible');
+  if (semana.chips && !semana.chipsSinTexto) ok('«A tener en cuenta» con icono y texto, sin semáforo');
+  else mal('«A tener en cuenta» sin icono o sin texto accesible');
   // Elegir un sector en el hero cambia también la previsión, y cambiar de
   // vista conserva sector y cota.
   await pagina.evaluate(() => document.querySelector('#prevision button[data-nivel="alta"]').click());
@@ -435,19 +435,19 @@ async function portada(navegador) {
       .map(e => e.textContent.trim());
     return {
       paraEsquiar: filas.filter(f => f.startsWith('Para esquiar')).length,
-      seEsquia: filas.filter(f => f.startsWith('Pegas')).length,
+      seEsquia: filas.filter(f => f.startsWith('A tener en cuenta')).length,
       viejo: document.querySelector('main').textContent.includes('¿Se esquía?'),
       sinNieve: doc.nieve_suelo?.estado === 'sin_nieve',
       pegas: !!pegas, libres: pegas ? Number(pegas.dataset.libres) : null,
       nieveAcumulada: textos.filter(t => /nieve acumulada/i.test(t)).length,
     };
   });
-  if (!unica.paraEsquiar && !unica.viejo && unica.seEsquia >= 1) ok(`«Pegas» en ${unica.seEsquia === 1 ? 'la tabla' : `${unica.seEsquia} tablas`}, ningún «¿Se esquía?» ni «Para esquiar»`);
-  else mal(`valoraciones con nombres distintos: ${unica.paraEsquiar} «Para esquiar», ${unica.seEsquia} «Pegas», «¿Se esquía?» ${unica.viejo ? 'sigue' : 'no está'}`);
-  if (!unica.pegas) mal('falta «Dónde y cuándo hay pegas» en «El día»');
-  else if (!unica.sinNieve) ok('hay nieve acumulada: «Dónde y cuándo hay pegas» valora el tiempo');
-  else if (unica.libres === 0) ok('sin nieve acumulada, ninguna hora sale «sin pegas»');
-  else mal(`sin nieve acumulada, ${unica.libres} horas de sector salen sin pegas`);
+  if (!unica.paraEsquiar && !unica.viejo && unica.seEsquia >= 1) ok(`«A tener en cuenta» en ${unica.seEsquia === 1 ? 'la tabla' : `${unica.seEsquia} tablas`}, ningún «¿Se esquía?» ni «Para esquiar»`);
+  else mal(`valoraciones con nombres distintos: ${unica.paraEsquiar} «Para esquiar», ${unica.seEsquia} «A tener en cuenta», «¿Se esquía?» ${unica.viejo ? 'sigue' : 'no está'}`);
+  if (!unica.pegas) mal('falta «Qué esperar en cada sector» en «El día»');
+  else if (!unica.sinNieve) ok('hay nieve acumulada: «Qué esperar en cada sector» valora el tiempo');
+  else if (unica.libres === 0) ok('sin nieve acumulada, ninguna hora sale con buen tiempo');
+  else mal(`sin nieve acumulada, ${unica.libres} horas de sector salen con buen tiempo`);
   if (unica.nieveAcumulada === 1) ok('la nieve acumulada sale una sola vez en la página');
   else mal(`la nieve acumulada sale ${unica.nieveAcumulada} veces`);
 

@@ -591,7 +591,7 @@ function boletinHtml(de) {
   const [nombre, color] = GRADOS[g] || ['—', '#9BAABB'];
   return `<div class="tr-bpa tr-bpa--vigente">
     <span class="tr-grado" style="--c:${color}">${g}</span>
-    <div><b>Peligro de aludes ${g} (${nombre})</b> <small>Boletín oficial del ICGC para ${esc(z.nom_zona)}, válido hasta ${esc(z.datavalidesabutlleti)}</small>
+    <div><b>Peligro de aludes ${g} (${nombre})</b> <small>Boletín oficial del ICGC para ${esc(z.nom_zona)}, válido hasta el ${esc(new Intl.DateTimeFormat('es-ES', { day: 'numeric', month: 'long', timeZone: 'UTC' }).format(new Date(`${z.datavalidesabutlleti}T12:00:00Z`)))}</small>
     ${z.text_estat_mantell && z.text_estat_mantell !== 'None' ? `<p>${esc(z.text_estat_mantell.slice(0, 260))}${z.text_estat_mantell.length > 260 ? '…' : ''}</p>` : ''}
     <small>Texto completo: ${enlace}</small></div></div>`;
 }
@@ -631,14 +631,14 @@ function tiempoHtml(zArriba, zAbajo, ref, orientacion) {
   const kmh = v => (v == null ? '—' : Math.round(v));
   let html = `<h3>Tiempo <span class="tr-etq tr-etq--est">ESTIMADO</span></h3>
     <table class="tr-tabla"><thead><tr><th>Hora</th><th>Arriba ${miles(zArriba)} m</th><th>Abajo ${miles(zAbajo)} m</th>
-      <th>Viento arriba</th><th>Precip.</th><th>Isocero</th><th>Nubes</th></tr></thead><tbody>
+      <th>Viento arriba</th><th>Precip.</th><th>0 °C a</th><th>Nubes</th></tr></thead><tbody>
     ${arriba.map((r, k) => `<tr><td>${r.hora} h</td><td>${t(r.t)}</td><td>${t(abajo[k]?.t)}</td>
       <td>${kmh(r.viento)}${r.rachas != null ? ` (${kmh(r.rachas)})` : ''} ${r.dir != null ? rumbo(r.dir) : ''}</td>
       <td>${r.pr > 0.05 ? `${String(Math.round(r.pr * 10) / 10).replace('.', ',')} mm ${r.fase}` : '—'}</td>
-      <td>${r.iso != null ? miles(Math.round(r.iso / 50) * 50) : '—'}</td>
+      <td>${r.iso != null ? `${miles(Math.round(r.iso / 50) * 50)} m` : '—'}</td>
       <td>${r.nub != null ? `${Math.round(r.nub)} %` : '—'}</td></tr>`).join('')}
     </tbody></table>
-    <p class="tr-nota">Columna del punto COTA más cercano (${esc(refPunto(ref.ref))}, a ${String(ref.km).replace('.', ',')} km), llevada a cada altitud con el gradiente de sus tres cotas. Viento en km/h, rachas entre paréntesis. Fase: nieve por encima de isocero − 200 m (convención). No es una previsión hecha para este lugar.</p>`;
+    <p class="tr-nota">Calculado a partir del punto con previsión de COTA más cercano (${esc(refPunto(ref.ref))}, a ${String(ref.km).replace('.', ',')} km), ajustando la temperatura a cada altura. Viento en km/h, con las rachas entre paréntesis. «0 °C a» es la altura a la que la temperatura baja de cero (isocero); se estima que nieva desde unos 200 m más abajo. No es una previsión hecha para este lugar.</p>`;
   const ind = orientacion != null ? indicioViento(st.prev, orientacion, sector, st.dia) : null;
   if (ind) {
     html += `<p class="tr-indicio"><b>Indicio:</b> nieve con viento de ${rumbo(ind.dir)} de hasta ${Math.round(ind.v)} km/h antes del día elegido, y esta ladera queda a sotavento: posible acumulación de placas de viento. Es un indicio de los datos, no una evaluación de aludes: manda el boletín oficial.</p>`;
@@ -965,7 +965,7 @@ function pintaPie() {
   const m = st.tr.metodo;
   $('pie').innerHTML = `<p><b>Piloto.</b> Cimas elegidas por COTA entre las de OpenStreetMap; caras calculadas sobre el relieve.</p>
     <p>Montaña: ${esc(m.montana)}. Caras: ${esc(m.caras)}. Sol: ${esc(m.sol)}. Pendientes: ${esc(m.pendientes)} (colores habituales de los mapas de aludes; no están en el libro de marca).</p>
-    <p>${st.tr.fuentes.map(f => esc(sinPunto(f).replace(' — ', ', '))).join('. ')}. Tiempo: motor COTA (GFS, IFS e ICON-EU)${st.prev ? `, generado ${esc(st.prev.generado_en)}` : ''}.</p>
+    <p>${st.tr.fuentes.map(f => esc(sinPunto(f).replace(' — ', ', '))).join('. ')}. Tiempo: motor COTA (GFS, IFS e ICON-EU)${st.prev ? `, actualizado el ${esc(new Intl.DateTimeFormat('es-ES', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Madrid' }).format(new Date(st.prev.generado_en)))}` : ''}.</p>
     <p><a href="/privacidad.html">Política de privacidad</a>.</p>`;
 }
 

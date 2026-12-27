@@ -200,7 +200,7 @@ const conMenos = n => String(Math.round(n)).replace('-', '−');
 const PEGA = { nevando: 'nieve', 'nevando fuerte': 'nieve', niebla: 'niebla', 'niebla densa': 'niebla densa',
   'viento fuerte': 'viento fuerte', 'viento muy fuerte': 'viento muy fuerte', lluvia: 'lluvia',
   llovizna: 'llovizna', aguanieve: 'aguanieve' };
-const pegaDe = v => (v ? (v.motivo ? PEGA[v.motivo] || v.motivo : 'sin pegas') : null);
+const pegaDe = v => (v ? (v.motivo ? PEGA[v.motivo] || v.motivo : 'buen tiempo') : null);
 const CIELO_TEND = { despejado: 'cielo despejado', poco: 'cielo poco nuboso', intervalos: 'intervalos nubosos',
   nuboso: 'cielo nuboso', cubierto: 'cielo cubierto' };
 
@@ -249,7 +249,7 @@ function diaDelFinde(f, hoy, ultimo, cols, tend) {
 function claveDia(d) {
   if (d.tipo === 'tramos') {
     const { manana: a, tarde: b } = d;
-    if (a && b && a === b) return a === 'sin pegas' ? 'sin pegas' : a === 'nieve' ? 'nieva todo el día' : `${a} todo el día`;
+    if (a && b && a === b) return a === 'buen tiempo' ? 'buen tiempo' : a === 'nieve' ? 'nieva todo el día' : `${a} todo el día`;
     if (a && b) return `${a} por la mañana y ${b} por la tarde`;
     return `${a || b} por la ${a ? 'mañana' : 'tarde'}`;
   }
@@ -261,7 +261,7 @@ function claveDia(d) {
 }
 
 /** La frase del fin de semana: los días seguidos que dicen lo mismo van
- *  juntos («Viernes y sábado, sin pegas. Domingo, nieva todo el día.») y,
+ *  juntos («Viernes y sábado, buen tiempo. Domingo, nieva todo el día.») y,
  *  si la nieve acumulada no llega, se dice, como en la tabla. Las cifras
  *  no se repiten: están en cada día. */
 export function fraseFinde(dias) {
@@ -429,7 +429,7 @@ export function pintaSemana(cont, doc, pano, normaliza, op) {
     ['Rachas <small>km/h</small>', cols.map((c, k) => td(k,
         `<span class="pv-racha${(c.rachas ?? 0) >= 60 ? ' is-fuerte' : ''}">${Math.round(c.rachas ?? 0)}</span>`)),
       tend.map((t, k) => tdT(k, `<span class="pv-racha${(t.D.rachas[t.k] ?? 0) >= 60 ? ' is-fuerte' : ''}">${Math.round(t.D.rachas[t.k] ?? 0)}</span>`))],
-    ['Pegas', cols.map((c, k) => { const v = esquiaTramo(c);
+    ['A tener en cuenta', cols.map((c, k) => { const v = esquiaTramo(c);
         return td(k, v ? chipEsquia(v) : sinValor('Sólo se miran las horas de esquí')); }),
       tend.map((t, k) => tdT(k, sinValor('A más de una semana es pronto para saberlo')))],
   ];
@@ -456,18 +456,18 @@ export function pintaSemana(cont, doc, pano, normaliza, op) {
     </div>
     <p class="pv-leyenda se-leyenda">
       ${[['viento', 'Viento'], ['ojo', 'Niebla'], ['nieve', 'Nieve'], ['gota', 'Lluvia']].map(([k, t]) => `<span><i class="pv-fac" aria-hidden="true">${IC[k]}</i>${t}</span>`).join('')}
-      <span><i class="pv-fac" aria-hidden="true">–</i>Sin pegas</span>
+      <span><i class="pv-fac" aria-hidden="true">–</i>Nada de lo anterior</span>
     </p>
     ${seccionFindes(findesDeLaSemana(doc, op.iAhora, s.id, op.nivel, normaliza), hoy)}
     <details class="pv-comoleer">
       <summary>Cómo se lee</summary>
       <p class="pv-nota">Mañana, de 9 a 13 h; tarde, de 13 a 17 h; noche, de 17 a 9 h. Nieve y lluvia son el total del
         tramo; el viento, el más fuerte. Desde el día 4 hay menos detalle y desde el día ${L?.dia_tendencia ?? 8}, un
-        valor por día. «Pegas» es lo que más molesta para esquiar en el tramo: viento, niebla, lluvia o nieve cayendo. La cota de nieve es la altura a partir de la que nieva; por debajo, llueve. Es una estimación.</p>
+        valor por día. «A tener en cuenta» dice lo que más va a molestar para esquiar en el tramo: viento fuerte, niebla, lluvia o que esté nevando. En los fines de semana, «buen tiempo» es que no hay nada de eso. La cota de nieve es la altura a partir de la que nieva; por debajo, llueve. Es una estimación.</p>
       <p class="pv-nota">Los fines de semana van de viernes a domingo, con las mismas cifras que la tabla: la nieve
         nueva es la de la noche anterior y el día; las rachas, las más fuertes, y la temperatura, la máxima. Si los
         modelos coinciden se mide por la diferencia de temperatura entre ellos. Desde el día ${L?.dia_tendencia ?? 8}
-        es tendencia y no se dicen las pegas.</p>
+        es tendencia: sólo se dice si apunta a nieve, a lluvia o al cielo que habrá.</p>
     </details>`;
 
   conectaControles(cont, s, op);
