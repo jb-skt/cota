@@ -207,10 +207,10 @@ const FAMILIA_ICONO = { 'viento fuerte': 'viento', 'viento muy fuerte': 'viento'
   'frío intenso': 'termo', 'sin nieve acumulada': 'nieve', 'poca nieve acumulada': 'nieve' };
 
 /** El condicionante de una valoración, en palabras: «Viento fuerte»,
- *  «Sin condicionantes» o «Sin datos suficientes». */
+ *  «Sin pegas» o «Sin datos». */
 export function factor(v) {
   if (!v) return { id: 'nada', texto: 'Sin datos' };
-  if (!v.motivo) return { id: 'nada', texto: 'Sin condicionantes' };
+  if (!v.motivo) return { id: 'nada', texto: 'Sin pegas' };
   return { id: FAMILIA_ICONO[v.motivo] || 'nada', texto: v.motivo[0].toUpperCase() + v.motivo.slice(1) };
 }
 
@@ -280,6 +280,30 @@ function motivosPrincipales(lista) {
   return s && s[1] >= p[1] / 2 ? `${p[0]} y ${s[0]}` : p[0];
 }
 
+/** La niebla en las cotas que se esquían, dicha con cuándo y dónde. Antes
+ *  salía el número de horas («9 h con niebla») y bajo «Visibilidad» no se
+ *  entendía. null si no hay. */
+export function nieblaDelDia(horas, conNiebla) {
+  if (!conNiebla.length) return null;
+  const desde = conNiebla[0].hora, hasta = conNiebla.at(-1).hora;
+  const seguidas = hasta - desde + 1 === conNiebla.length;
+  const todo = conNiebla.length === horas.length && horas[0].hora === DIA_ESQUI.desde;
+  const casi = horas[0].hora === DIA_ESQUI.desde && conNiebla.length >= horas.length * 0.75;
+  const cuando = todo ? 'todo el día' : desde === hasta ? `a las ${desde} h`
+    : seguidas ? `de ${desde} a ${hasta} h` : casi ? 'casi todo el día' : 'a ratos';
+
+  const secs = conNiebla.flatMap(h => Object.values(h.estado.sectores));
+  const con = secs.filter(s => s.cotas.media.enNube || s.cotas.alta.enNube);
+  const nombres = [...new Set(con.map(s => s.nombre))];
+  const total = new Set(secs.map(s => s.nombre)).size;
+  const media = con.some(s => s.cotas.media.enNube), alta = con.some(s => s.cotas.alta.enNube);
+  const cota = media && alta ? 'cota media y alta' : media ? 'cota media' : 'cota alta';
+  const donde = total === 1 ? '' : nombres.length === total ? ' de todos los sectores'
+    : ` de ${nombres.length > 1 ? `${nombres.slice(0, -1).join(', ')} y ${nombres.at(-1)}` : nombres[0]}`;
+  return { texto: `Niebla ${cuando}`,
+           pie: `En ${cota}${donde}${seguidas || casi ? '' : `, entre las ${desde} y las ${hasta} h`}` };
+}
+
 /** El día de esquí, hora a hora y resumido. */
 export function resumenDia(doc, fecha, iAhora, normaliza) {
   const horas = [];
@@ -328,7 +352,7 @@ export function resumenDia(doc, fecha, iAhora, normaliza) {
     fecha, horas, buena, pasable, motivo, racha,
     tAlta: rango(t('alta')), tBaja: rango(t('baja')),
     precipTotal, nieveTotal, horasConPrecip: nPrecip,
-    cotaNieve: rango(cotasNieve), horasNiebla: horasNiebla.length,
+    cotaNieve: rango(cotasNieve), niebla: nieblaDelDia(horas, horasNiebla),
     nieblaBase: nieblaBase.length ? { desde: nieblaBase[0].hora, hasta: nieblaBase.at(-1).hora } : null,
   };
 }
@@ -339,7 +363,7 @@ function proximaPrecip(doc, iDesde, normaliza) {
     const estado = normaliza(doc, i);
     const secs = Object.values(estado.sectores);
     const con = secs.filter(s => (s.cotas.media.precipitacion ?? 0) >= 0.2);
-    if (con.length >= 2) {
+    if (con.length >= Math.min(2, secs.length)) {
       const nieve = con.some(s => s.cotas.media.tipoPrecip === 'nieve');
       const agua = !nieve && con.some(s => s.cotas.media.tipoPrecip === 'aguanieve');
       const cn = Math.min(...con.map(s => s.cotaNieve ?? Infinity));
@@ -442,22 +466,29 @@ function titular(r, dia, suelo) {
   return titularTiempo(r, cuando) + sinDato;
 }
 
+/** Lo que tiene una hora «buena» (valoraCota, nivel 0), dicho entero: hasta
+ *  «viento notable» cuenta como buena, así que no se dice «sin viento». */
+const SIN_PEGAS = 'sin viento fuerte, niebla, lluvia ni nieve';
+/** valoraEstacion deja pasar un sector peor: si lo hay, se dice. */
+const enCasiToda = r => (r.horas.slice(r.buena.ini, r.buena.fin + 1)
+  .every(h => h.estacion.sectores.every(v => v.nivel === 0)) ? '' : ' en casi toda la estación');
+
 function titularTiempo(r, cuando) {
   const todo = r.buena && r.buena.n === r.horas.length;
   const nieve = r.nieveTotal >= 1 ? ` Nieve nueva arriba: unos ${Math.round(r.nieveTotal)} cm.` : '';
   if (todo) {
     const cielo = masFrecuente(r.horas.map(h => (h.estado.sectores.baqueira ?? h.estado.sectores.borreguiles
       ?? Object.values(h.estado.sectores)[0]).cotas.alta.cielo.texto));
-    return `${cuando}, ${(cielo || 'tiempo estable').toLowerCase()} y sin viento, niebla ni precipitación que condicionen el esquí.${nieve}`;
+    return `${cuando}, ${(cielo || 'tiempo estable').toLowerCase()}, ${SIN_PEGAS}${enCasiToda(r)}.${nieve}`;
   }
   if (r.buena) {
     const antes = r.buena.ini > 0, despues = r.buena.fin < r.horas.length - 1;
     const resto = r.motivo ? `${antes && !despues ? 'Antes' : despues && !antes ? 'Después' : 'El resto del día'}, ${r.motivo}.` : '';
     const cuandoFranja = r.buena.n === 1 ? `a las ${r.buena.desde} h` : `de ${r.buena.desde} a ${r.buena.hasta} h`;
-    return `${cuando}, sin condicionantes ${cuandoFranja}. ${resto}${nieve}`.trim();
+    return `${cuando}, buen tiempo para esquiar ${r.buena.n === 1 ? 'sólo ' : ''}${cuandoFranja}. ${resto}${nieve}`.trim();
   }
   if (r.pasable) {
-    return `${cuando}, ${r.motivo || 'tiempo variable'} en buena parte de la estación; menos ${r.pasable.n === 1 ? `a las ${r.pasable.desde} h` : `de ${r.pasable.desde} a ${r.pasable.hasta} h`}.${nieve}`;
+    return `${cuando}, ${r.motivo || 'tiempo variable'} en buena parte de la estación. Si subes, mejor ${r.pasable.n === 1 ? `a las ${r.pasable.desde} h` : `de ${r.pasable.desde} a ${r.pasable.hasta} h`}.${nieve}`;
   }
   return `${cuando}, ${r.motivo || 'mal tiempo'} en casi toda la estación.${nieve}`;
 }
@@ -542,9 +573,9 @@ export function pintaDia(cont, doc, pano, normaliza, op) {
   const sinNieve = suelo.estado === 'sin_nieve' || suelo.estado === 'poca';
   const f = r.buena || r.pasable;
   const nivelFranja = sinNieve ? (suelo.estado === 'poca' ? 1 : 2) : r.buena ? 0 : r.pasable ? 1 : 2;
-  const franjaEtq = sinNieve ? 'Nieve acumulada' : r.buena ? 'Horas sin condicionantes' : 'Menos condicionantes';
+  const franjaEtq = sinNieve ? 'Nieve acumulada' : 'Mejor momento para subir';
   const franjaTxt = sinNieve ? (suelo.estado === 'poca' ? `Poca, ${suelo.cm} cm` : `Sin nieve, ${suelo.cm} cm`)
-    : !f ? 'Ninguna' : f.n === 1 ? `A las ${f.desde} h` : `${f.desde}–${f.hasta} h`;
+    : !f ? 'Ninguno' : f.n === r.horas.length && f.desde === DIA_ESQUI.desde ? 'Todo el día' : f.n === 1 ? `A las ${f.desde} h` : `${f.desde}–${f.hasta} h`;
   // La nieve acumulada sale una sola vez en la portada: aquí. Sin nieve es
   // lo primero que hay que saber; con nieve, va al lado del mejor momento.
   const nieveDonde = suelo.parte
@@ -560,23 +591,26 @@ export function pintaDia(cont, doc, pano, normaliza, op) {
   const franjaPie = sinNieve
     ? nieveDondeHtml
     : r.buena
-    ? (r.buena.n === r.horas.length ? 'En cota media y alta de todos los sectores' : `${r.buena.n} h seguidas sin viento, niebla ni precipitación${r.motivo ? `; el resto, ${r.motivo}` : ''}`)
-    : r.pasable ? `${r.motivo ? `${r.motivo[0].toUpperCase()}${r.motivo.slice(1)} el resto del día` : 'El resto del día, más condicionantes'}` : `${r.motivo ? `${r.motivo[0].toUpperCase()}${r.motivo.slice(1)}` : 'Condicionantes'} todo el día`;
+    ? `${SIN_PEGAS[0].toUpperCase()}${SIN_PEGAS.slice(1)}${enCasiToda(r)}${r.buena.n < r.horas.length && r.motivo ? `. El resto del día, ${r.motivo}` : ''}`
+    : r.pasable ? `El resto del día, peor${r.motivo ? `: ${r.motivo}` : ' tiempo'}` : `${r.motivo ? `${r.motivo[0].toUpperCase()}${r.motivo.slice(1)}` : 'Mal tiempo'} todo el día`;
 
   const ultimo = r.horas.at(-1).i;
   const prox = r.precipTotal < 0.3 ? proximaPrecip(doc, ultimo + 1, normaliza) : null;
+  const finPrev = partes(doc.horas.at(-1)).fecha;
+  const hastaCuando = nombreDia(finPrev, partes(doc.horas[op.iAhora]).fecha).largo;
   const precipVal = r.precipTotal < 0.3 ? 'Seco'
     : r.nieveTotal >= 1 ? `${Math.round(r.nieveTotal)} cm de nieve`
+    : r.precipTotal < 1 ? `Muy poca, ${r.precipTotal.toFixed(1).replace('.', ',')} mm`
     : `${r.precipTotal.toFixed(r.precipTotal < 10 ? 1 : 0).replace('.', ',')} mm`;
   const precipPie = r.precipTotal < 0.3
-    ? (prox ? `Próxima: ${prox.p.corto} ${hh(prox.p.hora)}, ${prox.nieve ? 'nieve' : prox.agua ? 'aguanieve' : 'lluvia'}${prox.cotaNieve ? `; cota de nieve, ${miles(prox.cotaNieve)} m` : ''}`
-            : `Sin precipitación en lo que cubre la previsión`)
-    : (r.cotaNieve ? `Cota de nieve ${miles(r.cotaNieve[0])}${r.cotaNieve[1] - r.cotaNieve[0] > 150 ? `–${miles(r.cotaNieve[1])}` : ''} m` : 'Cota de nieve sin dato');
+    ? (prox ? `Próxima: ${prox.p.corto} ${hh(prox.p.hora)}, ${prox.nieve ? 'nieve' : prox.agua ? 'aguanieve' : 'lluvia'}${prox.cotaNieve ? `${prox.nieve ? '' : '; nieve'} por encima de ${miles(prox.cotaNieve)} m` : ''}`
+            : finPrev === fecha ? 'Sin lluvia ni nieve en todo el día' : `Sin lluvia ni nieve al menos hasta ${hastaCuando}`)
+    : (r.cotaNieve ? `Nieve por encima de ${miles(r.cotaNieve[0])}${r.cotaNieve[1] - r.cotaNieve[0] > 150 ? `–${miles(r.cotaNieve[1])}` : ''} m; más abajo, lluvia` : 'Sin dato de a qué altura nieva');
 
-  const visVal = r.horasNiebla === 0 ? (r.nieblaBase ? 'Niebla abajo' : 'Buena') : `${r.horasNiebla} h con niebla`;
-  const visPie = r.horasNiebla === 0
+  const visVal = r.niebla ? r.niebla.texto : r.nieblaBase ? 'Niebla abajo' : 'Buena';
+  const visPie = !r.niebla
     ? (r.nieblaBase ? `En la base de ${r.nieblaBase.desde} a ${r.nieblaBase.hasta} h; arriba, despejado` : 'Sin niebla en las cotas que se esquían')
-    : 'En cota media o alta de algún sector';
+    : esc(r.niebla.pie);
 
   const sectores = pano.sectores.map(s => s.id);
   const nombre = Object.fromEntries(pano.sectores.map(s => [s.id, s.nombre]));
@@ -1056,7 +1090,7 @@ export function pintaPrevision(cont, doc, pano, normaliza, op) {
     // la cifra dice más (0,3 km es niebla; 20+ es día limpio).
     ['Visibilidad <small>km</small>', sinMedir('la estación no la mide'), cols.map((c, k) => td(c, k,
       `<span class="pv-vis pv-vis--${c.c.visibilidadCat.id}" title="${esc(c.c.visibilidadCat.texto)}">${km(c.c.visibilidad)}</span>`))],
-    ['Condicionante', sinMedir('es de la previsión'), cols.map((c, k) => td(c, k,
+    ['Pegas', sinMedir('es de la previsión'), cols.map((c, k) => td(c, k,
       chipEsquia(seEsquia(c.valor, sueloDe(c.p.fecha)))))],
   ];
 

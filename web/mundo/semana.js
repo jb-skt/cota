@@ -429,9 +429,9 @@ export function pintaSemana(cont, doc, pano, normaliza, op) {
     ['Rachas <small>km/h</small>', cols.map((c, k) => td(k,
         `<span class="pv-racha${(c.rachas ?? 0) >= 60 ? ' is-fuerte' : ''}">${Math.round(c.rachas ?? 0)}</span>`)),
       tend.map((t, k) => tdT(k, `<span class="pv-racha${(t.D.rachas[t.k] ?? 0) >= 60 ? ' is-fuerte' : ''}">${Math.round(t.D.rachas[t.k] ?? 0)}</span>`))],
-    ['Condicionante', cols.map((c, k) => { const v = esquiaTramo(c);
-        return td(k, v ? chipEsquia(v) : sinValor('De noche no se valora')); }),
-      tend.map((t, k) => tdT(k, sinValor('Sin valoración a más de una semana')))],
+    ['Pegas', cols.map((c, k) => { const v = esquiaTramo(c);
+        return td(k, v ? chipEsquia(v) : sinValor('Sólo se miran las horas de esquí')); }),
+      tend.map((t, k) => tdT(k, sinValor('A más de una semana es pronto para saberlo')))],
   ];
 
   const suelo = doc.nieve_suelo;
@@ -456,18 +456,18 @@ export function pintaSemana(cont, doc, pano, normaliza, op) {
     </div>
     <p class="pv-leyenda se-leyenda">
       ${[['viento', 'Viento'], ['ojo', 'Niebla'], ['nieve', 'Nieve'], ['gota', 'Lluvia']].map(([k, t]) => `<span><i class="pv-fac" aria-hidden="true">${IC[k]}</i>${t}</span>`).join('')}
-      <span><i class="pv-fac" aria-hidden="true">–</i>Sin condicionantes</span>
+      <span><i class="pv-fac" aria-hidden="true">–</i>Sin pegas</span>
     </p>
     ${seccionFindes(findesDeLaSemana(doc, op.iAhora, s.id, op.nivel, normaliza), hoy)}
     <details class="pv-comoleer">
       <summary>Cómo se lee</summary>
       <p class="pv-nota">Mañana, de 9 a 13 h; tarde, de 13 a 17 h; noche, de 17 a 9 h. Nieve y lluvia son el total del
         tramo; el viento, el más fuerte. Desde el día 4 hay menos detalle y desde el día ${L?.dia_tendencia ?? 8}, un
-        valor por día. «Condicionante» es lo que más pesa en el tramo. La cota de nieve es una estimación.</p>
+        valor por día. «Pegas» es lo que más molesta para esquiar en el tramo: viento, niebla, lluvia o nieve cayendo. La cota de nieve es la altura a partir de la que nieva; por debajo, llueve. Es una estimación.</p>
       <p class="pv-nota">Los fines de semana van de viernes a domingo, con las mismas cifras que la tabla: la nieve
         nueva es la de la noche anterior y el día; las rachas, las más fuertes, y la temperatura, la máxima. Si los
         modelos coinciden se mide por la diferencia de temperatura entre ellos. Desde el día ${L?.dia_tendencia ?? 8}
-        es tendencia y no se valoran las pegas.</p>
+        es tendencia y no se dicen las pegas.</p>
     </details>`;
 
   conectaControles(cont, s, op);

@@ -18,6 +18,9 @@ meteorológico: frases cortas, sustantivos concretos y verbos directos.
   catalán o francés: «Centre de Lauegi d’Aran», «Pic de Montardo».
 - Sin entusiasmo, sin promesas y sin opinión cuando hay una cifra. «4 °C y
   viento flojo», no «un día perfecto».
+- Se entiende a la primera, sin saber cómo se calcula. Una etiqueta y su valor
+  se leen juntos: «Visibilidad: 9 h con niebla» no dice nada; «Niebla todo el
+  día» sí. Se dice cuándo y dónde, no cuántas horas (Javier, 2026-12-27).
 - Cada frase añade algo que no está ya en pantalla. Si el título lo dice, el
   subtítulo no lo repite.
 
@@ -88,7 +91,8 @@ llegada»). No se tocan: `datos.js → sinPunto, refPunto` y el `nombre` de
 | isocero | nivel de congelación | en notas técnicas; en el editor de demostración se mantiene «Nivel de congelación» como control |
 | rachas | ráfagas | km/h |
 | visibilidad buena, media, mala | «gran visibilidad» | categorías de `meteo.js` |
-| condicionante, pega | problema, mal tiempo | «Dónde y cuándo hay pegas» |
+| pega | condicionante, problema | «Dónde y cuándo hay pegas», «Sin pegas». «Condicionante» suena a informe (Javier, 2026-12-27) |
+| mejor momento para subir | menos condicionantes, horas sin condicionantes | la franja de la portada |
 | parte de la estación | reporte, informe | lo que publica Baqueira |
 | boletín de aludes | parte de aludes | ICGC, Lauegi |
 | abierto, cerrado, sin datos | disponible, operativo | «sin datos» nunca es «cerrado» |
