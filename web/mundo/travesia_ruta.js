@@ -213,7 +213,9 @@ function posSol(p, t, sentido) {
 function pegasDeTramo(muestras, placas, k) {
   const fuera = [];
   const pon = (motivo, nivel, a, b) => {
-    const ult = fuera.at(-1);
+    // La última del mismo motivo, no la última apuntada: si dos coinciden
+    // a la vez («nevando» y «de noche») se alternan y no se unirían nunca.
+    const ult = fuera.findLast(x => x.motivo === motivo);
     if (ult && ult.motivo === motivo && ult.hasta >= a.minuto - 60) { ult.hasta = b.minuto; ult.nivel = Math.max(ult.nivel, nivel); return; }
     fuera.push({ motivo, nivel, desde: a.minuto, hasta: b.minuto, z: a.z, tramo: k });
   };

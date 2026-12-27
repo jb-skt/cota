@@ -123,6 +123,24 @@ test('de noche cuenta como pega', () => {
   assert.ok(r.pegas.some(p => p.motivo === 'de noche'));
 });
 
+test('dos pegas a la vez salen una vez cada una, con su primera y su última hora', () => {
+  // Nieva todo el día y se sale a las 17:30: en cada punto del tramo
+  // coinciden «nevando» y «de noche». Antes se alternaban y salían repetidas
+  // («Nevando, 17:30», «De noche, 17:30», «Nevando, 17:36»…).
+  const prev = prevision((s, i) => {
+    if (HORAS[i].startsWith(DIAS[0])) { s.temperatura[i] = -5; s.congelacion[i] = 800; s.precipitacion[i] = 2; s.fase[i] = 'nieve'; s.nieve[i] = 2; s.nubosidad[i] = 100; }
+  });
+  const r = calculaRuta(GRAFO, prev, { ...IDA, hora: '17:30' });
+  const t = r.tramos[0], motivos = t.pegas.map(p => p.motivo);
+  assert.ok(motivos.includes('de noche'), motivos.join(', '));
+  assert.ok(motivos.length >= 2, `sólo una pega: ${motivos.join(', ')}`);
+  assert.equal(new Set(motivos).size, motivos.length, `pegas repetidas: ${motivos.join(', ')}`);
+  for (const p of t.pegas) {
+    assert.equal(p.desde, t.muestras[0].minuto, p.motivo);
+    assert.equal(p.hasta, t.muestras.at(-1).minuto, p.motivo);
+  }
+});
+
 test('qué día: la peor pega de la misma ruta en cada día', () => {
   const prev = prevision((s, i, nivel) => {
     if (nivel === 'alta' && HORAS[i].startsWith(DIAS[1])) { s.visibilidad[i] = 100; }

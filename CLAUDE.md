@@ -939,7 +939,8 @@ permisos rotos).
 
 - **`web/datos/prevision.json` del repo es viejo** (lo actualiza el workflow
   al desplegar, no en git), y el de cada estación también: pasados sus tres
-  días, `plan.html` sale vacío. Así falló el 2026-12-15 el plan de Sierra Nevada
+  días, `plan.html` no tiene día que planear (desde el 2026-12-22 lo dice:
+  «No hay previsión vigente» y hasta qué día llegaba; antes salía vacío). Así falló el 2026-12-15 el plan de Sierra Nevada
   («no sale Pradollano»): era el dato, que acababa el día 10; con el mismo
   código y el reloj en el 8 sale. `node ver_mundo.js` ya no depende de esto
   (lleva sus datos); con `URL=…` contra `web/` tal cual, sí. Para mirar a mano,
