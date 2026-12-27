@@ -173,7 +173,8 @@ meteorológico), `docs/PARTE.md` (el parte de Baqueira, preparado y sin conectar
 
 - **Las pegas, por sector y cota** (2026-12-27, lo pidió Javier: «la propuesta
   de valor de COTA es aterrizar todo por sector»; rama `pegas-sector`).
-  «Dónde y cuándo hay pegas» tiene una fila por sector siempre que el tiempo dé
+  «Qué esperar en cada sector» (antes «Dónde y cuándo hay pegas»: Javier no
+  quiere «pegas» ni «condicionantes» en pantalla) tiene una fila por sector siempre que el tiempo dé
   alguna, y debajo lo propio de cada uno (`prevision.js → detalleSector`):
   nieve nueva y rachas arriba, en qué cotas hay niebla y a qué horas, y lluvia
   en la base. Sustituye a la fila única «Toda la estación» del 15-nov, que

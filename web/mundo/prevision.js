@@ -609,9 +609,13 @@ export function pintaDia(cont, doc, pano, normaliza, op) {
             : finPrev === fecha ? 'Sin lluvia ni nieve en todo el día' : `Sin lluvia ni nieve al menos hasta ${hastaCuando}`)
     : (r.cotaNieve ? `Nieve por encima de ${miles(r.cotaNieve[0])}${r.cotaNieve[1] - r.cotaNieve[0] > 150 ? `–${miles(r.cotaNieve[1])}` : ''} m; más abajo, lluvia` : 'Sin dato de a qué altura nieva');
 
-  const visVal = r.niebla ? r.niebla.texto : r.nieblaBase ? 'Niebla abajo' : 'Buena';
+  // Sin cifra de visibilidad (el GFS ve niebla y la cota no está en la nube:
+  // meteo.js → derivaCota) no se dice «Buena»: sólo que no se prevé niebla.
+  const sinVis = r.horas.some(h => Object.values(h.estado.sectores)
+    .some(s => s.cotas.media.visibilidad == null || s.cotas.alta.visibilidad == null));
+  const visVal = r.niebla ? r.niebla.texto : r.nieblaBase ? 'Niebla abajo' : sinVis ? 'Sin niebla prevista' : 'Buena';
   const visPie = !r.niebla
-    ? (r.nieblaBase ? `En la base de ${r.nieblaBase.desde} a ${r.nieblaBase.hasta} h; arriba, despejado` : 'Sin niebla en las cotas que se esquían')
+    ? (r.nieblaBase ? `En la base de ${r.nieblaBase.desde} a ${r.nieblaBase.hasta} h; arriba, sin niebla` : 'Sin niebla en las cotas que se esquían')
     : esc(r.niebla.pie);
 
   const sectores = pano.sectores.map(s => s.id);
@@ -830,8 +834,8 @@ function seccionPegas(p, r, ids, nombre, iSel) {
           : `<span class="pv-pegas__bien">${iconoEstado('abierto', 13)}Todo bien</span>`}</div>${detalle(id) ? `
         <p class="pv-pegas__det">${esc(detalle(id))}</p>` : ''}`).join('')}
       </div>
-      ${deTiempo && nieblaSinSector(r, ids) ? `<p class="pv-nota">La niebla sale igual en todos los sectores porque la visibilidad
-        sólo la da un modelo, el GFS, y su malla de unos 25 km no los distingue. Arriba y abajo puede ser distinta.</p>` : ''}
+      ${deTiempo && nieblaSinSector(r, ids) ? `<p class="pv-nota">La niebla sale igual en todos los sectores porque el único modelo que la
+        da (GFS) ve toda la estación como un solo punto. En la montaña puede cambiar de un sector a otro.</p>` : ''}
     </section>`;
 }
 
