@@ -2,9 +2,9 @@
  "global": {
   "n": 49,
   "dias": 27,
-  "diferencia_media_m": 431,
-  "diferencia_mediana_m": 322,
-  "diferencia_absoluta_media_m": 442,
+  "diferencia_media_m": 433,
+  "diferencia_mediana_m": 323,
+  "diferencia_absoluta_media_m": 444,
   "cota_mas_alta_pct": 98,
   "meteoaran_dentro_del_rango_de_cota_pct": 59
  },
@@ -29,9 +29,9 @@
   "2": {
    "n": 23,
    "dias": 23,
-   "diferencia_media_m": 413,
-   "diferencia_mediana_m": 313,
-   "diferencia_absoluta_media_m": 413,
+   "diferencia_media_m": 418,
+   "diferencia_mediana_m": 323,
+   "diferencia_absoluta_media_m": 418,
    "cota_mas_alta_pct": 100,
    "meteoaran_dentro_del_rango_de_cota_pct": 61
   },
@@ -1680,13 +1680,13 @@
     ]
    },
    "cota": {
-    "mediana": 2770,
+    "mediana": 2771,
     "min": 2101,
-    "max": 3251,
+    "max": 3250,
     "pasos": 13
    },
-   "cota_generada_en": "2026-12-30T09:39:00Z",
-   "diferencia_m": 1670,
+   "cota_generada_en": "2026-12-30T11:47:00Z",
+   "diferencia_m": 1671,
    "dentro_del_rango_cota": false
   },
   {
@@ -1707,16 +1707,16 @@
     ]
    },
    "cota": {
-    "mediana": 1122,
-    "min": 985,
-    "max": 1568,
+    "mediana": 1225,
+    "min": 998,
+    "max": 1605,
     "pasos": 13
    },
-   "cota_generada_en": "2026-12-30T09:39:00Z",
-   "diferencia_m": 222,
+   "cota_generada_en": "2026-12-30T11:47:00Z",
+   "diferencia_m": 325,
    "dentro_del_rango_cota": true
   }
  ],
  "criterio": "Diferencia = cota de nieve de COTA (isocero − 200 m en Bonaigua, mediana de 6 a 18 UTC) menos el punto medio de la de MeteoAran. Positiva: COTA la pone más alta. «Dentro del rango»: el punto medio de MeteoAran cae entre la mínima y la máxima de COTA ese día, con 100 m de margen. Mide acuerdo, no acierto: nadie observa la cota de nieve.",
- "generado_en": "2026-12-30T09:41:23Z"
+ "generado_en": "2026-12-30T11:49:05Z"
 }
