@@ -31,7 +31,7 @@ código sirve de ejemplo para cada paso.
 | Modelos | `modelos.json` | paso 8 | siempre se puede |
 | Plan del día | `pistas_sol.json` y `ruta.js → ESTACION_PLAN` | paso 9 | siempre se puede (OSM) |
 | Fechas de temporada (sin plan con la estación cerrada) | `ESTACION_PLAN[…].temporada` | paso 9 | `abre: null`: sin plan |
-| Webcams | 18 cámaras con imagen (permiso) | paso 10 | lista por sector y enlace a su página |
+| Webcams | 14 cámaras con imagen (permiso) | paso 10 | lista por sector y enlace a su página |
 | Travesía y Planifica | Val d'Aran, boletín del ICGC leído | paso 11 | boletín del Pirineo aragonés leído (D-30); meteo.ad, enlazado |
 | Página propia, buscador y sitemap | `index.html` | paso 12 | siempre se puede |
 | Verificación de la previsión | termómetros de la XEMA (`puntos_verificacion`) | paso 7 | se dice que no está verificada allí |

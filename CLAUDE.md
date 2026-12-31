@@ -217,6 +217,10 @@ meteorológico), `docs/PARTE.md` (el parte de Baqueira, preparado y sin conectar
   como el parte D-05): se enlazan y se citan, sin autorización expresa ni
   entrada en `cota/registro.py`. **Javier decidió publicarla así el
   2026-11-30.** Si la estación pide otra cosa, se quita la entrada del menú.
+  **Lista al día el 2026-12-31: 14 cámaras.** La estación retiró seis (Orri,
+  Dossau, las dos de Saumet, Baqueira 1500 y Superior TSD Teso dera Mina: su
+  foto daba 403) y añadió «Vista a Cara nord» y «Clot Der Os». Baciver se
+  quedó sin cámaras y no sale. La lista va a mano en `mundo/webcams.js`.
   **Ritmo de las imágenes, midiéndose** (del 2026-11-30 13:07 al
   2026-12-07 13:07, Madrid; lo pidió Javier, sin el Mac encendido): repo
   público aparte, https://github.com/jb-skt/cota-webcams (`ritmo.py`;

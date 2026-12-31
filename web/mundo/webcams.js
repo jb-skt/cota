@@ -1,8 +1,9 @@
 /* COTA · webcams de Baqueira Beret y Sierra Nevada (web/webcams.html).
  *
- * Lo pidió Javier el 2026-11-29. Son las 18 cámaras que la estación enseña en
- * https://www.baqueira.es/es/webcams (mirado ese día), agrupadas por los
- * sectores de COTA. Las imágenes no se copian: las pide el navegador a sus
+ * Lo pidió Javier el 2026-11-29. Son las 14 cámaras que la estación enseña en
+ * https://www.baqueira.es/es/webcams (mirado el 2026-12-31; en noviembre eran
+ * 18), agrupadas por los sectores de COTA. Cuando la estación retira una
+ * cámara, su foto da 403 en el S3: hay que volver a mirar esa página. Las imágenes no se copian: las pide el navegador a sus
  * servidores.
  *
  * Dos tipos:
@@ -50,24 +51,19 @@ const SECTORES_BAQUEIRA = [
  *  Baqueira 1500, que la estación agrupa aparte y COTA cuenta en Baqueira. */
 const CAMARAS_BAQUEIRA = [
   { sector: 'beret', nombre: 'Blanhiblar', rs: '0f71ec4e12c4b7f799dbdb4a84156818', visor: 'blanhiblar' },
-  { sector: 'beret', nombre: 'Orri', s3: '2-Beret-orri_pos18' },
   { sector: 'beret', nombre: 'Superior TSD Blanhiblar', s3: '3-Beret-beret_blanhiblar_2245_pos2' },
-  { sector: 'beret', nombre: 'Dossau y Clòt der Os', s3: '4-Beret-beret_blanhiblar_2245_pos18' },
+  { sector: 'beret', nombre: 'Clòt der Os', s3: '1-Beret-beret_clot_pos2' },
   { sector: 'beret', nombre: 'Snowpark Era Marmòta', s3: '5-Beret-beret_snowpark_pos4' },
-
-  { sector: 'baciver', nombre: 'Superior Saumet', s3: '1-Baciver-saumet_2380_pos1' },
-  { sector: 'baciver', nombre: 'Saumet 2', s3: '2-Baciver-saumet_2380_pos2' },
 
   { sector: 'baqueira', nombre: 'El Bosque', rs: '0f395c647a170e7e11461120641b0719', visor: 'bosque' },
   { sector: 'baqueira', nombre: 'Superior TSD Mirador', s3: '1-Baqueira-baqueira_2300_pos1' },
-  { sector: 'baqueira', nombre: 'Baqueira 1500', s3: '2-Baqueira-baqueira_1500_pos3' },
+  { sector: 'baqueira', nombre: 'Vista a Cara nord', s3: '2-Baqueira-beret_blanhiblar_2300_pos1' },
   { sector: 'baqueira', nombre: 'Superior TSD Jorge Jordana', s3: '3-Baqueira-baqueira2500_pos7' },
   { sector: 'baqueira', nombre: 'Baqueira 1800', s3: '5-Baqueira-orri_casteras_pos15' },
 
   { sector: 'bonaigua', nombre: 'Teso dera Mina', rs: '75c0371d5b6f20c1b2e7fe208f6f1f67', visor: 'teso' },
   { sector: 'bonaigua', nombre: 'Bonaigua', rs: 'c269fcba03aaa7510a3cef70902a2a84', visor: 'bonaigua' },
   { sector: 'bonaigua', nombre: 'Bonaigua 2070', s3: '1-Bonaigua-bonaigua_2000_pos1' },
-  { sector: 'bonaigua', nombre: 'Superior TSD Teso dera Mina', s3: '2-Bonaigua-teso_2500_pos3' },
   { sector: 'bonaigua', nombre: 'TS Cap del Port', s3: '3-Bonaigua-bonaigua_2000_pos5' },
   { sector: 'bonaigua', nombre: 'Bonaigua 2000', s3: '4-Bonaigua-bonaigua_2000_pos9' },
 ];
@@ -199,8 +195,9 @@ const ESTACIONES_WC = {
 // Las páginas de la estación: una, o una por estación cuando son dos.
 const PAGINAS = () => EST.paginas || [{ nombre: EST.nombre, url: EST.pagina }];
 const EST = ESTACIONES_WC[typeof location === 'undefined' ? 'baqueira-beret' : estacionCon('webcams').id];
-export const SECTORES = EST.sectores;
 export const CAMARAS = EST.imagenes ? EST.camaras.filter(c => c.rs || c.s3 || c.url) : EST.camaras;
+/** Sólo los sectores con alguna cámara (Baciver se quedó sin ninguna). */
+export const SECTORES = EST.sectores.filter(s => CAMARAS.some(c => c.sector === s.id));
 
 const MESES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
 
