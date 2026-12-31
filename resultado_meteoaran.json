@@ -2,16 +2,16 @@
  "global": {
   "n": 52,
   "dias": 29,
-  "diferencia_media_m": 423,
+  "diferencia_media_m": 424,
   "diferencia_mediana_m": 324,
-  "diferencia_absoluta_media_m": 445,
+  "diferencia_absoluta_media_m": 444,
   "cota_mas_alta_pct": 96,
-  "meteoaran_dentro_del_rango_de_cota_pct": 60
+  "meteoaran_dentro_del_rango_de_cota_pct": 62
  },
  "contra_lo_medido": {
   "n": 44,
   "dias": 24,
-  "meteoaran_compatible_pct": 77,
+  "meteoaran_compatible_pct": 75,
   "cota_compatible_pct": 86,
   "cota_dice_lluvia_donde_nevaba": 6,
   "meteoaran_dice_lluvia_donde_nevaba": 0
@@ -22,27 +22,27 @@
    "dias": 23,
    "diferencia_media_m": 459,
    "diferencia_mediana_m": 336,
-   "diferencia_absoluta_media_m": 481,
+   "diferencia_absoluta_media_m": 482,
    "cota_mas_alta_pct": 96,
    "meteoaran_dentro_del_rango_de_cota_pct": 61
   },
   "2": {
    "n": 24,
    "dias": 24,
-   "diferencia_media_m": 387,
+   "diferencia_media_m": 389,
    "diferencia_mediana_m": 318,
-   "diferencia_absoluta_media_m": 413,
+   "diferencia_absoluta_media_m": 411,
    "cota_mas_alta_pct": 96,
    "meteoaran_dentro_del_rango_de_cota_pct": 62
   },
   "3": {
    "n": 5,
    "dias": 5,
-   "diferencia_media_m": 434,
+   "diferencia_media_m": 427,
    "diferencia_mediana_m": 417,
-   "diferencia_absoluta_media_m": 434,
+   "diferencia_absoluta_media_m": 427,
    "cota_mas_alta_pct": 100,
-   "meteoaran_dentro_del_rango_de_cota_pct": 40
+   "meteoaran_dentro_del_rango_de_cota_pct": 60
   }
  },
  "casos": [
@@ -1693,16 +1693,19 @@
    "emitida": "2026-12-30",
    "fecha": "2026-12-31",
    "observado": {
-    "lluvia_hasta_m": null,
-    "nieve_desde_m": 2226,
+    "lluvia_hasta_m": 1029,
+    "nieve_desde_m": 1691,
     "estaciones": {
+     "YN": "lluvia (1029 m)",
+     "YT": "nieve (1691 m)",
      "Z6": "nieve (2226 m)",
      "VS": "nieve (2245 m)",
+     "Z1": "nieve (2262 m)",
      "Z5": "nieve (2398 m)",
      "Z7": "nieve (2519 m)"
     }
    },
-   "compatible_meteoaran": true,
+   "compatible_meteoaran": false,
    "compatible_cota": true,
    "dia_de_prevision": 2,
    "meteoaran": {
@@ -1729,11 +1732,14 @@
    "emitida": "2026-12-31",
    "fecha": "2026-12-31",
    "observado": {
-    "lluvia_hasta_m": null,
-    "nieve_desde_m": 2226,
+    "lluvia_hasta_m": 1029,
+    "nieve_desde_m": 1691,
     "estaciones": {
+     "YN": "lluvia (1029 m)",
+     "YT": "nieve (1691 m)",
      "Z6": "nieve (2226 m)",
      "VS": "nieve (2245 m)",
+     "Z1": "nieve (2262 m)",
      "Z5": "nieve (2398 m)",
      "Z7": "nieve (2519 m)"
     }
@@ -1750,13 +1756,13 @@
     ]
    },
    "cota": {
-    "mediana": 1317,
-    "min": 975,
-    "max": 1626,
+    "mediana": 1332,
+    "min": 1016,
+    "max": 1630,
     "pasos": 13
    },
-   "cota_generada_en": "2026-12-31T09:39:00Z",
-   "diferencia_m": 367,
+   "cota_generada_en": "2026-12-31T11:44:00Z",
+   "diferencia_m": 382,
    "dentro_del_rango_cota": true
   },
   {
@@ -1775,13 +1781,13 @@
     ]
    },
    "cota": {
-    "mediana": 1587,
-    "min": 497,
-    "max": 1964,
+    "mediana": 1634,
+    "min": 556,
+    "max": 1941,
     "pasos": 13
    },
-   "cota_generada_en": "2026-12-31T09:39:00Z",
-   "diferencia_m": -313,
+   "cota_generada_en": "2026-12-31T11:44:00Z",
+   "diferencia_m": -266,
    "dentro_del_rango_cota": true
   },
   {
@@ -1802,16 +1808,16 @@
     ]
    },
    "cota": {
-    "mediana": 1812,
-    "min": 1274,
-    "max": 2082,
+    "mediana": 1777,
+    "min": 1115,
+    "max": 2112,
     "pasos": 13
    },
-   "cota_generada_en": "2026-12-31T09:39:00Z",
-   "diferencia_m": 712,
-   "dentro_del_rango_cota": false
+   "cota_generada_en": "2026-12-31T11:44:00Z",
+   "diferencia_m": 677,
+   "dentro_del_rango_cota": true
   }
  ],
  "criterio": "Diferencia = cota de nieve de COTA (isocero − 200 m en Bonaigua, mediana de 6 a 18 UTC) menos el punto medio de la de MeteoAran. Positiva: COTA la pone más alta. «Dentro del rango»: el punto medio de MeteoAran cae entre la mínima y la máxima de COTA ese día, con 100 m de margen. Mide acuerdo, no acierto: nadie observa la cota de nieve.",
- "generado_en": "2026-12-31T09:41:12Z"
+ "generado_en": "2026-12-31T11:46:00Z"
 }
