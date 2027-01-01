@@ -1769,12 +1769,16 @@
    "emitida": "2026-12-31",
    "fecha": "2027-01-01",
    "observado": {
-    "lluvia_hasta_m": null,
+    "lluvia_hasta_m": 1029,
     "nieve_desde_m": 1691,
     "estaciones": {
+     "YN": "lluvia (1029 m)",
      "YT": "nieve (1691 m)",
      "Z6": "nieve (2226 m)",
-     "Z5": "nieve (2398 m)"
+     "VS": "nieve (2245 m)",
+     "Z1": "nieve (2262 m)",
+     "Z5": "nieve (2398 m)",
+     "Z7": "nieve (2519 m)"
     }
    },
    "compatible_meteoaran": false,
@@ -1829,12 +1833,16 @@
    "emitida": "2027-01-01",
    "fecha": "2027-01-01",
    "observado": {
-    "lluvia_hasta_m": null,
+    "lluvia_hasta_m": 1029,
     "nieve_desde_m": 1691,
     "estaciones": {
+     "YN": "lluvia (1029 m)",
      "YT": "nieve (1691 m)",
      "Z6": "nieve (2226 m)",
-     "Z5": "nieve (2398 m)"
+     "VS": "nieve (2245 m)",
+     "Z1": "nieve (2262 m)",
+     "Z5": "nieve (2398 m)",
+     "Z7": "nieve (2519 m)"
     }
    },
    "compatible_meteoaran": true,
@@ -1913,5 +1921,5 @@
   }
  ],
  "criterio": "Diferencia = cota de nieve de COTA (isocero − 200 m en Bonaigua, mediana de 6 a 18 UTC) menos el punto medio de la de MeteoAran. Positiva: COTA la pone más alta. «Dentro del rango»: el punto medio de MeteoAran cae entre la mínima y la máxima de COTA ese día, con 100 m de margen. Mide acuerdo, no acierto: nadie observa la cota de nieve.",
- "generado_en": "2027-01-01T13:43:54Z"
+ "generado_en": "2027-01-01T17:36:13Z"
 }
