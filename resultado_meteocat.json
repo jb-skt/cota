@@ -1,29 +1,29 @@
 {
- "casos": 1463,
+ "casos": 1464,
  "dias": 59,
  "desde": "2026-10-22",
  "hasta": "2027-01-01",
  "suficiente_para_decidir": true,
  "global": {
   "meteocat": {
-   "n": 1463,
+   "n": 1464,
    "sesgo": 1.18,
    "mae": 1.86,
    "rmse": 2.35
   },
   "cota": {
-   "n": 1463,
+   "n": 1464,
    "sesgo": 0.39,
    "mae": 1.67,
    "rmse": 2.11
   },
   "media": {
-   "n": 1463,
-   "sesgo": 0.79,
+   "n": 1464,
+   "sesgo": 0.78,
    "mae": 1.68,
    "rmse": 2.1
   },
-  "gana_meteocat": 616,
+  "gana_meteocat": 617,
   "gana_cota": 843
  },
  "noche": {
@@ -50,47 +50,47 @@
  },
  "dia": {
   "meteocat": {
-   "n": 771,
+   "n": 772,
    "sesgo": 1.18,
    "mae": 1.93,
    "rmse": 2.51
   },
   "cota": {
-   "n": 771,
+   "n": 772,
    "sesgo": 0.46,
    "mae": 1.8,
    "rmse": 2.27
   },
   "media": {
-   "n": 771,
+   "n": 772,
    "sesgo": 0.82,
    "mae": 1.79,
    "rmse": 2.28
   },
-  "gana_meteocat": 356,
+  "gana_meteocat": 357,
   "gana_cota": 411
  },
  "por_plazo": {
   "0-24 h": {
    "meteocat": {
-    "n": 639,
+    "n": 640,
     "sesgo": 1.14,
-    "mae": 1.8,
+    "mae": 1.79,
     "rmse": 2.29
    },
    "cota": {
-    "n": 639,
-    "sesgo": 0.35,
+    "n": 640,
+    "sesgo": 0.34,
     "mae": 1.66,
     "rmse": 2.08
    },
    "media": {
-    "n": 639,
-    "sesgo": 0.75,
-    "mae": 1.64,
+    "n": 640,
+    "sesgo": 0.74,
+    "mae": 1.63,
     "rmse": 2.05
    },
-   "gana_meteocat": 281,
+   "gana_meteocat": 282,
    "gana_cota": 357
   },
   "24-48 h": {
@@ -138,7 +138,7 @@
    "gana_cota": 107
   }
  },
- "generado_en": "2027-01-01T11:50:48Z",
+ "generado_en": "2027-01-01T13:43:55Z",
  "municipio": "252430",
  "estacion": "YN",
  "nota": "Temperatura de Meteocat sin alterar; COTA, el consenso publicado bajada a la cota de YN. Datos de Meteocat: sólo uso interno, no se publican desde aquí."
