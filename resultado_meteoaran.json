@@ -2,9 +2,9 @@
  "global": {
   "n": 57,
   "dias": 30,
-  "diferencia_media_m": 410,
+  "diferencia_media_m": 409,
   "diferencia_mediana_m": 323,
-  "diferencia_absoluta_media_m": 439,
+  "diferencia_absoluta_media_m": 438,
   "cota_mas_alta_pct": 95,
   "meteoaran_dentro_del_rango_de_cota_pct": 63
  },
@@ -20,18 +20,18 @@
   "1": {
    "n": 25,
    "dias": 25,
-   "diferencia_media_m": 434,
+   "diferencia_media_m": 433,
    "diferencia_mediana_m": 336,
-   "diferencia_absoluta_media_m": 478,
+   "diferencia_absoluta_media_m": 477,
    "cota_mas_alta_pct": 92,
    "meteoaran_dentro_del_rango_de_cota_pct": 64
   },
   "2": {
    "n": 26,
    "dias": 26,
-   "diferencia_media_m": 392,
+   "diferencia_media_m": 389,
    "diferencia_mediana_m": 318,
-   "diferencia_absoluta_media_m": 412,
+   "diferencia_absoluta_media_m": 410,
    "cota_mas_alta_pct": 96,
    "meteoaran_dentro_del_rango_de_cota_pct": 62
   },
@@ -1972,13 +1972,13 @@
     ]
    },
    "cota": {
-    "mediana": 1677,
-    "min": 1072,
-    "max": 2040,
+    "mediana": 1653,
+    "min": 1110,
+    "max": 2035,
     "pasos": 13
    },
-   "cota_generada_en": "2027-01-02T09:40:00Z",
-   "diferencia_m": 577,
+   "cota_generada_en": "2027-01-02T11:44:00Z",
+   "diferencia_m": 553,
    "dentro_del_rango_cota": true
   },
   {
@@ -1998,16 +1998,16 @@
     ]
    },
    "cota": {
-    "mediana": 1017,
-    "min": 537,
-    "max": 1434,
+    "mediana": 953,
+    "min": 478,
+    "max": 1403,
     "pasos": 13
    },
-   "cota_generada_en": "2027-01-02T09:40:00Z",
-   "diferencia_m": 117,
+   "cota_generada_en": "2027-01-02T11:44:00Z",
+   "diferencia_m": 53,
    "dentro_del_rango_cota": true
   }
  ],
  "criterio": "Diferencia = cota de nieve de COTA (isocero − 200 m en Bonaigua, mediana de 6 a 18 UTC) menos el punto medio de la de MeteoAran. Positiva: COTA la pone más alta. «Dentro del rango»: el punto medio de MeteoAran cae entre la mínima y la máxima de COTA ese día, con 100 m de margen. Mide acuerdo, no acierto: nadie observa la cota de nieve.",
- "generado_en": "2027-01-02T09:48:28Z"
+ "generado_en": "2027-01-02T11:50:52Z"
 }
